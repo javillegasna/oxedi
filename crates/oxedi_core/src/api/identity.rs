@@ -25,6 +25,12 @@ impl Identity<'static> {
             version,
         }
     }
+
+    /// The fallback's transaction set at the version `text` names; a text that
+    /// names no built-in of that set is the registry's [`UnknownVersion`].
+    pub fn at_text(text: &str) -> Result<Self, UnknownVersion> {
+        Builtin::find_text(Builtin::fallback().transaction.as_str(), text).map(Identity::of)
+    }
 }
 
 impl<'t> Identity<'t> {

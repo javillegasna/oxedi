@@ -69,6 +69,9 @@ impl Envelope {
     pub const DEFAULT_USAGE_INDICATOR: &'static str = "P";
     /// The first control number when the caller gives none.
     pub const DEFAULT_CONTROL_NUMBER: u64 = 1;
+    /// The delimiters of a new envelope: `*`, `:`, `~` and `^` for repetition.
+    pub const DEFAULT_DELIMITERS: Delimiters =
+        Delimiters::new(b'*', b':', b'~').with_repetition(b'^');
 
     /// An envelope with both qualifiers `ZZ`, otherwise as [`Envelope::new`].
     pub fn with_ids(
@@ -108,7 +111,7 @@ impl Envelope {
             time,
             usage_indicator: Self::DEFAULT_USAGE_INDICATOR.to_string(),
             control_number: Self::DEFAULT_CONTROL_NUMBER,
-            delimiters: Delimiters::new(b'*', b':', b'~').with_repetition(b'^'),
+            delimiters: Self::DEFAULT_DELIMITERS,
             line_break: false,
         }
     }

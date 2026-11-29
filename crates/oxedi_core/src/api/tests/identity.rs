@@ -32,3 +32,17 @@ fn an_unknown_set_is_unknown_version() {
         r#"unknown version "5010"; no built-in spec covers transaction "837""#
     );
 }
+
+#[test]
+fn at_text_names_the_fallbacks_set() {
+    assert_eq!(Identity::at_text("4010"), Ok(Identity::at(Version::V4010)));
+}
+
+#[test]
+fn an_unknown_text_is_the_registrys_unknown_version() {
+    let registry =
+        Builtin::find_text(Builtin::fallback().transaction.as_str(), "6020").unwrap_err();
+    let error = Identity::at_text("6020").unwrap_err();
+    assert_eq!(error, registry);
+    assert_eq!(error.to_string(), registry.to_string());
+}

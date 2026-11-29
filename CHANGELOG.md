@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- Rust: `api::Identity::at_text` and `write::Envelope::DEFAULT_DELIMITERS`.
 - Rust: `oxedi_core::api`, the module for bindings: `read`, `read_tables`, `read_tree`, `Batches` with `BatchBy`, `builtin(Identity)`, `mask_diagnostics`, the typed `SpecChoice` and `DelimiterChoice`, a curated set of the types they take and give (`SnipLevel`, `SegmentIndex`, `Envelope`, `Tables` and the rest), and the checked `SnipLevel::from_number`, `Document::resolve`, `Delimiters::byte`, `ColumnType::takes_float`, `Envelope::date_of`, `time_of` and `time_from_ticks`, each with its problem (`UnknownLevel`, `SegmentOutOfRange`, `DelimiterLength`, `FloatForDecimal`, `EnvelopeValueError`).
 - Rust: `tree::Node::ordinal` and `LoopTree::owner`; `write::GroupCode`.
 - `Diagnostic.external(origin, message, level, ...)`, `Mask.diagnostics(diagnostics, document, spec, own_text=())`, `Document.loop_paths(spec, segments)` and `oxedi.parse_document(data)` → `(document, spec, leading)` are public, for adapters to external validators. The level of an external finding is read by the core's own rule.

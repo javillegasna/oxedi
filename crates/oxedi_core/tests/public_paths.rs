@@ -426,6 +426,8 @@ fn builtin_items() {
     let _: fn() -> &'static Builtin = Builtin::fallback;
     let _: fn(&str, Version) -> Result<&'static Builtin, UnknownVersion> = Builtin::find;
     let _: fn(&str, &str) -> Result<&'static Builtin, UnknownVersion> = Builtin::find_text;
+    let _: fn(&str) -> Result<oxedi_core::api::Identity<'static>, UnknownVersion> =
+        oxedi_core::api::Identity::at_text;
     let _: fn(&str) -> Vec<Version> = Builtin::versions;
     let _: fn(&oxedi_core::spec_load::PackageId) -> Option<&'static Builtin> = Builtin::get;
     let _: fn(Version) -> &'static str = Version::release;
@@ -462,6 +464,7 @@ fn binding_items() {
     let _: &str = Envelope::DEFAULT_QUALIFIER;
     let _: &str = Envelope::DEFAULT_USAGE_INDICATOR;
     let _: u64 = Envelope::DEFAULT_CONTROL_NUMBER;
+    let _: Delimiters = Envelope::DEFAULT_DELIMITERS;
     let _: for<'a> fn(&'a Diagnostic) -> &'a str = Diagnostic::origin;
     let _: for<'a> fn(&'a Diagnostic) -> Option<&'a str> = Diagnostic::code;
     let _: fn(&Diagnostic) -> String = Diagnostic::path_text;

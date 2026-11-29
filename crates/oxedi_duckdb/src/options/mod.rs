@@ -51,7 +51,9 @@ pub enum TableChoice {
 /// Which spec version a call names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VersionOption {
-    /// `version` was not given or is NULL: the version the file declares.
+    /// `version` was not given (for `read_835`, also NULL): `read_835` reads
+    /// each file with the version it declares, `COPY` writes the default
+    /// built-in.
     FromFile,
     /// The version `version` names, as text.
     Named(String),

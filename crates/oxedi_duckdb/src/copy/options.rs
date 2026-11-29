@@ -5,8 +5,9 @@
 //! values; [`OptionValue`] is that value read into Rust, so the rules here
 //! do not touch the C API.
 
-use oxedi_core::api::{ConvertError, Delimiters, Envelope, GroupCode, TimeUnit, seconds_from};
-use oxedi_core::value::{days_from_civil, seconds_of_day, time_of_day};
+use oxedi_core::api::{
+    DelimiterRole, Delimiters, Envelope, EnvelopeValueError, GroupCode, TimeUnit,
+};
 
 use super::error::CopyError;
 use crate::options::VersionOption;
@@ -30,9 +31,6 @@ pub const OPTIONS: &[&str] = &[
 
 /// The options without a default.
 pub const REQUIRED: &[&str] = &["sender_id", "receiver_id", "date", "time"];
-
-/// The fields of `delimiters`, as `oxedi.Delimiters` names them.
-pub const DELIMITER_FIELDS: &[&str] = &["element", "component", "segment", "repetition", "release"];
 
 /// File options DuckDB passes on to the format, with why each does not
 /// apply.
@@ -267,12 +265,30 @@ fn control_number(value: &OptionValue) -> Result<u64, CopyError> {
     }
 }
 
+/// The envelope's value for the option `name`, or the core's reason it
+/// cannot hold `value`.
+fn checked(
+    name: &'static str,
+    value: &OptionValue,
+    held: Result<i32, EnvelopeValueError>,
+) -> Result<i32, CopyError> {
+    held.map_err(|source| CopyError::Envelope {
+        name,
+        value: value.shown.clone(),
+        source,
+    })
+}
+
 /// Days since 1970-01-01 of a DATE or of `YYYY-MM-DD` text.
 fn date(value: &OptionValue) -> Result<i32, CopyError> {
     match &value.kind {
         // DuckDB writes the infinite dates as the extremes of `i32`.
         Kind::Date(days) if *days != i32::MAX && *days != -i32::MAX => Ok(*days),
-        Kind::Text(text) => parse_date(text).ok_or_else(|| wrong("date", value, DATE)),
+        Kind::Text(text) => parse_date(text)
+            .ok_or_else(|| wrong("date", value, DATE))
+            .and_then(|(year, month, day)| {
+                checked("date", value, Envelope::date_of(year, month, day))
+            }),
         Kind::Null => Err(CopyError::NoValue { name: "date" }),
         _ => Err(wrong("date", value, DATE)),
     }
@@ -282,27 +298,62 @@ fn date(value: &OptionValue) -> Result<i32, CopyError> {
 /// text.
 fn time(value: &OptionValue) -> Result<i32, CopyError> {
     match &value.kind {
-        Kind::Time { value: ticks, unit } => clock(*ticks, *unit, &value.shown),
-        Kind::Text(text) => parse_time(text).ok_or_else(|| wrong("time", value, TIME)),
+        Kind::Time { value: ticks, unit } => {
+            checked("time", value, Envelope::time_from_ticks(*ticks, *unit))
+        }
+        Kind::Text(text) => parse_time(text)
+            .ok_or_else(|| wrong("time", value, TIME))
+            .and_then(|(hour, minute, second)| {
+                checked("time", value, Envelope::time_of(hour, minute, second, 0))
+            }),
         Kind::Null => Err(CopyError::NoValue { name: "time" }),
         _ => Err(wrong("time", value, TIME)),
     }
 }
 
-/// Seconds since midnight of a time of `ticks` counted in `unit`; `shown` is
-/// the value as the caller wrote it.
-fn clock(ticks: i64, unit: TimeUnit, shown: &str) -> Result<i32, CopyError> {
-    let out_of_range = || CopyError::TimeOutOfRange {
-        value: shown.to_owned(),
+/// Each delimiter's byte when `delimiters` leaves it out, in the order of
+/// [`DelimiterRole::ALL`].
+const DELIMITER_DEFAULTS: [(DelimiterRole, Option<u8>); 5] = [
+    (
+        DelimiterRole::Element,
+        Some(Envelope::DEFAULT_DELIMITERS.element),
+    ),
+    (
+        DelimiterRole::Component,
+        Some(Envelope::DEFAULT_DELIMITERS.component),
+    ),
+    (
+        DelimiterRole::Segment,
+        Some(Envelope::DEFAULT_DELIMITERS.segment),
+    ),
+    (DelimiterRole::Repetition, None),
+    (DelimiterRole::Release, None),
+];
+
+/// One field of `delimiters`: its byte, or `None` for a NULL repetition or
+/// release, which leaves that delimiter out as `None` does in Python.
+fn delimiter_byte(
+    role: DelimiterRole,
+    name: &str,
+    field: &OptionValue,
+) -> Result<Option<u8>, CopyError> {
+    let given: &[u8] = match &field.kind {
+        Kind::Text(text) => text.as_bytes(),
+        Kind::Bytes(bytes) => bytes,
+        Kind::Null if matches!(role, DelimiterRole::Repetition | DelimiterRole::Release) => {
+            return Ok(None);
+        }
+        _ => {
+            return Err(CopyError::OptionValue {
+                name: "delimiters",
+                value: format!("{} in the field {name:?}", field.shown),
+                expected: DELIMITER,
+            });
+        }
     };
-    seconds_from(ticks, unit)
-        .map_err(|error| match error {
-            ConvertError::NotWholeSecond { .. } => CopyError::FractionalTime {
-                value: shown.to_owned(),
-            },
-            _ => out_of_range(),
-        })
-        .and_then(|seconds| time_of_day(i64::from(seconds)).ok_or_else(out_of_range))
+    Delimiters::byte(role, given)
+        .map(Some)
+        .map_err(CopyError::Delimiter)
 }
 
 /// The delimiters of a STRUCT, with `oxedi.Delimiters`' defaults: `*`, `:`,
@@ -313,50 +364,23 @@ fn delimiters(value: &OptionValue) -> Result<Delimiters, CopyError> {
         Kind::Null => return Err(CopyError::NoValue { name: "delimiters" }),
         _ => return Err(wrong("delimiters", value, DELIMITERS)),
     };
-    let mut bytes: [Option<u8>; 5] = [Some(b'*'), Some(b':'), Some(b'~'), None, None];
+    let mut slots = DELIMITER_DEFAULTS;
     for (name, field) in fields {
-        let Some(index) = DELIMITER_FIELDS.iter().position(|known| known == name) else {
+        let Some((role, slot)) = slots.iter_mut().find(|(role, _)| role.word() == name) else {
             return Err(CopyError::UnknownDelimiter {
                 name: name.clone(),
-                known: DELIMITER_FIELDS,
+                known: DelimiterRole::ALL.map(DelimiterRole::word),
             });
         };
-        let given: &[u8] = match &field.kind {
-            Kind::Text(text) => text.as_bytes(),
-            Kind::Bytes(bytes) => bytes,
-            // A NULL leaves the delimiter out, as `None` does in Python;
-            // the writer refuses a missing one it needs.
-            Kind::Null if index >= 3 => {
-                if let Some(slot) = bytes.get_mut(index) {
-                    *slot = None;
-                }
-                continue;
-            }
-            _ => {
-                return Err(CopyError::OptionValue {
-                    name: "delimiters",
-                    value: format!("{} in the field {name:?}", field.shown),
-                    expected: DELIMITER,
-                });
-            }
-        };
-        let [byte] = given else {
-            return Err(CopyError::DelimiterLength {
-                name: name.clone(),
-                bytes: given.to_vec(),
-            });
-        };
-        if let Some(slot) = bytes.get_mut(index) {
-            *slot = Some(*byte);
-        }
+        *slot = delimiter_byte(*role, name, field)?;
     }
     let [
-        Some(element),
-        Some(component),
-        Some(segment),
-        repetition,
-        release,
-    ] = bytes
+        (_, Some(element)),
+        (_, Some(component)),
+        (_, Some(segment)),
+        (_, repetition),
+        (_, release),
+    ] = slots
     else {
         return Err(wrong("delimiters", value, DELIMITERS));
     };
@@ -373,13 +397,14 @@ fn number(text: &str, digits: usize) -> Option<i32> {
         .flatten()
 }
 
-/// Days since 1970-01-01 of a valid `YYYY-MM-DD` date.
-pub fn parse_date(text: &str) -> Option<i32> {
+/// The year, month and day of a `YYYY-MM-DD` text; the envelope checks that
+/// they are a calendar date.
+pub fn parse_date(text: &str) -> Option<(i32, i32, i32)> {
     let fields: Vec<&str> = text.split('-').collect();
     let [year, month, day] = fields.as_slice() else {
         return None;
     };
-    days_from_civil(number(year, 4)?, number(month, 2)?, number(day, 2)?)
+    Some((number(year, 4)?, number(month, 2)?, number(day, 2)?))
 }
 
 /// The hour, minute and second fields of `HH:MM`, `HHMM` or `HH:MM:SS`.
@@ -393,12 +418,13 @@ fn clock_fields(text: &str) -> Option<[&str; 3]> {
     }
 }
 
-/// Seconds since midnight of `HH:MM`, `HHMM` or `HH:MM:SS`.
-pub fn parse_time(text: &str) -> Option<i32> {
+/// The hour, minute and second of `HH:MM`, `HHMM` or `HH:MM:SS`; the envelope
+/// checks that they are a time from 00:00:00 to 23:59:59.
+pub fn parse_time(text: &str) -> Option<(i64, i64, i64)> {
     let [Some(hour), Some(minute), Some(second)] =
         clock_fields(text)?.map(|field| number(field, 2))
     else {
         return None;
     };
-    seconds_of_day(hour, minute, second)
+    Some((hour.into(), minute.into(), second.into()))
 }

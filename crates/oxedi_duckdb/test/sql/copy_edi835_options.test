@@ -60,7 +60,7 @@ statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-02-30', time '10:30');
 ----
-edi835: the option "date" is VARCHAR "2024-02-30"; it must be a DATE, or text in the form YYYY-MM-DD
+edi835: the option "date" is VARCHAR "2024-02-30": date 2024-02-30 is not a calendar date
 
 statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
@@ -80,21 +80,21 @@ COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02',
      time TIME '10:30:00.5');
 ----
-edi835: the option "time" is TIME 10:30:00.5, which has a fraction of a second; the envelope holds whole seconds
+edi835: the option "time" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of a second; the envelope holds whole seconds
 
 statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02',
      time TIME_NS '10:30:00.5');
 ----
-edi835: the option "time" is TIME_NS 10:30:00.5, which has a fraction of a second; the envelope holds whole seconds
+edi835: the option "time" is TIME_NS 10:30:00.5: time 10:30:00.5 has a fraction of a second; the envelope holds whole seconds
 
 statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02',
      time TIME '24:00:00');
 ----
-edi835: the option "time" is TIME 24:00:00, which is out of range for an X12 time; it must be from 00:00:00 to 23:59:59
+edi835: the option "time" is TIME 24:00:00: time 24:00:00 is out of range; it must be from 00:00:00 to 23:59:59
 
 statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
@@ -131,7 +131,7 @@ COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30',
      delimiters {'element': '**'});
 ----
-edi835: delimiter element must be exactly one byte, got 2 bytes: b'**'
+edi835: delimiter element must be exactly one byte, got 2 bytes: "**"
 
 statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
@@ -225,7 +225,7 @@ COPY (SELECT {'claims': list({'claim_id': c.claim_id, 'charge_amount': c.charge_
 TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
-edi835: table "claims" field "charge_amount" is DOUBLE, which is refused for the spec's decimal128(38, 2) values: a float may not hold the amount exactly; cast it to DECIMAL
+edi835: table "claims" field "charge_amount" is DOUBLE: a float may not hold the spec's decimal128(38, 2) values exactly; give decimal values; cast it to DECIMAL
 
 # A failed bind writes nothing.
 

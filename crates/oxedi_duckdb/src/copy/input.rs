@@ -216,20 +216,19 @@ fn bind_field(
     if !field.kind.converts_to(kind) {
         let float = matches!(field.kind, FieldType::Float | FieldType::Double);
         let (table, field_name, found) = (table.to_owned(), field.name.clone(), field.sql.clone());
-        return Err(if float && matches!(kind, ColumnType::Decimal128 { .. }) {
-            CopyError::FloatForDecimal {
+        return Err(match (float, kind.takes_float()) {
+            (true, Err(source)) => CopyError::FloatForDecimal {
+                table,
+                field: field_name,
+                sql: found,
+                source,
+            },
+            _ => CopyError::FieldType {
                 table,
                 field: field_name,
                 found,
                 expected: kind,
-            }
-        } else {
-            CopyError::FieldType {
-                table,
-                field: field_name,
-                found,
-                expected: kind,
-            }
+            },
         });
     }
     Ok(BoundField {

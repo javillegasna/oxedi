@@ -28,6 +28,18 @@ and the extension has its own version.
   reported (the repetition separator stays a finding); the interchange header's values are the
   exception and stay findings. `COPY` now refuses a `release` that is a letter, a digit, whitespace
   or equal to another delimiter.
+- `COPY` checks the `date` and `time` options with the core, for a typed value and for text
+  alike: text such as `'25:00'` or `'2024-02-30'`, of the right form but not a time or a day,
+  used to be reported as having the wrong form. A time with a fraction is `the option "time" is
+  TIME 10:30:00.5: time 10:30:00.5 has a fraction of a second; the envelope holds whole seconds`,
+  a time out of range is `... is TIME 24:00:00: time 24:00:00 is out of range; it must be from
+  00:00:00 to 23:59:59`, and a day the calendar lacks is `... is VARCHAR "2024-02-30": date
+  2024-02-30 is not a calendar date`.
+- `COPY` with a delimiter that is not one byte says `delimiter element must be exactly one byte,
+  got 2 bytes: "**"` (it was `b'**'`).
+- `COPY` with a DOUBLE or FLOAT field for a decimal column says `table "claims" field
+  "charge_amount" is DOUBLE: a float may not hold the spec's decimal128(38, 2) values exactly;
+  give decimal values; cast it to DECIMAL`.
 - `read_835` with an unknown `table_name` says `table "nope" is not a table of the spec; its
   tables are "adjustments", "claims", "payments", "provider_adjustments", "services";
   table_name may also be "diagnostics"` (it was `unknown table "nope"; table_name must be one

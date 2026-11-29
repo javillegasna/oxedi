@@ -206,8 +206,8 @@ fn a_date_is_a_date_or_iso_text() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"date\" is VARCHAR \"2024-02-30\"; it must be a DATE, or text \
-             in the form YYYY-MM-DD"
+            "edi835: the option \"date\" is VARCHAR \"2024-02-30\": date 2024-02-30 is not a \
+             calendar date"
                 .to_owned()
         )
     );
@@ -228,8 +228,8 @@ fn a_time_is_whole_seconds() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME 10:30:00.5, which has a fraction of a second; \
-             the envelope holds whole seconds"
+            "edi835: the option \"time\" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of \
+             a second; the envelope holds whole seconds"
                 .to_owned()
         )
     );
@@ -245,8 +245,8 @@ fn a_time_is_whole_seconds() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME 24:00:00, which is out of range for an X12 \
-             time; it must be from 00:00:00 to 23:59:59"
+            "edi835: the option \"time\" is TIME 24:00:00: time 24:00:00 is out of range; it \
+             must be from 00:00:00 to 23:59:59"
                 .to_owned()
         )
     );
@@ -256,8 +256,8 @@ fn a_time_is_whole_seconds() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is VARCHAR \"25:00\"; it must be a TIME or TIME_NS, or text in \
-             the form HH:MM, HHMM or HH:MM:SS"
+            "edi835: the option \"time\" is VARCHAR \"25:00\": time 25:00:00 is out of range; \
+             it must be from 00:00:00 to 23:59:59"
                 .to_owned()
         )
     );
@@ -286,8 +286,8 @@ fn a_time_ns_is_whole_seconds_too() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME_NS 10:30:00.5, which has a fraction of a \
-             second; the envelope holds whole seconds"
+            "edi835: the option \"time\" is TIME_NS 10:30:00.5: time 10:30:00.5 has a fraction \
+             of a second; the envelope holds whole seconds"
                 .to_owned()
         )
     );
@@ -297,8 +297,8 @@ fn a_time_ns_is_whole_seconds_too() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME_NS 24:00:00, which is out of range for an X12 \
-             time; it must be from 00:00:00 to 23:59:59"
+            "edi835: the option \"time\" is TIME_NS 24:00:00: time 24:00:00 is out of range; \
+             it must be from 00:00:00 to 23:59:59"
                 .to_owned()
         )
     );
@@ -314,7 +314,7 @@ fn delimiters_are_one_byte_each() {
     };
     assert_eq!(
         error(vec![("delimiters", delimiters("element", varchar("**")))]),
-        "edi835: delimiter element must be exactly one byte, got 2 bytes: b'**'"
+        "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
     );
     assert_eq!(
         error(vec![("delimiters", delimiters("sub", varchar("|")))]),
@@ -341,24 +341,20 @@ fn delimiters_are_one_byte_each() {
 
 #[test]
 fn dates_parse_strictly() {
-    assert_eq!(parse_date("1970-01-01"), Some(0));
-    assert_eq!(parse_date("2024-01-02"), Some(19_724));
-    assert_eq!(parse_date("2024-02-29"), Some(19_782));
-    assert_eq!(parse_date("1969-12-31"), Some(-1));
-    assert_eq!(parse_date("2023-02-29"), None);
+    assert_eq!(parse_date("1970-01-01"), Some((1970, 1, 1)));
+    assert_eq!(parse_date("2024-02-29"), Some((2024, 2, 29)));
+    // The fields are text forms only: the envelope checks the calendar.
+    assert_eq!(parse_date("2023-02-29"), Some((2023, 2, 29)));
     assert_eq!(parse_date("2024-1-02"), None);
-    assert_eq!(parse_date("2024-13-01"), None);
     assert_eq!(parse_date("20240102"), None);
 }
 
 #[test]
 fn times_parse_in_three_forms() {
-    assert_eq!(parse_time("10:30"), Some(37_800));
-    assert_eq!(parse_time("1030"), Some(37_800));
-    assert_eq!(parse_time("10:30:15"), Some(37_815));
-    assert_eq!(parse_time("23:59:59"), Some(86_399));
-    assert_eq!(parse_time("24:00"), None);
-    assert_eq!(parse_time("10:60"), None);
+    assert_eq!(parse_time("10:30"), Some((10, 30, 0)));
+    assert_eq!(parse_time("1030"), Some((10, 30, 0)));
+    assert_eq!(parse_time("10:30:15"), Some((10, 30, 15)));
+    assert_eq!(parse_time("24:00"), Some((24, 0, 0)));
     assert_eq!(parse_time("10-30"), None);
     assert_eq!(parse_time("1:30"), None);
 }

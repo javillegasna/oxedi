@@ -2117,7 +2117,7 @@ tokens and coarser dates. You can then share the tables, attach them to a ticket
 synthetic test files from them.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
 
-<span class="n">mask</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="s2">"a-secret-of-at-least-16-bytes"</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="s2">"year"</span><span class="p">)</span>
+<span class="n">mask</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="s2">"a-secret-of-at-least-16-bytes"</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">DateMode</span><span class="o">.</span><span class="n">YEAR</span><span class="p">)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="what-is-masked">What is masked<a class="headerlink" href="#what-is-masked" title="Permanent link">&para;</a></h2>
@@ -2180,7 +2180,7 @@ so a token can be reproduced from the key. Two consequences follow:</p>
 so it also hides the value of a diagnostic about the payer, the payee or a provider, such as one
 about a <code>DTM*405</code> date or a payer <code>REF02</code>. Amounts a diagnostic quotes stay as they are.
 A <code>LengthOutOfRange</code> diagnostic still states the length of the original value. With
-<code>dates="shift"</code>, a date inside a diagnostic is reduced to its year.</p>
+<code>dates=oxedi.DateMode.SHIFT</code>, a date inside a diagnostic is reduced to its year.</p>
 <h2 id="choose-what-happens-to-dates">Choose what happens to dates<a class="headerlink" href="#choose-what-happens-to-dates" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2191,31 +2191,31 @@ A <code>LengthOutOfRange</code> diagnostic still states the length of the origin
 </thead>
 <tbody>
 <tr>
-<td><code>"year"</code> (default)</td>
+<td><code>DateMode.YEAR</code> (default)</td>
 <td>January 1 of the same year.</td>
 </tr>
 <tr>
-<td><code>"shift"</code></td>
+<td><code>DateMode.SHIFT</code></td>
 <td>A claim and its service lines move by the same number of days, between -182 and +182, derived from the key and the claim's patient id. Intervals inside a claim are kept.</td>
 </tr>
 <tr>
-<td><code>"keep"</code></td>
+<td><code>DateMode.KEEP</code></td>
 <td>The date is unchanged.</td>
 </tr>
 </tbody>
 </table>
 <p>A claim with no patient id cannot be shifted: its dates and those of its service lines fall back
-to <code>"year"</code>.</p>
+to <code>DateMode.YEAR</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 
 <span class="n">key</span> <span class="o">=</span> <span class="s2">"a-secret-of-at-least-16-bytes"</span>
-<span class="k">for</span> <span class="n">dates</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"year"</span><span class="p">,</span> <span class="s2">"shift"</span><span class="p">):</span>
+<span class="k">for</span> <span class="n">dates</span> <span class="ow">in</span> <span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">DateMode</span><span class="o">.</span><span class="n">YEAR</span><span class="p">,</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">DateMode</span><span class="o">.</span><span class="n">SHIFT</span><span class="p">):</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">dates</span><span class="p">))</span>
     <span class="n">claims</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()[</span><span class="s2">"claims"</span><span class="p">]</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">dates</span><span class="p">,</span> <span class="n">claims</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"patient_last_name"</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">),</span> <span class="s2">"statement_from"</span><span class="p">)</span><span class="o">.</span><span class="n">row</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>year ('3955b11ab0c58e93', datetime.date(2024, 1, 1))
-shift ('3955b11ab0c58e93', datetime.date(2024, 4, 26))
+<div class="highlight"><pre><span></span><code>DateMode.YEAR ('3955b11ab0c58e93', datetime.date(2024, 1, 1))
+DateMode.SHIFT ('3955b11ab0c58e93', datetime.date(2024, 4, 26))
 </code></pre></div>
 <h2 id="the-key">The key<a class="headerlink" href="#the-key" title="Permanent link">&para;</a></h2>
 <p>The key is bytes or text of at least 16 bytes. A shorter one raises <code>ValueError</code>
@@ -2300,10 +2300,10 @@ parameter instead, so it never enters the SQL text:</p>
 <li><strong>Payer, payee and provider data.</strong> Names, addresses and identification codes of the payer, the
   payee and the rendering provider are not patient data and stay as they are.</li>
 </ul>
-<p>With the default <code>dates="year"</code>, this follows the HIPAA Safe Harbor identifiers that appear in the
-tables: names, member and claim numbers, and dates reduced to the year. <code>"shift"</code> and <code>"keep"</code>
-do not remove dates the way Safe Harbor requires. It is not a legal de-identification
-determination. Free text, rare combinations of values and the data you add yourself are still
+<p>With the default <code>dates=oxedi.DateMode.YEAR</code>, this follows the HIPAA Safe Harbor identifiers that
+appear in the tables: names, member and claim numbers, and dates reduced to the year.
+<code>DateMode.SHIFT</code> and <code>DateMode.KEEP</code> do not remove dates the way Safe Harbor requires. It is not a
+legal de-identification determination. Free text, rare combinations of values and the data you add yourself are still
 yours to review.</p>
 <h2 id="make-synthetic-test-files">Make synthetic test files<a class="headerlink" href="#make-synthetic-test-files" title="Permanent link">&para;</a></h2>
 <p>Masked tables are valid input for the writer, so you can turn a real file into a shareable one:</p>

@@ -2406,9 +2406,9 @@ part of the spec. A column carries a <code>phi</code> key with one of three word
   one the spec does not type).</li>
 <li><code>"date"</code> shifts or reduces a date. It needs a date (<code>DT</code>) column.</li>
 </ul>
-<p>A table can also carry <code>phi_seed</code>, the name of one <code>id</code> column. With <code>dates="shift"</code> its value
-decides how many days the row and the rows under it move; the built-in <code>claims</code> table uses
-<code>patient_id</code>.</p>
+<p>A table can also carry <code>phi_seed</code>, the name of one <code>id</code> column. With <code>dates=oxedi.DateMode.SHIFT</code>
+its value decides how many days the row and the rows under it move; the built-in <code>claims</code> table
+uses <code>patient_id</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="n">spec</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span><span class="o">.</span><span class="n">patch</span><span class="p">({</span>
     <span class="s2">"tables"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"claims"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"columns"</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">"contract_class"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"segment"</span><span class="p">:</span> <span class="s2">"REF"</span><span class="p">,</span> <span class="s2">"where"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"1"</span><span class="p">:</span> <span class="s2">"CE"</span><span class="p">},</span> <span class="s2">"element"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"phi"</span><span class="p">:</span> <span class="s2">"id"</span><span class="p">}</span>

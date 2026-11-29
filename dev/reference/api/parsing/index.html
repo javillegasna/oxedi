@@ -1621,6 +1621,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.DateMode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DateMode
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DateMode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DateMode.YEAR" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        YEAR
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DateMode.SHIFT" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SHIFT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DateMode.KEEP" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KEEP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.Stream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2685,6 +2735,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.DateMode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DateMode
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DateMode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DateMode.YEAR" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        YEAR
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DateMode.SHIFT" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SHIFT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DateMode.KEEP" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        KEEP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.Stream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3507,12 +3607,135 @@ originals cannot be recovered.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Copies of <code>diagnostics</code>, findings an external validator raised about <code>document</code>, masked as <code>parse</code> masks its own. A finding whose position in <code>own_text</code> is true was written by the adapter: its datum is masked but its message, which holds no value of the file, is kept.</p>
+        <p>Copies of <code>diagnostics</code>, findings an external validator raised about
+<code>document</code>, masked as <code>parse</code> masks its own. A finding whose position in
+<code>own_text</code> is true was written by the adapter: its datum is masked but
+its message, which holds no value of the file, is kept.</p>
 
 
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.DateMode" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">DateMode</span>
+
+
+<a href="#oxedi.DateMode" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>How a mask treats dates: <code>YEAR</code> moves each date to January 1 of its year,
+<code>SHIFT</code> moves every date of a row by the same number of days, <code>KEEP</code> leaves
+dates as they are.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.DateMode.YEAR" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">YEAR</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.DateMode.YEAR" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">YEAR</span><span class="p">:</span> <span class="n">DateMode</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Each date moves to January 1 of its year.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.DateMode.SHIFT" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">SHIFT</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.DateMode.SHIFT" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">SHIFT</span><span class="p">:</span> <span class="n">DateMode</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every date of a row moves by the same number of days.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.DateMode.KEEP" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">KEEP</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.DateMode.KEEP" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">KEEP</span><span class="p">:</span> <span class="n">DateMode</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Dates stay as they are.</p>
+
+    </div>
+
+</div>
+
+
+
 
 
 

@@ -462,6 +462,7 @@ fn binding_items() {
     let _: &str = Envelope::DEFAULT_QUALIFIER;
     let _: &str = Envelope::DEFAULT_USAGE_INDICATOR;
     let _: u64 = Envelope::DEFAULT_CONTROL_NUMBER;
+    let _: Delimiters = Envelope::DEFAULT_DELIMITERS;
     let _: for<'a> fn(&'a Diagnostic) -> &'a str = Diagnostic::origin;
     let _: for<'a> fn(&'a Diagnostic) -> Option<&'a str> = Diagnostic::code;
     let _: fn(&Diagnostic) -> String = Diagnostic::path_text;

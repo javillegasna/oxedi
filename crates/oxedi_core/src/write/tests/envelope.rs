@@ -405,3 +405,10 @@ fn a_time_in_ticks_is_whole_seconds_in_range() {
         "time -1 second after midnight is before midnight; it must be from 00:00:00 to 23:59:59"
     );
 }
+
+#[test]
+fn the_default_delimiters_are_the_envelopes() {
+    let envelope = Envelope::with_ids("SENDER", "RECEIVER", 0, 0);
+    assert_eq!(envelope.delimiters, Envelope::DEFAULT_DELIMITERS);
+    assert_eq!(Envelope::DEFAULT_DELIMITERS.repetition, Some(b'^'));
+}

@@ -12,12 +12,12 @@ fn builtins() -> Builtins {
 }
 
 fn spec(builtins: &Builtins) -> &BuiltinSchema {
-    builtins.default()
+    builtins.fallback()
 }
 
 fn schema(table: &str) -> Vec<(String, ColumnType)> {
     builtins()
-        .default()
+        .fallback()
         .table(table)
         .map(|schema| schema.columns.clone())
         .unwrap_or_default()

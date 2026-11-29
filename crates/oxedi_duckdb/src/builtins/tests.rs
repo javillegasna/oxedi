@@ -1,6 +1,6 @@
-use oxedi_core::Document;
+use oxedi_core::api::{Builtin, Identity};
 
-use super::Builtins;
+use super::{Builtins, LookupError};
 
 const TABLES: [&str; 5] = [
     "adjustments",
@@ -11,38 +11,41 @@ const TABLES: [&str; 5] = [
 ];
 
 #[test]
-fn every_registry_entry_has_a_schema_at_its_position() {
+fn the_cache_holds_every_builtin() {
     let builtins = Builtins::load();
-    let schemas: Vec<_> = builtins.iter().collect();
-    assert_eq!(schemas.len(), oxedi_core::Builtin::all().len());
-    for (schema, known) in schemas.iter().zip(oxedi_core::Builtin::all()) {
+    assert_eq!(builtins.iter().count(), Builtin::all().len());
+    for known in Builtin::all() {
+        let Some(schema) = builtins.schema_of(known) else {
+            panic!("version {} has no schema", known.version.text());
+        };
         assert_eq!(schema.version(), known.version.text());
-        assert!(std::ptr::eq(builtins.of(known).unwrap(), *schema));
     }
 }
 
 #[test]
-fn the_default_is_5010_and_4010_follows() {
+fn a_version_text_finds_its_schema() {
     let builtins = Builtins::load();
+    let identity = Identity::at_text("4010").unwrap();
     assert_eq!(
-        builtins.default().version(),
-        oxedi_core::Builtin::DEFAULT_VERSION.text()
-    );
-    assert_eq!(
-        builtins.by_version("4010").map(|b| b.version()).ok(),
+        builtins.by_identity(identity).map(|b| b.version()).ok(),
         Some("4010")
     );
-    let error = builtins.by_version("3070").unwrap_err();
-    assert_eq!(
-        error.to_string(),
-        "unknown version \"3070\"; version must be one of \"5010\", \"4010\""
-    );
+}
+
+#[test]
+fn an_unknown_version_is_the_cores() {
+    let builtins = Builtins::load();
+    let core = Builtin::find_text("835", "3070").unwrap_err();
+    let Err(error) = builtins.by_version("3070") else {
+        panic!("3070 is not a built-in");
+    };
+    assert_eq!(error.split().unwrap().to_string(), core.to_string());
 }
 
 #[test]
 fn every_builtin_projects_the_same_tables_with_the_same_columns() {
     let builtins = Builtins::load();
-    let default = builtins.default();
+    let default = builtins.fallback();
     let mut names = default.table_names();
     names.sort();
     assert_eq!(names, TABLES);
@@ -59,35 +62,17 @@ fn every_builtin_projects_the_same_tables_with_the_same_columns() {
 #[test]
 fn a_table_is_found_by_name() {
     let builtins = Builtins::load();
-    let claims = builtins.default().table("claims");
+    let claims = builtins.fallback().table("claims");
     assert_eq!(claims.map(|t| t.name.as_str()), Some("claims"));
     assert!(claims.is_some_and(|t| t.columns.iter().any(|(name, _)| name == "claim_id")));
-    assert!(builtins.default().table("nope").is_none());
-}
-
-fn interchange(version: &str) -> Vec<u8> {
-    format!(
-        "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*:~\
-         GS*HP*SENDER*RECEIVER*20240101*1200*1*X*{version}~ST*835*0001~SE*2*0001~GE*1*1~IEA*1*000000001~"
-    )
-    .into_bytes()
+    assert!(builtins.fallback().table("nope").is_none());
 }
 
 #[test]
-fn select_follows_the_declared_version() {
-    let builtins = Builtins::load();
-    for (declared, expected) in [
-        ("004010X091A1", "4010"),
-        ("005010X221A1", "5010"),
-        ("999999", "5010"),
-    ] {
-        let Ok(document) = Document::parse(interchange(declared)) else {
-            panic!("the interchange indexes");
-        };
-        assert_eq!(
-            builtins.select(document.segments()).map(|b| b.version()),
-            Some(expected),
-            "{declared}"
-        );
-    }
+fn an_undescribed_builtin_is_an_internal_error_that_says_what_to_do() {
+    assert_eq!(
+        LookupError::Undescribed("5010").split().unwrap_err(),
+        "the schema cache has no entry for the built-in of version 5010; it is built from \
+         every built-in of the core, so this is a bug: report it"
+    );
 }

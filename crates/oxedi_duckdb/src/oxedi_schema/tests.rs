@@ -1,14 +1,15 @@
 use std::error::Error;
 
-use oxedi_core::ColumnType;
+use oxedi_core::api::{Builtin, ColumnType};
 
 use super::{Row, SchemaError, builtin, rows};
 use crate::builtins::Builtins;
+use crate::options::VersionOption;
 use crate::types::SqlType;
 
 fn of(table: &str, binary: bool) -> Vec<Row> {
     let builtins = Builtins::load();
-    let Ok(rows) = rows(builtins.default(), binary) else {
+    let Ok(rows) = rows(builtins.fallback(), binary) else {
         panic!("the default built-in is described");
     };
     rows.into_iter().filter(|row| row.table == table).collect()
@@ -92,14 +93,18 @@ fn types_are_the_ones_read_835_gives() {
 fn the_version_picks_the_builtin() {
     let builtins = Builtins::load();
     assert_eq!(
-        builtin(&builtins, None).map(|b| b.version()).ok(),
+        builtin(&builtins, &VersionOption::FromFile)
+            .map(|b| b.version())
+            .ok(),
         Some("5010")
     );
     assert_eq!(
-        builtin(&builtins, Some("4010")).map(|b| b.version()).ok(),
+        builtin(&builtins, &VersionOption::Named("4010".to_owned()))
+            .map(|b| b.version())
+            .ok(),
         Some("4010")
     );
-    let Err(error) = builtin(&builtins, Some("3070")) else {
+    let Err(error) = builtin(&builtins, &VersionOption::Named("3070".to_owned())) else {
         panic!("3070 is not a built-in");
     };
     assert_eq!(
@@ -148,7 +153,7 @@ fn macro_parameter_without_a_name() {
 fn unknown_version() {
     assert_eq!(
         SchemaError::UnknownVersion {
-            source: oxedi_core::Builtin::find_text("835", "6020").unwrap_err(),
+            source: Builtin::find_text("835", "6020").unwrap_err(),
         }
         .to_string(),
         "oxedi_schema: unknown version \"6020\"; version must be one of \"5010\", \"4010\""
@@ -186,7 +191,7 @@ fn internal() {
 #[test]
 fn no_schema_error_has_a_source() {
     let version = SchemaError::UnknownVersion {
-        source: oxedi_core::Builtin::find_text("835", "3070").unwrap_err(),
+        source: Builtin::find_text("835", "3070").unwrap_err(),
     };
     let null = SchemaError::NullOption { name: "binary" };
     for error in [version, null] {

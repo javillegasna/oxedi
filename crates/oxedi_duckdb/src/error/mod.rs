@@ -6,6 +6,8 @@ use std::fmt;
 
 use oxedi_core::{ColumnType, DocumentError, MaskError};
 
+use crate::builtins::LookupError;
+
 /// The name every message starts with, as DuckDB shows it to the user.
 pub const FUNCTION: &str = "read_835";
 
@@ -267,6 +269,15 @@ pub(crate) fn macro_hint(parameter: Option<&str>, value: &str) -> (String, Strin
             format!("a parameter as {value:?}"),
             "<the parameter>".to_owned(),
         ),
+    }
+}
+
+impl From<LookupError> for ReadError {
+    fn from(error: LookupError) -> ReadError {
+        match error.split() {
+            Ok(source) => ReadError::UnknownVersion { source },
+            Err(message) => ReadError::Internal { message },
+        }
     }
 }
 

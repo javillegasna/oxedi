@@ -8,6 +8,7 @@ use oxedi_core::ColumnType;
 use oxedi_core::column::RowError;
 use oxedi_core::write::WriteError;
 
+use crate::builtins::LookupError;
 use crate::function::FromPanic;
 
 /// The name every message starts with: the format's name in `COPY`.
@@ -172,6 +173,15 @@ fn quoted<S: AsRef<str>>(names: &[S]) -> String {
 /// Bytes as a Python bytes literal, e.g. `b'**'`.
 pub fn bytes_literal(bytes: &[u8]) -> String {
     format!("b'{}'", bytes.escape_ascii())
+}
+
+impl From<LookupError> for CopyError {
+    fn from(error: LookupError) -> CopyError {
+        match error.split() {
+            Ok(source) => CopyError::UnknownVersion { source },
+            Err(message) => CopyError::Internal { message },
+        }
+    }
 }
 
 impl From<oxedi_core::UnknownVersion> for CopyError {

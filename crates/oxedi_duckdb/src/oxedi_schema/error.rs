@@ -3,8 +3,9 @@
 
 use std::fmt;
 
-use oxedi_core::ColumnType;
+use oxedi_core::api::{ColumnType, UnknownVersion};
 
+use crate::builtins::LookupError;
 use crate::error::macro_hint;
 use crate::function::FromPanic;
 
@@ -31,7 +32,7 @@ pub enum SchemaError {
     /// `version` names no built-in spec.
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
-        source: oxedi_core::UnknownVersion,
+        source: UnknownVersion,
     },
     /// A column type of the core has no DuckDB type here.
     UnsupportedType {
@@ -50,8 +51,17 @@ pub enum SchemaError {
     },
 }
 
-impl From<oxedi_core::UnknownVersion> for SchemaError {
-    fn from(source: oxedi_core::UnknownVersion) -> SchemaError {
+impl From<LookupError> for SchemaError {
+    fn from(error: LookupError) -> SchemaError {
+        match error.split() {
+            Ok(source) => SchemaError::UnknownVersion { source },
+            Err(message) => SchemaError::Internal { message },
+        }
+    }
+}
+
+impl From<UnknownVersion> for SchemaError {
+    fn from(source: UnknownVersion) -> SchemaError {
         SchemaError::UnknownVersion { source }
     }
 }

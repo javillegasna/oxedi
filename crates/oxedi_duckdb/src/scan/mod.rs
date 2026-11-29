@@ -189,7 +189,9 @@ fn builtin_of<'b>(
     let picked = if bound.forced {
         bound.builtins.by_version(bound.bound_version).ok()
     } else {
-        bound.builtins.select(document.segments())
+        bound
+            .builtins
+            .schema_of(oxedi_core::Builtin::select(document.segments()))
     };
     picked.ok_or_else(|| ReadError::Internal {
         message: format!(

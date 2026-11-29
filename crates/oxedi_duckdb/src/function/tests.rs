@@ -54,7 +54,7 @@ fn a_named_table_is_read_as_named() {
     let builtins = Builtins::load();
     let choice = TableChoice::Named("diagnostics".to_owned());
     assert_eq!(
-        table_name(builtins.default(), &choice).ok(),
+        table_name(builtins.fallback(), &choice).ok(),
         Some("diagnostics")
     );
 }

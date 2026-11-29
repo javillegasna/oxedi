@@ -15,7 +15,7 @@ use crate::builtins::{BuiltinSchema, Builtins};
 use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
-use crate::options::{NAMED, Options, TableChoice};
+use crate::options::{NAMED, Options, TableChoice, VersionOption};
 use crate::scan::{Bound, Scan};
 use crate::types::{self, SqlType};
 
@@ -99,7 +99,7 @@ pub(crate) unsafe extern "C" fn drop_box<T>(pointer: *mut c_void) {
     }
 }
 
-/// An error a callback can report a caught panic as.
+/// An internal error a callback can report: a caught panic or a missing handle.
 pub(crate) trait FromPanic {
     /// The error for a panic with this message.
     fn from_panic(message: String) -> Self;
@@ -209,22 +209,23 @@ fn no_context(what: &str) -> ReadError {
     }
 }
 
-/// The built-ins `read_835` was registered with.
+/// The built-ins the function was registered with.
 ///
 /// # Safety
 ///
-/// `info` must be the live bind info of `read_835`.
-unsafe fn extra_info<'a>(info: ffi::duckdb_bind_info) -> Result<&'a Arc<Builtins>, ReadError> {
-    // SAFETY: the extra info of `read_835` is the `Arc<Builtins>` set at
-    // registration, alive as long as the function.
+/// `info` must be the live bind info of a function registered with an
+/// `Arc<Builtins>` as its extra info.
+pub(crate) unsafe fn extra_info<'a, E: FromPanic>(
+    info: ffi::duckdb_bind_info,
+) -> Result<&'a Arc<Builtins>, E> {
+    // SAFETY: the extra info is the `Arc<Builtins>` set at registration,
+    // alive as long as the function (caller contract).
     unsafe {
         ffi::duckdb_bind_get_extra_info(info)
             .cast::<Arc<Builtins>>()
             .as_ref()
     }
-    .ok_or_else(|| ReadError::Internal {
-        message: "the function has no extra info".to_owned(),
-    })
+    .ok_or_else(|| E::from_panic("the function has no extra info".to_owned()))
 }
 
 /// The files the call reads, and the file system that reads them.
@@ -254,10 +255,10 @@ unsafe fn caller_files(
 /// `info` must be the live bind info of `read_835`.
 unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
     // SAFETY: `info` is the live bind info (caller contract).
-    let builtins = unsafe { extra_info(info) }?;
+    let builtins = unsafe { extra_info::<ReadError>(info) }?;
     // SAFETY: as above.
     let options = unsafe { Options::of_bind(info) }?;
-    let builtin = builtins.pick(options.version.as_deref())?;
+    let builtin = builtins.by_option(&options.version)?;
     let shape = Shape::of(builtin, &options)?;
     // SAFETY: as above.
     unsafe { add_columns(info, &shape, options.filename) }?;
@@ -272,7 +273,7 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
         columns: shape.columns,
         types: shape.types,
         bound_version: builtin.version(),
-        forced: options.version.is_some(),
+        forced: options.version != VersionOption::FromFile,
         filename: options.filename,
         ignore_errors: options.ignore_errors,
         binary: options.binary,

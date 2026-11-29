@@ -40,7 +40,11 @@ fn without_table_name_the_spec_default_table_is_read() {
     let builtins = Builtins::load();
     for builtin in builtins.iter() {
         let expected = builtin.spec().default_table();
-        assert!(expected.is_some(), "{}", builtin.version());
+        assert!(
+            expected.is_some(),
+            "{}",
+            builtin.version().unwrap_or_default()
+        );
         assert_eq!(
             table_name(builtin, &TableChoice::SpecDefault).ok(),
             expected

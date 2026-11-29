@@ -73,7 +73,7 @@ fn the_bound_table_alone_holds_the_rows_of_a_full_run_on_every_core_file() {
                     &alone,
                     table,
                     "{name}, {}: {}",
-                    builtin.version(),
+                    builtin.version().unwrap_or_default(),
                     table.name()
                 );
                 checked += 1;

@@ -3,9 +3,11 @@
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{DateMode, Identity, Mask, Spec, SpecChoice, UnknownVersion};
+use oxedi_core::api::{DateMode, Identity, Mask, UnknownVersion};
 
+use crate::builtins::SpecSchema;
 use crate::error::ReadError;
+use crate::scan::BoundSpec;
 use crate::value::Value;
 
 /// The named parameters, in registration order, with whether each is a
@@ -69,12 +71,15 @@ impl VersionOption {
         }
     }
 
-    /// The spec choice a bind makes over `builtin`'s spec: `Given` when a
-    /// version was named, so every file uses it.
-    pub fn choice(&self, builtin: &'static Spec) -> SpecChoice<&'static Spec> {
+    /// The spec a bind reads with over `schema`: `Given` when a version was
+    /// named, so every file uses it; else each file's declared version, with
+    /// the default built-in's identity bound.
+    pub fn bound_spec(&self, schema: &SpecSchema) -> BoundSpec {
         match self {
-            VersionOption::FromFile => SpecChoice::Declared,
-            VersionOption::Named(_) => SpecChoice::Given(builtin),
+            VersionOption::FromFile => BoundSpec::Declared {
+                bound: Identity::fallback(),
+            },
+            VersionOption::Named(_) => BoundSpec::Given(schema.shared_spec()),
         }
     }
 }

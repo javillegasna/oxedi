@@ -16,7 +16,7 @@ use oxedi_core::api::{
     ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, read, read_tables,
 };
 
-use crate::builtins::{BuiltinSchema, Builtins};
+use crate::builtins::{Builtins, SpecSchema};
 use crate::diagnostics;
 use crate::error::ReadError;
 use crate::files::FileSystem;
@@ -39,11 +39,8 @@ pub struct Bound {
     pub columns: Vec<(String, ColumnType)>,
     /// The DuckDB type of each column.
     pub types: Vec<SqlType>,
-    /// The built-in whose spec the columns were bound with.
-    pub bound: Identity<'static>,
-    /// `Given` the bound spec when the call named a version, so every file
-    /// uses it; else `Declared`, so each file uses the version it declares.
-    pub spec: SpecChoice<&'static Spec>,
+    /// The spec the call reads with.
+    pub spec: BoundSpec,
     /// Whether a `filename` column follows the table's columns.
     pub filename: bool,
     /// Whether the table is `diagnostics`, which every spec shares.
@@ -55,6 +52,29 @@ pub struct Bound {
     pub binary: bool,
     /// The mask that hides patient data, when one was asked for.
     pub mask: Option<Mask>,
+}
+
+/// The spec a bind reads with.
+#[derive(Debug, Clone)]
+pub enum BoundSpec {
+    /// Each file uses the built-in version it declares; the columns were
+    /// bound with the built-in `bound` names.
+    Declared {
+        /// The built-in whose spec the columns were bound with.
+        bound: Identity<'static>,
+    },
+    /// Every file uses this spec.
+    Given(Arc<Spec>),
+}
+
+impl BoundSpec {
+    /// The choice a read makes over the file's segments.
+    pub fn choice(&self) -> SpecChoice<Arc<Spec>> {
+        match self {
+            BoundSpec::Declared { .. } => SpecChoice::Declared,
+            BoundSpec::Given(spec) => SpecChoice::Given(Arc::clone(spec)),
+        }
+    }
 }
 
 /// The bound table of the file being emitted.
@@ -154,7 +174,7 @@ fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
 /// large to store is a diagnostic of the table that would hold it.
 fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
     let options = ReadOptions {
-        spec: bound.spec.clone(),
+        spec: bound.spec.choice(),
         mask: bound.mask.as_ref(),
         ..ReadOptions::default()
     };
@@ -171,9 +191,11 @@ fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError>
         Ok(document) => document,
         Err(source) => return unparsable(bound, file, bytes, source),
     };
-    let chosen = bound.spec.clone().choose(document.segments());
-    if let ChosenSpec::Builtin(builtin) = &chosen {
-        check_schema(bound, file, schema_of(bound, file, builtin)?)?;
+    let chosen = bound.spec.choice().choose(document.segments());
+    if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
+        (&chosen, &bound.spec)
+    {
+        check_schema(bound, file, identity, builtin)?;
     }
     project(
         chosen.spec(),
@@ -212,7 +234,7 @@ fn schema_of<'b>(
     bound: &'b Bound,
     file: &str,
     builtin: &'static Builtin,
-) -> Result<&'b BuiltinSchema, ReadError> {
+) -> Result<&'b SpecSchema, ReadError> {
     bound
         .builtins
         .schema_of(builtin)
@@ -221,10 +243,15 @@ fn schema_of<'b>(
         })
 }
 
-/// Refuses a built-in that does not project the bound table with the bound
-/// columns.
-fn check_schema(bound: &Bound, file: &str, builtin: &BuiltinSchema) -> Result<(), ReadError> {
-    let same = builtin
+/// Refuses the built-in a file declared when it does not project the bound
+/// table with the bound columns.
+fn check_schema(
+    bound: &Bound,
+    file: &str,
+    identity: &Identity<'static>,
+    declared: &'static Builtin,
+) -> Result<(), ReadError> {
+    let same = schema_of(bound, file, declared)?
         .table(&bound.table)
         .is_some_and(|table| table.columns == bound.columns);
     if same {
@@ -233,8 +260,8 @@ fn check_schema(bound: &Bound, file: &str, builtin: &BuiltinSchema) -> Result<()
     Err(ReadError::SchemaMismatch {
         file: file.to_owned(),
         table: bound.table.clone(),
-        version: builtin.version(),
-        bound: bound.bound.version.text(),
+        version: declared.version.text(),
+        bound: identity.version.text(),
     })
 }
 

@@ -27,14 +27,22 @@ fn every_table_of_read_835_is_described_in_order() {
     let builtins = Builtins::load();
     for built in builtins.iter() {
         let Ok(rows) = rows(built, false) else {
-            panic!("version {} is described", built.version());
+            panic!(
+                "version {} is described",
+                built.version().unwrap_or_default()
+            );
         };
         let mut tables: Vec<&str> = rows.iter().map(|row| row.table.as_str()).collect();
         tables.dedup();
         let mut expected = built.table_names();
         expected.push("diagnostics".to_owned());
-        assert_eq!(tables, expected, "version {}", built.version());
-        for table in &built.tables {
+        assert_eq!(
+            tables,
+            expected,
+            "version {}",
+            built.version().unwrap_or_default()
+        );
+        for table in built.tables.iter() {
             let described: Vec<(String, i32)> = rows
                 .iter()
                 .filter(|row| row.table == table.name)
@@ -94,14 +102,14 @@ fn the_version_picks_the_builtin() {
     let builtins = Builtins::load();
     assert_eq!(
         builtin(&builtins, &VersionOption::FromFile)
-            .map(|b| b.version())
-            .ok(),
+            .ok()
+            .and_then(|b| b.version()),
         Some("5010")
     );
     assert_eq!(
         builtin(&builtins, &VersionOption::Named("4010".to_owned()))
-            .map(|b| b.version())
-            .ok(),
+            .ok()
+            .and_then(|b| b.version()),
         Some("4010")
     );
     let Err(error) = builtin(&builtins, &VersionOption::Named("3070".to_owned())) else {

@@ -20,7 +20,7 @@ use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
 
-use crate::builtins::{BuiltinSchema, BuiltinTable, Builtins};
+use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::diagnostics;
 use crate::function::{TableFunction, c_message, drop_box, extra_info, guarded};
 use crate::options::{Named, VersionOption, named, version_option};
@@ -88,7 +88,7 @@ impl Row {
 
 /// The rows of one spec table, in column order.
 fn table_rows(
-    table: &BuiltinTable,
+    table: &SchemaTable,
     binary: bool,
 ) -> impl Iterator<Item = Result<Row, SchemaError>> + '_ {
     let parents = table.parents.iter().map(Option::as_deref);
@@ -123,7 +123,7 @@ fn diagnostic_rows(binary: bool) -> Result<Vec<Row>, SchemaError> {
 
 /// Every column of every table `read_835` returns for `builtin`: the spec's
 /// tables, then `diagnostics`.
-pub fn rows(builtin: &BuiltinSchema, binary: bool) -> Result<Vec<Row>, SchemaError> {
+pub fn rows(builtin: &SpecSchema, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = builtin
         .tables
         .iter()
@@ -137,7 +137,7 @@ pub fn rows(builtin: &BuiltinSchema, binary: bool) -> Result<Vec<Row>, SchemaErr
 pub fn builtin<'b>(
     builtins: &'b Builtins,
     version: &VersionOption,
-) -> Result<&'b BuiltinSchema, SchemaError> {
+) -> Result<&'b SpecSchema, SchemaError> {
     Ok(builtins.by_option(version)?)
 }
 

@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use libduckdb_sys as ffi;
 use oxedi_core::api::ColumnType;
 
-use crate::builtins::{BuiltinSchema, BuiltinTable, Builtins};
+use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
@@ -152,7 +152,7 @@ struct Shape {
 impl Shape {
     /// The shape of the table `options` names: the diagnostics, or one of
     /// `builtin`'s tables.
-    fn of(builtin: &BuiltinSchema, options: &Options) -> Result<Shape, ReadError> {
+    fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
         if name == diagnostics::TABLE {
             return Ok(Shape {
@@ -177,22 +177,19 @@ impl Shape {
 
 /// The schema of the table `name` of `builtin`; the core's error when the
 /// spec defines no such table.
-fn table_of<'a>(builtin: &'a BuiltinSchema, name: &str) -> Result<&'a BuiltinTable, ReadError> {
+fn table_of<'a>(builtin: &'a SpecSchema, name: &str) -> Result<&'a SchemaTable, ReadError> {
     builtin.spec().require_table(name)?;
     builtin.table(name).ok_or_else(|| ReadError::Internal {
         message: format!(
-            "the schema of version {} lacks table {name:?}; it is built from the spec's tables, \
+            "the schema of {} lacks table {name:?}; it is built from the spec's tables, \
              so this is a bug: report it",
-            builtin.version()
+            builtin.origin().describe()
         ),
     })
 }
 
 /// The table `table_name` names, or the default table of `builtin`'s spec.
-fn table_name<'a>(
-    builtin: &'a BuiltinSchema,
-    choice: &'a TableChoice,
-) -> Result<&'a str, ReadError> {
+fn table_name<'a>(builtin: &'a SpecSchema, choice: &'a TableChoice) -> Result<&'a str, ReadError> {
     match choice {
         TableChoice::Named(name) => Ok(name),
         TableChoice::SpecDefault => {
@@ -201,8 +198,8 @@ fn table_name<'a>(
                 .default_table()
                 .ok_or_else(|| ReadError::Internal {
                     message: format!(
-                        "the built-in spec for version {} declares no default table",
-                        builtin.version()
+                        "the spec of {} declares no default table",
+                        builtin.origin().describe()
                     ),
                 })
         }
@@ -278,8 +275,7 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
         table: shape.table,
         columns: shape.columns,
         types: shape.types,
-        spec: options.version.choice(builtin.spec()),
-        bound: builtin.identity(),
+        spec: options.version.bound_spec(builtin),
         filename: options.filename,
         ignore_errors: options.ignore_errors,
         binary: options.binary,

@@ -23,13 +23,6 @@ pub enum Origin {
     /// One of the core's built-ins.
     Builtin(&'static Builtin),
     /// A stack of packages the caller gave, named by its top package.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "TODO: constructed where a stack of packages is loaded"
-        )
-    )]
     Packages {
         /// The id of the top package.
         top: String,

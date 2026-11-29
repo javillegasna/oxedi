@@ -120,6 +120,15 @@ ORDER BY table_name, position;
 
 `diagnostics` is listed because `read_835` returns it; `COPY` does not take it.
 
+`packages` describes the tables of a stack of package files of your own instead of a built-in.
+The last file is the top and the others are its bases, in any order; the files are read with
+DuckDB's file system and the stack is checked as `oxedi.validate_stack` checks it. It cannot be
+given with `version`, and it lists the whole stack (the shipped files too).
+
+```sql
+SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+```
+
 ## Read the diagnostics
 
 `table_name := 'diagnostics'` returns the diagnostics of the parse, one row each:

@@ -2,9 +2,10 @@ use std::error::Error;
 
 use oxedi_core::api::{Builtin, ColumnType};
 
-use super::{Row, SchemaError, builtin, rows};
+use super::{Row, SchemaError, rows};
 use crate::builtins::Builtins;
 use crate::options::VersionOption;
+use crate::packages::PackagesError;
 use crate::types::SqlType;
 
 fn of(table: &str, binary: bool) -> Vec<Row> {
@@ -97,6 +98,14 @@ fn types_are_the_ones_read_835_gives() {
     assert_eq!(find(&diagnostics, "level").position, 1);
 }
 
+/// The built-in `version` names, the default for `FromFile`.
+fn builtin<'b>(
+    builtins: &'b Builtins,
+    version: &VersionOption,
+) -> Result<&'b crate::builtins::SpecSchema, SchemaError> {
+    Ok(builtins.by_option(version)?)
+}
+
 #[test]
 fn the_version_picks_the_builtin() {
     let builtins = Builtins::load();
@@ -126,6 +135,18 @@ fn null_option() {
     assert_eq!(
         SchemaError::NullOption { name: "binary" }.to_string(),
         "oxedi_schema: binary must not be NULL; leave it out to use its default"
+    );
+}
+
+#[test]
+fn packages_error_is_the_stacks_text() {
+    assert_eq!(
+        SchemaError::Packages {
+            source: PackagesError::Empty
+        }
+        .to_string(),
+        "oxedi_schema: packages must not be empty; give the package files, bases first and the \
+         top last"
     );
 }
 
@@ -202,7 +223,10 @@ fn no_schema_error_has_a_source() {
         source: Builtin::find_text("835", "3070").unwrap_err(),
     };
     let null = SchemaError::NullOption { name: "binary" };
-    for error in [version, null] {
+    let packages = SchemaError::Packages {
+        source: PackagesError::Empty,
+    };
+    for error in [version, null, packages] {
         assert!(error.source().is_none(), "{error}");
     }
 }

@@ -40,13 +40,9 @@ pub unsafe fn register(
     unsafe {
         ffi::duckdb_table_function_set_name(function.0, name.as_ptr());
         ffi::duckdb_table_function_add_parameter(function.0, any.raw());
-        for (parameter, boolean) in NAMED {
+        for (parameter, kind) in NAMED {
             let parameter = CString::new(parameter).map_err(|err| err.to_string())?;
-            let kind = if boolean {
-                types::boolean_type()
-            } else {
-                types::varchar_type()
-            };
+            let kind = kind.logical_type();
             ffi::duckdb_table_function_add_named_parameter(
                 function.0,
                 parameter.as_ptr(),
@@ -206,10 +202,8 @@ fn table_name<'a>(builtin: &'a SpecSchema, choice: &'a TableChoice) -> Result<&'
     }
 }
 
-fn no_context(what: &str) -> ReadError {
-    ReadError::Internal {
-        message: format!("the bind has no {what}"),
-    }
+pub(crate) fn no_context<E: FromPanic>(what: &str) -> E {
+    E::from_panic(format!("the bind has no {what}"))
 }
 
 /// The built-ins the function was registered with.
@@ -242,13 +236,13 @@ unsafe fn caller_files(
 ) -> Result<(Vec<String>, FileSystem), ReadError> {
     // SAFETY: `info` is the live bind info (caller contract); the context
     // is dropped at the end of this function.
-    let context =
-        unsafe { ClientContext::of_bind(info) }.ok_or_else(|| no_context("client context"))?;
+    let context = unsafe { ClientContext::of_bind(info) }
+        .ok_or_else(|| no_context::<ReadError>("client context"))?;
     // The bind data holding the file system is dropped before the client
     // context it refers to.
     let file_system = context
         .file_system()
-        .ok_or_else(|| no_context("file system"))?;
+        .ok_or_else(|| no_context::<ReadError>("file system"))?;
     let files = files::resolve(&options.paths, &CallerSettings::of(&context), &file_system)?;
     Ok((files, file_system))
 }

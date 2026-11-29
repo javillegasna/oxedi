@@ -7,19 +7,42 @@ use oxedi_core::api::{DateMode, Identity, Mask, UnknownVersion};
 
 use crate::builtins::SpecSchema;
 use crate::error::ReadError;
+use crate::packages::{ListFault, PackagesError};
 use crate::scan::BoundSpec;
+use crate::types::{self, LogicalType};
 use crate::value::Value;
 
-/// The named parameters, in registration order, with whether each is a
-/// boolean (else a VARCHAR).
-pub const NAMED: [(&str, bool); 7] = [
-    ("table_name", false),
-    ("filename", true),
-    ("version", false),
-    ("binary", true),
-    ("ignore_errors", true),
-    ("mask_key", false),
-    ("mask_dates", false),
+/// The SQL type of a named parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParamType {
+    /// A VARCHAR.
+    Varchar,
+    /// A BOOLEAN.
+    Boolean,
+    /// A list of VARCHAR.
+    VarcharList,
+}
+
+impl ParamType {
+    /// A new logical type handle for this type.
+    pub fn logical_type(self) -> LogicalType {
+        match self {
+            ParamType::Varchar => types::varchar_type(),
+            ParamType::Boolean => types::boolean_type(),
+            ParamType::VarcharList => types::list_type(types::varchar_type()),
+        }
+    }
+}
+
+/// The named parameters, in registration order, with their types.
+pub const NAMED: [(&str, ParamType); 7] = [
+    ("table_name", ParamType::Varchar),
+    ("filename", ParamType::Boolean),
+    ("version", ParamType::Varchar),
+    ("binary", ParamType::Boolean),
+    ("ignore_errors", ParamType::Boolean),
+    ("mask_key", ParamType::Varchar),
+    ("mask_dates", ParamType::Varchar),
 ];
 
 /// What one call of `read_835` asked for.
@@ -80,6 +103,30 @@ impl VersionOption {
                 bound: Identity::fallback(),
             },
             VersionOption::Named(_) => BoundSpec::Given(schema.shared_spec()),
+        }
+    }
+}
+
+/// The spec a call names: a built-in by version, or a stack of package files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpecOption {
+    /// A built-in, or the file's own version.
+    Builtin(VersionOption),
+    /// The package files, bases first and the top last.
+    Packages(Vec<String>),
+}
+
+impl SpecOption {
+    /// The spec the call names: `packages` is `None` when the option was
+    /// left out, and it cannot be given with a version.
+    pub fn of(
+        version: VersionOption,
+        packages: Option<Vec<String>>,
+    ) -> Result<SpecOption, PackagesError> {
+        match (version, packages) {
+            (version, None) => Ok(SpecOption::Builtin(version)),
+            (VersionOption::Named(version), Some(_)) => Err(PackagesError::WithVersion { version }),
+            (VersionOption::FromFile, Some(files)) => Ok(SpecOption::Packages(files)),
         }
     }
 }
@@ -287,35 +334,50 @@ pub(crate) fn version_option<E>(
     }
 }
 
+impl From<ListFault> for ReadError {
+    fn from(fault: ListFault) -> ReadError {
+        match fault {
+            ListFault::Empty => ReadError::EmptyPathList,
+            ListFault::Null { position } => ReadError::NullPath {
+                position: Some(position),
+            },
+            ListFault::Type { found } => ReadError::PathType { found },
+        }
+    }
+}
+
+/// The texts of a non-empty list of VARCHAR.
+pub(crate) fn texts_of(value: &Value) -> Result<Vec<String>, ListFault> {
+    if value.type_id() != ffi::DUCKDB_TYPE_DUCKDB_TYPE_LIST {
+        return Err(ListFault::Type {
+            found: value.type_name(),
+        });
+    }
+    let items = value.list();
+    if items.is_empty() {
+        return Err(ListFault::Empty);
+    }
+    items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| match item {
+            None => Err(ListFault::Null {
+                position: index + 1,
+            }),
+            Some(item) if item.type_id() == ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR => Ok(item.text()),
+            Some(_) => Err(ListFault::Type {
+                found: value.type_name(),
+            }),
+        })
+        .collect()
+}
+
 /// The paths of a VARCHAR or a list of VARCHAR.
 fn paths_of(value: &Value) -> Result<Vec<String>, ReadError> {
-    match value.type_id() {
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR => Ok(vec![value.text()]),
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_LIST => {
-            let items = value.list();
-            if items.is_empty() {
-                return Err(ReadError::EmptyPathList);
-            }
-            items
-                .iter()
-                .enumerate()
-                .map(|(index, item)| match item {
-                    None => Err(ReadError::NullPath {
-                        position: Some(index + 1),
-                    }),
-                    Some(item) if item.type_id() == ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR => {
-                        Ok(item.text())
-                    }
-                    Some(_) => Err(ReadError::PathType {
-                        found: value.type_name(),
-                    }),
-                })
-                .collect()
-        }
-        _ => Err(ReadError::PathType {
-            found: value.type_name(),
-        }),
+    if value.type_id() == ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR {
+        return Ok(vec![value.text()]);
     }
+    Ok(texts_of(value)?)
 }
 
 #[cfg(test)]

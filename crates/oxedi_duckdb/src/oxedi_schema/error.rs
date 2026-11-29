@@ -8,6 +8,7 @@ use oxedi_core::api::{ColumnType, UnknownVersion};
 use crate::builtins::LookupError;
 use crate::error::macro_hint;
 use crate::function::FromPanic;
+use crate::packages::PackagesError;
 
 /// The name every message starts with, as DuckDB shows it to the user.
 pub const FUNCTION: &str = "oxedi_schema";
@@ -33,6 +34,11 @@ pub enum SchemaError {
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
         source: UnknownVersion,
+    },
+    /// The `packages` given do not make a stack.
+    Packages {
+        /// What failed, with its own message.
+        source: PackagesError,
     },
     /// A column type of the core has no DuckDB type here.
     UnsupportedType {
@@ -60,6 +66,12 @@ impl From<LookupError> for SchemaError {
     }
 }
 
+impl From<PackagesError> for SchemaError {
+    fn from(source: PackagesError) -> SchemaError {
+        SchemaError::Packages { source }
+    }
+}
+
 impl From<UnknownVersion> for SchemaError {
     fn from(source: UnknownVersion) -> SchemaError {
         SchemaError::UnknownVersion { source }
@@ -83,6 +95,7 @@ impl fmt::Display for SchemaError {
                 )
             }
             SchemaError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
+            SchemaError::Packages { source } => write!(f, "{FUNCTION}: {source}"),
             SchemaError::UnsupportedType {
                 table,
                 column,

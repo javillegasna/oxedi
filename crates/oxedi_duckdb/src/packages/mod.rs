@@ -6,7 +6,6 @@
 //! - `mod.rs`: reading the files ([`load`]) and composing them
 //!   ([`stack_of`], pure over the bytes).
 //! - `error.rs`: the errors of loading a stack.
-#![expect(dead_code, reason = "TODO: oxedi_schema takes packages next")]
 
 mod error;
 
@@ -17,7 +16,7 @@ use oxedi_core::api::{Spec, Validation, validate};
 use crate::builtins::{Origin, SpecSchema};
 use crate::error::ReadError;
 use crate::files::FileSystem;
-pub use error::PackagesError;
+pub use error::{ListFault, PackagesError};
 
 /// A stack that loads.
 #[derive(Debug)]

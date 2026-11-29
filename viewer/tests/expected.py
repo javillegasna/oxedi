@@ -13,7 +13,7 @@ Runs in an environment with `oxedi` and `pyarrow` (the docs environment,
   name → each cell as the core renders it, `null` for a null; columns in
   order), `masked_tables` and `masked_diagnostics` (the same read with
   `oxedi.Mask(b"oxedi-test-key-0")`), `segment_paths` (each segment's open loops as `[name, ordinal]`
-  pairs, outermost first, from `oxedi._core._loop_paths`), `diagnostics`
+  pairs, outermost first, from `Document.loop_paths`), `diagnostics`
   (each one's full text), `paths` (each one's open loops as `Diagnostic.path`
   writes them) and `locations` (each one's `[level, segment, element,
   component]`).
@@ -32,7 +32,6 @@ import sys
 import pyarrow
 
 import oxedi
-from oxedi._core import _loop_paths
 
 MASK_KEY = b"oxedi-test-key-0"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -100,7 +99,7 @@ def expected(path: pathlib.Path) -> dict[str, object]:
         "file": relative,
         "spec_version": values[0],
         "segments": len(result.document),
-        "segment_paths": _loop_paths(result.document, result.spec, list(range(len(result.document)))),
+        "segment_paths": result.document.loop_paths(result.spec, list(range(len(result.document)))),
         "tables": tables_of(result, relative),
         "masked_tables": tables_of(masked, relative),
         "masked_diagnostics": [str(d) for d in masked.diagnostics],

@@ -29,6 +29,9 @@ pub enum BindingViolation {
         manifest: String,
         line: String,
     },
+    /// The manifest takes the core from a renamed entry of the root manifest's
+    /// `[workspace.dependencies]`.
+    WorkspaceRenamed { binding: String, line: String },
     /// A pending root item the binding no longer names.
     Stale { binding: String, item: String },
 }
@@ -61,6 +64,10 @@ impl fmt::Display for BindingViolation {
             } => write!(
                 f,
                 "{binding} renames the core crate in its manifest · {manifest} · {line} · depend on oxedi_core by its name"
+            ),
+            Self::WorkspaceRenamed { binding, line } => write!(
+                f,
+                "{binding} takes the core crate from a renamed entry of [workspace.dependencies] in the root Cargo.toml · {line} · name the entry oxedi_core, without package"
             ),
             Self::Stale { binding, item } => write!(
                 f,
@@ -108,16 +115,46 @@ pub fn file_violations(
     (found.collect(), uses)
 }
 
+/// `true` when a manifest line renames the core package, written with either kind of quotes.
+fn renames_core(line: &str) -> bool {
+    line.contains("package") && (line.contains("\"oxedi_core\"") || line.contains("'oxedi_core'"))
+}
+
 /// The violation in a manifest: a dependency on the core that renames the package, written
-/// with either kind of quotes.
-pub fn manifest_violation(binding: &Binding, text: &str) -> Option<BindingViolation> {
-    let renames = |l: &&str| {
-        l.contains("package") && (l.contains("\"oxedi_core\"") || l.contains("'oxedi_core'"))
+/// with either kind of quotes, in the binding's own manifest, or in the workspace's
+/// `[workspace.dependencies]` under a name the binding takes with `<name>.workspace = true`.
+/// `workspace` is the text of the root manifest.
+pub fn manifest_violation(
+    binding: &Binding,
+    text: &str,
+    workspace: &str,
+) -> Option<BindingViolation> {
+    let own = text.lines().find(|l| renames_core(l));
+    if let Some(line) = own {
+        return Some(BindingViolation::Renamed {
+            binding: binding.name.to_owned(),
+            manifest: format!("{}/Cargo.toml", binding.path()),
+            line: line.trim().to_owned(),
+        });
+    }
+    // Spaces do not matter in `foo.workspace = true` or `foo = { workspace = true }`.
+    let compact: Vec<String> = text
+        .lines()
+        .map(|l| l.split_whitespace().collect())
+        .collect();
+    let uses = |name: &str| {
+        let (dotted, table) = (format!("{name}.workspace"), format!("{name}={{workspace"));
+        compact
+            .iter()
+            .any(|l| l.starts_with(&dotted) || l.starts_with(&table))
     };
-    let line = text.lines().find(renames)?;
-    Some(BindingViolation::Renamed {
+    let renamed = |l: &&str| {
+        let name = l.split('=').next().unwrap_or("").trim();
+        renames_core(l) && !name.is_empty() && uses(name)
+    };
+    let line = workspace.lines().find(renamed)?;
+    Some(BindingViolation::WorkspaceRenamed {
         binding: binding.name.to_owned(),
-        manifest: format!("{}/Cargo.toml", binding.path()),
         line: line.trim().to_owned(),
     })
 }
@@ -135,10 +172,15 @@ fn read(path: &Path) -> String {
 /// included.
 pub fn binding_violations() -> Vec<BindingViolation> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let workspace = read(&root.join("../../Cargo.toml"));
     let mut found = Vec::new();
     for binding in BINDINGS {
         let dir = root.join(binding.dir);
-        found.extend(manifest_violation(binding, &read(&dir.join("Cargo.toml"))));
+        found.extend(manifest_violation(
+            binding,
+            &read(&dir.join("Cargo.toml")),
+            &workspace,
+        ));
         let src = dir.join("src");
         let mut files = Vec::new();
         collect_rs(&src, &src, &mut files);

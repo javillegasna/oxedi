@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use crate::packages::PackagesError;
 use oxedi_core::api::{Builtin, ColumnType, Document, MaskError, UnknownTable};
 
 use super::ReadError;
@@ -243,7 +244,18 @@ fn no_read_error_has_a_source() {
             tables: vec!["a".to_owned()],
         },
     };
-    for error in [ReadError::EmptyPathList, mask, parse, open, version, table] {
+    let packages = ReadError::Packages {
+        source: PackagesError::Empty,
+    };
+    for error in [
+        ReadError::EmptyPathList,
+        mask,
+        parse,
+        open,
+        version,
+        table,
+        packages,
+    ] {
         assert!(error.source().is_none(), "{error}");
     }
 }
@@ -283,6 +295,20 @@ fn invalid_utf8_without_a_row_column() {
         "read_835: \"a.835\", table \"t\", column \"c\", row index 2: \
          a VARCHAR must be valid UTF-8; found b\"\\xff\"; \
          pass binary := true to read text columns as BLOB"
+    );
+}
+
+#[test]
+fn packages_error_is_the_stacks_text() {
+    let error = ReadError::Packages {
+        source: PackagesError::WithVersion {
+            version: "4010".to_owned(),
+        },
+    };
+    assert_eq!(
+        text(error),
+        "read_835: packages and version both name the spec (version \"4010\"); give packages \
+         for a stack of your own or version for a built-in, not both"
     );
 }
 

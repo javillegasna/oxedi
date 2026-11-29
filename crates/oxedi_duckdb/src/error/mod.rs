@@ -7,6 +7,7 @@ use std::fmt;
 use oxedi_core::api::{ColumnType, DocumentError, MaskError, UnknownTable, UnknownVersion};
 
 use crate::builtins::LookupError;
+use crate::packages::PackagesError;
 
 /// The name every message starts with, as DuckDB shows it to the user.
 pub const FUNCTION: &str = "read_835";
@@ -26,6 +27,12 @@ pub enum ReadError {
     },
     /// The list of paths is empty.
     EmptyPathList,
+    /// The `packages` given do not make a stack, or are given with
+    /// `version`.
+    Packages {
+        /// What failed, with its own message.
+        source: PackagesError,
+    },
     /// A named parameter that has no NULL meaning was given as NULL.
     NullOption {
         /// The parameter's name.
@@ -261,6 +268,12 @@ pub(crate) fn macro_hint(parameter: Option<&str>, value: &str) -> (String, Strin
     }
 }
 
+impl From<PackagesError> for ReadError {
+    fn from(source: PackagesError) -> ReadError {
+        ReadError::Packages { source }
+    }
+}
+
 impl From<LookupError> for ReadError {
     fn from(error: LookupError) -> ReadError {
         match error.split() {
@@ -295,6 +308,7 @@ impl fmt::Display for ReadError {
             ReadError::EmptyPathList => {
                 write!(f, "{FUNCTION}: the list of paths must not be empty")
             }
+            ReadError::Packages { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::NullOption { name: "mask_key" } => write!(
                 f,
                 "{FUNCTION}: mask_key must not be NULL; leave it out to read without masking, \
@@ -404,6 +418,7 @@ impl std::error::Error for ReadError {
             ReadError::PathType { .. }
             | ReadError::NullPath { .. }
             | ReadError::EmptyPathList
+            | ReadError::Packages { .. }
             | ReadError::NullOption { .. }
             | ReadError::MacroParameter { .. }
             | ReadError::Mask { .. }

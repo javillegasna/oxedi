@@ -8,6 +8,8 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(..., packages := [...])` reads every file with a stack of package files you give
+  (the last file is the top); it cannot be given with `version`.
 - `oxedi_schema(packages := ['envelope.json', …, 'top.json'])` describes the tables of a stack of
   package files you give (the last is the top, the others its bases), read with DuckDB's file
   system and checked as `oxedi.validate_stack` does; not with `version`.

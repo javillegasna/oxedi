@@ -1,0 +1,75 @@
+# name: test/sql/read_835_packages.test
+# description: read_835 reads with a stack of package files the call gives, as with the built-in
+# group: [oxedi]
+
+require oxedi
+
+# The shipped package files, bases first and the top last.
+
+statement ok
+CREATE MACRO stack_5010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'];
+
+statement ok
+CREATE MACRO stack_4010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json'];
+
+query I
+SELECT count(*) FROM (
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims', packages := stack_5010())
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims'))
+    UNION ALL
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims')
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims', packages := stack_5010())));
+----
+0
+
+query I
+SELECT count(*) FROM (
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics', packages := stack_5010())
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics'))
+    UNION ALL
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics')
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics', packages := stack_5010())));
+----
+0
+
+query I
+SELECT count(*) FROM (
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', packages := stack_4010())
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', version := '4010'))
+    UNION ALL
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', version := '4010')
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', packages := stack_4010())));
+----
+0
+
+query I
+SELECT (SELECT count(*) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', packages := stack_5010(), filename := true) WHERE filename = '../oxedi_core/tests/fixtures/balanced_5010_sample.txt')
+     = (SELECT count(*) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt'));
+----
+true
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', packages := []);
+----
+read_835: packages must not be empty
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', version := '5010', packages := stack_5010());
+----
+read_835: packages and version both name the spec (version "5010")
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', packages := ['nope.json']);
+----
+read_835: packages: could not open "nope.json":
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', packages := NULL);
+----
+read_835: packages must not be NULL

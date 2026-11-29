@@ -1,11 +1,13 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use oxedi_core::api::{ChosenSpec, Document, ReadOptions, Spec, SpecChoice, read};
+use oxedi_core::api::{Builtin, ChosenSpec, Document, ReadOptions, Spec, SpecChoice, read};
 
-use super::project;
 use super::write::{cell_bytes, hugeint};
+use super::{BoundSpec, project};
 use crate::builtins::Builtins;
 use crate::options::VersionOption;
+use crate::packages::stack_of;
 
 #[test]
 fn hugeint_splits_low_and_high_words() {
@@ -102,4 +104,31 @@ fn a_named_version_reads_a_file_with_its_spec_whatever_the_file_declares() {
         panic!("a declared choice is a built-in");
     };
     assert_eq!(builtin.version.text(), "5010");
+}
+
+#[test]
+fn a_given_stack_reads_a_file_as_its_builtin_does() {
+    let files = Builtin::packages()[..5]
+        .iter()
+        .enumerate()
+        .map(|(index, text)| (format!("p{index}.json"), text.as_bytes().to_vec()))
+        .collect();
+    let Ok(stack) = stack_of(files) else {
+        panic!("the shipped 5010 stack loads");
+    };
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../oxedi_core/tests/fixtures/balanced_5010_sample.txt");
+    let bytes = std::fs::read(path).unwrap();
+    let given = ReadOptions {
+        spec: BoundSpec::Given(stack.spec).choice(),
+        ..ReadOptions::default()
+    };
+    let declared = ReadOptions::<Arc<Spec>>::default();
+    let (Ok(given), Ok(declared)) = (
+        read(bytes.as_slice(), given),
+        read(bytes.as_slice(), declared),
+    ) else {
+        panic!("the sample reads");
+    };
+    assert_eq!(given.tables, declared.tables);
 }

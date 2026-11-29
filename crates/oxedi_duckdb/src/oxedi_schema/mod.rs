@@ -25,10 +25,11 @@ use libduckdb_sys as ffi;
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::diagnostics;
-use crate::files::{ClientContext, FileSystem};
-use crate::function::{TableFunction, c_message, drop_box, extra_info, guarded, no_context};
-use crate::options::{Named, ParamType, SpecOption, named, texts_of, version_option};
-use crate::packages::{self, PackagesError};
+use crate::files::ClientContext;
+use crate::function::{
+    TableFunction, c_message, drop_box, extra_info, file_system_of, guarded, no_context,
+};
+use crate::options::{Named, ParamType, SpecOption, named, packages_option, version_option};
 use crate::scan::Vector;
 use crate::types::{self, LogicalType, SqlType};
 pub use error::{FUNCTION, SchemaError};
@@ -245,12 +246,13 @@ unsafe fn options_of(info: ffi::duckdb_bind_info) -> Result<(SpecOption, bool), 
         parameter,
         value,
     })?;
-    let spec = SpecOption::of(version, packages_option(packages)?)?;
+    let packages = packages_option(packages, SchemaError::NullOption { name: "packages" })?;
+    let spec = SpecOption::of(version, packages)?;
     Ok((spec, binary_option(binary)?))
 }
 
-/// The schema of the spec the call names: a built-in's from the cache, or
-/// the stack read through the call's file system.
+/// The schema of the spec the call names; the file system is asked for only
+/// when it names packages.
 ///
 /// # Safety
 ///
@@ -260,40 +262,13 @@ unsafe fn schema_of(
     spec: &SpecOption,
     builtins: &Builtins,
 ) -> Result<SpecSchema, SchemaError> {
-    match spec {
-        SpecOption::Builtin(version) => Ok(builtins.by_option(version)?.clone()),
-        SpecOption::Packages(files) => {
-            // SAFETY: `info` is live (caller contract).
-            let file_system = unsafe { file_system_of(info) }?;
-            Ok(packages::load(files.clone(), &file_system)?.schema())
-        }
-    }
-}
-
-/// The `packages` parameter: `None` when left out, NULL is refused.
-fn packages_option(packages: Named) -> Result<Option<Vec<String>>, SchemaError> {
-    match packages {
-        Named::Absent => Ok(None),
-        Named::Null => Err(SchemaError::NullOption { name: "packages" }),
-        Named::Given(value) => texts_of(&value)
-            .map(Some)
-            .map_err(|fault| PackagesError::from(fault).into()),
-    }
-}
-
-/// The file system of the call's client context.
-///
-/// # Safety
-///
-/// `info` must be the live bind info of `oxedi_schema`.
-unsafe fn file_system_of(info: ffi::duckdb_bind_info) -> Result<FileSystem, SchemaError> {
-    // SAFETY: `info` is live (caller contract); the context is dropped at
-    // the end of this function.
-    let context = unsafe { ClientContext::of_bind(info) }
-        .ok_or_else(|| no_context::<SchemaError>("client context"))?;
-    context
-        .file_system()
-        .ok_or_else(|| no_context::<SchemaError>("file system"))
+    spec.schema(builtins, || {
+        // SAFETY: `info` is live (caller contract); the context is dropped
+        // when the file system is returned.
+        let context = unsafe { ClientContext::of_bind(info) }
+            .ok_or_else(|| no_context::<SchemaError>("client context"))?;
+        file_system_of::<SchemaError>(&context)
+    })
 }
 
 /// # Safety

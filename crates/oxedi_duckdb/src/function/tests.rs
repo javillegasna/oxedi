@@ -1,7 +1,7 @@
 use super::{Shape, c_message, guarded, panic_message, table_name};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
-use crate::options::{Options, TableChoice, VersionOption};
+use crate::options::{Options, SpecOption, TableChoice, VersionOption};
 
 #[test]
 fn a_panic_becomes_an_internal_error() {
@@ -70,7 +70,7 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
         paths: Vec::new(),
         table_name: TableChoice::Named("nope".to_owned()),
         filename: false,
-        version: VersionOption::FromFile,
+        spec: SpecOption::Builtin(VersionOption::FromFile),
         binary: false,
         ignore_errors: false,
         mask: None,

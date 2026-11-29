@@ -5,9 +5,10 @@ use std::ffi::CString;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{DateMode, Identity, Mask, UnknownVersion};
 
-use crate::builtins::SpecSchema;
+use crate::builtins::{Builtins, LookupError, SpecSchema};
 use crate::error::ReadError;
-use crate::packages::{ListFault, PackagesError};
+use crate::files::FileSystem;
+use crate::packages::{self, ListFault, PackagesError};
 use crate::scan::BoundSpec;
 use crate::types::{self, LogicalType};
 use crate::value::Value;
@@ -35,7 +36,7 @@ impl ParamType {
 }
 
 /// The named parameters, in registration order, with their types.
-pub const NAMED: [(&str, ParamType); 7] = [
+pub const NAMED: [(&str, ParamType); 8] = [
     ("table_name", ParamType::Varchar),
     ("filename", ParamType::Boolean),
     ("version", ParamType::Varchar),
@@ -43,6 +44,7 @@ pub const NAMED: [(&str, ParamType); 7] = [
     ("ignore_errors", ParamType::Boolean),
     ("mask_key", ParamType::Varchar),
     ("mask_dates", ParamType::Varchar),
+    ("packages", ParamType::VarcharList),
 ];
 
 /// What one call of `read_835` asked for.
@@ -54,8 +56,8 @@ pub struct Options {
     pub table_name: TableChoice,
     /// Whether to add a `filename` column.
     pub filename: bool,
-    /// Which spec version the call reads with.
-    pub version: VersionOption,
+    /// Which spec the call reads with.
+    pub spec: SpecOption,
     /// Whether text columns are `BLOB` instead of `VARCHAR`.
     pub binary: bool,
     /// Whether a file that cannot be parsed is reported instead of failing.
@@ -117,6 +119,30 @@ pub enum SpecOption {
 }
 
 impl SpecOption {
+    /// The schema of the spec: a built-in's from the cache, or the stack
+    /// read through the file system `file_system` gives, which is asked for
+    /// only when the call names packages.
+    pub fn schema<E: From<LookupError> + From<PackagesError>>(
+        &self,
+        builtins: &Builtins,
+        file_system: impl FnOnce() -> Result<FileSystem, E>,
+    ) -> Result<SpecSchema, E> {
+        match self {
+            SpecOption::Builtin(version) => Ok(builtins.by_option(version)?.clone()),
+            SpecOption::Packages(files) => {
+                Ok(packages::load(files.clone(), &file_system()?)?.schema())
+            }
+        }
+    }
+
+    /// The spec a bind reads with over `schema`, the one `self` gave.
+    pub fn bound_spec(&self, schema: &SpecSchema) -> BoundSpec {
+        match self {
+            SpecOption::Builtin(version) => version.bound_spec(schema),
+            SpecOption::Packages(_) => BoundSpec::Given(schema.shared_spec()),
+        }
+    }
+
     /// The spec the call names: `packages` is `None` when the option was
     /// left out, and it cannot be given with a version.
     pub fn of(
@@ -128,6 +154,20 @@ impl SpecOption {
             (VersionOption::Named(version), Some(_)) => Err(PackagesError::WithVersion { version }),
             (VersionOption::FromFile, Some(files)) => Ok(SpecOption::Packages(files)),
         }
+    }
+}
+
+/// The `packages` parameter: `None` when left out, `null` when it is NULL.
+pub(crate) fn packages_option<E: From<PackagesError>>(
+    packages: Named,
+    null: E,
+) -> Result<Option<Vec<String>>, E> {
+    match packages {
+        Named::Absent => Ok(None),
+        Named::Null => Err(null),
+        Named::Given(value) => texts_of(&value)
+            .map(Some)
+            .map_err(|fault| PackagesError::from(fault).into()),
     }
 }
 
@@ -161,7 +201,7 @@ impl Options {
             paths,
             table_name,
             filename,
-            version: bind.version()?,
+            spec: bind.spec()?,
             binary,
             ignore_errors,
             mask: bind.mask()?,
@@ -214,6 +254,15 @@ impl Bind {
                 value,
             }
         })
+    }
+
+    /// The spec `version` and `packages` name.
+    fn spec(&self) -> Result<SpecOption, ReadError> {
+        let packages = packages_option(
+            self.named("packages"),
+            ReadError::NullOption { name: "packages" },
+        )?;
+        Ok(SpecOption::of(self.version()?, packages)?)
     }
 
     /// The mask `mask_key` and `mask_dates` ask for.

@@ -4,7 +4,7 @@
 use std::fmt;
 
 use libduckdb_sys as ffi;
-use oxedi_core::ColumnType;
+use oxedi_core::api::ColumnType;
 
 use crate::error::ReadError;
 

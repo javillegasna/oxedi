@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use oxedi_core::{Document, Processor};
+use oxedi_core::api::{ChosenSpec, Document, ReadOptions, Spec, SpecChoice, read};
 
 use super::project;
 use super::write::{cell_bytes, hugeint};
@@ -59,9 +59,15 @@ fn the_bound_table_alone_holds_the_rows_of_a_full_run_on_every_core_file() {
             continue;
         };
         for builtin in builtins.iter() {
-            let (whole, _) = Processor::run(builtin.spec(), &document, None);
-            for table in &whole {
-                let alone = project(builtin, &document, table.name(), &name, None).unwrap();
+            let options = ReadOptions {
+                spec: SpecChoice::Given(builtin.spec()),
+                ..ReadOptions::default()
+            };
+            let Ok(reading) = read(bytes.as_slice(), options) else {
+                panic!("{name} indexes");
+            };
+            for table in &reading.tables {
+                let alone = project(builtin.spec(), &document, table.name(), &name, None).unwrap();
                 assert_eq!(
                     &alone,
                     table,
@@ -74,4 +80,25 @@ fn the_bound_table_alone_holds_the_rows_of_a_full_run_on_every_core_file() {
         }
     }
     assert!(checked >= 14 * 2 * 5, "{checked} tables compared");
+}
+
+#[test]
+fn a_named_version_reads_a_file_with_its_spec_whatever_the_file_declares() {
+    let declared = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*:~\
+        GS*HP*SENDER*RECEIVER*20240101*1200*1*X*005010X221A1~ST*835*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let Ok(document) = Document::parse(declared.to_vec()) else {
+        panic!("the interchange indexes");
+    };
+    let builtins = Builtins::load();
+    let Ok(named) = builtins.by_version("4010") else {
+        panic!("4010 is a built-in");
+    };
+    let given = SpecChoice::Given(named.spec()).choose(document.segments());
+    assert!(matches!(given, ChosenSpec::Given(_)));
+    assert!(std::ptr::eq(given.spec(), named.spec()));
+    let from_file = SpecChoice::<&Spec>::Declared.choose(document.segments());
+    let ChosenSpec::Builtin(builtin) = from_file else {
+        panic!("a declared choice is a built-in");
+    };
+    assert_eq!(builtin.version.text(), "5010");
 }

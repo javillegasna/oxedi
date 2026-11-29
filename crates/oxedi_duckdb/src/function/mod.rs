@@ -9,13 +9,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::ColumnType;
+use oxedi_core::api::ColumnType;
 
-use crate::builtins::{BuiltinSchema, Builtins};
+use crate::builtins::{BuiltinSchema, BuiltinTable, Builtins};
 use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
-use crate::options::{NAMED, Options, TableChoice, VersionOption};
+use crate::options::{NAMED, Options, TableChoice};
 use crate::scan::{Bound, Scan};
 use crate::types::{self, SqlType};
 
@@ -161,14 +161,7 @@ impl Shape {
                 types: diagnostics::types(options.binary)?,
             });
         }
-        let table = builtin.table(name).ok_or_else(|| ReadError::UnknownTable {
-            table: name.to_owned(),
-            known: builtin
-                .table_names()
-                .into_iter()
-                .chain([diagnostics::TABLE.to_owned()])
-                .collect(),
-        })?;
+        let table = table_of(builtin, name)?;
         let types = table
             .columns
             .iter()
@@ -180,6 +173,19 @@ impl Shape {
             types,
         })
     }
+}
+
+/// The schema of the table `name` of `builtin`; the core's error when the
+/// spec defines no such table.
+fn table_of<'a>(builtin: &'a BuiltinSchema, name: &str) -> Result<&'a BuiltinTable, ReadError> {
+    builtin.spec().require_table(name)?;
+    builtin.table(name).ok_or_else(|| ReadError::Internal {
+        message: format!(
+            "the schema of version {} lacks table {name:?}; it is built from the spec's tables, \
+             so this is a bug: report it",
+            builtin.version()
+        ),
+    })
 }
 
 /// The table `table_name` names, or the default table of `builtin`'s spec.
@@ -272,8 +278,8 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
         table: shape.table,
         columns: shape.columns,
         types: shape.types,
-        bound_version: builtin.version(),
-        forced: options.version != VersionOption::FromFile,
+        spec: options.version.choice(builtin.spec()),
+        bound: builtin.identity(),
         filename: options.filename,
         ignore_errors: options.ignore_errors,
         binary: options.binary,

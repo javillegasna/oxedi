@@ -28,6 +28,10 @@ and the extension has its own version.
   reported (the repetition separator stays a finding); the interchange header's values are the
   exception and stay findings. `COPY` now refuses a `release` that is a letter, a digit, whitespace
   or equal to another delimiter.
+- `read_835` with an unknown `table_name` says `table "nope" is not a table of the spec; its
+  tables are "adjustments", "claims", "payments", "provider_adjustments", "services";
+  table_name may also be "diagnostics"` (it was `unknown table "nope"; table_name must be one
+  of ...`).
 - `COPY ... (FORMAT edi835)` names a table the spec does not define as `table "x" is not a table of
   the spec; its tables are ...` (it was `..., whose tables are ...`).
 - Without `table_name`, `read_835` returns the table the chosen spec declares as its

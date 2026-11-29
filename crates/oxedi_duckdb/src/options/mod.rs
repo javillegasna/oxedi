@@ -3,7 +3,7 @@
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{DateMode, Identity, Mask, UnknownVersion};
+use oxedi_core::api::{DateMode, Identity, Mask, Spec, SpecChoice, UnknownVersion};
 
 use crate::error::ReadError;
 use crate::value::Value;
@@ -64,6 +64,15 @@ impl VersionOption {
         match self {
             VersionOption::FromFile => Ok(Identity::fallback()),
             VersionOption::Named(text) => Identity::at_text(text),
+        }
+    }
+
+    /// The spec choice a bind makes over `builtin`'s spec: `Given` when a
+    /// version was named, so every file uses it.
+    pub fn choice(&self, builtin: &'static Spec) -> SpecChoice<&'static Spec> {
+        match self {
+            VersionOption::FromFile => SpecChoice::Declared,
+            VersionOption::Named(_) => SpecChoice::Given(builtin),
         }
     }
 }

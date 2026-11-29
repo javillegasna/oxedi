@@ -1,5 +1,4 @@
-use oxedi_core::diagnostic::{LoopRef, Rule, SnipLevel};
-use oxedi_core::{Cell, Diagnostic, Document};
+use oxedi_core::api::{Cell, Diagnostic, Document, LoopRef, Rule, SnipLevel};
 
 use super::{COLUMNS, of_diagnostics, of_unparsable, types};
 use crate::error::ReadError;

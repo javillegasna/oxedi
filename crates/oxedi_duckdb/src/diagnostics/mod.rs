@@ -2,9 +2,7 @@
 //! file, with the attributes of the Python `Diagnostic`, and one row per file
 //! that could not be parsed when `ignore_errors` is on.
 
-use oxedi_core::diagnostic::LoopPath;
-use oxedi_core::problem::{Detail, Place, Problem};
-use oxedi_core::{Cell, ColumnType, Diagnostic, Table};
+use oxedi_core::api::{Cell, ColumnType, Detail, Diagnostic, LoopPath, Place, Problem, Table};
 
 use crate::error::ReadError;
 use crate::types::SqlType;

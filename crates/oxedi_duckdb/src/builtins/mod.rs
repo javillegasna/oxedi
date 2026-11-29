@@ -39,6 +39,11 @@ impl BuiltinSchema {
         self.builtin.version.text()
     }
 
+    /// The transaction set and version the schema describes.
+    pub fn identity(&self) -> Identity<'static> {
+        Identity::of(self.builtin)
+    }
+
     /// The spec.
     pub fn spec(&self) -> &'static Spec {
         &self.builtin.spec
@@ -50,6 +55,7 @@ impl BuiltinSchema {
     }
 
     /// The names of every table the spec projects.
+    #[cfg(test)]
     pub fn table_names(&self) -> Vec<String> {
         self.tables.iter().map(|table| table.name.clone()).collect()
     }

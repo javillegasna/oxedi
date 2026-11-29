@@ -1,6 +1,6 @@
 use std::error::Error;
 
-use oxedi_core::{ColumnType, Document, MaskError};
+use oxedi_core::api::{Builtin, ColumnType, Document, MaskError, UnknownTable};
 
 use super::ReadError;
 
@@ -103,10 +103,13 @@ fn identifier_quoting() {
 fn unknown_table() {
     assert_eq!(
         text(ReadError::UnknownTable {
-            table: "nope".to_owned(),
-            known: vec!["claims".to_owned(), "services".to_owned()],
+            source: UnknownTable {
+                name: "nope".to_owned(),
+                tables: vec!["a".to_owned(), "b".to_owned()],
+            },
         }),
-        "read_835: unknown table \"nope\"; table_name must be one of \"claims\", \"services\""
+        "read_835: table \"nope\" is not a table of the spec; its tables are \"a\", \"b\"; \
+         table_name may also be \"diagnostics\""
     );
 }
 
@@ -114,7 +117,7 @@ fn unknown_table() {
 fn unknown_version() {
     assert_eq!(
         text(ReadError::UnknownVersion {
-            source: oxedi_core::Builtin::find_text("835", "3070").unwrap_err(),
+            source: Builtin::find_text("835", "3070").unwrap_err(),
         }),
         "read_835: unknown version \"3070\"; version must be one of \"5010\", \"4010\""
     );
@@ -232,9 +235,15 @@ fn no_read_error_has_a_source() {
         message: "denied".to_owned(),
     };
     let version = ReadError::UnknownVersion {
-        source: oxedi_core::Builtin::find_text("835", "3070").unwrap_err(),
+        source: Builtin::find_text("835", "3070").unwrap_err(),
     };
-    for error in [ReadError::EmptyPathList, mask, parse, open, version] {
+    let table = ReadError::UnknownTable {
+        source: UnknownTable {
+            name: "nope".to_owned(),
+            tables: vec!["a".to_owned()],
+        },
+    };
+    for error in [ReadError::EmptyPathList, mask, parse, open, version, table] {
         assert!(error.source().is_none(), "{error}");
     }
 }

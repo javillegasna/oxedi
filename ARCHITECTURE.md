@@ -12,26 +12,56 @@ it. One promise shapes everything: **every input byte lands in exactly one segme
 and nothing is dropped**. Input the parser does not understand is kept and reported as a
 diagnostic, never skipped.
 
+```mermaid
+flowchart LR
+  specs["specs/ JSON packages"]
+  subgraph core["oxedi_core"]
+    api["api/ door"]
+    stages["stage modules"]
+  end
+  py["oxedi_py"]
+  dk["oxedi_duckdb"]
+  wa["oxedi_wasm"]
+  vw["viewer/"]
+  ui["ui/"]
+  py -->|only path| api
+  dk -->|only path| api
+  wa -->|only path| api
+  api --> stages
+  specs -->|loaded as data| stages
+  wa --> vw
+  wa --> ui
+  classDef door fill:#cfe8ff,stroke:#1d4ed8,color:#111
+  classDef data fill:#fde9b8,stroke:#b45309,color:#111
+  class api door
+  class specs data
+```
+
 The structure of the 835 is data, not code. Loops, segments, tables and balancing rules live in
 JSON packages (`crates/oxedi_core/specs/`, one file per package id). No code in the core is
-specific to the 835 beyond loading those files, and the Rust bindings and the viewer name no 835 segment.
+specific to the 835 beyond loading those files (the rule is in
+[CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
 
 | Crate | What it is | Depends on |
 |---|---|---|
-| `crates/oxedi_core` | The parser, checker, projector and writer. Sans-IO: bytes in, values out. | `serde`, `serde_json`, `serde_path_to_error`, `hmac`, `sha2` |
+| `crates/oxedi_core` | The parser, checker, projector and writer. Sans-IO: bytes in, values out. | The sans-IO rule in [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions) lists them |
 | `crates/oxedi_py` | The Python package `oxedi` (Rust in `src/`, Python in `python/oxedi/`). | core, `pyo3`, `arrow-*` |
 | `crates/oxedi_duckdb` | The DuckDB extension `oxedi`, on DuckDB's C API. | core, `libduckdb-sys` |
 | `crates/oxedi_wasm` | The WebAssembly module of the viewer in `viewer/` (plain JS, no build step). | core, `wasm-bindgen` |
 
-Start reading at the `//!` header of `crates/oxedi_core/src/lib.rs` (one paragraph per layer),
-then `crates/oxedi_core/src/process/mod.rs` (where the layers meet). Every core folder's
-`mod.rs` lists what each of its files holds, and `crates/oxedi_core/tests/architecture/table.rs`
-lists which module may use which.
-`api/` is the door a binding uses, and the only core path a binding names: it owns the read, batch
+### Start reading here
+
+Start at the `//!` header of `crates/oxedi_core/src/lib.rs` (one paragraph per layer), then
+`crates/oxedi_core/src/process/mod.rs` (where the layers meet). Every core folder's `mod.rs` lists
+what each of its files holds, and `crates/oxedi_core/tests/architecture/table.rs` lists which
+module may use which.
+
+`api/` is the door a binding uses, and the only core path a binding names. It owns the read, batch
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
-`Identity`) and re-exports the types a binding takes and gives. The stage modules stay public for
-the core's tests, benches and Rust tools. The architecture test holds the bindings to the door (see
-[CONTRIBUTING.md](CONTRIBUTING.md)).
+`Identity`). It re-exports the types a binding takes and gives.
+
+The stage modules stay public for the core's tests, benches and Rust tools. The architecture
+test holds the bindings to the door (see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
 
 ## Pipelines
 
@@ -49,96 +79,153 @@ flowchart LR
   E -.->|Events| TB[TreeBuilder → LoopTree]
 ```
 
-1. `Document::parse` (`document/`) reads the delimiters from the ISA header
-   (`Delimiters::from_isa_after_leading_trivia`, `delimiters/`, which splits off the leading
-   byte order mark and whitespace with `trivia/`), then cuts the input into frames (`frame/`, which
-   takes the segment terminator and the release byte, not the delimiters),
-   one per segment. It keeps the input and one span per segment; a segment
-   is parsed only when asked for. `Tokenizer` (`tokenizer/`) yields the same segments lazily,
-   for streaming.
-2. A `Segment` (`segment/`) is the id, the elements and `raw`: every byte from the end of the
-   previous segment to its own terminator, trivia (line breaks, a byte order mark) included.
-   Concatenating every `raw` gives the input back. `Segment::write_to` is the inverse: it feeds
-   `SegmentSerializer` (`segment/serializer/`), which owns the separators, the terminator, the
-   escape and whether trailing separators are kept or trimmed; the table writer's segments go
-   through it too (`write_segment` in `write/render.rs`).
-3. `LoopEngine` (`engine/`) is a state machine driven by the spec. For each segment it emits
-   `Event`s: `LoopOpened`, `LoopClosed`, `Captured`, `Unmatched`, `Empty`. Each names the
-   `Instance` it concerns: one numbered occurrence of a loop, with its `InstanceId`, its ordinal in
-   the stream and its parent. `Captured` also names the occurrence of the loop the segment matched
-   (`Spec::occurrence_of`, through the index of `spec/occurrence_index.rs`). `LoopEngine::path`
-   lists the instances open now. `lineage` (`engine/lineage.rs`) gives the
-   path of an instance from the open instances and the events of one step, and `named_lineage`
-   gives it as loop names and ordinals.
-4. `Processor` (`process/`) feeds each segment to the engine, then hands the events to the
-   projector and the checker. `Processor::run` does this over a whole `Document`.
-   - `Projector` (`project/`) reads the occurrence of the captured segment from the event and the
-     loop path of its diagnostics from `named_lineage` over the engine's open path, checks
-     every element the spec defines (`project/check.rs`: required, type, length, code list,
-     components) and fills the spec's tables (`project/fill.rs`) through the spec's read index
-     (`spec/read_index.rs`): per segment id and loop, the columns the captured segment feeds, each
-     with its place, conditions and pick, and the elements some column reads, so an element no
-     column reads is checked but not kept.
-   - `StructureChecker` (`check/`) reports unknown segments, implicit and unterminated loops,
-     envelope counts and control numbers (`check/control.rs`), the loop path of its diagnostics
-     from `named_lineage` over the engine's open path, occurrence counts and order
-     (`check/occurrences.rs`) and amounts that do not balance (`check/balance.rs`).
-5. The result is `Tables` (`column/`: Arrow-shaped columns, each row pointing at the row of the
-   table that encloses it) and a `Vec<Diagnostic>` (`diagnostic/`). `summarize` (`summary/`)
-   computes the summaries the spec declares (`Spec::summaries`) over those tables.
+One read, step by step:
+
+```mermaid
+sequenceDiagram
+  participant K as caller
+  participant A as api::read
+  participant D as Document
+  participant P as Processor
+  participant E as LoopEngine
+  participant C as StructureChecker
+  participant J as Projector
+  K->>A: bytes, options
+  A->>D: parse (delimiters from the ISA, one frame per segment)
+  A->>A: choose the spec (SpecChoice::choose)
+  A->>P: Processor::run(spec, document, mask)
+  loop each Segment
+    P->>E: feed the segment
+    E-->>P: Events
+    P->>J: Events (projector.on)
+    P->>C: Events (checker.on)
+    C-->>P: diagnostics (first in Output)
+    J-->>P: its diagnostics
+  end
+  P->>E: finish (closes open loops)
+  P-->>A: Tables and diagnostics (masked when a Mask is set)
+  A-->>K: Reading (document, spec, tables, diagnostics)
+  Note over K: summarize runs over the Tables
+```
+
+Each stage has one module. Look one up here:
+
+| Stage | Type | Module | What it adds |
+|---|---|---|---|
+| Document | `Document::parse` | `document/` | Keeps the input and one span per segment. A segment is parsed only when asked for. |
+| Delimiters and trivia | `Delimiters::from_isa_after_leading_trivia` | `delimiters/`, `trivia/` | Reads the delimiters from the ISA header. `trivia/` splits off the leading byte order mark and whitespace. |
+| Frame | frames | `frame/` | Cuts the input into one frame per segment. It takes the segment terminator and the release byte, not the delimiters. |
+| Tokenizer | `Tokenizer` | `tokenizer/` | Yields the same segments lazily, for streaming. |
+| Segment | `Segment` | `segment/` | The id, the elements and `raw`: every byte from the end of the previous segment to its own terminator, trivia (line breaks, a byte order mark) included. Concatenating every `raw` gives the input back. |
+| Serializer | `Segment::write_to`, `SegmentSerializer` | `segment/serializer/` | The inverse of parsing. It owns the separators, the terminator, the escape and whether trailing separators are kept or trimmed. The table writer's segments go through it too (`write_segment` in `write/render.rs`). |
+| Engine | `LoopEngine` | `engine/` | A state machine driven by the spec. For each segment it emits `Event`s: `LoopOpened`, `LoopClosed`, `Captured`, `Unmatched`, `Empty`. |
+| Instance | `Instance`, `InstanceId` | `engine/` | One numbered occurrence of a loop, with its ordinal in the stream and its parent. Each `Event` names the `Instance` it concerns. `Captured` also names the occurrence of the loop the segment matched (`Spec::occurrence_of`, through the index of `spec/occurrence_index.rs`). `LoopEngine::path` lists the instances open now. |
+| Lineage | `lineage`, `named_lineage` | `engine/lineage.rs` | `lineage` gives the path of an instance from the open instances and the events of one step. `named_lineage` gives it as loop names and ordinals. |
+| Processor | `Processor`, `Processor::run` | `process/` | Feeds each segment to the engine, then hands the events to the projector and the checker. `Processor::run` does this over a whole `Document`. |
+| Projector | `Projector` | `project/` | Reads the occurrence of the captured segment from the event and the loop path of its diagnostics from `named_lineage` over the engine's open path. |
+| Element checks | | `project/check.rs` | Checks every element the spec defines: required, type, length, code list, components. |
+| Table fill | | `project/fill.rs`, `spec/read_index.rs` | Fills the spec's tables through the spec's read index: per segment id and loop, the columns the captured segment feeds, each with its place, conditions and pick, and the elements some column reads. An element no column reads is checked but not kept. |
+| Structure checker | `StructureChecker` | `check/` | Reports unknown segments, implicit and unterminated loops. It takes the loop path of its diagnostics from `named_lineage` over the engine's open path. |
+| Control | | `check/control.rs` | Envelope counts and control numbers. |
+| Occurrences | | `check/occurrences.rs` | Occurrence counts and order. |
+| Balance | | `check/balance.rs` | Amounts that do not balance. |
+| Result | `Tables`, `Vec<Diagnostic>` | `column/`, `diagnostic/` | `Tables` are Arrow-shaped columns, each row pointing at the row of the table that encloses it. |
+| Summaries | `summarize`, `Spec::summaries` | `summary/` | Computes the summaries the spec declares over the tables. |
 
 **The order inside `Processor::feed` is a contract.** Both consumers read the events alone, so the
 projector and the checker do not depend on each other. The checker's diagnostics come first in
-`Output`, then the projector's. When a `Mask` is set, the projector masks the datum of
-every diagnostic about a place a patient-data column reads, the checker's included, before they
-leave the processor. Change this order and the goldens change.
+`Output`, then the projector's.
+
+When a `Mask` is set, the projector masks the datum of every diagnostic about a place a
+patient-data column reads, the checker's included, before they leave the processor. Change this
+order and the goldens change.
 
 The loop tree is not built by the processor. A caller that wants it folds the events into a
 `TreeBuilder` in the same pass or calls `LoopTree::build`. The viewer takes it from
 `api::read_tree` and reads each segment's node from `LoopTree::owner` and each node's ordinal from
 the `Node::ordinal` field (`crates/oxedi_wasm/src/view/mod.rs`).
 
-Which spec reads a file: a read takes a `SpecChoice` (`api/choice.rs`). `Declared` is the built-in
-of the version the file declares in `GS08`, picked by `Builtin::select` (`spec_load/builtin.rs`,
-sharing the choice code of `Spec::select`, `spec/version.rs`), else `Builtin::fallback`; `Given` is
-the caller's spec. A binding never calls either function: the default identity is
-`Identity::fallback()`, named once in the core. The registry is keyed by package identity
-(`Builtin::get`, the id of a built-in's top package); `Builtin::find` looks one up by the
-transaction set and version that identity names, and `api::builtin(Identity)` is the door's lookup.
+#### Which spec reads a file
+
+A read takes a `SpecChoice`. `Declared` is the built-in of the version the file declares in `GS08`,
+else `Builtin::fallback`; `Given` is the caller's spec.
+
+```mermaid
+flowchart TD
+  SC["SpecChoice (api/choice.rs)"] --> DE[Declared]
+  SC --> GI[Given]
+  DE --> G8["GS08 of the file"]
+  G8 --> SEL["Builtin::select"]
+  SEL --> F{built-in found?}
+  F -->|yes| BI[that built-in]
+  F -->|no| FB["Builtin::fallback"]
+  GI --> CS["the caller's spec"]
+```
+
+`Builtin::select` (`spec_load/builtin.rs`) shares its choice code with `Spec::select`
+(`spec/version.rs`). A binding never calls either function: the default identity is
+`Identity::fallback()`, named once in the core.
+
+The registry is keyed by package identity (`Builtin::get`, the id of a built-in's top package).
+`Builtin::find` looks one up by the transaction set and version that identity names, and
+`api::builtin(Identity)` is the door's lookup.
 
 ### Writing: tables to bytes
 
 `write::write_with_findings` (`write/writer.rs`) runs two phases.
 
-- **Compile the plan.** `WritePlan::new` (`write/build.rs`) builds the plan from each column's
-  place (`spec/places.rs`), the place the reader reads: the occurrence a column lands in
-  (`write/codes.rs`), the loop it reads and how that loop gets its instances. The places are
-  compiled once with the spec; the plan itself is built from them at the start of each call. A
-  spec that cannot be written is refused with a `PlanError` holding every `Refusal`
-  (`write/refusal.rs`).
-- **Write the tables.**
-  1. `bind` (`write/data.rs`) matches the caller's tables and columns to the spec's; a table the
-     spec does not define comes from `Spec::require_table` as `UnknownTable`, and a column it does
-     not have is an `UnknownColumn` from `spec::require_column` over `table_columns` (both errors in
-     `spec/unknown.rs`, held by `WriteError`). `TableDef::require_column` is the same lookup over
-     the declared columns only; the bindings call these instead of searching.
-  2. `nest` (`write/nest.rs`) nests the rows under their parent rows by their reference columns.
-  3. `Layout::new` (`write/layout.rs`) works out the order of segments and loops.
-  4. `Emitter::run` (`write/emit.rs`) walks the loops and writes the bytes, recording which
-     cell each written element came from. An envelope loop's trigger takes each element, in this
-     order, from the control number, the delimiters (the header positions of
-     `delimiters/header.rs`, on the top loop's trigger), the caller's `Envelope` through the loop's
-     `control.fields`, the declared version, or else the element's rule at the trigger's occurrence
-     (`write/envelope.rs`).
-  5. The written bytes are read back with `Processor::run`. Every diagnostic of that read
-     becomes a `Finding::ReadBack` whose `ValueOrigin` names the cell, row or envelope field
-     behind it, when it can be traced (`write/finding.rs`).
+```mermaid
+flowchart LR
+  subgraph compile["Compile the plan"]
+    pl["column places (spec/places.rs)"] --> wp["WritePlan::new"]
+    wp -.->|spec cannot be written| pe["PlanError with its Refusals"]
+  end
+  subgraph run["Write the tables"]
+    tb[tables] --> bd[bind] --> ns[nest] --> lo["Layout::new"] --> em["Emitter::run"] --> by[bytes]
+    by --> rb["Processor::run read-back"] --> fr["Finding::ReadBack"]
+  end
+  wp --> bd
+  bd -.-> uk["UnknownTable, UnknownColumn"]
+  em -.->|a value holds a delimiter| sk[skip the read-back]
+  ns -.-> fi["findings"]
+  em -.-> fi
+  fr --> fi
+  fi --> st["write::write: WriteError::Findings"]
+  classDef bad fill:#fcd5d5,stroke:#b91c1c,color:#111
+  class pe,uk,fi,st bad
+```
+
+**Compile the plan.** `WritePlan::new` (`write/build.rs`) builds the plan from each column's
+place (`spec/places.rs`), the place the reader reads: the occurrence a column lands in
+(`write/codes.rs`), the loop it reads and how that loop gets its instances.
+
+The places are compiled once with the spec; the plan itself is built from them at the start of
+each call. A spec that cannot be written is refused with a `PlanError` holding every `Refusal`
+(`write/refusal.rs`).
+
+**Write the tables.** Look up which file raises what:
+
+| Step | Function | File | What it can raise |
+|---|---|---|---|
+| Bind | `bind` | `write/data.rs` | Matches the caller's tables and columns to the spec's. A table the spec does not define comes from `Spec::require_table` as `UnknownTable`. A column it does not have is an `UnknownColumn` from `spec::require_column` over `table_columns`. Both errors are in `spec/unknown.rs`, held by `WriteError`. `TableDef::require_column` is the same lookup over the declared columns only; the bindings call these instead of searching. |
+| Nest | `nest` | `write/nest.rs` | Nests the rows under their parent rows by their reference columns. |
+| Layout | `Layout::new` | `write/layout.rs` | Works out the order of segments and loops. |
+| Emit | `Emitter::run` | `write/emit.rs` | Walks the loops and writes the bytes, recording which cell each written element came from. |
+| Read back | `Processor::run` | `read_back` in `write/writer.rs` | Reads the written bytes back. Every diagnostic of that read becomes a `Finding::ReadBack` whose `ValueOrigin` (`write/finding.rs`) names the cell, row or envelope field behind it, when it can be traced. |
+
+An envelope loop's trigger takes each element from these sources, in this order:
+
+1. the control number;
+2. the delimiters (the header positions of `delimiters/header.rs`, on the top loop's trigger);
+3. the caller's `Envelope` through the loop's `control.fields`;
+4. the declared version;
+5. else the element's rule at the trigger's occurrence (`write/envelope.rs`).
 
 `write/mod.rs` lists what every file of the folder holds.
 
 `write::write` is the strict form: any finding turns into `WriteError::Findings` and no bytes
 are returned. Findings from the writer itself (a value holding a delimiter, a broken
-reference) come before the read-back ones; the read-back is skipped when a value holds a
+reference) come before the read-back ones. The read-back is skipped when a value holds a
 delimiter, because the file then splits where the data does not.
 
 ### Problems: text in one place, one shape
@@ -173,14 +260,19 @@ The layers raise typed values (the rule, the place, the offending value) and nev
 `problem/` (`problem/mod.rs` lists its files) writes every `Display` and `Refusal::remedy`.
 `problem/shape/` gives each of the ten families (`Diagnostic`, `Finding`, `Refusal`,
 `WriteError`, `SpecError`, `DocumentError`, `KitError`, `SummaryError`, `MaskError`,
-`CaseFault`) the trait `Problem`: `kind` (the variant's name, a stable word), `place` (`Place`:
-a file position, a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or
-nowhere), `detail` (`Detail`: a diagnostic's level, rule, datum, origin and code; a finding's
-value origin and read-back diagnostic) and `record()` (`ProblemRecord`).
+`CaseFault`) the trait `Problem`:
 
-The bindings read `kind`, `place` and `detail` instead of matching a family's variants, and
-the architecture test refuses an `impl Display` outside `problem/` that is not listed as
-notation.
+- `kind` is the variant's name, a stable word.
+- `place` is a `Place`: a file position, a spec entry (`SpecPlace`), a cell, an envelope field,
+  a package, a kit, or nowhere.
+- `detail` is a `Detail`: a diagnostic's level, rule, datum, origin and code; a finding's
+  value origin and read-back diagnostic.
+- `record()` gives a `ProblemRecord`.
+
+The bindings read `kind`, `place` and `detail` instead of matching a family's variants. An
+`impl Display` or a `render_*` function outside `problem/` fails the architecture test unless
+`tests/architecture/table.rs` lists it as notation, with its reason; the rule is in
+[CONTRIBUTING.md](CONTRIBUTING.md#code-conventions).
 
 ## From the spec JSON to code
 

@@ -2051,6 +2051,10 @@ the few changes the changelog lists.</p>
 <li><strong>One shape for every problem</strong> (done). Every error, diagnostic, finding and refusal is written in
   one place and has the same parts: what kind it is, where it points and its text; the bindings
   read those parts from the core.</li>
+<li><strong>One door for the bindings</strong> (done). Python, DuckDB and the browser viewer reach the core
+  through one module that owns every option and its default; Python's defaults are typed
+  values instead of <code>None</code>, and SQL reads and writes a stack of package files you give
+  (<code>packages :=</code>).</li>
 </ul>
 <h2 id="next-specs-for-any-x12-transaction-set">Next: specs for any X12 transaction set<a class="headerlink" href="#next-specs-for-any-x12-transaction-set" title="Permanent link">&para;</a></h2>
 <p>Writing a spec by hand takes hundreds of lines, while the open source
@@ -2078,6 +2082,8 @@ exclusions) the format should express. Discussed in
   before anything is written. See <a href="../python/writing/">Writing</a>.</li>
 <li><strong>Use SQL</strong> with the DuckDB extension: read files, folders, globs or cloud storage with
   <code>read_835</code>, and write an 835 with <code>COPY</code>. See <a href="../duckdb/">DuckDB</a>.</li>
+<li><strong>Read and write with your own packages in SQL</strong>: give <code>packages</code> to <code>read_835</code>,
+  <code>oxedi_schema</code> or <code>COPY</code>. See <a href="../duckdb/reading/">Reading with SQL</a>.</li>
 <li><strong>Validate with pyx12</strong> and get its findings in the same shape as oxedi's own. See
   <a href="../python/pyx12/">Validating with pyx12</a>.</li>
 <li><strong>Adapt to your payers</strong> by changing the spec. See <a href="../customize/spec/">The spec</a>.</li>

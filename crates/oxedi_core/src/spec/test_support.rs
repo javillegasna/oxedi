@@ -6,9 +6,10 @@
 use std::sync::Arc;
 
 use super::Spec;
+use crate::delimiters::Delimiters;
 use crate::segment::Segment;
 use crate::spec_load::{Builtin, LoadedSpec, SpecError, Version};
-use crate::{Delimiters, Tokenizer};
+use crate::tokenizer::Tokenizer;
 
 pub(crate) const SPEC: &str = r#"{"name":"t",
     "loops":{

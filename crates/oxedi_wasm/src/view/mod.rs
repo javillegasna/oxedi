@@ -2,9 +2,9 @@
 //! owning loop instance, the loop tree, the projected tables as text and
 //! the diagnostics with their location.
 
+use oxedi_core::api::{Cell, DateMode, Diagnostic, Document, LoopTree, Mask, NodeId, Spec, Tables};
+use oxedi_core::api::{Detail, Place, Problem, ProblemRecord};
 use oxedi_core::api::{ReadOptions, read_tree};
-use oxedi_core::problem::{Detail, Place, Problem, ProblemRecord};
-use oxedi_core::{Cell, DateMode, Diagnostic, Document, LoopTree, Mask, NodeId, Spec, Tables};
 use serde::Serialize;
 use std::sync::Arc;
 

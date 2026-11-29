@@ -7,31 +7,92 @@
 
 use std::sync::Arc;
 
-use oxedi_core::problem::{Detail, Place, Problem};
-use oxedi_core::write::{Envelope, Finding, GroupCode, WriteError, write_with_findings};
-use oxedi_core::{Builtin, Spec, Tables};
+use oxedi_core::api::{
+    self, Detail, Envelope, EnvelopeValueError, Finding, GroupCode, Identity, Place, Problem, Spec,
+    Tables, WriteError, write_with_findings,
+};
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyList, PyMapping, PyTuple};
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyfunction, gen_stub_pymethods};
 
+use crate::auto::{Choice, PyGroupAuto, PyTablesAuto};
 use crate::diagnostic::PyDiagnostic;
 use crate::document::PyDelimiters;
 use crate::import;
-use crate::spec::{self, PySpec};
-use crate::stamp;
+use crate::spec::PySpec;
 use crate::tables::PyTables;
 
-/// The group code a caller gave, or the interchange id's when none.
-fn group_code(given: Option<String>) -> GroupCode {
-    given.map_or(GroupCode::InterchangeId, GroupCode::Given)
+/// A group code: given, or the interchange id's.
+type GroupArg = Choice<String, PyGroupAuto>;
+
+/// The default of a group code.
+const GROUP_FROM_INTERCHANGE: GroupArg = Choice::Auto(PyGroupAuto);
+
+/// The delimiters of a new envelope, the core's.
+const DEFAULT_DELIMITERS: PyDelimiters = PyDelimiters {
+    inner: Envelope::DEFAULT_DELIMITERS,
+};
+
+impl GroupArg {
+    /// The core's group code.
+    fn code(self) -> GroupCode {
+        self.or(GroupCode::InterchangeId, GroupCode::Given)
+    }
+
+    /// The argument a core group code stands for.
+    fn of(code: &GroupCode) -> GroupArg {
+        match code {
+            GroupCode::InterchangeId => Choice::Auto(PyGroupAuto),
+            GroupCode::Given(code) => Choice::Given(code.clone()),
+        }
+    }
 }
 
-/// The code a caller gave; `None` for the interchange id's.
-fn given_code(code: &GroupCode) -> Option<&str> {
-    match code {
-        GroupCode::InterchangeId => None,
-        GroupCode::Given(code) => Some(code),
+/// The integer attributes `names` of a `datetime` object, in order.
+fn parts<const N: usize>(value: &Bound<'_, PyAny>, names: [&str; N]) -> PyResult<[i32; N]> {
+    let mut out = [0; N];
+    for (slot, name) in out.iter_mut().zip(names) {
+        *slot = value.getattr(name)?.extract()?;
     }
+    Ok(out)
+}
+
+/// A value the core refused, as a `ValueError` with its text.
+fn refused(error: EnvelopeValueError) -> PyErr {
+    PyValueError::new_err(error.to_string())
+}
+
+/// Days since 1970-01-01 of a `datetime.date`; a `datetime.datetime` is
+/// refused, since the envelope's time is its own field.
+fn date_days(date: &Bound<'_, PyAny>) -> PyResult<i32> {
+    let datetime = date.py().import("datetime")?.getattr("datetime")?;
+    if date.is_instance(&datetime)? {
+        return Err(PyValueError::new_err(format!(
+            "date {date} is a datetime; give a datetime.date (the envelope's time is its own field)"
+        )));
+    }
+    let [year, month, day] = parts(date, ["year", "month", "day"])?;
+    Envelope::date_of(year, month, day).map_err(refused)
+}
+
+/// Seconds since midnight of a `datetime.time` without a time zone.
+fn time_seconds(time: &Bound<'_, PyAny>) -> PyResult<i32> {
+    if !time.getattr("tzinfo")?.is_none() {
+        return Err(PyValueError::new_err(format!(
+            "time {time} has a time zone; give a datetime.time without one, as the envelope writes local time"
+        )));
+    }
+    let [hour, minute, second, microsecond] =
+        parts(time, ["hour", "minute", "second", "microsecond"])?;
+    let nanosecond = u32::try_from(microsecond)
+        .ok()
+        .filter(|micro| *micro < 1_000_000)
+        .map(|micro| micro * 1000)
+        .ok_or_else(|| {
+            PyValueError::new_err(format!("time {time} has a microsecond outside 0 to 999999"))
+        })?;
+    Envelope::time_of(hour.into(), minute.into(), second.into(), nanosecond).map_err(refused)
 }
 
 /// Who sends and receives an interchange, when, its first control number
@@ -50,7 +111,7 @@ impl PyEnvelope {
     /// time zone, whole seconds) stamp the interchange and the group: the
     /// interchange header holds the date without its century and the time
     /// without its seconds, the group header keeps both. `delimiters`
-    /// defaults to `*`, `:`, `~` and the repetition separator `^`;
+    /// defaults to `Envelope.DEFAULT_DELIMITERS`: `*`, `:`, `~` and the repetition separator `^`;
     /// `line_break` adds a line break after each segment.
     #[new]
     #[pyo3(signature = (
@@ -63,9 +124,9 @@ impl PyEnvelope {
         receiver_qualifier = Envelope::DEFAULT_QUALIFIER,
         usage_indicator = Envelope::DEFAULT_USAGE_INDICATOR,
         control_number = Envelope::DEFAULT_CONTROL_NUMBER,
-        application_sender = None,
-        application_receiver = None,
-        delimiters = None,
+        application_sender = GROUP_FROM_INTERCHANGE,
+        application_receiver = GROUP_FROM_INTERCHANGE,
+        delimiters = DEFAULT_DELIMITERS,
         line_break = false
     ))]
     #[allow(clippy::too_many_arguments)]
@@ -80,9 +141,9 @@ impl PyEnvelope {
         receiver_qualifier: &str,
         usage_indicator: &str,
         control_number: u64,
-        application_sender: Option<String>,
-        application_receiver: Option<String>,
-        delimiters: Option<&Bound<'_, PyDelimiters>>,
+        application_sender: GroupArg,
+        application_receiver: GroupArg,
+        delimiters: PyDelimiters,
         #[gen_stub(override_type(type_repr = "builtins.bool", imports = ("builtins",)))]
         line_break: bool,
     ) -> PyResult<Self> {
@@ -91,16 +152,15 @@ impl PyEnvelope {
             sender_id,
             receiver_qualifier,
             receiver_id,
-            stamp::date_days(date)?,
-            stamp::time_seconds(time)?,
+            date_days(date)?,
+            time_seconds(time)?,
         );
-        let delimiters = delimiters.map_or(base.delimiters, |given| given.get().inner);
         let inner = Envelope {
             usage_indicator: usage_indicator.to_string(),
             control_number,
-            application_sender: group_code(application_sender),
-            application_receiver: group_code(application_receiver),
-            delimiters,
+            application_sender: application_sender.code(),
+            application_receiver: application_receiver.code(),
+            delimiters: delimiters.inner,
             line_break,
             ..base
         };
@@ -129,6 +189,13 @@ impl PyEnvelope {
     #[pyo3(name = "DEFAULT_CONTROL_NUMBER")]
     fn default_control_number() -> u64 {
         Envelope::DEFAULT_CONTROL_NUMBER
+    }
+
+    /// The delimiters of a new envelope, the default of `delimiters`.
+    #[classattr]
+    #[pyo3(name = "DEFAULT_DELIMITERS")]
+    fn default_delimiters() -> PyDelimiters {
+        DEFAULT_DELIMITERS
     }
 
     /// The sender id.
@@ -191,16 +258,18 @@ impl PyEnvelope {
         ))
     }
 
-    /// The functional group's sender code, when it is not the sender id.
+    /// The functional group's sender code: the one given, or
+    /// `GroupAuto.FROM_INTERCHANGE` for the sender id's.
     #[getter]
-    fn application_sender(&self) -> Option<&str> {
-        given_code(&self.inner.application_sender)
+    fn application_sender(&self) -> GroupArg {
+        GroupArg::of(&self.inner.application_sender)
     }
 
-    /// The functional group's receiver code, when it is not the receiver id.
+    /// The functional group's receiver code: the one given, or
+    /// `GroupAuto.FROM_INTERCHANGE` for the receiver id's.
     #[getter]
-    fn application_receiver(&self) -> Option<&str> {
-        given_code(&self.inner.application_receiver)
+    fn application_receiver(&self) -> GroupArg {
+        GroupArg::of(&self.inner.application_receiver)
     }
 
     /// Whether a line break follows each segment.
@@ -319,26 +388,25 @@ fn findings_list(py: Python<'_>, findings: Vec<Finding>) -> PyResult<Bound<'_, P
     Ok(list)
 }
 
+/// The default of `_write`'s spec: the spec of the tables.
+const TABLES_SPEC: Choice<PySpec, PyTablesAuto> = Choice::Auto(PyTablesAuto);
+
 /// Writes tables as one interchange; internal, see `oxedi.write`. Returns
 /// the bytes and the findings, which are empty unless `allow_findings`.
 #[gen_stub_pyfunction]
 #[pyfunction]
-#[pyo3(name = "_write", signature = (tables, envelope, spec = None, allow_findings = false))]
+#[pyo3(name = "_write", signature = (tables, envelope, spec = TABLES_SPEC, allow_findings = false))]
 #[gen_stub(override_return_type(type_repr = "tuple[bytes, builtins.list[WriteFinding]]", imports = ("builtins",)))]
 pub fn write_tables<'py>(
     py: Python<'py>,
     #[gen_stub(override_type(type_repr = "Tables | collections.abc.Mapping[builtins.str, typing.Any]", imports = ("builtins", "collections.abc", "typing")))]
     tables: &Bound<'py, PyAny>,
     envelope: &Bound<'py, PyEnvelope>,
-    spec: Option<&Bound<'py, PySpec>>,
+    spec: Choice<PySpec, PyTablesAuto>,
     #[gen_stub(override_type(type_repr = "builtins.bool", imports = ("builtins",)))]
     allow_findings: bool,
 ) -> PyResult<Bound<'py, PyTuple>> {
-    let (shared, spec) = resolve(
-        py,
-        tables,
-        spec::given(spec).map(|held| Arc::clone(held.spec())),
-    )?;
+    let (shared, spec) = resolve(py, tables, spec)?;
     let envelope = envelope.get().inner.clone();
     let written = py.detach(|| write_with_findings(&spec, &shared, &envelope));
     finish(py, written, allow_findings)
@@ -346,25 +414,37 @@ pub fn write_tables<'py>(
 
 /// The tables to write and the spec to write them with: those of a parse
 /// (the given spec replacing its own), or a mapping read against the given
-/// spec, else the fallback built-in.
+/// spec, else the default built-in.
 fn resolve(
     py: Python<'_>,
     tables: &Bound<'_, PyAny>,
-    given: Option<Arc<Spec>>,
+    spec: Choice<PySpec, PyTablesAuto>,
 ) -> PyResult<(Arc<Tables>, Arc<Spec>)> {
+    let given = |spec: PySpec| Arc::clone(spec.inner.spec());
     if let Ok(parsed) = tables.cast::<PyTables>() {
         let parsed = parsed.get();
-        let spec = given.unwrap_or_else(|| Arc::clone(parsed.spec().spec()));
+        let spec = spec.or_else(|| Arc::clone(parsed.spec().spec()), given);
         return Ok((Arc::clone(parsed.tables()), spec));
     }
     let mapping = tables.cast::<PyMapping>().map_err(|_| {
         let message = "write: tables must be the tables of a parse or a mapping of table names to Arrow, Polars or pandas tables";
         refuse(py, message.to_string(), Vec::new())
     })?;
-    let spec = given.unwrap_or_else(|| Arc::clone(&Builtin::fallback().spec));
+    let spec = spec.or_else(default_spec, |spec| Ok(given(spec)))?;
     let imported = import::tables(&spec, mapping)?;
     let tables = imported.map_err(|message| refuse(py, message, Vec::new()))?;
     Ok((Arc::new(tables), spec))
+}
+
+/// The default built-in's spec, which a mapping of tables is read against.
+fn default_spec() -> PyResult<Arc<Spec>> {
+    api::builtin(Identity::fallback())
+        .map(|builtin| Arc::clone(&builtin.spec))
+        .map_err(|err| {
+            PyRuntimeError::new_err(format!(
+                "write: the default built-in spec is missing: {err}"
+            ))
+        })
 }
 
 /// The written bytes with their findings as a tuple; a failed write, or

@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use std::ops::Deref;
 use std::sync::Arc;
 
-use oxedi_core::{
-    Builtin, LoadedSpec, Segment, Spec, SpecError as CoreSpecError, Validation, Version,
+use oxedi_core::api::{
+    self, Builtin, ChosenSpec, Identity, LoadedSpec, Spec, SpecError as CoreSpecError, Validation,
+    Version,
 };
 use pyo3::exceptions::{PyKeyError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -107,19 +108,13 @@ fn spec_error(err: CoreSpecError) -> PyErr {
     SpecError::new_err(err.to_string())
 }
 
-/// The spec given to a call, which it uses as is.
-pub fn given(spec: Option<&Bound<'_, PySpec>>) -> Option<HeldSpec> {
-    spec.map(|spec| spec.get().inner.clone())
-}
-
-/// The spec a call uses: the one given, or else the built-in of the version
-/// the segments declare, and the default built-in when they declare none of
-/// theirs. Reading stops once the version is settled.
-pub fn given_or_selected<'s>(
-    given: Option<HeldSpec>,
-    segments: impl IntoIterator<Item = Segment<'s>>,
-) -> HeldSpec {
-    given.unwrap_or_else(|| HeldSpec::builtin(Builtin::select(segments)))
+impl From<ChosenSpec<HeldSpec>> for HeldSpec {
+    fn from(chosen: ChosenSpec<HeldSpec>) -> HeldSpec {
+        match chosen {
+            ChosenSpec::Builtin(builtin) => HeldSpec::builtin(builtin),
+            ChosenSpec::Given(given) => given,
+        }
+    }
 }
 
 /// An X12 release a built-in spec covers.
@@ -184,21 +179,21 @@ impl VersionArg {
     /// The version `Spec.builtin` uses when none is given.
     const DEFAULT: VersionArg = VersionArg::Version(Builtin::DEFAULT_VERSION);
 
-    /// The built-in of `transaction` the argument names, for the `call` that
+    /// The built-in of the default transaction set the argument names, for the `call` that
     /// received it (e.g. `Spec.builtin`): `TypeError` for an argument that is
     /// neither a `Version` nor text, `ValueError` for a version no built-in
     /// covers.
-    fn resolve(&self, call: &str, transaction: &str) -> PyResult<&'static Builtin> {
+    fn resolve(&self, call: &str) -> PyResult<&'static Builtin> {
         let found = match self {
-            VersionArg::Version(version) => Builtin::find(transaction, *version),
-            VersionArg::Text(text) => Builtin::find_text(transaction, text),
+            VersionArg::Version(version) => Ok(Identity::at(*version)),
+            VersionArg::Text(text) => Identity::at_text(text),
             VersionArg::Other { shown, kind } => {
                 return Err(PyTypeError::new_err(format!(
                     "{call}(version={shown}): version must be an oxedi.Version or its text, not {kind}"
                 )));
             }
         };
-        found.map_err(|error| {
+        found.and_then(api::builtin).map_err(|error| {
             PyValueError::new_err(format!("{call}(version={:?}): {error}", error.version))
         })
     }
@@ -255,7 +250,8 @@ impl PyStubType for VersionArg {
 
 /// The loop structure, element definitions and tables of a file format.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(name = "Spec", module = "oxedi", frozen)]
+#[pyclass(name = "Spec", module = "oxedi", frozen, from_py_object)]
+#[derive(Clone)]
 pub struct PySpec {
     pub inner: HeldSpec,
 }
@@ -281,7 +277,7 @@ impl PySpec {
     #[staticmethod]
     #[pyo3(signature = (version = VersionArg::DEFAULT))]
     fn builtin(version: VersionArg) -> PyResult<PySpec> {
-        let found = version.resolve("Spec.builtin", Builtin::fallback().transaction.as_str())?;
+        let found = version.resolve("Spec.builtin")?;
         Ok(HeldSpec::builtin(found).into())
     }
 
@@ -301,7 +297,7 @@ impl PySpec {
     #[staticmethod]
     #[pyo3(signature = (top, pool = Pool::default()), text_signature = "(top, pool=())")]
     fn from_packages(top: &str, pool: Pool) -> PyResult<PySpec> {
-        match oxedi_core::validate(top, &pool.texts()) {
+        match api::validate(top, &pool.texts()) {
             Validation::Yes(valid) => Ok(HeldSpec::kept(valid.loaded).into()),
             Validation::No(no) => Err(SpecError::new_err(no.to_string())),
         }

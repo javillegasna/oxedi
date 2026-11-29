@@ -111,6 +111,36 @@ def test_an_index_past_the_end_names_the_length():
     )
 
 
+def test_a_negative_index_past_the_start_names_its_length():
+    document = parse_named(EMEDNY).document
+    n = len(document)
+    with pytest.raises(IndexError) as info:
+        document[-(n + 1)]
+    assert str(info.value) == (
+        f"segment index -{n + 1} is out of range: the document has {n} segments"
+    )
+
+
+def test_one_segment_is_counted_in_the_singular():
+    document = oxedi.parse(b"ST*835*1~", delimiters=oxedi.Delimiters()).document
+    with pytest.raises(IndexError) as info:
+        document[1]
+    assert str(info.value) == "segment index 1 is out of range: the document has 1 segment"
+
+
+def test_the_delimiters_defaults_are_the_envelopes():
+    # `repetition` defaults to `None` here (a file may have none) while the
+    # envelope writes `^`; the other three are one set of bytes.
+    default = oxedi.Delimiters()
+    shared = oxedi.Envelope.DEFAULT_DELIMITERS
+    assert (default.element, default.component, default.segment) == (
+        shared.element,
+        shared.component,
+        shared.segment,
+    )
+    assert default.repetition is None and shared.repetition == b"^"
+
+
 def test_the_delimiters_are_read_from_the_isa():
     delimiters = parse_named(EMEDNY).document.delimiters
     assert (delimiters.element, delimiters.component, delimiters.segment) == (
@@ -170,7 +200,7 @@ def test_a_delimiter_must_be_one_byte():
     with pytest.raises(ValueError) as info:
         oxedi.Delimiters(element=b"**")
     assert str(info.value) == (
-        "delimiter element must be exactly one byte, got 2 bytes: b'**'"
+        'delimiter element must be exactly one byte, got 2 bytes: "**"'
     )
 
 

@@ -13,16 +13,19 @@ import typing
 import typing_extensions
 __all__ = [
     "Batch",
+    "ByAuto",
     "Capability",
     "CaseReport",
     "Change",
     "ChangeKind",
     "Delimiters",
+    "DelimitersAuto",
     "Diagnostic",
     "Document",
     "ElementSource",
     "Envelope",
     "EnvelopeLoop",
+    "GroupAuto",
     "GroupSource",
     "Invalid",
     "KitBroken",
@@ -37,10 +40,12 @@ __all__ = [
     "Result",
     "Segment",
     "Spec",
+    "SpecAuto",
     "SpecError",
     "Stream",
     "Table",
     "Tables",
+    "TablesAuto",
     "Valid",
     "Version",
     "WriteFinding",
@@ -69,6 +74,19 @@ class Batch:
         r"""
         The diagnostics emitted since the previous batch, in stream order.
         """
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class ByAuto:
+    r"""
+    The default of a `by` parameter: the core chooses the loop.
+    """
+    INNERMOST_ENVELOPE: ByAuto
+    r"""
+    The innermost envelope loop of the spec: the transaction for the 835.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -209,6 +227,19 @@ class Delimiters:
         `*`, `:` and `~`; `repetition` and `release` default to `None` (not in use).
         Raises `ValueError` for a value that is not exactly one byte.
         """
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class DelimitersAuto:
+    r"""
+    The default of a `delimiters` parameter: the core reads them.
+    """
+    FROM_HEADER: DelimitersAuto
+    r"""
+    The delimiters the file's ISA segment states.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -356,6 +387,10 @@ class Envelope:
     The first control number when none is given, the default of
     `control_number`.
     """
+    DEFAULT_DELIMITERS: Delimiters
+    r"""
+    The delimiters of a new envelope, the default of `delimiters`.
+    """
     @property
     def sender_id(self) -> builtins.str:
         r"""
@@ -397,14 +432,16 @@ class Envelope:
         The time.
         """
     @property
-    def application_sender(self) -> typing.Optional[builtins.str]:
+    def application_sender(self) -> builtins.str  |  GroupAuto:
         r"""
-        The functional group's sender code, when it is not the sender id.
+        The functional group's sender code: the one given, or
+        `GroupAuto.FROM_INTERCHANGE` for the sender id's.
         """
     @property
-    def application_receiver(self) -> typing.Optional[builtins.str]:
+    def application_receiver(self) -> builtins.str  |  GroupAuto:
         r"""
-        The functional group's receiver code, when it is not the receiver id.
+        The functional group's receiver code: the one given, or
+        `GroupAuto.FROM_INTERCHANGE` for the receiver id's.
         """
     @property
     def line_break(self) -> builtins.bool:
@@ -416,13 +453,13 @@ class Envelope:
         r"""
         The delimiters written.
         """
-    def __new__(cls, *, sender_id: builtins.str, receiver_id: builtins.str, date: datetime.date, time: datetime.time, sender_qualifier: builtins.str = 'ZZ', receiver_qualifier: builtins.str = 'ZZ', usage_indicator: builtins.str = 'P', control_number: builtins.int = 1, application_sender: typing.Optional[builtins.str] = None, application_receiver: typing.Optional[builtins.str] = None, delimiters: typing.Optional[Delimiters] = None, line_break: builtins.bool = False) -> Envelope:
+    def __new__(cls, *, sender_id: builtins.str, receiver_id: builtins.str, date: datetime.date, time: datetime.time, sender_qualifier: builtins.str = 'ZZ', receiver_qualifier: builtins.str = 'ZZ', usage_indicator: builtins.str = 'P', control_number: builtins.int = 1, application_sender: builtins.str  |  GroupAuto = GroupAuto.FROM_INTERCHANGE, application_receiver: builtins.str  |  GroupAuto = GroupAuto.FROM_INTERCHANGE, delimiters: Delimiters = Delimiters(element=b'*', component=b':', segment=b'~', repetition=b'^', release=None), line_break: builtins.bool = False) -> Envelope:
         r"""
         `date` (a `datetime.date`) and `time` (a `datetime.time` without a
         time zone, whole seconds) stamp the interchange and the group: the
         interchange header holds the date without its century and the time
         without its seconds, the group header keeps both. `delimiters`
-        defaults to `*`, `:`, `~` and the repetition separator `^`;
+        defaults to `Envelope.DEFAULT_DELIMITERS`: `*`, `:`, `~` and the repetition separator `^`;
         `line_break` adds a line break after each segment.
         """
     def __repr__(self) -> builtins.str: ...
@@ -466,6 +503,19 @@ class EnvelopeLoop:
         The 1-based position of the count in the end segment, such as 1 for
         IEA01.
         """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class GroupAuto:
+    r"""
+    The default of a group code: the core takes it from the interchange.
+    """
+    FROM_INTERCHANGE: GroupAuto
+    r"""
+    The interchange's sender or receiver id, trailing spaces trimmed.
+    """
     def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
     def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
@@ -846,6 +896,19 @@ class Spec:
         """
     def __repr__(self) -> builtins.str: ...
 
+@typing.final
+class SpecAuto:
+    r"""
+    The default of a `spec` parameter: the core chooses the spec.
+    """
+    FROM_FILE: SpecAuto
+    r"""
+    The built-in spec of the version the file declares, else the default built-in.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
 class SpecError(builtins.ValueError):
     r"""
     A spec that cannot be loaded or patched; the message names the rule, the loop and key, and the datum.
@@ -941,6 +1004,19 @@ class Tables:
     def __repr__(self) -> builtins.str: ...
     def __contains__(self, name: builtins.object, /) -> builtins.bool: ...
     def __getitem__(self, name: builtins.str, /) -> Table: ...
+
+@typing.final
+class TablesAuto:
+    r"""
+    The default of `write`'s `spec`: the core takes the spec of the tables.
+    """
+    FROM_TABLES: TablesAuto
+    r"""
+    The spec of the tables of a parse, else the default built-in.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
 
 @typing.final
 class Valid:
@@ -1056,7 +1132,7 @@ class WriteFinding:
     def __str__(self) -> builtins.str: ...
     def __repr__(self) -> builtins.str: ...
 
-def _write(tables: Tables | collections.abc.Mapping[builtins.str, typing.Any], envelope: Envelope, spec: typing.Optional[Spec] = None, allow_findings: builtins.bool = False) -> tuple[bytes, builtins.list[WriteFinding]]:
+def _write(tables: Tables | collections.abc.Mapping[builtins.str, typing.Any], envelope: Envelope, spec: Spec  |  TablesAuto = TablesAuto.FROM_TABLES, allow_findings: builtins.bool = False) -> tuple[bytes, builtins.list[WriteFinding]]:
     r"""
     Writes tables as one interchange; internal, see `oxedi.write`. Returns
     the bytes and the findings, which are empty unless `allow_findings`.
@@ -1069,13 +1145,14 @@ def kit_files(manifest: builtins.str) -> builtins.list[builtins.str]:
     trusts. Raises `SpecError` with the core's message when the manifest does not read.
     """
 
-def parse(data: typing_extensions.Buffer, spec: typing.Optional[Spec] = None, delimiters: typing.Optional[Delimiters] = None, mask: typing.Optional[Mask] = None) -> Result:
+def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None) -> Result:
     r"""
     Parses a whole file: indexes every segment, runs the loop engine, the
     structure checker and the projector, and returns the document, the
-    tables and every diagnostic. Without `spec`, the built-in spec of the
-    version the file declares is used, else the default one. With `mask`, the
-    patient data of the tables and diagnostics is hidden.
+    tables and every diagnostic. With `SpecAuto.FROM_FILE`, the built-in spec
+    of the version the file declares is used, else the default one; with
+    `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
+    With `mask`, the patient data of the tables and diagnostics is hidden.
     """
 
 def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, builtins.int]:
@@ -1096,12 +1173,15 @@ def run_kit(manifest: builtins.str, stack: Valid, files: typing.Mapping[builtins
     not read or checks another package than the stack's top.
     """
 
-def stream(data: typing_extensions.Buffer, spec: typing.Optional[Spec] = None, by: builtins.str = "transaction", delimiters: typing.Optional[Delimiters] = None, mask: typing.Optional[Mask] = None) -> Stream:
+def stream(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, by: builtins.str  |  ByAuto = ByAuto.INNERMOST_ENVELOPE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None) -> Stream:
     r"""
     Walks a file and yields a batch each time an instance of loop `by`
-    closes, and one more at the end when anything is left. Without `spec`,
-    the built-in spec of the version the file declares is used, else the
-    default one. With `mask`, the patient data of every batch is hidden.
+    closes, and one more at the end when anything is left. With
+    `SpecAuto.FROM_FILE`, the built-in spec of the version the file declares is
+    used, else the default one; `ByAuto.INNERMOST_ENVELOPE` is the spec's
+    innermost envelope loop (the transaction for the 835). With `mask`, the
+    patient data of every batch is hidden. A given spec checks `by` before the
+    input is read; the spec the file chooses checks it once the header is read.
     """
 
 def validate_stack(top: builtins.str, pool: typing.Sequence[builtins.str] = ()) -> Valid | Invalid:

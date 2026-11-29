@@ -1,6 +1,7 @@
 //! Helpers shared by the unit tests of the modules that read segments.
 
-use crate::{Delimiters, Segment};
+use crate::delimiters::Delimiters;
+use crate::segment::Segment;
 
 /// The delimiters of the plain test dialect: `*`, `:` and `~`, no release.
 pub(crate) fn plain() -> Delimiters {

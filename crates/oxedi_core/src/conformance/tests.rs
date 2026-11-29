@@ -1,9 +1,11 @@
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::document::Document;
+use crate::process::Processor;
+use crate::spec::Spec;
 use crate::spec_load::{Builtin, Kit, KitOutput};
 use crate::validate::{Valid, Validation, validate};
-use crate::{Document, Processor, Spec};
 
 const FIVE: &[u8] = include_bytes!("../../tests/fixtures/balanced_5010_sample.txt");
 

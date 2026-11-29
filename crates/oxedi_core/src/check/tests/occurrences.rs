@@ -4,7 +4,8 @@
 
 use super::check_all;
 use crate::check::*;
-use crate::{Delimiters, SnipLevel};
+use crate::delimiters::Delimiters;
+use crate::diagnostic::SnipLevel;
 
 const SPEC: &str = r#"{"name":"o",
     "loops":{
@@ -201,11 +202,13 @@ fn a_loop_without_occurrences_is_not_checked() {
 fn finishing_restarts_the_root_counts() {
     let spec = spec();
     let delims = Delimiters::new(b'*', b':', b'~');
-    let mut engine = crate::LoopEngine::new(&spec);
+    let mut engine = crate::engine::LoopEngine::new(&spec);
     let mut checker = StructureChecker::new(&spec, &delims);
     for _ in 0..2 {
         let mut out = Vec::new();
-        for segment in crate::Tokenizer::with_delimiters(&b"EV~HD~RF*A~IT~QT~TR~EE~"[..], delims) {
+        for segment in
+            crate::tokenizer::Tokenizer::with_delimiters(&b"EV~HD~RF*A~IT~QT~TR~EE~"[..], delims)
+        {
             let events = engine.feed(&segment).to_vec();
             out.extend_from_slice(checker.on(&segment, &events, engine.path()));
         }

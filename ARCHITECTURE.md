@@ -213,8 +213,8 @@ over bytes. In `tests/architecture/table.rs`, `validate` uses `message`, `spec_l
 run-time path and the browser module link neither.
 
 The engine, the checker, the projector and the writer read the schema only. The bindings use both
-layers through the root re-exports (`oxedi_core::Spec`, `oxedi_core::SpecError`,
-`oxedi_core::Builtin`, …). The architecture test keeps the direction: the `spec` row of
+layers through `oxedi_core::api` (`api::Spec`, `api::SpecError`, `api::Builtin`, …), and
+the crate root re-exports nothing. The architecture test keeps the direction: the `spec` row of
 `tests/architecture/table.rs` does not list `spec_load`, so a schema file that names
 `crate::spec_load` fails it. The load shortcuts `Spec::from_json`, `Spec::builtin_835` and
 `Spec::builtin_835_4010` are `impl Spec` blocks written in `spec_load` (`build.rs`, `builtin.rs`);

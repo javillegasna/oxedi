@@ -53,7 +53,7 @@ fn spec() -> Spec {
 fn rendered(input: &str) -> Vec<String> {
     check_all(&spec(), input)
         .iter()
-        .filter(|diagnostic| diagnostic.level == crate::SnipLevel::L3)
+        .filter(|diagnostic| diagnostic.level == crate::diagnostic::SnipLevel::L3)
         .map(ToString::to_string)
         .collect()
 }
@@ -154,5 +154,9 @@ fn a_fresh_stream_after_finish_starts_from_zero() {
     let input = "PY*x*1~CL*a*x*1*1~PE~";
     let first = check_all(&spec, input);
     assert_eq!(first, check_all(&spec, input));
-    assert!(first.iter().all(|d| d.level != crate::SnipLevel::L3));
+    assert!(
+        first
+            .iter()
+            .all(|d| d.level != crate::diagnostic::SnipLevel::L3)
+    );
 }

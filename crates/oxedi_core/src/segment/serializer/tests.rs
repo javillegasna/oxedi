@@ -99,7 +99,7 @@ fn writes_a_structural_byte_as_it_is_without_a_release_character() {
 
 #[test]
 fn writes_the_repetition_separator_as_data() {
-    let delimiters = crate::Delimiters::new(b'*', b':', b'~').with_repetition(b'^');
+    let delimiters = crate::delimiters::Delimiters::new(b'*', b':', b'~').with_repetition(b'^');
     let out = written(delimiters.syntax(), Trailing::Keep, &[&[b"a^b"]]);
     assert_eq!(out, b"NM1*a^b~");
 }

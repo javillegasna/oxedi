@@ -6,10 +6,12 @@ use super::super::{
 };
 use crate::delimiters::Delimiters;
 use crate::diagnostic::Rule;
+use crate::document::Document;
+use crate::process::Processor;
+use crate::spec::Spec;
 use crate::spec::test_support::{builtin, patched};
 use crate::spec_load::Version;
 use crate::value::TimeUnit;
-use crate::{Document, Processor, Spec};
 
 #[test]
 fn with_ids_uses_the_default_qualifiers() {

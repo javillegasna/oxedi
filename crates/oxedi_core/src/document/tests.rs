@@ -1,8 +1,9 @@
 use std::num::NonZeroUsize;
 
 use super::*;
+use crate::delimiters::IsaError;
 use crate::delimiters::test_support::plain;
-use crate::{IsaError, Tokenizer};
+use crate::tokenizer::Tokenizer;
 
 const ISA: &[u8] =
     b"ISA*00*          *00*          *ZZ*EMEDNYBAT      *ZZ*ETIN           *100101*1000*^*00501*006000600*0*T*:~";

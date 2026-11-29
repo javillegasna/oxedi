@@ -2,7 +2,7 @@
 //! diagnostics.
 
 use oxedi_core::api::mask_diagnostics;
-use oxedi_core::{DateMode, Diagnostic, Mask};
+use oxedi_core::api::{DateMode, Diagnostic, Mask};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyString};

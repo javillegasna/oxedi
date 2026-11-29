@@ -126,8 +126,8 @@ one file.
 lists the modules each core module may use, and the architecture test fails on a use the list does
 not allow, on an entry no file uses and on a cycle. A new dependency changes the list in the same
 commit. The test reads a dependency from the path that names it, so a path to another module names
-that module (`crate::frame::find_unescaped`), never an item the crate root re-exports
-(`crate::Segment`), a glob of the crate root (`crate::*`) or a `super::` chain that leaves the
+that module (`crate::frame::find_unescaped`), never an item written
+directly after `crate::` (`crate::Segment`), a glob of the crate root (`crate::*`) or a `super::` chain that leaves the
 file's module (`super::spec::Spec` in `engine/mod.rs`); the test refuses each of those and says
 what to write instead. A call to an item another module writes on a type, listed in the test's
 `SHORTCUTS` (`Spec::from_json`, `Spec::builtin_835`), is a use of that module (`spec_load`). If

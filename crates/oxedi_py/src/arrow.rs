@@ -17,7 +17,7 @@ use arrow_array::{
 use arrow_buffer::{Buffer, ToByteSlice};
 use arrow_data::ArrayData;
 use arrow_schema::{ArrowError, DataType, Field, Schema, SchemaRef, TimeUnit};
-use oxedi_core::{Column, ColumnData, ColumnType, Spec, Table, Tables, spec_schema};
+use oxedi_core::api::{Column, ColumnData, ColumnType, Spec, Table, Tables, spec_schema};
 use pyo3::PyErr;
 use pyo3::exceptions::PyRuntimeError;
 

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use oxedi_core::{ColumnSource, Repeat, Spec, TableDef};
+use oxedi_core::api::{ColumnSource, Repeat, Spec, TableDef};
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;

@@ -1,6 +1,7 @@
 use super::*;
+use crate::delimiters::Delimiters;
 use crate::delimiters::test_support::plain;
-use crate::{Delimiters, Frame};
+use crate::frame::Frame;
 use std::borrow::Cow;
 
 fn frame(body: &[u8]) -> Frame<'_> {

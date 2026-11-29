@@ -1,8 +1,10 @@
 //! Unit tests of the processor; the masking tests are in `mask.rs`.
 
 use super::*;
+use crate::column::Cell;
 use crate::delimiters::test_support::plain as delimiters;
-use crate::{Cell, SnipLevel, Tokenizer};
+use crate::diagnostic::SnipLevel;
+use crate::tokenizer::Tokenizer;
 
 mod mask;
 

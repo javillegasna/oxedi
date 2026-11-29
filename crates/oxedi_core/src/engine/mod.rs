@@ -59,9 +59,9 @@ pub enum Event {
     /// that moment (in a [`LoopTree`], the node whose `unmatched` list holds
     /// the index).
     ///
-    /// [`Document::segment`]: crate::Document::segment
-    /// [`Document::spans`]: crate::Document::spans
-    /// [`LoopTree`]: crate::LoopTree
+    /// [`Document::segment`]: crate::document::Document::segment
+    /// [`Document::spans`]: crate::document::Document::spans
+    /// [`LoopTree`]: crate::tree::LoopTree
     Unmatched {
         /// Index of the segment in the stream.
         segment: usize,

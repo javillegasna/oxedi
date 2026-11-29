@@ -2,7 +2,11 @@
 //! reason a summary cannot be computed.
 
 use super::*;
-use crate::{Cell, ColumnType, Document, Processor, Spec, Table, Tables};
+use crate::column::{Cell, Table, Tables};
+use crate::document::Document;
+use crate::process::Processor;
+use crate::spec::Spec;
+use crate::value::ColumnType;
 
 const BALANCED: &[u8] = include_bytes!("../../tests/fixtures/balanced_5010_sample.txt");
 

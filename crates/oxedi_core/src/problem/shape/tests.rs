@@ -769,11 +769,11 @@ fn a_batch_loop_error_names_its_kind_and_place() {
 fn a_checked_value_error_names_no_place() {
     use crate::delimiters::{DelimiterLength, DelimiterRole};
     use crate::diagnostic::UnknownLevel;
-    use crate::document::{Index, SegmentOutOfRange};
+    use crate::document::{SegmentIndex, SegmentOutOfRange};
     use crate::value::{ColumnType, FloatForDecimal};
     let level = UnknownLevel { number: 4 };
     let index = SegmentOutOfRange {
-        index: Index::FromStart(3),
+        index: SegmentIndex::FromStart(3),
         len: 3,
     };
     let length = DelimiterLength {
@@ -793,5 +793,34 @@ fn a_checked_value_error_names_no_place() {
         assert_eq!(problem.kind(), kind);
         assert_eq!(problem.place(), Place::Nowhere);
         assert_eq!(problem.record().text, problem.to_string());
+    }
+}
+
+#[test]
+fn an_envelope_value_error_points_at_its_envelope_field() {
+    use crate::spec::EnvelopeField::{Date, Time};
+    use crate::value::TimeUnit;
+    use crate::write::Envelope;
+    use crate::write::EnvelopeSource::Caller;
+    let cases = [
+        (Envelope::date_of(2023, 2, 29), "NotADate", Date),
+        (Envelope::time_of(1, 0, 0, 1), "FractionalTime", Time),
+        (Envelope::time_of(24, 0, 0, 0), "TimeOutOfRange", Time),
+        (
+            Envelope::time_from_ticks(-1, TimeUnit::Second),
+            "TicksBeforeMidnight",
+            Time,
+        ),
+    ];
+    for (result, kind, field) in cases {
+        let error = result.unwrap_err();
+        assert_eq!(error.kind(), kind);
+        assert_eq!(
+            error.place(),
+            Place::Envelope {
+                field: Caller(field)
+            }
+        );
+        assert!(std::error::Error::source(&error).is_none());
     }
 }

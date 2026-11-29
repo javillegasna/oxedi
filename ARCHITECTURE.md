@@ -271,14 +271,34 @@ The layers raise typed values (the rule, the place, the offending value) and nev
 
 The bindings read `kind`, `place` and `detail` instead of matching a family's variants. An
 `impl Display` or a `render_*` function outside `problem/` fails the architecture test unless
-`tests/architecture/table.rs` lists it as notation, with its reason; the rule is in
-[CONTRIBUTING.md](CONTRIBUTING.md#code-conventions).
+`tests/architecture/table.rs` lists it in `NOTATION` or `RENDERERS`, with its reason; the rule is
+in [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions).
 
 ## From the spec JSON to code
 
 The spec files are packages under `crates/oxedi_core/specs/`, each at the path of its id: a header
 (`format`, `id`, `layers`, `bases`) around a spec of the layers it holds (see
 [Packages and layers](docs/customize/packages.md)).
+
+```mermaid
+flowchart BT
+  env5["envelope 005010"]
+  dic5["dictionary 005010"] -->|bases| env5
+  ts5["transaction-set 835"] -->|bases| dic5
+  gd5["guide X221A1"] -->|bases| ts5
+  vw5["views X221A1: top of 5010"] -->|bases| gd5
+  pt["patch edi-835-parser"] -->|bases| vw5
+  env4["envelope 004010"] -->|edition of| env5
+  dic4["dictionary 004010"] -->|edition of| dic5
+  dic4 -->|bases| env4
+  gd4["guide X091A1: top of 4010"] -->|bases| vw5
+  gd4 -->|bases| dic4
+  classDef top fill:#cfe8ff,stroke:#1d4ed8,color:#111
+  classDef ed fill:#fde9b8,stroke:#b45309,color:#111
+  class vw5,pt top
+  class env4,dic4 ed
+  class gd4 top
+```
 
 | File | What it is | Who loads it |
 |---|---|---|
@@ -292,7 +312,7 @@ The spec files are packages under `crates/oxedi_core/specs/`, each at the path o
 | `oxedi/guide/004010/835/X091A1.json` | The X091A1 guide, an edition of X221A1 (layers transaction-set and guide): occurrences, usage and codes; its versions are GS08's codes, and it inherits the version's place from X221A1. | `Builtin` (`spec_load/builtin.rs`): the stack of the packages, composed |
 | `crates/oxedi_py/python/oxedi/edi_835_parser/edi_835_parser.json` | A patch package (`edi-835-parser/patch/005010/835/X221A1`) on the 5010 views, with the tables of the `edi-835-parser` compatibility layer; it renames the spec. It lives in the Python binding, as the data of `oxedi.edi_835_parser`; the core's goldens, unit tests and kit read it from there. Its kit is `tests/kits/edi-835-parser-835-005010-X221A1.kit.json`. | `oxedi.edi_835_parser` (`_patch.py`, package data), pinned by `tests/project_golden.rs` |
 
-The built-in kits are under `tests/kits/`, one per stack top and one for the compat package: they
+The built-in kits are under `tests/kits/`, one per stack top and one for the compat package. They
 name fixtures and goldens the sdist does not carry, so they do not sit beside the packages.
 
 ### Two layers: the schema and its loading
@@ -300,63 +320,114 @@ name fixtures and goldens the sdist does not carry, so they do not sit beside th
 A spec lives in two core modules, one layer each. The schema is the lower layer: loading depends
 on it, never the reverse.
 
+```mermaid
+flowchart BT
+  sl["spec_load"] --> sp["spec"]
+  en["engine"] --> sp
+  ck["check"] --> sp
+  pj["project"] --> sp
+  wr["write"] --> sp
+  va["validate"] --> sl
+  va --> wr
+  co["conformance"] --> va
+  api["api"] --> sp
+  api --> sl
+  bd["bindings"] --> api
+  sp --x|"refused by tests/architecture/table.rs"| sl
+  classDef low fill:#cfe8ff,stroke:#1d4ed8,color:#111
+  classDef tool fill:#fde9b8,stroke:#b45309,color:#111
+  class sp low
+  class va,co tool
+```
+
 | Layer | Module | What it holds |
 |---|---|---|
-| Schema | `spec/` | The compiled spec: `Spec` and its index-based definitions, `LoopDef` (by `LoopId`), `SegmentDef`, `ElementDef`, `OccurrenceDef` (with an `ElementEntry` per narrowed element, its facets `Setting`s), `TableDef` with a `ColumnSource` per column, `BalanceRule` (with `Terms`, one side of it as a message names it), `Selector` (what selects a loop, an occurrence or a column's segment (`Where`), as a message names it, `spec/selector.rs`), `Summary` and `DeclaredVersion`; the occurrence a segment takes in a loop (`spec/occurrence_index.rs`); the columns of each table, known from the spec alone (`spec_schema`, `spec/schema.rs`); where each column reads, compiled once with the spec (`spec/places.rs`), and what reading a file needs per loop and segment id, indexed from those places (`spec/read_index.rs`); `UnknownTable` and `UnknownColumn` (`spec/unknown.rs`); the choice of a spec by the version it declares (`Spec::select`, `spec/version.rs`). It keeps no JSON. |
-| Loading | `spec_load/` | What turns JSON into a `Spec`: the typed model (`SpecModel` and every `*Model`, `spec_load/model/`) and its strict reader (`spec_load/strict/`), the compile steps, the load errors (`SpecError` and the reasons it holds), `LoadedSpec`, the merge patch, the registry of built-in specs (`Builtin`, `Version`), the package identity and the stack of packages composed into one spec, each package checked to only narrow its bases (`spec_load/package/`), the conformance kit's manifest, read strictly (`spec_load/kit/`) and the spec's closed words (`spec_load/vocabulary.rs`). |
+| Schema | `spec/` | The compiled spec: `Spec` and its index-based definitions, `LoopDef` (by `LoopId`), `SegmentDef`, `ElementDef`, `OccurrenceDef` (with an `ElementEntry` per narrowed element, its facets `Setting`s), `TableDef` with a `ColumnSource` per column, `BalanceRule` (with `Terms`, one side of it as a message names it), `Selector` (what selects a loop, an occurrence or a column's segment (`Where`), as a message names it, `spec/selector.rs`), `Summary` and `DeclaredVersion`. The occurrence a segment takes in a loop (`spec/occurrence_index.rs`). The columns of each table, known from the spec alone (`spec_schema`, `spec/schema.rs`). Where each column reads, compiled once with the spec (`spec/places.rs`), and what reading a file needs per loop and segment id, indexed from those places (`spec/read_index.rs`). `UnknownTable` and `UnknownColumn` (`spec/unknown.rs`). The choice of a spec by the version it declares (`Spec::select`, `spec/version.rs`). It keeps no JSON. |
+| Loading | `spec_load/` | What turns JSON into a `Spec`. The typed model (`SpecModel` and every `*Model`, `spec_load/model/`) and its strict reader (`spec_load/strict/`). The compile steps. The load errors (`SpecError` and the reasons it holds). `LoadedSpec` and the merge patch. The registry of built-in specs (`Builtin`, `Version`). The package identity and the stack of packages composed into one spec, each package checked to only narrow its bases (`spec_load/package/`). The conformance kit's manifest, read strictly (`spec_load/kit/`). The spec's closed words (`spec_load/vocabulary.rs`). |
 
-Two modules above `write` read packages for tools: `validate` (`validate::validate`) answers
-whether a stack loads and what it can do, and `conformance` (`conformance::run_kit`) runs a kit
-over bytes. In `tests/architecture/table.rs`, `validate` uses `message`, `spec_load` and `write`, and
-`conformance` uses `validate` among others; no other module uses either, so the built-ins'
-run-time path and the browser module link neither.
+Two modules above `write` read packages for tools. `validate` (`validate::validate`) answers
+whether a stack loads and what it can do. `conformance` (`conformance::run_kit`) runs a kit over
+bytes.
+
+In `tests/architecture/table.rs`, `validate` uses `spec_load` and `write`, and `conformance` uses
+`validate` among others. Besides `api`, `problem` and `conformance` (which uses `validate`), no
+module uses either, so the built-ins' run-time path and the browser module link neither.
 
 The engine, the checker, the projector and the writer read the schema only. The bindings use both
 layers through `oxedi_core::api` (`api::Spec`, `api::SpecError`, `api::Builtin`, …), and
-the crate root re-exports nothing. The architecture test keeps the direction: the `spec` row of
-`tests/architecture/table.rs` does not list `spec_load`, so a schema file that names
-`crate::spec_load` fails it. The load shortcuts `Spec::from_json`, `Spec::builtin_835` and
-`Spec::builtin_835_4010` are `impl Spec` blocks written in `spec_load` (`build.rs`, `builtin.rs`);
-the test's `SHORTCUTS` list counts a call to one as a use of `spec_load`, so a schema file cannot call them either.
+the crate root re-exports nothing.
+
+The architecture test keeps the direction. The `spec` row of `tests/architecture/table.rs` does
+not list `spec_load`, so a schema file that names `crate::spec_load` fails it.
+
+The load shortcuts `Spec::from_json`, `Spec::builtin_835` and `Spec::builtin_835_4010` are `impl Spec` blocks written
+in `spec_load` (`build.rs`, `builtin.rs`). The test counts a call to one as a use of `spec_load`
+(see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)), so a schema file cannot call them
+either.
+
 `spec/mod.rs` and `spec_load/mod.rs` list which file holds what; the tests of each layer are in its
 own `tests/` folder.
 
 ### Loading, step by step
 
+```mermaid
+flowchart LR
+  js[JSON] --> fj["SpecModel::from_json<br/>strict reader"]
+  fj -.->|refused| sf["SpecError::Format"]
+  fj --> md[SpecModel]
+  md --> cp["SpecModel::compile<br/>STEPS in order"]
+  cp -.->|refused| se["SpecError with its reason"]
+  cp --> sp["Spec: index-based"]
+  md --> ls["LoadedSpec"]
+  sp --> ls
+  ls --> mp["merge_patch"] --> cj[canonical JSON] -->|read again| fj
+  bi["built-ins: lean merge by value"] --> md
+  classDef bad fill:#fcd5d5,stroke:#b91c1c,color:#111
+  class sf,se bad
+```
+
 Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel::compile`
 (`Spec::build`, steps 2 and 3, `spec_load/build.rs`); `Spec::from_json` does both:
 
 1. The whole spec is read once as its `SpecModel` through `serde_path_to_error` over the strict
-   deserializer of `spec_load/strict/`, the top level included: each object's `spec_object!`
+   deserializer of `spec_load/strict/`, the top level included. Each object's `spec_object!`
    declaration (`spec_load/model/declare.rs`) emits a model that refuses an unknown key and a
-   missing required one. The first value it refuses, in key order, is `SpecError::Format`, whose
+   missing required one. The first value it refuses, in key order, is `SpecError::Format`. Its
    text names the failing key by its path from the root: keys joined by `.`, a key holding `.`,
    `/`, `#` or whitespace quoted, `.` for the root itself, as in
    `spec: at version.element: invalid type: string "8", expected usize`. `Pick`
    (`vocabulary/pick.rs`) reads through its own visitor.
-2. `build.rs` runs its `STEPS` in order over that model, one per section or structural check: the
-   loops (`build_loops.rs`: keys, parent, trigger, control), the segments (`segments.rs`), the
-   occurrences (`build_occurrences.rs`), the occurrence index (the schema's
-   `spec/occurrence_index.rs`), the version, trigger ambiguity, the tables (`compile.rs`, with
-   `columns.rs`, `column_occurrence.rs` and `phi.rs`), the place of each column (`places.rs`) and the read index built from the places (`spec/read_index.rs`), balancing (`balance.rs`), the summaries and
-   the default table (`summaries.rs`). A step that refuses the model returns a `SpecError` that
-   names where in the spec the fault is; the reasons it holds (`ControlError`, `VersionError`,
-   `ElementDefError`, `OccurrenceError`, `TableDefError`, `BalanceError`, `SummaryDefError`) are
-   loading types too.
+2. `build.rs` runs its `STEPS` in order over that model, one per section or structural check:
+   - the loops (`build_loops.rs`: keys, parent, trigger, control);
+   - the segments (`segments.rs`);
+   - the occurrences (`build_occurrences.rs`);
+   - the occurrence index (the schema's `spec/occurrence_index.rs`);
+   - the version, then trigger ambiguity;
+   - the tables (`compile.rs`, with `columns.rs`, `column_occurrence.rs` and `phi.rs`);
+   - the place of each column (`places.rs`) and the read index built from the places
+     (`spec/read_index.rs`);
+   - balancing (`balance.rs`);
+   - the summaries and the default table (`summaries.rs`).
+
+   A step that refuses the model returns a `SpecError` that names where in the spec the fault is.
+   The reasons it holds (`ControlError`, `VersionError`, `ElementDefError`, `OccurrenceError`,
+   `TableDefError`, `BalanceError`, `SummaryDefError`) are loading types too.
 3. The result is the schema: index-based definitions, so the engine compares indices, never
    strings.
 
-`SpecModel::from_json` reads a spec as typed data (one strict read of the whole spec; a serde read of
-a model checks only its shape and its position keys) and `SpecModel::compile` checks the rest. A
-model writes no default and no `null`.
+`SpecModel::from_json` reads a spec as typed data: one strict read of the whole spec, since a serde
+read of a model checks only its shape and its position keys. `SpecModel::compile` checks the rest.
+A model writes no default and no `null`.
 
 `LoadedSpec` (`spec_load/loaded.rs`) keeps the model beside the spec compiled from it.
-`LoadedSpec::merge_patch` (`spec_load/patch.rs`) applies a patch to the model's canonical JSON, reads
-it back and compiles it again, so a patched spec goes through the same checks as a new one. A
-compiled `Spec` keeps no JSON: patching, writing back and the model live in the loading layer.
+`LoadedSpec::merge_patch` (`spec_load/patch.rs`) applies a patch to the model's canonical JSON,
+reads it back and compiles it again, so a patched spec goes through the same checks as a new one.
+A compiled `Spec` keeps no JSON: patching, writing back and the model live in the loading layer.
+
 The built-ins keep their spec and the package texts they ship (`include_str!`,
-`spec_load/builtin.rs`): at run time the stack's spec bodies are merged by value in order and read
-once, without the header, ownership and narrowing checks of `Stack::compose_checked`;
+`spec_load/builtin.rs`). At run time the stack's spec bodies are merged by value in order and read
+once, without the header, ownership and narrowing checks of `Stack::compose_checked`.
+
 `the_lean_read_equals_the_checked_composition` (`spec_load/tests/builtin.rs`) proves both give the
 same model. `Builtin::model` reads the model on demand and `Builtin::loaded` keeps it beside the
 spec.
@@ -365,6 +436,7 @@ Most JSON keys keep their name in code (`TableDef::loops`, `LoopDef::end`). A ta
 becomes `TableDef::reference`, the name child rows use to point at it. Comments, helpers and a
 few error types use two more words: a table's `loops` are its **anchor** loops
 (`AnchorChains`), and a loop's `end` segment is its **closer**.
+
 Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-keys-reference).
 
 ## Where to change what
@@ -372,7 +444,7 @@ Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-key
 | I want to… | Start in | Then |
 |---|---|---|
 | Add a column to a built-in table | `tables.<table>.columns` in `crates/oxedi_core/specs/oxedi/views/005010/835/X221A1.json` | `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test project_golden`, review the diff; document it in `docs/reference/tables.md` |
-| Add a key to the spec format | a row in the object's `spec_object!` declaration in `spec_load/model/` (field, model type, presence word); for an element, a field of `ElementModel` plus `ELEMENT_MODEL_KEYS` (both in `spec_load/model/segments.rs`, pinned in `spec_load/tests/model.rs`); for a summary operation, a field of `SummaryKeys` and its model in `spec_load/model/rules.rs` | When the compiled spec keeps it, a field on its schema definition in `spec/` (`LoopDef` in `spec/loops.rs`, `TableDef` in `spec/tables.rs`, …); compile it in `spec_load/build.rs` or `spec_load/compile.rs`; a new error in `spec_load/error.rs` (`SpecError`), or in `occurrence_error.rs`, `table_error.rs` or `balance_error.rs` of `spec_load/` when it is about one of those, its text in `problem/load/`, with its `Display` test in `spec_load/tests/`; when a built-in uses it, `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden` and read the diff; add the key to `docs/customize/spec.md`; a closed word implements `Vocabulary` (`vocabulary/`) in `spec_load/vocabulary.rs`; the layer that owns the key, a row in `spec_load/package/owners.rs` (pinned in `spec_load/package/tests/owners.rs`); how a package may change it, a facet in `spec_load/package/narrow.rs`; raise `PackageHeader::FORMAT` (`spec_load/package/header.rs`) when the key is optional and new; add it to `docs/customize/packages.md` |
+| Add a key to the spec format | a row in the object's `spec_object!` declaration in `spec_load/model/` | [The checklist below](#add-a-key-to-the-spec-format) |
 | Add or change a shipped package | its file under `crates/oxedi_core/specs/` (the path of its id); a new one also in `PACKAGES` and `BUILTINS` of `spec_load/builtin.rs` | `THIRD_PARTY_NOTICES` (at the repository root) and `SDIST_REQUIRED` (`make/python.mk`); its kit under `tests/kits/`; `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden` and read the diff |
 | Put a caller's envelope field on another element | the loop's `control.fields` in `crates/oxedi_core/specs/oxedi/envelope/005010.json`, or a patch package | `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden` and read the diff; `write/tests/envelope.rs` |
 | Add a caller's envelope field | `EnvelopeField` and its word (`spec/envelope_fields.rs`), and `Envelope` (`write/envelope.rs`) | the field in Python's `Envelope` (`crates/oxedi_py/src/write.rs`) and the `COPY` options (`crates/oxedi_duckdb/src/copy/options.rs`); the `fields` row of `docs/customize/spec.md`; `make stubs` |
@@ -399,6 +471,28 @@ Core paths above are relative to `crates/oxedi_core/src/` unless they start with
 (`crates/oxedi_core/tests/`) or name a crate. The test suites are listed in
 [crates/oxedi_core/tests/README.md](crates/oxedi_core/tests/README.md).
 
+### Add a key to the spec format
+
+1. Start with a row in the object's `spec_object!` declaration in `spec_load/model/` (field, model
+   type, presence word). For an element, add a field of `ElementModel` plus `ELEMENT_MODEL_KEYS`
+   (both in `spec_load/model/segments.rs`, pinned in `spec_load/tests/model.rs`). For a summary
+   operation, add a field of `SummaryKeys` and its model in `spec_load/model/rules.rs`.
+2. When the compiled spec keeps the key, add a field on its schema definition in `spec/`
+   (`LoopDef` in `spec/loops.rs`, `TableDef` in `spec/tables.rs`, …).
+3. Compile it in `spec_load/build.rs` or `spec_load/compile.rs`.
+4. Add a new error in `spec_load/error.rs` (`SpecError`), or in `occurrence_error.rs`,
+   `table_error.rs` or `balance_error.rs` of `spec_load/` when it is about one of those. Write its
+   text in `problem/load/`, with its `Display` test in `spec_load/tests/`.
+5. When a built-in uses the key, run `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden`
+   and read the diff.
+6. Add the key to `docs/customize/spec.md`.
+7. A closed word implements `Vocabulary` (`vocabulary/`) in `spec_load/vocabulary.rs`.
+8. For the layer that owns the key, add a row in `spec_load/package/owners.rs` (pinned in
+   `spec_load/package/tests/owners.rs`). For how a package may change it, add a facet in
+   `spec_load/package/narrow.rs`.
+9. Raise `PackageHeader::FORMAT` (`spec_load/package/header.rs`) when the key is optional and new.
+10. Add the key to `docs/customize/packages.md`.
+
 ## Bindings side by side
 
 The same concept, named in each binding. The Rust files are under `crates/oxedi_py/src/`,
@@ -424,31 +518,20 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 | Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) | — |
 | Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings | — |
 
-Every binding delegates to the core, and each one reaches it through `oxedi_core::api` only. The
-only logic a binding owns is converting values (to Arrow, DuckDB types or JSON) and reporting
-errors in its own terms.
+Every binding delegates to the core and reaches it through the door only (the rule is in
+[CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)). The only logic a binding owns is converting
+values (to Arrow, DuckDB types or JSON) and reporting errors in its own terms.
 
 ## Rules a change must keep
 
-The full list, with an example of each, is in
-[CONTRIBUTING.md](CONTRIBUTING.md#code-conventions). In short:
+Every rule, with an example of each, is in [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions).
+Those that guard this map are: lossless input, no panics on input, errors that explain themselves,
+a problem's text only in `problem/`, the structure as data, a sans-IO core, comments that explain
+the implementation, and a rename that moves the map too.
 
-- **Lossless.** Every input byte lands in exactly one segment's `raw`. Input the code does not
-  understand is data or a diagnostic, never dropped.
-- **No panics on input.** No `unwrap`, `expect`, `panic!` or indexing that can fail on input
-  data in `src/`. Indexing with ids the code itself created (`LoopId`, `NodeId`) is fine.
-- **Errors explain themselves.** Every error and diagnostic names the rule that failed, where
-  it failed and the offending value, and its full `Display` text is tested.
-- **A problem's text is written only in `problem/`.** The layers raise typed values; an `impl Display` or a `render_*` function outside `problem/` fails the architecture test unless it is listed as notation, with its reason, in `tests/architecture/table.rs`.
-- **The structure is data.** No code in the core is specific to the 835, and the Rust
-  bindings and the viewer name no 835 segment; the spec JSON holds the structure.
-- **The core stays sans-IO.** No file, network, thread or runtime in `oxedi_core`, and no new
-  dependency without discussing it first.
-- **Comments explain the implementation, nothing else.** What the code does and why, or a
-  `TODO` that names the work left; no history and no pointer to an issue, a pull request, a
-  review finding, a plan or a Markdown document.
-- **A rename moves the map too.** A change that renames a public core item or moves a module
-  updates this file and `crates/oxedi_core/tests/public_paths.rs` in the same commit.
+A change that renames a public core item
+or moves a module updates this file and `crates/oxedi_core/tests/public_paths.rs` in the same
+commit.
 
 ## Glossary
 
@@ -518,7 +601,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | problem place | Where a problem points (`Place`): a file position, a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere. | `problem/shape/` |
 | problem record | A problem's kind, place, text and detail together (`ProblemRecord`); what a binding reads. | `problem/shape/` |
 | refusal | Why a **spec** cannot be written (`Refusal`, collected in `PlanError`). | `write/refusal.rs` |
-| finding | Something wrong in the **tables or the written file** (`Finding`); strict writing turns findings into `WriteError::Findings`. In prose, "diagnostic" is a reading result and "finding" a writing or external-validator result. | `write/finding.rs` |
+| finding | Something wrong in the **tables or the written file** (`Finding`); strict writing turns findings into `WriteError::Findings`. | `write/finding.rs` |
 | value origin | The cell, row or envelope field a written value came from (`ValueOrigin`). | `write/finding.rs` |
 | envelope field | A caller's field (`EnvelopeField`) an envelope loop's `control.fields` places on an element of its trigger; the writer reads it. | `spec/envelope_fields.rs` |
 | envelope (writer) | The caller's sender, receiver, date, time, control number and delimiters (`Envelope`). | `write/envelope.rs` |

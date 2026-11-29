@@ -1,7 +1,8 @@
 use oxedi_core::api::DateMode;
 
-use super::{constant, macro_parameter, mask_of};
+use super::{SpecOption, VersionOption, constant, macro_parameter, mask_of};
 use crate::error::ReadError;
+use crate::packages::PackagesError;
 
 #[test]
 fn a_value_is_kept() {
@@ -109,5 +110,17 @@ fn an_unknown_mode_is_refused_naming_its_parameter() {
             name: "mask_dates",
             ..
         })
+    ));
+}
+
+#[test]
+fn packages_with_a_version_is_refused() {
+    let result = SpecOption::of(
+        VersionOption::Named("4010".to_owned()),
+        Some(vec!["a.json".to_owned()]),
+    );
+    assert!(matches!(
+        result,
+        Err(PackagesError::WithVersion { ref version }) if version == "4010"
     ));
 }

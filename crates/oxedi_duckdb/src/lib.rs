@@ -75,6 +75,7 @@ mod files;
 mod function;
 mod options;
 mod oxedi_schema;
+mod packages;
 mod scan;
 mod types;
 mod value;

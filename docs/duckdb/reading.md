@@ -38,6 +38,13 @@ ORDER BY filename;
     Row numbers restart in every file. Join a child table to its parent on `filename` and the
     row number together. [A Parquet lakehouse](../recipes/lakehouse.md) shows the join.
 
+`packages` reads with a stack of package files of your own instead of a built-in (see
+[the columns without a file](#see-the-columns-without-a-file)):
+
+```sql
+SELECT count(*) FROM read_835('remittance.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+```
+
 To save a table as Parquet, wrap the query in DuckDB's `COPY`:
 
 ```sql
@@ -51,6 +58,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 | `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments` or `diagnostics` |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
+| `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
 | `binary` | `false` | return text columns as `BLOB` (the raw bytes) instead of `VARCHAR` |
 | `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on |
 | `mask_key` | none | hide patient data: a key of at least 16 bytes. NULL is refused. See [Sharing data without patient information](../python/without-patient-data.md) |
@@ -119,6 +127,15 @@ ORDER BY table_name, position;
 ```
 
 `diagnostics` is listed because `read_835` returns it; `COPY` does not take it.
+
+`packages` describes the tables of a stack of package files of your own instead of a built-in.
+The last file is the top and the others are its bases, in any order; the files are read with
+DuckDB's file system and the stack is checked as `oxedi.validate_stack` checks it. It cannot be
+given with `version`, and it lists the whole stack (the shipped files too).
+
+```sql
+SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+```
 
 ## Read the diagnostics
 

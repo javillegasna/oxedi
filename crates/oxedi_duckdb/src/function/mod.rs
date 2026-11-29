@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use libduckdb_sys as ffi;
 use oxedi_core::api::ColumnType;
 
-use crate::builtins::{BuiltinSchema, BuiltinTable, Builtins};
+use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
@@ -40,13 +40,9 @@ pub unsafe fn register(
     unsafe {
         ffi::duckdb_table_function_set_name(function.0, name.as_ptr());
         ffi::duckdb_table_function_add_parameter(function.0, any.raw());
-        for (parameter, boolean) in NAMED {
+        for (parameter, kind) in NAMED {
             let parameter = CString::new(parameter).map_err(|err| err.to_string())?;
-            let kind = if boolean {
-                types::boolean_type()
-            } else {
-                types::varchar_type()
-            };
+            let kind = kind.logical_type();
             ffi::duckdb_table_function_add_named_parameter(
                 function.0,
                 parameter.as_ptr(),
@@ -152,7 +148,7 @@ struct Shape {
 impl Shape {
     /// The shape of the table `options` names: the diagnostics, or one of
     /// `builtin`'s tables.
-    fn of(builtin: &BuiltinSchema, options: &Options) -> Result<Shape, ReadError> {
+    fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
         if name == diagnostics::TABLE {
             return Ok(Shape {
@@ -177,22 +173,19 @@ impl Shape {
 
 /// The schema of the table `name` of `builtin`; the core's error when the
 /// spec defines no such table.
-fn table_of<'a>(builtin: &'a BuiltinSchema, name: &str) -> Result<&'a BuiltinTable, ReadError> {
+fn table_of<'a>(builtin: &'a SpecSchema, name: &str) -> Result<&'a SchemaTable, ReadError> {
     builtin.spec().require_table(name)?;
     builtin.table(name).ok_or_else(|| ReadError::Internal {
         message: format!(
-            "the schema of version {} lacks table {name:?}; it is built from the spec's tables, \
+            "the schema of {} lacks table {name:?}; it is built from the spec's tables, \
              so this is a bug: report it",
-            builtin.version()
+            builtin.origin().describe()
         ),
     })
 }
 
 /// The table `table_name` names, or the default table of `builtin`'s spec.
-fn table_name<'a>(
-    builtin: &'a BuiltinSchema,
-    choice: &'a TableChoice,
-) -> Result<&'a str, ReadError> {
+fn table_name<'a>(builtin: &'a SpecSchema, choice: &'a TableChoice) -> Result<&'a str, ReadError> {
     match choice {
         TableChoice::Named(name) => Ok(name),
         TableChoice::SpecDefault => {
@@ -201,18 +194,16 @@ fn table_name<'a>(
                 .default_table()
                 .ok_or_else(|| ReadError::Internal {
                     message: format!(
-                        "the built-in spec for version {} declares no default table",
-                        builtin.version()
+                        "the spec of {} declares no default table",
+                        builtin.origin().describe()
                     ),
                 })
         }
     }
 }
 
-fn no_context(what: &str) -> ReadError {
-    ReadError::Internal {
-        message: format!("the bind has no {what}"),
-    }
+pub(crate) fn no_context<E: FromPanic>(what: &str) -> E {
+    E::from_panic(format!("the bind has no {what}"))
 }
 
 /// The built-ins the function was registered with.
@@ -234,26 +225,11 @@ pub(crate) unsafe fn extra_info<'a, E: FromPanic>(
     .ok_or_else(|| E::from_panic("the function has no extra info".to_owned()))
 }
 
-/// The files the call reads, and the file system that reads them.
-///
-/// # Safety
-///
-/// `info` must be the live bind info of `read_835`.
-unsafe fn caller_files(
-    info: ffi::duckdb_bind_info,
-    options: &Options,
-) -> Result<(Vec<String>, FileSystem), ReadError> {
-    // SAFETY: `info` is the live bind info (caller contract); the context
-    // is dropped at the end of this function.
-    let context =
-        unsafe { ClientContext::of_bind(info) }.ok_or_else(|| no_context("client context"))?;
-    // The bind data holding the file system is dropped before the client
-    // context it refers to.
-    let file_system = context
+/// The file system of the client context of the bind in progress.
+pub(crate) fn file_system_of<E: FromPanic>(context: &ClientContext) -> Result<FileSystem, E> {
+    context
         .file_system()
-        .ok_or_else(|| no_context("file system"))?;
-    let files = files::resolve(&options.paths, &CallerSettings::of(&context), &file_system)?;
-    Ok((files, file_system))
+        .ok_or_else(|| no_context("file system"))
 }
 
 /// # Safety
@@ -264,27 +240,13 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
     let builtins = unsafe { extra_info::<ReadError>(info) }?;
     // SAFETY: as above.
     let options = unsafe { Options::of_bind(info) }?;
-    let builtin = builtins.by_option(&options.version)?;
-    let shape = Shape::of(builtin, &options)?;
+    // SAFETY: as above; the context is dropped when this function returns,
+    // after the bind data holding the file system is built.
+    let context = unsafe { ClientContext::of_bind(info) }
+        .ok_or_else(|| no_context::<ReadError>("client context"))?;
+    let bound = bound_of(builtins, options, &context)?;
     // SAFETY: as above.
-    unsafe { add_columns(info, &shape, options.filename) }?;
-    // SAFETY: as above.
-    let (files, file_system) = unsafe { caller_files(info, &options) }?;
-    let bound = Bound {
-        files,
-        file_system,
-        builtins: Arc::clone(builtins),
-        diagnostics: shape.table == diagnostics::TABLE,
-        table: shape.table,
-        columns: shape.columns,
-        types: shape.types,
-        spec: options.version.choice(builtin.spec()),
-        bound: builtin.identity(),
-        filename: options.filename,
-        ignore_errors: options.ignore_errors,
-        binary: options.binary,
-        mask: options.mask,
-    };
+    unsafe { add_columns(info, &bound) }?;
     // SAFETY: `info` is live; DuckDB owns the box from here and frees it
     // with `drop_box::<Bound>`.
     unsafe {
@@ -297,22 +259,47 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
     Ok(())
 }
 
-/// Adds the result columns of `shape` to the bind, then the file name column
+/// What the bind settles from the call's options: the spec's schema, the
+/// table and the files, read through the context's file system.
+fn bound_of(
+    builtins: &Arc<Builtins>,
+    options: Options,
+    context: &ClientContext,
+) -> Result<Bound, ReadError> {
+    let schema = options
+        .spec
+        .schema(builtins, || file_system_of::<ReadError>(context))?;
+    let shape = Shape::of(&schema, &options)?;
+    let file_system = file_system_of::<ReadError>(context)?;
+    let files = files::resolve(&options.paths, &CallerSettings::of(context), &file_system)?;
+    Ok(Bound {
+        files,
+        file_system,
+        builtins: Arc::clone(builtins),
+        diagnostics: shape.table == diagnostics::TABLE,
+        table: shape.table,
+        columns: shape.columns,
+        types: shape.types,
+        spec: options.spec.bound_spec(&schema),
+        filename: options.filename,
+        ignore_errors: options.ignore_errors,
+        binary: options.binary,
+        mask: options.mask,
+    })
+}
+
+/// Adds the result columns of `bound` to the bind, then the file name column
 /// when `filename` is set.
 ///
 /// # Safety
 ///
 /// `info` must be the live bind info of the running bind callback.
-unsafe fn add_columns(
-    info: ffi::duckdb_bind_info,
-    shape: &Shape,
-    filename: bool,
-) -> Result<(), ReadError> {
-    for ((column, _), sql) in shape.columns.iter().zip(&shape.types) {
+unsafe fn add_columns(info: ffi::duckdb_bind_info, bound: &Bound) -> Result<(), ReadError> {
+    for ((column, _), sql) in bound.columns.iter().zip(&bound.types) {
         // SAFETY: `info` is the live bind info (caller contract).
         unsafe { add_column(info, column, *sql) }?;
     }
-    if filename {
+    if bound.filename {
         // SAFETY: as above.
         unsafe { add_column(info, FILENAME_COLUMN, SqlType::Varchar) }?;
     }

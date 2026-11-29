@@ -128,6 +128,12 @@ pub fn varchar_type() -> LogicalType {
     SqlType::Varchar.logical_type()
 }
 
+/// The list type of `child`.
+pub fn list_type(child: LogicalType) -> LogicalType {
+    // SAFETY: `child` is a live handle; DuckDB copies it into the new type.
+    LogicalType(unsafe { ffi::duckdb_create_list_type(child.raw()) })
+}
+
 /// The `INTEGER` type.
 pub fn integer_type() -> LogicalType {
     // SAFETY: creating a logical type from a primitive id has no precondition.

@@ -64,8 +64,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   wanted segment, outermost first, in one pass that stops at the highest index.
 - A spec's envelope loop may state `control.fields`, element to the caller's field (`sender_qualifier`, `sender_id`, `receiver_qualifier`, `receiver_id`, `application_sender`, `application_receiver`, `date`, `time`, `usage_indicator`); the 5010 envelope package states them. Rust: `spec::EnvelopeField`, `spec::EnvelopeFields`.
 - Rust: `spec::Selector` (`Trigger`, `Occurrence`) names what selects a loop or an occurrence; its `Display` is the text a message writes.
-- Rust: `spec::Terms` and `spec::NamedTerm`: one side of a balancing rule with the names a message writes; `Display` is the text. `message::ElementRef` (also at the root): an element reference such as `CLP01`, owning its segment id.
-- Rust: `problem::Problem`, the shape every problem has (`kind`, `place`, `detail`, and `record` with the text), with `Place` and `SpecPlace` (where it points), `Detail` (what its family carries) and `ProblemRecord`; every problem family implements `Problem`: `Diagnostic`, `Finding`, `WriteError`, `Refusal`, `DocumentError`, `SpecError`, `KitError`, `SummaryError`, `MaskError` and `CaseFault`. `Place`, `Problem` and `ProblemRecord` are also at the root.
+- Rust: `spec::Terms` and `spec::NamedTerm`: one side of a balancing rule with the names a message writes; `Display` is the text. `message::ElementRef`: an element reference such as `CLP01`, owning its segment id.
+- Rust: `problem::Problem`, the shape every problem has (`kind`, `place`, `detail`, and `record` with the text), with `Place` and `SpecPlace` (where it points), `Detail` (what its family carries) and `ProblemRecord`; every problem family implements `Problem`: `Diagnostic`, `Finding`, `WriteError`, `Refusal`, `DocumentError`, `SpecError`, `KitError`, `SummaryError`, `MaskError` and `CaseFault`.
 - Rust: `write::EnvelopeSource` (`Caller`, `ControlNumber`, `Repetition`, `Component`, `Version`), what an envelope element's value comes from; `name()` writes it as a finding does.
 - Rust: `WriteError::findings()`, `CaseFault::path()` and `DocumentError::datum()`; `diagnostic::LoopPath` is public.
 - Rust: `write::LoopWriter` (`Envelope`, `Table`): what writes the instances of a loop. `Selector` gains `Where`, a column's segment and its `where` values.
@@ -113,7 +113,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - Rust: `OccurrenceDef.codes` is now `OccurrenceDef.elements` (`ElementEntry` with `Setting` facets); in the model, `OccurrenceModel.codes` is `OccurrenceModel.elements` (`ElementEntryModel`) and `ElementModel.required: bool` is `ElementModel.usage: Usage`.
 - Rust: a guide package may narrow a segment's element (its `codes`, `min`, `max` and `usage`) without naming an occurrence; the dictionary alone defines its name, type and components.
 - Rust: the built-in registry is keyed by package identity: `Builtin.id` (`PackageId`) and `Builtin::get(id)`; `Builtin.transaction` is a `TransactionSet` (its text with `as_str()`); `Version::release()` and `Version::of_release()` link the release word to the id's release. The built-ins are the stack's spec bodies merged by value in order and read once, and tests prove that read gives the same model as composing the stack of packages.
-- Rust: loading a spec has its own module, `oxedi_core::spec_load`, beside the compiled schema in `oxedi_core::spec`. `SpecError`, `LoadedSpec`, `Builtin`, `Version`, `UnknownVersion`, `ElementPosition`, `merge_patch`, every `*Model` (`SpecModel`, `LoopModel`, …) and the load errors (`VersionError`, `ControlError`, `ElementDefError`, `OccurrenceError`, `TableDefError`, `AnchorChains`, `AnchorPositions`, `LoopSegments`, `BalanceError`, `SummaryDefError`) move from `oxedi_core::spec::` to `oxedi_core::spec_load::`; their root paths (`oxedi_core::SpecError`, …) are unchanged.
+- Rust: loading a spec has its own module, `oxedi_core::spec_load`, beside the compiled schema in `oxedi_core::spec`. `SpecError`, `LoadedSpec`, `Builtin`, `Version`, `UnknownVersion`, `ElementPosition`, `merge_patch`, every `*Model` (`SpecModel`, `LoopModel`, …) and the load errors (`VersionError`, `ControlError`, `ElementDefError`, `OccurrenceError`, `TableDefError`, `AnchorChains`, `AnchorPositions`, `LoopSegments`, `BalanceError`, `SummaryDefError`) move from `oxedi_core::spec::` to `oxedi_core::spec_load::`.
 - Rust: `Spec::merge_patch` and `Spec::to_json` are removed, and a compiled `Spec` keeps no JSON: patch and write a spec through `LoadedSpec` (`LoadedSpec::merge_patch`, `LoadedSpec::to_json`), a built-in through `Builtin::loaded`.
 - `Spec.to_json()` returns the spec's model as canonical JSON for every spec, loaded, patched or built in: no key equal to its default, no `null`, keys in name order; `Spec.patch` merges over that model.
 - A key holding `.`, `/`, `#` or whitespace is quoted in the path of `SpecError::Format`.
@@ -158,10 +158,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - Rust: `StructureChecker::on` takes the open path (`LoopEngine::path()`) after the events, and
   `StructureChecker::finish` takes the events `LoopEngine::finish` returned; the checker keeps no
   loop ordinals of its own.
-- Rust: `Phi` and `DateMode` moved from `oxedi_core::mask` to the new module
-  `oxedi_core::vocabulary`; the root paths `oxedi_core::Phi` and `oxedi_core::DateMode` are unchanged.
-- Rust: `Pick` moved from `oxedi_core::spec` to `oxedi_core::vocabulary`; the root path `oxedi_core::Pick` is
-  unchanged.
+- Rust: `Phi`, `DateMode` and `Pick` are in `oxedi_core::vocabulary` (`Phi` and `DateMode` were in
+  `oxedi_core::mask`, `Pick` in `oxedi_core::spec`); a binding takes `DateMode` from
+  `oxedi_core::api`.
 - A spec's `pick` that is not `"first"`, `"last"` or a 1-based position is refused with the same
   words as a Rust read of a pick, which names the value found.
 - `oxedi[pyx12]` requires pyx12 4.1 or later. A pyx12 finding keeps the X12 code in `code`, and its

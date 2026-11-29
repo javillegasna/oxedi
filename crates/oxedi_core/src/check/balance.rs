@@ -269,7 +269,7 @@ impl<'s> StructureChecker<'s> {
         ) else {
             return;
         };
-        let finding = Rule::BalanceMismatch {
+        let mismatch = Rule::BalanceMismatch {
             rule: rule.name.clone(),
             loop_name: spec.loop_name(rule.per).to_string(),
             opened_at,
@@ -280,6 +280,6 @@ impl<'s> StructureChecker<'s> {
             scale: rule.scale,
             segments: pending.segments,
         };
-        self.report_at(finding, Some(segment), Some(element), component, datum);
+        self.report_at(mismatch, Some(segment), Some(element), component, datum);
     }
 }

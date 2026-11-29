@@ -307,20 +307,6 @@ pub const BINDINGS: &[Binding] = &[
     Binding {
         name: "oxedi_wasm",
         dir: "../oxedi_wasm",
-        // TODO: the wasm crate still names these root items; once it imports them from the api
-        // door, empty this list.
-        pending: &[
-            "Cell",
-            "DateMode",
-            "Diagnostic",
-            "Document",
-            "LoopTree",
-            "Mask",
-            "NodeId",
-            "Spec",
-            "Tables",
-            "problem",
-            "loop_paths",
-        ],
+        pending: &[],
     },
 ];

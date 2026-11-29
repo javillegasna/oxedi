@@ -70,6 +70,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - Rust: `write::LoopWriter` (`Envelope`, `Table`): what writes the instances of a loop. `Selector` gains `Where`, a column's segment and its `where` values.
 
 ### Changed
+- Rust, breaking: the crate root re-exports nothing, so `oxedi_core::Spec` and every other root path are gone: import from `oxedi_core::api` (the door a binding uses) or a stage module (`oxedi_core::spec::Spec`, `oxedi_core::process::Processor`).
 - `Delimiters` refuses a value that is not one byte with `delimiter element must be exactly one byte, got 2 bytes: "**"` (the bytes in double quotes; it was `b'**'`).
 - An index past a document says `the document has 1 segment` for one segment. `Document.loop_paths` refuses an index past the end with `Document.loop_paths: segment index 7 is out of range: the document has 7 segments`.
 - `Tables[name]` raises `KeyError` with `table "x" is not a table of the spec; its tables are "a", "b"`.

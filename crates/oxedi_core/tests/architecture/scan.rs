@@ -15,7 +15,7 @@ use std::path::Path;
 pub enum Target {
     /// Another module of the core, by its folder name.
     Module(String),
-    /// An item the crate root re-exports, named without its module.
+    /// An item named directly after `crate::`, without its module.
     Root(String),
     /// A `super::` chain that climbs out of the file's module.
     Outside,

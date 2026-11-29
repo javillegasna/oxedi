@@ -1,5 +1,5 @@
 use super::*;
-use crate::Delimiters;
+use crate::delimiters::Delimiters;
 use crate::message::Quoted;
 use crate::spec::{NamedTerm, Qualifier, Selector, Terms, Trigger};
 use crate::value::{ElementType, LengthRange};

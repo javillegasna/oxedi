@@ -8,7 +8,8 @@
 use std::sync::{Mutex, TryLockError};
 
 use oxedi_core::api::{
-    Batch, BatchBy, Batches, DelimiterChoice, Delimiters, Mask, SpecChoice, Tokenizer,
+    Batch, BatchBy, BatchLoopError, Batches, DelimiterChoice, Delimiters, Mask, SpecChoice,
+    Tokenizer,
 };
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -181,6 +182,6 @@ pub fn stream(
 }
 
 /// A loop that `stream` cannot cut at, as a `ValueError`.
-fn loop_error(error: impl std::fmt::Display) -> PyErr {
+fn loop_error(error: BatchLoopError) -> PyErr {
     PyValueError::new_err(format!("stream {error}"))
 }

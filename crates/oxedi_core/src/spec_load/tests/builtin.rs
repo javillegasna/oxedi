@@ -3,7 +3,7 @@
 use std::error::Error;
 
 use super::{package_of, shipped};
-use crate::Document;
+use crate::document::Document;
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::package::Stack;
 use crate::spec_load::{Builtin, Package, PackageId, UnknownVersion, Version};

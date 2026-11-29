@@ -1,6 +1,9 @@
 use super::*;
+use crate::delimiters::Delimiters;
+use crate::engine::{Instance, InstanceId};
+use crate::spec::Spec;
 use crate::spec::test_support::nested;
-use crate::{Delimiters, Instance, InstanceId, Spec, Tokenizer};
+use crate::tokenizer::Tokenizer;
 
 fn tree(input: &[u8]) -> (Spec, LoopTree) {
     let spec = nested();

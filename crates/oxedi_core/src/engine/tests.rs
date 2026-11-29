@@ -1,6 +1,8 @@
 use super::*;
+use crate::delimiters::Delimiters;
+use crate::spec::Spec;
 use crate::spec::test_support::nested;
-use crate::{Delimiters, Spec, Tokenizer};
+use crate::tokenizer::Tokenizer;
 
 fn segs(input: &[u8]) -> Vec<Segment<'_>> {
     Tokenizer::with_delimiters(input, Delimiters::new(b'*', b':', b'~')).collect()

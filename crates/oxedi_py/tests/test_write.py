@@ -447,6 +447,23 @@ def test_a_null_inside_a_dictionary_is_a_null_cell():
     assert written(encoded) == written(plain)
 
 
+def test_a_dictionary_of_dictionaries_writes_as_its_plain_column():
+    inner = pyarrow.DictionaryArray.from_arrays(
+        pyarrow.array([1, 0], type=pyarrow.int8()), pyarrow.array([b"1", b"2"])
+    )
+    nested = pyarrow.DictionaryArray.from_arrays(
+        pyarrow.array([0, 1, 0], type=pyarrow.int32()), inner
+    )
+    plain = pyarrow.array([b"2", b"1", b"2"])
+
+    def written(column):
+        tables = {"claims": pyarrow.table({"claim_status": column})}
+        data, findings = oxedi.write(tables, envelope(), allow_findings=True)
+        return data, [f.message for f in findings]
+
+    assert written(nested) == written(plain)
+
+
 def test_a_reference_against_the_parent_chain_is_a_finding():
     result = parse_named("emedny_sample.txt")
     frames = {name: result.tables[name].to_polars() for name in result.tables.keys()}

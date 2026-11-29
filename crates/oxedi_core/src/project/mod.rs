@@ -109,7 +109,7 @@ pub struct Projector<'s> {
     diagnostics: Vec<Diagnostic>,
     /// The mask of the flagged columns, when one is given.
     mask: Option<&'s Mask>,
-    /// The places flagged columns read, for masking diagnostic datums.
+    /// The positions flagged columns read, for masking diagnostic datums.
     datums: Option<mask::DatumMask<'s>>,
 }
 

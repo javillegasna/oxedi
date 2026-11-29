@@ -61,6 +61,9 @@ Rules for every change and refactor, checked by implementers and reviewers alike
   and asks the owner to start it.
 - One sandbox run per worktree at a time: a second one is refused while the first runs. Do not
   commit while a run of the same worktree is in progress, since its audit reports the change.
+- A run that changed the checkout exits 3: read `git status` and `git diff` before running anything
+  from it. While a path it left stays unreviewed, the next run and every `make` refuse: revert or
+  remove the path, or `git add` it once reviewed ([the audit](tools/sandbox/README.md#the-audit)).
 - Implementers run in parallel only when the work is split into batches with no file in common,
   each in its own worktree; they are integrated in batch order.
 

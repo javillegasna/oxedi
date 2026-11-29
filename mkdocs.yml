@@ -134,4 +134,7 @@ nav:
       - Migrating from edi-835-parser: migrating-from-edi-835-parser.md
       - Roadmap: roadmap.md
       - Changelog: https://github.com/javillegasna/oxedi/blob/master/CHANGELOG.md
-      - Contributing: https://github.com/javillegasna/oxedi/blob/master/CONTRIBUTING.md
+      - Contributing:
+          - Contributor guide: https://github.com/javillegasna/oxedi/blob/master/CONTRIBUTING.md
+          - CI: contributing/ci.md
+          - Documentation site: contributing/docs-site.md

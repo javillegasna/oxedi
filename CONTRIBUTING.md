@@ -249,8 +249,8 @@ The Rust version lives in one place: the `channel` of `rust-toolchain.toml`, an 
 with clippy and rustfmt. rustup installs it on the first `cargo` command in the checkout, and CI
 and the sandbox image read it from that file, so clippy and fmt give the same result on your
 machine, in CI and in the sandbox. Nothing else names the version, so a bump edits only that line
-of `rust-toolchain.toml`, in a pull request of its own (see [Bumping Rust](#sandbox) in the
-Sandbox section).
+of `rust-toolchain.toml`, in a pull request of its own (see
+[Bumping Rust](tools/sandbox/README.md#bumping-rust)).
 
 ```bash
 make help       # list every target, grouped by area (the targets live in make/*.mk)
@@ -343,86 +343,13 @@ run in your browser.
 PyPI. Change the root `README.md` and regenerate the other with `make readme-py`; `make gates` and CI
 run `make readme-py-check`, which fails when the two differ.
 
-## Documentation site
-
-The site is built with MkDocs Material from `mkdocs.yml` and `docs/`. Its tools live in
-`docs/requirements.txt`, in their own environment (`.venv-docs`), never in the package.
-
-```bash
-make docs         # strict build into site/: a broken link or a page outside the navigation fails
-make docs-serve   # preview at http://127.0.0.1:8000
-make release      # build the DuckDB extension once; the SQL examples load it
-make docs-test    # run every python and sql block of docs/**/*.md and README.md
-```
-
-The API reference under `docs/reference/api/` is generated from the installed package and its type stub;
-write a symbol's documentation in its docstring, not in the page.
-
-`make docs-test` runs the blocks of a page in order, in one namespace (Python) or one DuckDB
-connection (SQL), inside a temporary directory that holds `remittance.835`, `remittance-4010.835`, `big.835`, `a.835`,
-`b.835`, `remits/*.835` and `remittances/*.835` (copies of the files under
-`crates/oxedi_core/tests/fixtures/`), and `packages/oxedi/**` (copies of the shipped package files). A
-block that cannot run carries a comment on the line right before its fence, with a reason; the run
-lists every skipped block:
-
-    <!-- docs-test: skip needs the reader's own tables -->
-
-Use it for blocks that need something the runner cannot provide (a network, an orchestrator,
-dbt templating), and when the equivalent runs elsewhere on the page, say so in the reason. A
-`python` or `sql` block without the marker must run.
-
-To add a page, put it in `docs/` and in the `nav` of `mkdocs.yml`; the strict build rejects a
-page outside the navigation.
-
-### Deploy
-
-`.github/workflows/docs.yml` publishes with `mike` to the `gh-pages` branch. A push to `master`
-that changes what the site or the viewer is built from (the `paths` of the workflow) publishes
-`dev` (titled "dev (unreleased)"). A final tag `vX.Y.Z` publishes version `X.Y` and moves the `latest` alias, which
-the site root redirects to. Pre-release tags and `duckdb-v*` tags publish nothing. Pull requests
-only build the site (the Docs job in `ci.yml`). To publish a release that was tagged before the workflow existed, run "Docs deploy" manually
-from `master` with the `version` input (`X.Y`, for example `0.5`); it also moves `latest`.
-The same workflow publishes the viewer next to the versions: a push to `master` puts it in
-`viewer/dev/`, and a final tag (or the manual run) puts it in `viewer/`, which keeps `viewer/dev/`.
-It then checks that `versions.json`, every version directory and the viewer are still on
-`gh-pages`. Never commit to `gh-pages` by hand.
+The site is built with MkDocs Material; its commands, the docs-test runner and its deploy are in
+[docs/contributing/docs-site.md](docs/contributing/docs-site.md).
 
 ## CI
 
-`ci.yml` runs six areas, each a reusable workflow (`_rust.yml`, `_python.yml`, `_duckdb.yml`,
-`_docs.yml`, `_viewer.yml`, and `_lint.yml`, which lints the workflows and their scripts), only
-when files that area depends on changed: a pull request is compared with its base, a push to
-`master` with the previous commit. The `Changes` job holds the
-path filters; a change under `.github/` runs Rust, and a change to the composite actions in
-`.github/actions/` runs every area. A draft pull request runs Rust only; the other areas start
-when it is marked ready for review. A new push to a pull request cancels its running checks.
-
-`nightly.yml` runs every area on `master` each night, whatever changed, plus the DuckDB
-pre-release leg (`next`), which reports and does not block. Its `pyx12-next` leg runs the pyx12
-tests against the newest pyx12, also without blocking, and its summary names the installed and
-the pinned versions. Run it by hand from the Actions tab
-when a change needs the full set before merging.
-
-**A pull request from a fork.** Its checks wait for the maintainer's approval before any of them
-runs. No workflow keeps a token on disk: every checkout sets `persist-credentials: false`, and
-the docs deploy hands its token to `git push` alone. `.github/scripts/lint.sh` runs
-[zizmor](https://docs.zizmor.sh) over the workflows and composite actions, so an unpinned
-action, a template injection or a stored credential fails the Workflows area. When a finding
-cannot be fixed without changing what the job does, ignore it on the line it names, with the
-reason after the rule: `# zizmor: ignore[github-env] why the step is safe`. The only rule
-switched off for the whole repository is `self-repository`, in `.github/zizmor.yml`, with its
-reason. A change to the
-build, CI or dependency files (`Makefile`, `make/`, `.github/`, `tools/`, the `Cargo.toml`,
-`Cargo.lock`, `pyproject.toml`, `build.rs`, `package.json`, `bun.lock` and `rust-toolchain.toml`
-files and `docs/requirements.txt`) needs the code owner's review, as `.github/CODEOWNERS` says.
-Dependabot refreshes the pinned actions every week and proposes a release only after it has been out for
-seven days (a cooldown). It also proposes the exact pyx12 of the `contributor` group and the docs
-lock in one pull request, which is where the pyx12 goldens are regenerated and read.
-
-`CI result` is the one check to require: it fails when an area failed or was cancelled and
-passes when each one passed or was not needed. Caches are written only from `master`;
-pull requests read them. The checks of a push to `master` are never cancelled or replaced by
-a later push.
+CI runs the checks of every area your change touches. How it is laid out is in
+[docs/contributing/ci.md](docs/contributing/ci.md).
 
 ## Profiling
 
@@ -461,279 +388,24 @@ make sandbox CMD="make py-test"
 make sandbox CMD="make viewer-test" IMAGE=viewer   # the viewer checks, in the viewer image (amd64 only)
 make sandbox-check                # prove the isolation from inside: every line says ok (IMAGE=viewer too)
 make sandbox-tools-check          # prove cargo-deny and pip-audit work in the image (needs the network)
-make sandbox-pr PR=251            # review a pull request: see "Reviewing a pull request" below
+make sandbox-pr PR=251            # review a pull request: see "Reviewing a pull request" in tools/sandbox/README.md
 make sandbox-pr-check             # prove sandbox-pr keeps a hostile change from your machine
 make sandbox-image                # build the image (make sandbox builds it when it is missing)
 make sandbox-image-viewer         # build the viewer image on it (IMAGE=viewer builds it when it is missing)
 make sandbox-clean                # remove this checkout's storage; ALL=1 removes all of it
 ```
 
-`CMD` reaches the container's `bash -c` as written, with no other quoting layer; `$$` is a
-literal `$`. `CMD` for `sandbox`, and `PR`, `REF`, `HEAD`, `TARGET` and `CONFIRM` for `sandbox-pr`,
-are read from the command line only, like `IMAGE`: one left in your shell is refused with exit 2
-and one line before any docker command, for example `sandbox-pr: CONFIRM is read from the command
-line only; pass it as make sandbox-pr CONFIRM=yes`. GNU make takes a variable assigned in an
-exported `MAKEFLAGS` or `GNUMAKEFLAGS` as one from the command line, so the top-level make refuses
-those too, `IMAGE` included, naming the variable and saying to unset the one that holds it. On Linux
-the check reads the environment make started with, from `/proc`; on another host with GNU make 4.4
-or later, an assignment in an exported `MAKEFLAGS` cannot be told apart from the command line, so
-there only the origin check holds.
-
-**What the container is.** A pinned image (`tools/sandbox/Dockerfile`: Ubuntu 24.04, the Rust
-version `rust-toolchain.toml` pins, CPython 3.11 and 3.13, uv, cargo-deny and pip-audit;
-no `git`), tagged with the hash of its Dockerfile, `pip-audit.txt` and `rust-toolchain.toml`. The container runs as you, with a read-only root, no capabilities, no new
-privileges, the default seccomp profile and limits on processes, memory and CPUs. It gets a fixed
-environment, never a variable of your shell, and no part of your home other than its own storage:
-no `~/.ssh`, `~/.pypirc`, `~/.config/gh`, Docker socket or the private samples.
-
-`IMAGE=viewer` runs in a second image, `tools/sandbox/Dockerfile.viewer`, built `FROM` the base
-image's exact tag, which it leaves unchanged: Node 24 and Bun by version and SHA-256, Playwright's
-`chromium-headless-shell` at the revision the `playwright==` pin of `docs/requirements.txt`
-installs (checked by the SHA-256 of the installed tree), and the `wasm32-unknown-unknown` target,
-`wasm-bindgen` and `wasm-opt` at the versions and SHA-256s of
-`crates/oxedi_wasm/scripts/install_tools.sh`, which `make sandbox-image-viewer` reads on the host
-(the image never runs that script). It is tagged `oxedi-sandbox-viewer:<hash>` of the base tag,
-`Dockerfile.viewer`, `tools/sandbox/playwright.txt`, `install_tools.sh` and
-`tools/sandbox/viewer_image.py`, and it is amd64 only, because the wasm tools are pinned for
-x86_64: on another architecture `make sandbox-image-viewer` refuses with one line naming it, and
-with no daemon to ask it says the daemon could not be reached.
-`IMAGE` is `base` (the default) or `viewer` and is read from the command line only: any other
-value, or an `IMAGE` exported in your shell, is refused with one line before any docker command.
-A checkout whose `playwright==` pin, or whose `wasm-bindgen` or `binaryen` pin in `install_tools.sh`,
-differs from the one the viewer image was built with is refused before any container, with a line
-naming the tool and both versions and saying to run `make sandbox-image-viewer`.
-
-Chromium runs without its own sandbox in the viewer image: its sandbox needs user namespaces, which
-a container with no capabilities, no new privileges and the default seccomp profile does not grant,
-and the container is already the boundary. The image sets `OXEDI_CHROMIUM_NO_SANDBOX=1`, and only
-that variable makes the browser tests start Chromium with `--no-sandbox`; neither the base image
-nor the host checks set it.
-
-**Two phases.** Each run starts both, each in its own container:
-
-- *fetch*, with the network: the checkout read-only, the repository's `.cargo` masked and no
-  project code run. It runs `cargo fetch --locked` and installs wheels only (never an sdist)
-  into a fresh `.venv` from the `contributor` group of `crates/oxedi_py/pyproject.toml`. With
-  `IMAGE=viewer` it also makes a fresh `.venv-docs` from `docs/requirements.txt`, wheels only and
-  with `--require-hashes`, and the stamp `make docs-venv` checks, and, when the checkout tracks
-  `ui/bun.lock`, installs the browser interface's dependencies into a fresh `ui/node_modules` with
-  `bun install --frozen-lockfile --ignore-scripts`: a lock that does not match `ui/package.json`
-  fails, no dependency's install script runs, and an untracked lock installs nothing. Write that
-  lock on the host with `bun install --lockfile-only` in `ui/`. Without the network it stops
-  with one line; it never falls back to the caches offline.
-- *run*, with no network: your command, with the cargo registry read-only.
-
-**What stays read-only.** The files your host executes or trusts after a run are bound read-only
-over the checkout in both phases: `Makefile`, `make/`, `tools/`, `.cargo/`, `.github/`,
-`rust-toolchain.toml`, `Cargo.toml`, `Cargo.lock`, `AGENTS.md`, `CLAUDE.md`, `.claude/`,
-`crates/oxedi_py/pyproject.toml`, `.git`, `.gitmodules`, every submodule (the DuckDB targets
-include `extension-ci-tools`' makefiles), and every tracked `Cargo.toml`, `Cargo.lock`,
-`rust-toolchain`, `pyproject.toml`, `uv.toml`, `.python-version`, `package.json`, `bun.lock`,
-`tsconfig.json`, `vite.config.ts`, `vitest.config.ts` and `.cargo/` anywhere, with every tracked
-file a host tool loads by its name alone: `conftest.py`, `pytest.ini`, `setup.cfg`, `tox.ini`,
-`noxfile.py`, `sitecustomize.py`, `usercustomize.py`, `.envrc`, and Bun's `bunfig.toml` and
-`.npmrc` (its registry and preload). The names make and pytest load from the root, `GNUmakefile`,
-`makefile` and `conftest.py`, are read-only when present; when absent, the run phase binds a
-read-only stand-in over each, so the run cannot create one; the
-stand-ins of the two make names include the next name, so make in the run still reads `Makefile`.
-While the run lasts, the checkout holds a placeholder of each name, one line that says what it is,
-removed when the run ends; host `make` in that checkout stops with that line meanwhile, so use
-another worktree until the run ends. A runner killed before then (SIGKILL, an out-of-memory kill, a power
-loss) leaves them: a host `make` then stops with the placeholder's own line,
-`GNUmakefile:1: *** sandbox: a sandbox run of this checkout holds this placeholder GNUmakefile while it runs; if none is running, a killed run left it: ...`. Remove
-each root `GNUmakefile`, `makefile` or `conftest.py` that holds only such a line; or start the
-runner directly (`python3 -I tools/sandbox/sandbox.py`, below), which removes the placeholders
-that still hold their line, says so, and refuses when one was changed. Ctrl-C, SIGTERM and SIGHUP
-(a closed terminal; a run started with `nohup` ignores it and goes on) stop the runner cleanly and
-leave none. Every path git ignores is hidden: a directory behind an empty read-only mount, a file
-behind an empty read-only file, so a run cannot read a local `.env`. The sandbox's own outputs
-(`target/`, `.venv/`, Python caches, the built `_core*.so`) are the exception.
-
-**The audit.** Before the run the sandbox records what git sees and a fingerprint of every
-tracked and untracked file; after it, it prints every file that changed while the sandbox ran
-(the audit cannot tell whether the run or you wrote it), every new path the run left (and where a
-new symbolic link out of the checkout points) and every path it cannot read, and removes the
-Python caches and the built extension from the checkout. It exits 3 when a file changed, a new
-path appeared outside those outputs, a path could not be read or an output could not be removed,
-whatever the command's status: read `git status` and `git diff` before running anything from the
-checkout. Otherwise it exits with the command's status (124 past the timeout, 130 on Ctrl-C, 143
-on SIGTERM, 129 on SIGHUP, 2 when it refuses to start); Ctrl-C, SIGTERM and SIGHUP kill the
-container and run the audit first.
-
-A new path that host tools look up by name comes first in the report, with a line that says not
-to run `make` or any tool in the checkout until you remove it: `GNUmakefile` and `makefile` (make
-reads them before `Makefile`, so `make sandbox` itself would run them), a `*.py` at the root,
-`sitecustomize.py`, `usercustomize.py`, `conftest.py`, `.envrc`, `.cargo/`, `rust-toolchain*`,
-`bunfig.toml` and `.npmrc`.
-Every Python that `make/sandbox.mk` starts runs isolated (`python3 -I`), so a module left in the
-checkout never loads. A dirty audit is recorded in the checkout's storage, where no run can
-write, and the next run refuses to start (exit 2, naming the paths) while one of them is still as
-the run left it: remove or revert it, or add it with `git add` once you have reviewed it.
-`make sandbox-clean` forgets the record with the rest of the checkout's storage.
-
-**The guard.** While that record names a path still as the run left it, every `make` in the
-checkout refuses too, before any recipe runs, so a `make py-test` never loads a `conftest.py` the
-run planted:
-
-```text
-make/common.mk:NN: *** make: a sandbox run left crates/oxedi_py/tests/x/conftest.py unreviewed; remove or revert them, or git add them once reviewed (make sandbox-clean forgets the record).  Stop.
-```
-
-Clear it the same way: remove or revert each path, or `git add` it once reviewed; or run
-`make sandbox-clean`, which forgets the record. `make help` and `make sandbox-clean` still run
-while the guard refuses. The guard (`tools/sandbox/guard.py`) runs once, in the top-level make;
-with no record it checks that one file is absent and calls no git.
-
-Through `make`, the status shows in make's own line (`make: *** [make/sandbox.mk:...] Error 3`) and
-make exits 2. A script that tests the status calls the runner directly:
-`SANDBOX_CMD="make gates" python3 -I tools/sandbox/sandbox.py --image oxedi-sandbox:<hash> --checkout .`
-returns it as is (`make sandbox` prints the image tag in its first line).
-
-**Knobs.** `SANDBOX_CPUS` (default: the daemon's CPUs minus one), `SANDBOX_MEMORY` (GB; default
-60 % of the daemon's memory) and `SANDBOX_TIMEOUT` (seconds; default 3600), for example
-`make sandbox CMD="make gates" SANDBOX_MEMORY=8`. A run killed at the memory limit exits 137 and
-says how to raise it.
-
-**Storage.** `${XDG_CACHE_HOME:-~/.cache}/oxedi-sandbox/` holds the cargo registry, the uv
-cache and Bun's download cache, shared by every checkout (Bun's is mounted by the `IMAGE=viewer`
-fetch only, so no run can plant a package in it), and one directory per checkout with its
-`target/`, `.venv` and (for `IMAGE=viewer` runs) `.venv-docs`, `viewer/pkg` and, with a tracked
-`ui/bun.lock`, `ui/node_modules` and `ui/dist`, so the sandbox never touches the ones you build on
-the host.
-`make sandbox-clean` removes this checkout's directory; `make sandbox-clean ALL=1` removes all of
-`oxedi-sandbox/`. Both refuse while a sandbox run or a sandbox container that uses the storage runs.
-
-**One run per checkout.** A run takes a lock in its checkout's storage before it calls docker and
-holds it until the audit is done; a second `make sandbox` of the same
-checkout is refused with exit 2 and one line naming the first, `sandbox: another sandbox run of
-this checkout is in progress (pid 4242, since 2026-11-04T10:15:00+01:00); wait for it to end, or
-use another worktree`. A second `make sandbox-pr` of the same change and commit is refused the
-same way with `sandbox-pr: another review of this change and commit is in progress (...); wait
-for it to end`, since that lock belongs to the review, whatever worktree asks. `make sandbox-clean`
-refuses with `sandbox-clean: a sandbox run of this checkout is in progress (...); wait for it to
-end`, and `make sandbox-clean ALL=1` with `sandbox-clean: a sandbox run that uses <dir> is in
-progress (...); wait for it to end`, for the first storage it finds in use. A
-killed runner releases the lock with its process. Each worktree has its own storage and lock, so
-two worktrees of the repository run at once. The same rule fits an AI agent working in the
-repository: give it its own worktree and let it run project code only through `make sandbox`.
-
-**Hosts.** A rootful Docker Engine on Linux, and Docker Desktop on Linux and macOS. A rootless
-daemon is refused. The base image builds for amd64 and arm64, but the arm64 leg is untested; the
-viewer image is amd64 only. When the
-daemon lists the gVisor runtime (`runsc`), the sandbox uses it; otherwise `runc`. The line
-printed before each run names the runtime, the image and its Rust version, the limits, the
-storage and the read-only, masked and hidden paths.
+The mechanics of a run (variables, containers, read-only paths, the audit, the guard, limits and
+storage) are in [tools/sandbox/README.md](tools/sandbox/README.md).
 
 **What stays on the host.** Targets that need `git`, the network or tools the image does not
 hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, the publishing targets,
 and the DuckDB and docs targets. The viewer targets (`make wasm`, `make viewer-test` and the rest)
 run in the sandbox with `IMAGE=viewer`.
 
-**Reviewing a pull request.** `make sandbox-pr` tests someone else's change in the sandbox
-without running any of it on your machine:
-
-```bash
-make sandbox-pr PR=251                         # the merge ref refs/pull/251/merge, as CI tests it
-make sandbox-pr PR=251 HEAD=1                  # its head instead, when it has no merge ref
-make sandbox-pr REF=feature                    # a branch or any ref of this checkout, as it is
-make sandbox-pr PR=251 TARGET="make py-test"   # another command (default: make gates && make py-test)
-make sandbox-pr PR=251 CONFIRM=yes             # go on without asking when something is flagged
-make sandbox-pr PR=251 IMAGE=viewer TARGET="make viewer-test"   # in the viewer image
-```
-
-Those variables are read from the command line only, as the `sandbox` section says. It clones
-this checkout into a throwaway directory and fetches the pull request anonymously over HTTPS from
-the GitHub repository your `origin` names. With `PR`, it tests the merge ref; when
-there is none (the pull request has conflicts or is closed), it refuses and says to set `HEAD=1`.
-Every `git` it runs on the clone runs without your global and system git configuration, hooks,
-attributes file or file transport, so a filter or hook the change names never runs on your
-machine. It needs git 2.40 or later (for `--attr-source`), and refuses with the version it found.
-
-Then, in order:
-
-1. A risk report made from the diff alone (base...head; the base is the merge commit's first
-   parent for `PR`, the merge base with `origin/master`, else `master`, otherwise): every path it
-   touches, flagged when it is a build script, a manifest or lock file, a file the host executes,
-   a script, a test hook such as `conftest.py`, a procedural macro, documentation `make docs-test`
-   runs, a binary, a symbolic link, a submodule or a `.gitattributes`; and the packages it adds,
-   changes or removes in `Cargo.lock` and in the declared Python dependencies. The Python
-   diff covers `pyproject.toml` dependencies and dependency groups, `requirements*.txt`, and the
-   uv sources and package indexes (`[tool.uv.sources]`, `index-url` and the like), so a
-   dependency moved to a git URL or another index shows as changed.
-2. A confirmation before `cargo-deny`, which resolves the change's manifests and so can reach a
-   source the change adds: asked when the change adds a git or registry source (a `git` or
-   `registry-index` URL, a `[source.*]` registry, or a `[registries.*]` index that a dependency's
-   `registry` name leads to) to a `Cargo.toml`, a `Cargo.lock` or a `.cargo/config(.toml)` (each
-   URL is listed first), and when a Cargo file it touches cannot be read (not UTF-8 or not
-   TOML), because its sources cannot be checked. Same `y/N`, exit 4 and `CONFIRM=yes` as below.
-3. `cargo-deny` (advisories, sources, bans) over the change's `Cargo.lock`, in a container with
-   the network and the checkout read-only.
-4. A confirmation when something is flagged or cargo-deny failed: `y/N` on a terminal; without
-   one it stops with exit 4 unless `CONFIRM=yes` is set.
-5. The fetch, then `pip-audit` over the wheels the fetch installed in each venv (`.venv`, and
-   `.venv-docs` with `IMAGE=viewer`), and a second confirmation, asked the same way, when one of
-   them failed.
-6. `TARGET` in the run phase, with no network, and the audit of the clone.
-
-Before any container, a change whose `crates/oxedi_py/pyproject.toml` has no `contributor`
-dependency group (a change not rebased on `master`) is refused with
-`sandbox-pr: the change's crates/oxedi_py/pyproject.toml has no "contributor" dependency group,
-which the fetch installs; rebase the change on master`, instead of failing in the fetch.
-
-The rules come from your checkout, never from the change: the scripts in `tools/sandbox/`, the
-list of flagged paths and the cargo-deny policy (`tools/sandbox/deny.toml`, mounted read-only into
-the audit container). A change that edits them is judged by your copies, and the report flags it.
-
-The clone and both reports, `report.txt` and `report.json`, are in
-`${XDG_CACHE_HOME:-~/.cache}/oxedi-sandbox/prs/<id>-<sha12>/` (`<id>` is `pr<N>` or
-`ref-<name>`, `<sha12>` the tested commit). A run of the same change and commit removes that
-directory and the clone's `target/` first, so no build output survives from one run to the next.
-`make sandbox-clean ALL=1` removes them with the rest of the storage. Nothing is published: no
-comment, label, push or status reaches GitHub. Reviewed with the base image, a change that touches
-`viewer/` or `crates/oxedi_wasm/` gets a last line in `report.txt` (and `image_hint` in
-`report.json`) saying to rerun with `IMAGE=viewer`, since the base image cannot run its tests.
-`report.json` holds the change, the touched paths with their kinds, the `cargo` and `python`
-package diffs, `new_sources` (the sources the change adds) and `unreadable_cargo` (the Cargo files
-it touches that could not be read), both lists, then `cargo_deny`, `pip_audit`, `flagged`,
-`confirmed`, `run`, `image`, `runtime` and `image_hint`. `cargo_deny` and
-`run` are `null` when that step did not run (a refusal before it), and `pip_audit` is `[]`.
-
-The exit status is that of `make sandbox` (the command's, 2 refused, 3 dirty audit, 124 timeout,
-129, 130 and 143 on a signal), the fetch's when the fetch failed, and 4 when a confirmation was needed
-and not given. Every refusal is one line starting `sandbox-pr:`.
-
-`make sandbox-pr-check` proves it with a hostile change: in a temporary clone of your checkout, on
-a local branch that is never pushed, it plants a build script and a test hook that try to list your
-home directory, reach the network and write to the cargo cache and to a canary file, recording only
-whether each try worked. It reviews that branch with `CONFIRM=yes`, checks that every try was
-refused, that the canary, your home and your repository's refs are unchanged, and removes the
-clone. One line per check says ok or FAIL.
-
-**Bumping Rust.** `rust-toolchain.toml` is the one place the version is written (an exact
-`X.Y.Z`); CI and the image read it from there, and nothing else names it. A bump edits its
-`channel` only, in a pull request of its own: run `make sandbox-image` (the file is an input of
-the tag, so the version is a new tag), then both gates, `make gates` on the host and
-`make sandbox CMD="make gates"`, and fix what the new clippy or rustfmt reports in that same pull
-request.
-
-**Bumping the viewer tools.** Each pin lives in one place, and a bump is a new viewer tag:
-
-- Playwright: change `playwright==` in `docs/requirements.in`, regenerate `docs/requirements.txt`
-  with the command in its header (it keeps the hashes), and regenerate `tools/sandbox/playwright.txt`
-  at the same version as its header says; `make sandbox-image-viewer` refuses when the two differ.
-  The new Chromium revision fails the first build with the digest of its installed tree (each
-  file's SHA-256 and mode, and each symbolic link's target): check it, then set
-  `CHROMIUM_TREE_SHA256_AMD64` in `tools/sandbox/Dockerfile.viewer`. Until the image
-  is rebuilt, `IMAGE=viewer` refuses a checkout with the new pin.
-- `wasm-bindgen` and `wasm-opt`: change the versions and checksums in
-  `crates/oxedi_wasm/scripts/install_tools.sh`; the image reads them from there.
-- Node: `NODE_VERSION` and `NODE_SHA256` in `tools/sandbox/Dockerfile.viewer`.
-- Bun: `BUN_VERSION` and `BUN_SHA256` in `tools/sandbox/Dockerfile.viewer`; the checksum of
-  `bun-linux-x64.zip` is in the release's `SHASUMS256.txt`.
-
-**Bumping the audit tools.** A cargo-deny or pip-audit bump must pass `make sandbox-tools-check`.
-cargo-deny 0.19.1 and later need the `git` command to fetch the advisory database, which the image
-does not carry, so the image keeps 0.19.0 until that changes.
+`make sandbox-pr` reviews someone else's change without running any of it on your machine; its
+steps, reports and exit codes, and the procedures to bump Rust, the viewer tools and the audit tools,
+are in [tools/sandbox/README.md](tools/sandbox/README.md#reviewing-a-pull-request).
 
 ## Releases
 

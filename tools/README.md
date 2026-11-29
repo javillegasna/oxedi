@@ -53,5 +53,5 @@ containers (cargo-deny and pip-audit, with the host's `deny.toml`), the confirma
 reports. `malicious-pr.sh` is `make sandbox-pr-check`: it plants the probes of `tests/malicious/`
 in a temporary clone and reviews it for real. `tests/sandbox.sh` runs the runner's tests against a fake
 `docker` (`tests/fake_docker.py`), so they need no Docker; those that go through `make` run it
-over a throwaway copy of the make files, never over this checkout. CONTRIBUTING.md (Sandbox) explains
-how to use it.
+over a throwaway copy of the make files, never over this checkout. CONTRIBUTING.md (Sandbox) says when to
+use it, and sandbox/README.md explains how a run works.

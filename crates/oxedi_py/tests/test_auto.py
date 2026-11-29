@@ -1,5 +1,7 @@
 """The defaults the core chooses: one choice class per parameter."""
 
+import datetime
+
 import oxedi
 import pytest
 
@@ -22,3 +24,15 @@ def test_a_value_that_is_not_a_spec_is_refused(value, kind):
         oxedi.parse(read("balanced_5010_sample.txt"), spec=value)
     assert str(info.value) == f"must be a Spec or SpecAuto.FROM_FILE, not {kind}"
     assert info.value.__notes__ == ["while processing 'spec'"]
+
+
+def test_a_group_code_of_none_is_refused():
+    with pytest.raises(TypeError) as info:
+        oxedi.Envelope(
+            sender_id="S",
+            receiver_id="R",
+            date=datetime.date(2024, 1, 1),
+            time=datetime.time(1),
+            application_sender=None,
+        )
+    assert str(info.value) == "must be a str or GroupAuto.FROM_INTERCHANGE, not NoneType"

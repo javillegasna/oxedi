@@ -25,6 +25,7 @@ __all__ = [
     "ElementSource",
     "Envelope",
     "EnvelopeLoop",
+    "GroupAuto",
     "GroupSource",
     "Invalid",
     "KitBroken",
@@ -44,6 +45,7 @@ __all__ = [
     "Stream",
     "Table",
     "Tables",
+    "TablesAuto",
     "Valid",
     "Version",
     "WriteFinding",
@@ -385,6 +387,10 @@ class Envelope:
     The first control number when none is given, the default of
     `control_number`.
     """
+    DEFAULT_DELIMITERS: Delimiters
+    r"""
+    The delimiters of a new envelope, the default of `delimiters`.
+    """
     @property
     def sender_id(self) -> builtins.str:
         r"""
@@ -426,14 +432,16 @@ class Envelope:
         The time.
         """
     @property
-    def application_sender(self) -> typing.Optional[builtins.str]:
+    def application_sender(self) -> builtins.str  |  GroupAuto:
         r"""
-        The functional group's sender code, when it is not the sender id.
+        The functional group's sender code: the one given, or
+        `GroupAuto.FROM_INTERCHANGE` for the sender id's.
         """
     @property
-    def application_receiver(self) -> typing.Optional[builtins.str]:
+    def application_receiver(self) -> builtins.str  |  GroupAuto:
         r"""
-        The functional group's receiver code, when it is not the receiver id.
+        The functional group's receiver code: the one given, or
+        `GroupAuto.FROM_INTERCHANGE` for the receiver id's.
         """
     @property
     def line_break(self) -> builtins.bool:
@@ -445,13 +453,13 @@ class Envelope:
         r"""
         The delimiters written.
         """
-    def __new__(cls, *, sender_id: builtins.str, receiver_id: builtins.str, date: datetime.date, time: datetime.time, sender_qualifier: builtins.str = 'ZZ', receiver_qualifier: builtins.str = 'ZZ', usage_indicator: builtins.str = 'P', control_number: builtins.int = 1, application_sender: typing.Optional[builtins.str] = None, application_receiver: typing.Optional[builtins.str] = None, delimiters: typing.Optional[Delimiters] = None, line_break: builtins.bool = False) -> Envelope:
+    def __new__(cls, *, sender_id: builtins.str, receiver_id: builtins.str, date: datetime.date, time: datetime.time, sender_qualifier: builtins.str = 'ZZ', receiver_qualifier: builtins.str = 'ZZ', usage_indicator: builtins.str = 'P', control_number: builtins.int = 1, application_sender: builtins.str  |  GroupAuto = GroupAuto.FROM_INTERCHANGE, application_receiver: builtins.str  |  GroupAuto = GroupAuto.FROM_INTERCHANGE, delimiters: Delimiters = Delimiters(element=b'*', component=b':', segment=b'~', repetition=b'^', release=None), line_break: builtins.bool = False) -> Envelope:
         r"""
         `date` (a `datetime.date`) and `time` (a `datetime.time` without a
         time zone, whole seconds) stamp the interchange and the group: the
         interchange header holds the date without its century and the time
         without its seconds, the group header keeps both. `delimiters`
-        defaults to `*`, `:`, `~` and the repetition separator `^`;
+        defaults to `Envelope.DEFAULT_DELIMITERS`: `*`, `:`, `~` and the repetition separator `^`;
         `line_break` adds a line break after each segment.
         """
     def __repr__(self) -> builtins.str: ...
@@ -495,6 +503,19 @@ class EnvelopeLoop:
         The 1-based position of the count in the end segment, such as 1 for
         IEA01.
         """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class GroupAuto:
+    r"""
+    The default of a group code: the core takes it from the interchange.
+    """
+    FROM_INTERCHANGE: GroupAuto
+    r"""
+    The interchange's sender or receiver id, trailing spaces trimmed.
+    """
     def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
     def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
@@ -985,6 +1006,19 @@ class Tables:
     def __getitem__(self, name: builtins.str, /) -> Table: ...
 
 @typing.final
+class TablesAuto:
+    r"""
+    The default of `write`'s `spec`: the core takes the spec of the tables.
+    """
+    FROM_TABLES: TablesAuto
+    r"""
+    The spec of the tables of a parse, else the default built-in.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
 class Valid:
     r"""
     A stack of packages that loads.
@@ -1098,7 +1132,7 @@ class WriteFinding:
     def __str__(self) -> builtins.str: ...
     def __repr__(self) -> builtins.str: ...
 
-def _write(tables: Tables | collections.abc.Mapping[builtins.str, typing.Any], envelope: Envelope, spec: typing.Optional[Spec] = None, allow_findings: builtins.bool = False) -> tuple[bytes, builtins.list[WriteFinding]]:
+def _write(tables: Tables | collections.abc.Mapping[builtins.str, typing.Any], envelope: Envelope, spec: Spec  |  TablesAuto = TablesAuto.FROM_TABLES, allow_findings: builtins.bool = False) -> tuple[bytes, builtins.list[WriteFinding]]:
     r"""
     Writes tables as one interchange; internal, see `oxedi.write`. Returns
     the bytes and the findings, which are empty unless `allow_findings`.

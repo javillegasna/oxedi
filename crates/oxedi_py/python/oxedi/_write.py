@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any, Literal, Optional, Union, overload
+from collections.abc import Mapping, Sequence
+from typing import Any, Literal, Union, overload
 
-from ._core import Envelope, Spec, Tables, WriteFinding, _write
+from ._core import Envelope, Spec, Tables, TablesAuto, WriteFinding, _write
 
 
 class WriteError(ValueError):
@@ -19,9 +19,11 @@ class WriteError(ValueError):
 
     findings: list[WriteFinding]
 
-    def __init__(self, message: str, findings: Optional[list[WriteFinding]] = None) -> None:
+    def __init__(
+        self, message: str, findings: Sequence[WriteFinding] = ()
+    ) -> None:
         super().__init__(message)
-        self.findings = list(findings or [])
+        self.findings = list(findings)
 
 
 TablesLike = Union[Tables, Mapping[str, Any]]
@@ -31,7 +33,7 @@ TablesLike = Union[Tables, Mapping[str, Any]]
 def write(
     tables: TablesLike,
     envelope: Envelope,
-    spec: Optional[Spec] = None,
+    spec: Union[Spec, TablesAuto] = TablesAuto.FROM_TABLES,
     allow_findings: Literal[False] = False,
 ) -> bytes: ...
 
@@ -40,7 +42,7 @@ def write(
 def write(
     tables: TablesLike,
     envelope: Envelope,
-    spec: Optional[Spec] = None,
+    spec: Union[Spec, TablesAuto] = TablesAuto.FROM_TABLES,
     *,
     allow_findings: Literal[True],
 ) -> tuple[bytes, list[WriteFinding]]: ...
@@ -50,7 +52,7 @@ def write(
 def write(
     tables: TablesLike,
     envelope: Envelope,
-    spec: Optional[Spec] = None,
+    spec: Union[Spec, TablesAuto] = TablesAuto.FROM_TABLES,
     allow_findings: bool = False,
 ) -> Union[bytes, tuple[bytes, list[WriteFinding]]]: ...
 
@@ -58,15 +60,16 @@ def write(
 def write(
     tables: TablesLike,
     envelope: Envelope,
-    spec: Optional[Spec] = None,
+    spec: Union[Spec, TablesAuto] = TablesAuto.FROM_TABLES,
     allow_findings: bool = False,
 ) -> Union[bytes, tuple[bytes, list[WriteFinding]]]:
     """Writes tables with a spec's schema as one interchange.
 
     ``tables`` is the ``tables`` of a parse, or a mapping of table names to
     Arrow, Polars or pandas tables with the spec's columns (a table left out
-    has no rows, a column left out is null). ``spec`` defaults to the spec
-    that parsed the tables, else the built-in 5010 spec. The written file is
+    has no rows, a column left out is null). ``spec`` defaults to
+    ``TablesAuto.FROM_TABLES``: the spec that parsed the tables, else the
+    built-in 5010 spec. The written file is
     read back with the spec, and every diagnostic of that read is a finding.
 
     A null cell in the middle of a segment is written as an empty element,

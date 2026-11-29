@@ -348,7 +348,8 @@ def test_the_envelope_returns_its_date_time_and_options():
     given = envelope(application_sender="APP", line_break=True)
     assert given.date == datetime.date(2024, 1, 1)
     assert given.time == datetime.time(12, 30)
-    assert (given.application_sender, given.application_receiver) == ("APP", None)
+    assert given.application_sender == "APP"
+    assert given.application_receiver == oxedi.GroupAuto.FROM_INTERCHANGE
     assert given.line_break is True
     with pytest.raises(ValueError, match="is a datetime; give a datetime.date"):
         envelope(date=datetime.datetime(2024, 1, 1, 12, 30))
@@ -460,6 +461,8 @@ def test_envelope_defaults_are_the_core_constants():
     assert envelope_.control_number == oxedi.Envelope.DEFAULT_CONTROL_NUMBER
     assert envelope_.date == datetime.date(2024, 1, 1)
     assert envelope_.time == datetime.time(1)
+    assert envelope_.delimiters == oxedi.Envelope.DEFAULT_DELIMITERS
+    assert envelope_.application_sender == oxedi.GroupAuto.FROM_INTERCHANGE
 
 
 class _Stamp:
@@ -478,14 +481,25 @@ class _Stamp:
 
 def test_a_time_past_the_end_of_the_day_is_out_of_range():
     stamp = _Stamp("24:00:00", hour=24, minute=0, second=0)
-    with pytest.raises(ValueError, match="time 24:00:00 is out of range"):
+    with pytest.raises(ValueError) as info:
         oxedi.Envelope(sender_id="S", receiver_id="R", date=datetime.date(2024, 1, 1), time=stamp)
+    assert str(info.value) == (
+        "time 24:00:00 is out of range; it must be from 00:00:00 to 23:59:59"
+    )
+
+
+def test_a_microsecond_past_a_second_is_refused_with_its_own_text():
+    stamp = _Stamp("12:00:01", hour=12, minute=0, second=0, microsecond=2_000_000)
+    with pytest.raises(ValueError) as info:
+        oxedi.Envelope(sender_id="S", receiver_id="R", date=datetime.date(2024, 1, 1), time=stamp)
+    assert str(info.value) == "time 12:00:01 has a microsecond outside 0 to 999999"
 
 
 def test_a_date_past_year_9999_is_out_of_range():
     stamp = _Stamp("10000-01-01", year=10000, month=1, day=1)
-    with pytest.raises(ValueError, match="date 10000-01-01 is out of range"):
+    with pytest.raises(ValueError) as info:
         oxedi.Envelope(sender_id="S", receiver_id="R", date=stamp, time=datetime.time(1))
+    assert str(info.value) == "date 10000-01-01 is not a calendar date"
 
 
 def test_envelope_runtime_parameters_are_pinned():
@@ -506,11 +520,29 @@ def test_envelope_runtime_parameters_are_pinned():
         "line_break",
     ]
     assert {p.kind for p in parameters.values()} == {inspect.Parameter.KEYWORD_ONLY}
-    # The four defaults backed by core constants show as `...`; the rest show their value.
+    # The defaults backed by core values show as `...`; `line_break` shows its value.
     defaults = {name: parameter.default for name, parameter in parameters.items()}
-    for name in ("sender_qualifier", "receiver_qualifier", "usage_indicator", "control_number"):
+    for name in (
+        "sender_qualifier",
+        "receiver_qualifier",
+        "usage_indicator",
+        "control_number",
+        "application_sender",
+        "application_receiver",
+        "delimiters",
+    ):
         assert defaults[name] is Ellipsis, name
-    assert defaults["application_sender"] is None
-    assert defaults["application_receiver"] is None
-    assert defaults["delimiters"] is None
     assert defaults["line_break"] is False
+
+
+def test_write_from_tables_by_default():
+    result = parse_named("balanced_5010_sample.txt")
+    by_default = oxedi.write(result.tables, envelope())
+    assert by_default == oxedi.write(result.tables, envelope(), spec=oxedi.TablesAuto.FROM_TABLES)
+
+
+def test_a_spec_of_none_is_refused():
+    result = parse_named("balanced_5010_sample.txt")
+    with pytest.raises(TypeError) as info:
+        oxedi.write(result.tables, envelope(), spec=None)
+    assert str(info.value) == "must be a Spec or TablesAuto.FROM_TABLES, not NoneType"

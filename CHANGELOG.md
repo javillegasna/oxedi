@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- Python: `oxedi.GroupAuto.FROM_INTERCHANGE` and `oxedi.TablesAuto.FROM_TABLES`, the defaults of an envelope's group codes and of `write`'s `spec`, and `Envelope.DEFAULT_DELIMITERS`.
 - Python: `oxedi.ByAuto.INNERMOST_ENVELOPE`, the default of `stream`'s `by`: the spec's innermost envelope loop (`transaction` for the 835).
 - Python: `oxedi.SpecAuto.FROM_FILE` and `oxedi.DelimitersAuto.FROM_HEADER`, the defaults the core chooses for a `spec` and a `delimiters` parameter; each parameter takes its own class, so a member of another parameter's class is a type error.
 - Rust: `api::Identity::at_text` and `write::Envelope::DEFAULT_DELIMITERS`.
@@ -70,6 +71,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ### Changed
 - `stream` defaults `by` to `oxedi.ByAuto.INNERMOST_ENVELOPE`, `spec` to `oxedi.SpecAuto.FROM_FILE` and `delimiters` to `oxedi.DelimitersAuto.FROM_HEADER` instead of `"transaction"` and `None`; passing `None` raises `TypeError`. A loop name is checked against the spec the file chooses, so with `SpecAuto.FROM_FILE` input without an ISA raises `ParseError` before an unknown `by` is reported; with a given spec it is still checked before the input is read.
+- `Envelope`'s `application_sender` and `application_receiver` default to `oxedi.GroupAuto.FROM_INTERCHANGE` and read back as it when not given (was `None`); `delimiters` defaults to `Envelope.DEFAULT_DELIMITERS` and `write`'s `spec` to `oxedi.TablesAuto.FROM_TABLES`; passing `None` for any of the four raises `TypeError`; `WriteError(findings=())`. An envelope date that is not a calendar date reads `date 10000-01-01 is not a calendar date` (was `... is out of range`); a time out of range adds `; it must be from 00:00:00 to 23:59:59`.
 - `parse`, `parse_file` and `pyx12.validate` default `spec` to `oxedi.SpecAuto.FROM_FILE` and `parse` and `parse_file` default `delimiters` to `oxedi.DelimitersAuto.FROM_HEADER` instead of `None`; passing `None` raises `TypeError`.
 - Rust: `write::Envelope`'s `application_sender` and `application_receiver` are a `GroupCode` (`InterchangeId` or `Given`) instead of an `Option<String>`, and a struct literal of `tree::Node` needs `ordinal`.
 - Removed from `oxedi._core`: `_external_diagnostic`, `_mask_findings`, `_loop_paths` and `_parse_document`, now the public names `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths` and `parse_document`. `Document.loop_paths` words its error `Document.loop_paths: segment N is past ...`; `parse_document` takes no spec; `path` defaults to `()` instead of `None`. `oxedi.pyx12` and `oxedi.edi_835_parser` import only names `oxedi` exports.

@@ -27,9 +27,14 @@ pub enum Choice<T, A> {
 impl<T, A> Choice<T, A> {
     /// The core's value: `auto` for the member, else `given` of the value.
     pub fn or<C>(self, auto: C, given: impl FnOnce(T) -> C) -> C {
+        self.or_else(|| auto, given)
+    }
+
+    /// As [`Choice::or`], with `auto` made only for the member.
+    pub fn or_else<C>(self, auto: impl FnOnce() -> C, given: impl FnOnce(T) -> C) -> C {
         match self {
             Choice::Given(value) => given(value),
-            Choice::Auto(_) => auto,
+            Choice::Auto(_) => auto(),
         }
     }
 }
@@ -143,4 +148,22 @@ auto_class!(
     "str",
     "The default of a `by` parameter: the core chooses the loop.",
     "The innermost envelope loop of the spec: the transaction for the 835."
+);
+
+auto_class!(
+    PyGroupAuto,
+    "GroupAuto",
+    "FROM_INTERCHANGE",
+    "str",
+    "The default of a group code: the core takes it from the interchange.",
+    "The interchange's sender or receiver id, trailing spaces trimmed."
+);
+
+auto_class!(
+    PyTablesAuto,
+    "TablesAuto",
+    "FROM_TABLES",
+    "Spec",
+    "The default of `write`'s `spec`: the core takes the spec of the tables.",
+    "The spec of the tables of a parse, else the default built-in."
 );

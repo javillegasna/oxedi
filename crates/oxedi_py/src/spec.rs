@@ -108,11 +108,6 @@ fn spec_error(err: CoreSpecError) -> PyErr {
     SpecError::new_err(err.to_string())
 }
 
-/// The spec given to a call, which it uses as is.
-pub fn given(spec: Option<&Bound<'_, PySpec>>) -> Option<HeldSpec> {
-    spec.map(|spec| spec.get().inner.clone())
-}
-
 impl From<ChosenSpec<HeldSpec>> for HeldSpec {
     fn from(chosen: ChosenSpec<HeldSpec>) -> HeldSpec {
         match chosen {

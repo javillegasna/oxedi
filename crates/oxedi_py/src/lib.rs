@@ -54,7 +54,6 @@ mod mask;
 mod native;
 mod parse;
 mod spec;
-mod stamp;
 mod stream;
 mod tables;
 mod validate;
@@ -71,13 +70,15 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Every exception, class and function of the module, one registration each.
-fn members() -> [Register; 42] {
+fn members() -> [Register; 44] {
     [
         |m| m.add("ParseError", m.py().get_type::<document::ParseError>()),
         |m| m.add("SpecError", m.py().get_type::<spec::SpecError>()),
         |m| m.add_class::<auto::PyByAuto>(),
         |m| m.add_class::<auto::PyDelimitersAuto>(),
         |m| m.add_class::<auto::PySpecAuto>(),
+        |m| m.add_class::<auto::PyGroupAuto>(),
+        |m| m.add_class::<auto::PyTablesAuto>(),
         |m| m.add_class::<diagnostic::PyDiagnostic>(),
         |m| m.add_class::<document::PyDelimiters>(),
         |m| m.add_class::<document::PyDocument>(),

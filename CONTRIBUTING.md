@@ -92,7 +92,59 @@ Times are for a machine that has built once. Some notes:
 
 ## Code conventions
 
-Each rule comes with an example from the code.
+Each rule comes with an example from the code. The rules, grouped:
+
+```mermaid
+flowchart TB
+  subgraph input["Input"]
+    r1["Lossless"]
+    r2["No panics on input"]
+    r3["Null safety first"]
+  end
+  subgraph errors["Errors"]
+    r4["Errors explain themselves"]
+  end
+  subgraph structure["Structure"]
+    r5["The structure is data"]
+    r6["The core stays sans-IO"]
+    r7["A binding imports only the door"]
+    r8["Dependencies between modules are written down"]
+  end
+  subgraph shape["Code shape"]
+    r9["Comments explain the implementation"]
+    r10["One folder per module"]
+    r11["Files stay small"]
+    r12["Positions say their base"]
+    r13["One name per concept"]
+    r14["A rename moves the map too"]
+  end
+  subgraph branch["Branch"]
+    r15["The head of a branch passes the gates"]
+  end
+  classDef rule fill:#dbeafe,stroke:#1d4ed8,color:#111
+  class r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15 rule
+```
+
+Three of the rules are enforced by the architecture test. It reads every path in the core's files
+outside `lib.rs` and the tests, every `oxedi_core` path of a binding and every `impl Display` or
+`render_*` function outside `problem/`, and fails like this:
+
+```mermaid
+flowchart LR
+  use["A use in a core file"] --> row{"Does the row of its module in<br/>tests/architecture/table.rs allow it?"}
+  row -- no --> v1["The violation line"]
+  path["A path in a binding"] --> door{"Does it start with<br/>oxedi_core::api?"}
+  door -- no --> v2["The door line"]
+  disp["An impl Display or a render_* fn outside problem/"] --> where{"Listed in NOTATION or RENDERERS?"}
+  where -- yes --> ok["Allowed, with its reason"]
+  where -- no --> v3["Refused"]
+  classDef check fill:#fef9c3,stroke:#a16207,color:#111
+  classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111
+  classDef pass fill:#dcfce7,stroke:#15803d,color:#111
+  class row,door,where check
+  class v1,v2,v3 fail
+  class ok pass
+```
 
 **Lossless.** Every input byte lands in exactly one segment's `raw`. Input the code does not
 understand is data, an event or a diagnostic, never dropped. A segment no loop holds stays in the
@@ -106,19 +158,22 @@ assert_eq!(concat_raw(&segments), input);    // every raw, joined, is the input
 
 **No panics on input.** No `unwrap`, `expect`, `panic!` or indexing that can fail on input
 data in `src/`. Return an error, report a diagnostic, or skip with a reason. Indexing with ids
-the code itself created (`LoopId`, `NodeId`) is fine. The only exception is the built-in specs
-(`Spec::builtin_835`, `Spec::builtin_835_4010`) and the registry that loads them
-(`Builtin::all`), which `expect` because a test proves they load. From `crates/oxedi_core/src/write/writer.rs`:
+the code itself created (`LoopId`, `NodeId`) is fine.
+
+The only exception is the built-in specs (`Spec::builtin_835`, `Spec::builtin_835_4010`) and the
+registry that loads them (`Builtin::all`), which `expect` because a test proves they load. From
+`crates/oxedi_core/src/write/writer.rs`:
 
 ```rust
 let Some(table) = data.get(reason.table) else { continue; };
 ```
 
 **Null safety first.** A default is a typed value and an absence is a type; no `None`/null
-sentinel or untyped value in an API, and conversions are checked. A reader then sees the
-default in the signature, and a value that does not fit is refused with the reason instead of
-truncated, wrapped or replaced. When brevity competes with this rule, the rule wins. From
-`crates/oxedi_py/python/oxedi/_core.pyi`:
+sentinel or untyped value in an API, and conversions are checked.
+
+A reader then sees the default in the signature, and a value that does not fit is refused with
+the reason instead of truncated, wrapped or replaced. When brevity competes with this rule, the
+rule wins. From `crates/oxedi_py/python/oxedi/_core.pyi`:
 
 ```python
 def builtin(version: Version = Version.V5010) -> Spec: ...
@@ -128,12 +183,15 @@ def all() -> builtins.list[Version]: ...
 **Errors explain themselves.** Every error and diagnostic names the rule that failed, where it
 failed and the offending value. The layers raise the values; the text is written only in
 `crates/oxedi_core/src/problem/`, one file per family, and the architecture test refuses an
-`impl Display` of a problem anywhere else. "Where" is the loop and key as written for a spec, and
-the segment index, byte range, element and component position and loop path for a file. Each
-variant has one test of its full `Display` text. `Display` reads well on its own and prints any
-inner error in full. `source()` returns the inner error only when `Display` does not print it,
-and one test per error type pins which (for example `no_spec_error_chains_its_source` in
-`crates/oxedi_core/src/spec_load/tests/display.rs`). From
+`impl Display` of a problem anywhere else.
+
+"Where" is the loop and key as written for a spec, and the segment index, byte range, element and
+component position and loop path for a file. Each variant has one test of its full `Display`
+text.
+
+`Display` reads well on its own and prints any inner error in full. `source()` returns the inner
+error only when `Display` does not print it, and one test per error type pins which (for example
+`no_spec_error_chains_its_source` in `crates/oxedi_core/src/spec_load/tests/display.rs`). From
 `crates/oxedi_core/src/diagnostic/tests.rs`:
 
 ```text
@@ -157,8 +215,10 @@ and `arrow-*` dependencies, and every binding delegates the work to the core.
 
 **Comments explain the implementation, nothing else.** Comments and doc comments say what the
 code does and why (an invariant, a non-obvious offset, the reason for a choice), or hold a `TODO`
-that names the work left. No history ("added in", "used to"), no reference to an issue, a pull
-request, a review finding or a plan, no internal codes, and no pointer to a Markdown document. From
+that names the work left.
+
+No history ("added in", "used to"), no reference to an issue, a pull request, a review finding or
+a plan, no internal codes, and no pointer to a Markdown document. From
 `crates/oxedi_core/src/process/mod.rs`:
 
 ```rust
@@ -168,21 +228,26 @@ request, a review finding or a plan, no internal codes, and no pointer to a Mark
 
 **One folder per module.** A module of a crate is a folder `x/mod.rs`; its parts are files in
 that folder, and its tests live in `x/tests.rs` or `x/tests/<topic>.rs`. Clippy's
-`self_named_module_files` lint rejects `x.rs` next to `x/`. A folder's `mod.rs` re-exports and
-lists what each file holds (see `crates/oxedi_core/src/write/mod.rs`). The Python binding's
-`crates/oxedi_py/src/` is the exception: its modules are leaves tested from pytest, so each is
-one file.
+`self_named_module_files` lint rejects `x.rs` next to `x/`.
+
+A folder's `mod.rs` re-exports and lists what each file holds (see
+`crates/oxedi_core/src/write/mod.rs`). The Python binding's `crates/oxedi_py/src/` is the
+exception: its modules are leaves tested from pytest, so each is one file.
 
 **Dependencies between modules are written down.** `crates/oxedi_core/tests/architecture/table.rs`
 lists the modules each core module may use, and the architecture test fails on a use the list does
 not allow, on an entry no file uses and on a cycle. A new dependency changes the list in the same
-commit. The test reads a dependency from the path that names it, so a path to another module names
-that module (`crate::frame::find_unescaped`), never an item written directly after `crate::`
+commit.
+
+The test reads a dependency from the path that names it, so a path to another module names that
+module (`crate::frame::find_unescaped`), never an item written directly after `crate::`
 (`crate::Segment`), a glob of the crate root (`crate::*`) or a `super::` chain that leaves the
 file's module (`super::spec::Spec` in `engine/mod.rs`); the test refuses each of those and says
-what to write instead. A call to an item another module writes on a type, listed in the test's
-`SHORTCUTS` (`Spec::from_json`, `Spec::builtin_835`), is a use of that module (`spec_load`). If
-the row of `element` did not list `frame`, the test would print, for line 8 of
+what to write instead.
+
+A call to an item another module writes on a type, listed in the test's `SHORTCUTS`
+(`Spec::from_json`, `Spec::builtin_835`), is a use of that module (`spec_load`). If the row of
+`element` did not list `frame`, the test would print, for line 8 of
 `crates/oxedi_core/src/element/mod.rs`:
 
 ```text
@@ -192,9 +257,11 @@ element uses frame, which the table does not allow · element/mod.rs:8 · crate:
 **A binding imports only the door.** Every `oxedi_core` path in `crates/oxedi_py/src`,
 `crates/oxedi_duckdb/src` and `crates/oxedi_wasm/src`, tests included, starts with
 `oxedi_core::api`; the architecture test fails on any other path, on an alias of the crate and on
-a glob, and no core module's row lists `api` among its uses. A binding that needs a core item adds
-it to `api/mod.rs` in the same commit. For `use oxedi_core::Processor;` on line 4 of
-`crates/oxedi_wasm/src/view/mod.rs`, the test would print:
+a glob, and no core module's row lists `api` among its uses.
+
+A binding that needs a core item adds it to `api/mod.rs` in the same commit. For
+`use oxedi_core::Processor;` on line 4 of `crates/oxedi_wasm/src/view/mod.rs`, the test would
+print:
 
 ```text
 oxedi_wasm reaches the core outside the api door · crates/oxedi_wasm/src/view/mod.rs:4 · oxedi_core::Processor · import it from oxedi_core::api, or add it to the door when a binding needs it
@@ -214,9 +281,10 @@ pub element: Option<usize>,
 
 **One name per concept.** A binding type that mirrors a core type is `Py<Core>` in Python
 (`PyDiagnostic`) and `<Core>View` in the viewer (`DiagnosticView`, `DelimitersView`). Do not
-reuse a core type's name for a different shape. In prose, a "diagnostic" is a reading result, a
-"finding" a writing or external-validator result and a "refusal" why a spec cannot be written;
-"problem" names any of them (`Problem`).
+reuse a core type's name for a different shape.
+
+In prose, a "diagnostic" is a reading result, a "finding" a writing or external-validator result
+and a "refusal" why a spec cannot be written; "problem" names any of them (`Problem`).
 
 **A rename moves the map too.** A change that renames a public core item or moves a module
 updates [ARCHITECTURE.md](ARCHITECTURE.md) and `crates/oxedi_core/tests/public_paths.rs` (which
@@ -238,7 +306,23 @@ cargo bench --workspace --no-run --locked
 
 ## Tests and test data
 
-Test data comes in three kinds, all under `crates/oxedi_core/tests/` (the pyx12 goldens are under `crates/oxedi_py/tests/golden/pyx12/`):
+```mermaid
+flowchart LR
+  fixtures["Fixtures and samples<br/>(never edited)"] --> suites["Suites: engine_golden, project_golden<br/>and the Python pyx12 tests"]
+  suites --> goldens["Goldens"]
+  specs["spec_golden compiles the built-in specs"] --> goldens
+  update["UPDATE_GOLDEN=1"] --> regen["Regenerate"] --> read["Read the diff"]
+  regen --> goldens
+  lists["Lists in common/mod.rs"] -.-> fixtures
+  checks["file_lists.rs and test_file_lists.py"] -->|"fail when a file is missing"| lists
+  classDef data fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef step fill:#dcfce7,stroke:#15803d,color:#111
+  class fixtures,suites,specs,goldens,lists data
+  class update,regen,read,checks step
+```
+
+Test data comes in three kinds, all under `crates/oxedi_core/tests/` (the pyx12 goldens are
+under `crates/oxedi_py/tests/golden/pyx12/`):
 
 - **Fixtures** (`fixtures/`): small synthetic files. Never edited.
 - **Samples** (`samples/`): real payer files, anonymized before they entered the repository.

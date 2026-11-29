@@ -1,0 +1,92 @@
+# name: test/sql/copy_edi835_packages.test
+# description: COPY ... (FORMAT edi835, packages [...]) writes with a stack of package files the call
+#              gives: the shipped files write what the built-in does, the file reads back with the
+#              same stack, and the refusals
+# group: [oxedi]
+
+require oxedi
+
+statement ok
+CREATE MACRO stack_5010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'];
+
+statement ok
+CREATE VIEW tables_5010 AS
+SELECT {
+         'payments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'payments') t),
+         'claims': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims') t),
+         'services': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'services') t),
+         'adjustments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'adjustments') t),
+         'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'provider_adjustments') t)
+       } AS tables;
+
+statement ok
+CREATE VIEW tables_4010 AS
+SELECT {
+         'payments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'payments') t),
+         'claims': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'claims') t),
+         'services': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'services') t),
+         'adjustments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'adjustments') t),
+         'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'provider_adjustments') t)
+       } AS tables;
+
+# The shipped 5010 files write what the built-in does.
+
+statement ok
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/builtin_5010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+
+statement ok
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/stack_5010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
+
+query I
+SELECT (SELECT content FROM read_text('__TEST_DIR__/builtin_5010.835')) = (SELECT content FROM read_text('__TEST_DIR__/stack_5010.835'));
+----
+true
+
+# The shipped 4010 files write what version '4010' does.
+
+statement ok
+COPY (SELECT * FROM tables_4010) TO '__TEST_DIR__/builtin_4010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', version '4010');
+
+statement ok
+COPY (SELECT * FROM tables_4010) TO '__TEST_DIR__/stack_4010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json']);
+
+query I
+SELECT (SELECT content FROM read_text('__TEST_DIR__/builtin_4010.835')) = (SELECT content FROM read_text('__TEST_DIR__/stack_4010.835'));
+----
+true
+
+# The file reads back with the same stack, as the source reads.
+
+query I
+SELECT count(*) FROM (
+    (SELECT * EXCLUDE (segment) FROM read_835('__TEST_DIR__/stack_5010.835', table_name := 'claims', packages := stack_5010())
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims'))
+    UNION ALL
+    (SELECT * EXCLUDE (segment) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims')
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_835('__TEST_DIR__/stack_5010.835', table_name := 'claims', packages := stack_5010())));
+----
+0
+
+# Refusals.
+
+statement error
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', version '5010', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
+----
+edi835: packages and version both name the spec
+
+statement error
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages []);
+----
+edi835: packages must not be empty
+
+statement error
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['nope.json']);
+----
+edi835: packages: could not open "nope.json":
+
+statement error
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', NULL]);
+----
+edi835: every path of packages must be a string; path 2 is NULL

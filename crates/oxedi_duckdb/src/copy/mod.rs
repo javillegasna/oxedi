@@ -4,7 +4,7 @@
 //! The query returns one STRUCT column whose fields are tables of the spec,
 //! each a list of structs with the table's columns (`SELECT {'claims':
 //! (SELECT list(c ORDER BY c."row") FROM claims c)}`); several query rows concatenate. The
-//! bind reads the options (the envelope and the version) and binds each
+//! bind reads the options (the envelope and the spec) and binds each
 //! field of the STRUCT to its table; the sink appends every chunk's rows;
 //! the finalize writes, and opens the target only after the writer
 //! accepted the tables, so a refusal does not open it. What DuckDB then
@@ -37,6 +37,7 @@ use oxedi_core::api::{Envelope, Table, Tables, write};
 use crate::builtins::{Builtins, SpecSchema};
 use crate::files::ClientContext;
 use crate::function::{c_message, drop_box, guarded};
+use crate::options::SpecOption;
 use crate::types::LogicalType;
 use error::{CopyError, FORMAT};
 use input::BoundTable;
@@ -171,6 +172,29 @@ unsafe fn input_columns(
         .collect()
 }
 
+/// The schema of the spec the options name; the package files are read
+/// through the file system of the bind's client context, which is asked for
+/// only when `spec` names packages.
+///
+/// # Safety
+///
+/// `info` must be the live bind info of the `edi835` copy format.
+unsafe fn schema_of(
+    info: ffi::duckdb_copy_function_bind_info,
+    spec: &SpecOption,
+    builtins: &Builtins,
+) -> Result<SpecSchema, CopyError> {
+    spec.schema(builtins, || {
+        // SAFETY: `info` is live (caller contract); the wrapper is owned
+        // here and dropped when the file system is returned.
+        let context = unsafe {
+            ClientContext::owned(ffi::duckdb_copy_function_bind_get_client_context(info))
+        }
+        .ok_or_else(|| missing("client context"))?;
+        context.file_system().ok_or_else(|| missing("file system"))
+    })
+}
+
 /// # Safety
 ///
 /// `info` must be the live bind info of the `edi835` copy format.
@@ -186,12 +210,13 @@ unsafe fn bind_with(info: ffi::duckdb_copy_function_bind_info) -> Result<(), Cop
     // SAFETY: `info` is the live bind info (caller contract).
     let given = unsafe { read::options(info) };
     let settings = Settings::parse(&given)?;
-    let schema = builtins.by_option(&settings.version)?;
+    // SAFETY: `info` is live (caller contract).
+    let schema = unsafe { schema_of(info, &settings.spec, builtins) }?;
     // SAFETY: `info` is live (caller contract).
     let columns = unsafe { input_columns(info) }?;
-    let tables = input::bind(schema, &columns)?;
+    let tables = input::bind(&schema, &columns)?;
     let bound = Bound {
-        schema: schema.clone(),
+        schema,
         envelope: settings.envelope,
         tables,
         target: Mutex::new(None),

@@ -2,7 +2,7 @@ use oxedi_core::api::{Delimiters, Envelope, GroupCode, TimeUnit};
 
 use super::super::error::CopyError;
 use super::super::options::{Kind, OptionValue, Settings, parse_date, parse_time};
-use crate::options::VersionOption;
+use crate::options::{SpecOption, VersionOption};
 
 fn value(kind: Kind, shown: &str) -> OptionValue {
     OptionValue {
@@ -44,7 +44,7 @@ fn defaults_are_those_of_python() {
         settings,
         Some(Settings {
             envelope: expected,
-            version: VersionOption::FromFile,
+            spec: SpecOption::Builtin(VersionOption::FromFile),
         })
     );
 }
@@ -88,7 +88,7 @@ fn every_option_reaches_the_envelope() {
         settings,
         Some(Settings {
             envelope: expected,
-            version: VersionOption::Named("4010".to_owned()),
+            spec: SpecOption::Builtin(VersionOption::Named("4010".to_owned())),
         })
     );
 }
@@ -391,4 +391,70 @@ fn unknown_options_are_reported_before_missing_ones() {
         Settings::parse(&all),
         Err(CopyError::UnknownOption { .. })
     ));
+}
+
+fn list(items: Vec<OptionValue>) -> OptionValue {
+    value(Kind::List(items), "VARCHAR[] [...]")
+}
+
+#[test]
+fn packages_is_a_list_of_paths() {
+    let settings = Settings::parse(&given(vec![(
+        "packages",
+        list(vec![varchar("a.json"), varchar("b.json")]),
+    )]))
+    .map(|settings| settings.spec);
+    assert_eq!(
+        settings.map_err(|error| error.to_string()),
+        Ok(SpecOption::Packages(vec![
+            "a.json".to_owned(),
+            "b.json".to_owned()
+        ]))
+    );
+}
+
+#[test]
+fn packages_and_version_are_refused_together() {
+    let both = error(vec![
+        ("packages", list(vec![varchar("a.json")])),
+        ("version", varchar("4010")),
+    ]);
+    assert!(
+        both.starts_with("edi835: packages and version both name the spec (version \"4010\")"),
+        "{both}"
+    );
+}
+
+#[test]
+fn packages_names_a_null_path_and_a_wrong_type() {
+    assert_eq!(
+        error(vec![(
+            "packages",
+            list(vec![varchar("a.json"), value(Kind::Null, "NULL")])
+        )]),
+        "edi835: every path of packages must be a string; path 2 is NULL"
+    );
+    assert_eq!(
+        error(vec![("packages", varchar("a.json"))]),
+        "edi835: packages must be a list of VARCHAR; found VARCHAR \"a.json\""
+    );
+    assert_eq!(
+        error(vec![(
+            "packages",
+            list(vec![value(Kind::Integer(1), "INTEGER 1")])
+        )]),
+        "edi835: packages must be a list of VARCHAR; found INTEGER 1"
+    );
+}
+
+#[test]
+fn packages_must_hold_a_path_and_a_value() {
+    assert_eq!(
+        error(vec![("packages", list(Vec::new()))]),
+        "edi835: packages must not be empty; give the package files, bases first and the top last"
+    );
+    assert_eq!(
+        error(vec![("packages", value(Kind::Null, "NULL"))]),
+        "edi835: the option \"packages\" needs a value"
+    );
 }

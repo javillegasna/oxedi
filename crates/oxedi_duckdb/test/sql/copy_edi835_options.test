@@ -21,7 +21,7 @@ COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'
     (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30',
      header true);
 ----
-edi835: unknown option "header"; the options are "sender_id", "receiver_id", "date", "time", "sender_qualifier", "receiver_qualifier", "usage_indicator", "control_number", "application_sender", "application_receiver", "delimiters", "line_break", "version"
+edi835: unknown option "header"; the options are "sender_id", "receiver_id", "date", "time", "sender_qualifier", "receiver_qualifier", "usage_indicator", "control_number", "application_sender", "application_receiver", "delimiters", "line_break", "version", "packages"
 
 statement error
 COPY (SELECT {'claims': list(c)} FROM claims c) TO '__TEST_DIR__/options.835'

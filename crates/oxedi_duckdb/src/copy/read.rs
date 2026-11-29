@@ -103,6 +103,26 @@ unsafe fn blob_bytes(raw: ffi::duckdb_value) -> Option<Vec<u8>> {
     }
 }
 
+/// The items of a LIST value, a NULL item as [`Kind::Null`].
+///
+/// # Safety
+///
+/// `value` must be a live LIST.
+unsafe fn list_items(value: &Value) -> Vec<OptionValue> {
+    value
+        .list()
+        .into_iter()
+        .map(|item| match item {
+            // SAFETY: `item` is live, as the list it came from is.
+            Some(item) => unsafe { option_value(&item) },
+            None => OptionValue {
+                kind: Kind::Null,
+                shown: "NULL".to_owned(),
+            },
+        })
+        .collect()
+}
+
 /// One value as an [`OptionValue`].
 ///
 /// # Safety
@@ -146,6 +166,7 @@ unsafe fn option_value(value: &Value) -> OptionValue {
             ffi::DUCKDB_TYPE_DUCKDB_TYPE_STRUCT => {
                 struct_children(value).map_or(Kind::Other, Kind::Struct)
             }
+            ffi::DUCKDB_TYPE_DUCKDB_TYPE_LIST => Kind::List(list_items(value)),
             _ => Kind::Other,
         }
     };

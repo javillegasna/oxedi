@@ -81,9 +81,10 @@ same defaults.
 
 ??? note "Details: the `delimiters` struct"
     Pass a struct such as `{'element': '|', 'repetition': '^'}` with any of `element`,
-    `component`, `segment`, `repetition` and `release`. Fields left out take the defaults of
-    `oxedi.Delimiters()`: `*`, `:`, `~`, and no repetition or release. So on 5010, give
-    `repetition`.
+    `component`, `segment`, `repetition` and `release`. Fields left out keep the
+    defaults of the table above: `*`, `:`, `~` and repetition `^`, no release. Give
+    `'repetition': NULL` to write without a repetition separator (a 5010 interchange refuses
+    that).
 
     With a `release` character, a value holding the element separator, the component
     separator, the segment terminator or the release character is written with the release

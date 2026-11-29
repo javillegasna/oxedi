@@ -304,14 +304,15 @@ fn a_time_ns_is_whole_seconds_too() {
     );
 }
 
+fn delimiters(field: &str, given: OptionValue) -> OptionValue {
+    value(
+        Kind::Struct(vec![(field.to_owned(), given)]),
+        "STRUCT {...}",
+    )
+}
+
 #[test]
 fn delimiters_are_one_byte_each() {
-    let delimiters = |field: &str, given: OptionValue| {
-        value(
-            Kind::Struct(vec![(field.to_owned(), given)]),
-            "STRUCT {...}",
-        )
-    };
     assert_eq!(
         error(vec![("delimiters", delimiters("element", varchar("**")))]),
         "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
@@ -329,13 +330,37 @@ fn delimiters_are_one_byte_each() {
         "edi835: the option \"delimiters\" is INTEGER 7 in the field \"segment\"; it must be a \
          one-byte VARCHAR or BLOB"
     );
-    let settings = Settings::parse(&given(vec![(
-        "delimiters",
-        delimiters("repetition", value(Kind::Null, "NULL")),
-    )]));
+}
+
+fn parsed_delimiters(field: &str, field_value: OptionValue) -> Option<Delimiters> {
+    Settings::parse(&given(vec![("delimiters", delimiters(field, field_value))]))
+        .map(|settings| settings.envelope.delimiters)
+        .ok()
+}
+
+#[test]
+fn a_field_left_out_keeps_the_envelopes_default() {
     assert_eq!(
-        settings.map(|settings| settings.envelope.delimiters).ok(),
-        Some(Delimiters::new(b'*', b':', b'~'))
+        parsed_delimiters("element", varchar("|")),
+        Some(Delimiters {
+            element: b'|',
+            ..Envelope::DEFAULT_DELIMITERS
+        })
+    );
+    assert_eq!(
+        parsed_delimiters("element", varchar("|")).map(|found| found.repetition),
+        Some(Some(b'^'))
+    );
+}
+
+#[test]
+fn a_null_repetition_writes_none() {
+    assert_eq!(
+        parsed_delimiters("repetition", value(Kind::Null, "NULL")),
+        Some(Delimiters {
+            repetition: None,
+            ..Envelope::DEFAULT_DELIMITERS
+        })
     );
 }
 

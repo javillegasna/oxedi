@@ -1068,4 +1068,4 @@ def test_validate_with_a_spec_names_the_loops_parse_names_with_it():
 def test_a_spec_that_is_not_a_spec_is_refused():
     with pytest.raises(TypeError) as exc:
         validate(balanced_5010(), spec="nope")
-    assert str(exc.value) == "validate: spec must be an oxedi.Spec or None, not str"
+    assert str(exc.value) == "validate: spec must be a Spec or SpecAuto.FROM_FILE, not str"

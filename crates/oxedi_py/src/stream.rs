@@ -7,6 +7,7 @@
 
 use std::sync::{Mutex, TryLockError};
 
+use oxedi_core::api::SpecChoice;
 use oxedi_core::{
     Builtin, Delimiters, Diagnostic, LoopId, Mask, Processor, Spec, Tables, Tokenizer,
 };
@@ -197,7 +198,8 @@ pub fn stream(
             .map_err(|err| ParseError::new_err(err.to_string()))?
             .delimiters(),
     };
-    let spec = spec::given_or_selected(given, Tokenizer::with_delimiters(&bytes, delimiters));
+    let choice = given.map_or(SpecChoice::Declared, SpecChoice::Given);
+    let spec = HeldSpec::from(choice.choose(Tokenizer::with_delimiters(&bytes, delimiters)));
     let by = loop_of(&spec, by)?;
     let source = Source {
         spec,

@@ -73,7 +73,7 @@ def results(data: bytes, path: str) -> list[Result]:
     return [
         oxedi.parse(data),
         oxedi.parse(bytearray(data), spec=spec, delimiters=delimiters),
-        oxedi.parse(memoryview(data), spec=None, delimiters=None),
+        oxedi.parse(memoryview(data), spec=oxedi.SpecAuto.FROM_FILE, delimiters=oxedi.DelimitersAuto.FROM_HEADER),
         oxedi.parse_file(path),
         oxedi.parse_file(path, spec=Spec.builtin(), delimiters=Delimiters()),
     ]

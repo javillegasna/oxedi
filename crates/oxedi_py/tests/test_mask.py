@@ -12,6 +12,7 @@ from conftest import (
     GOLDEN,
     SUMMARY_ONLY,
     delimiters_for,
+    parse_delimiters_for,
     read,
 )
 from test_write import CLEAN, envelope, pyx12_findings
@@ -34,7 +35,7 @@ def as_text(value):
 
 def masked(name, mask=None):
     return oxedi.parse(
-        read(name), delimiters=delimiters_for(name), mask=mask or oxedi.Mask(KEY)
+        read(name), delimiters=parse_delimiters_for(name), mask=mask or oxedi.Mask(KEY)
     )
 
 
@@ -129,7 +130,7 @@ def test_the_repr_does_not_show_the_key():
 
 def test_no_masked_patient_value_survives_in_cells_or_diagnostics():
     for name in ["emedny_sample.txt", "balanced_5010_sample.txt"]:
-        plain = oxedi.parse(read(name), delimiters=delimiters_for(name))
+        plain = oxedi.parse(read(name), delimiters=parse_delimiters_for(name))
         result = masked(name)
         ids = {
             as_text(row["patient_id"])
@@ -160,7 +161,7 @@ def test_masked_tables_write_back_without_findings(name):
 @requires_pyx12
 @pytest.mark.parametrize("name", CLEAN)
 def test_pyx12_finds_nothing_new_in_the_masked_written_file(name):
-    original = pyx12_findings(oxedi.write(oxedi.parse(read(name), delimiters=delimiters_for(name)).tables, envelope()))
+    original = pyx12_findings(oxedi.write(oxedi.parse(read(name), delimiters=parse_delimiters_for(name)).tables, envelope()))
     written = pyx12_findings(oxedi.write(masked(name).tables, envelope()))
     assert not (written - original)
 
@@ -169,7 +170,7 @@ def test_pyx12_finds_nothing_new_in_the_masked_written_file(name):
     "name", ["masked_findings_5010_sample.txt", "masked_findings_4010_sample.txt"]
 )
 def test_findings_on_flagged_places_carry_the_cores_masked_datums(name):
-    plain = oxedi.parse(read(name), delimiters=delimiters_for(name)).diagnostics
+    plain = oxedi.parse(read(name), delimiters=parse_delimiters_for(name)).diagnostics
     result = masked(name).diagnostics
     assert len(plain) == len(result) == 5
     # The golden file is the core's own masked rendering of the same key.

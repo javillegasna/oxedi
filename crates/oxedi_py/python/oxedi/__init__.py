@@ -20,6 +20,7 @@ from ._core import (
     Change,
     ChangeKind,
     Delimiters,
+    DelimitersAuto,
     Diagnostic,
     Document,
     ElementSource,
@@ -39,6 +40,7 @@ from ._core import (
     Result,
     Segment,
     Spec,
+    SpecAuto,
     SpecError,
     Stream,
     Table,
@@ -65,6 +67,7 @@ __all__ = [
     "Change",
     "ChangeKind",
     "Delimiters",
+    "DelimitersAuto",
     "Diagnostic",
     "Document",
     "ElementSource",
@@ -86,6 +89,7 @@ __all__ = [
     "Result",
     "Segment",
     "Spec",
+    "SpecAuto",
     "SpecError",
     "Stream",
     "Table",
@@ -108,8 +112,8 @@ __all__ = [
 
 def parse_file(
     path: Union[str, "os.PathLike[str]"],
-    spec: Optional[Spec] = None,
-    delimiters: Optional[Delimiters] = None,
+    spec: Union[Spec, SpecAuto] = SpecAuto.FROM_FILE,
+    delimiters: Union[Delimiters, DelimitersAuto] = DelimitersAuto.FROM_HEADER,
     mask: Optional[Mask] = None,
 ) -> Result:
     """Reads the file at ``path`` in binary mode and parses it."""

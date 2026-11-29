@@ -68,6 +68,12 @@ def delimiters_for(name):
     return oxedi.Delimiters() if name in NO_ISA else None
 
 
+def parse_delimiters_for(name):
+    import oxedi
+
+    return oxedi.Delimiters() if name in NO_ISA else oxedi.DelimitersAuto.FROM_HEADER
+
+
 def pyx12_golden(name):
     return PYX12_GOLDEN / f"{name}.json"
 
@@ -75,4 +81,4 @@ def pyx12_golden(name):
 def parse_named(name):
     import oxedi
 
-    return oxedi.parse(read(name), delimiters=delimiters_for(name))
+    return oxedi.parse(read(name), delimiters=parse_delimiters_for(name))

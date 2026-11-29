@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- Python: `oxedi.SpecAuto.FROM_FILE` and `oxedi.DelimitersAuto.FROM_HEADER`, the defaults the core chooses for a `spec` and a `delimiters` parameter; each parameter takes its own class, so a member of another parameter's class is a type error.
 - Rust: `api::Identity::at_text` and `write::Envelope::DEFAULT_DELIMITERS`.
 - Rust: `oxedi_core::api`, the module for bindings: `read`, `read_tables`, `read_tree`, `Batches` with `BatchBy`, `builtin(Identity)`, `mask_diagnostics`, the typed `SpecChoice` and `DelimiterChoice`, a curated set of the types they take and give (`SnipLevel`, `SegmentIndex`, `Envelope`, `Tables` and the rest), and the checked `SnipLevel::from_number`, `Document::resolve`, `Delimiters::byte`, `ColumnType::takes_float`, `Envelope::date_of`, `time_of` and `time_from_ticks`, each with its problem (`UnknownLevel`, `SegmentOutOfRange`, `DelimiterLength`, `FloatForDecimal`, `EnvelopeValueError`).
 - Rust: `tree::Node::ordinal` and `LoopTree::owner`; `write::GroupCode`.
@@ -67,6 +68,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - Rust: `write::LoopWriter` (`Envelope`, `Table`): what writes the instances of a loop. `Selector` gains `Where`, a column's segment and its `where` values.
 
 ### Changed
+- `parse`, `parse_file` and `pyx12.validate` default `spec` to `oxedi.SpecAuto.FROM_FILE` and `parse` and `parse_file` default `delimiters` to `oxedi.DelimitersAuto.FROM_HEADER` instead of `None`; passing `None` raises `TypeError`.
 - Rust: `write::Envelope`'s `application_sender` and `application_receiver` are a `GroupCode` (`InterchangeId` or `Given`) instead of an `Option<String>`, and a struct literal of `tree::Node` needs `ordinal`.
 - Removed from `oxedi._core`: `_external_diagnostic`, `_mask_findings`, `_loop_paths` and `_parse_document`, now the public names `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths` and `parse_document`. `Document.loop_paths` words its error `Document.loop_paths: segment N is past ...`; `parse_document` takes no spec; `path` defaults to `()` instead of `None`. `oxedi.pyx12` and `oxedi.edi_835_parser` import only names `oxedi` exports.
 - The viewer's Diagnostics tab says "No diagnostics" when a file, or a level, has none (it said "No findings").

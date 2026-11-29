@@ -1,6 +1,6 @@
 //! `Document`, `Segment` and `Delimiters`: the file held losslessly.
 
-use oxedi_core::{Delimiters, Document, Element, engine};
+use oxedi_core::api::{self, Delimiters, Document, Element, Segment};
 use pyo3::exceptions::{PyIndexError, PyOverflowError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyInt, PyList};
@@ -21,7 +21,7 @@ native_exception!(
 
 /// The five delimiters of an interchange.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(name = "Delimiters", module = "oxedi", frozen, eq, skip_from_py_object)]
+#[pyclass(name = "Delimiters", module = "oxedi", frozen, eq, from_py_object)]
 #[derive(Clone, PartialEq)]
 pub struct PyDelimiters {
     pub inner: Delimiters,
@@ -256,7 +256,7 @@ impl PyDocument {
             )));
         }
         let spec = &spec.get().inner;
-        let paths = engine::loop_paths(spec, document.segments(), &segments);
+        let paths = api::loop_paths(spec, document.segments(), &segments);
         Ok(paths
             .into_iter()
             .map(|path| {
@@ -308,11 +308,7 @@ pub struct PySegment {
 }
 
 impl PySegment {
-    fn with<T>(
-        &self,
-        py: Python<'_>,
-        read: impl FnOnce(&oxedi_core::Segment<'_>) -> T,
-    ) -> PyResult<T> {
+    fn with<T>(&self, py: Python<'_>, read: impl FnOnce(&Segment<'_>) -> T) -> PyResult<T> {
         let document = self.document.bind(py).get();
         document
             .inner
@@ -494,15 +490,5 @@ impl PySegment {
                 bytes_repr(py, segment.id)?
             ))
         })?
-    }
-}
-
-/// Indexes owned bytes, reading the delimiters from the ISA or using the
-/// ones given.
-pub fn index(bytes: Vec<u8>, delimiters: Option<Delimiters>) -> PyResult<Document<'static>> {
-    match delimiters {
-        Some(delimiters) => Document::with_delimiters(bytes, delimiters)
-            .map_err(|err| ParseError::new_err(err.to_string())),
-        None => Document::parse(bytes).map_err(|err| ParseError::new_err(err.to_string())),
     }
 }

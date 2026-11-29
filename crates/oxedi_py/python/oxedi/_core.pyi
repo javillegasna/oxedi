@@ -18,6 +18,7 @@ __all__ = [
     "Change",
     "ChangeKind",
     "Delimiters",
+    "DelimitersAuto",
     "Diagnostic",
     "Document",
     "ElementSource",
@@ -37,6 +38,7 @@ __all__ = [
     "Result",
     "Segment",
     "Spec",
+    "SpecAuto",
     "SpecError",
     "Stream",
     "Table",
@@ -209,6 +211,19 @@ class Delimiters:
         `*`, `:` and `~`; `repetition` and `release` default to `None` (not in use).
         Raises `ValueError` for a value that is not exactly one byte.
         """
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class DelimitersAuto:
+    r"""
+    The default of a `delimiters` parameter: the core reads them.
+    """
+    FROM_HEADER: DelimitersAuto
+    r"""
+    The delimiters the file's ISA segment states.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -846,6 +861,19 @@ class Spec:
         """
     def __repr__(self) -> builtins.str: ...
 
+@typing.final
+class SpecAuto:
+    r"""
+    The default of a `spec` parameter: the core chooses the spec.
+    """
+    FROM_FILE: SpecAuto
+    r"""
+    The built-in spec of the version the file declares, else the default built-in.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
 class SpecError(builtins.ValueError):
     r"""
     A spec that cannot be loaded or patched; the message names the rule, the loop and key, and the datum.
@@ -1069,13 +1097,14 @@ def kit_files(manifest: builtins.str) -> builtins.list[builtins.str]:
     trusts. Raises `SpecError` with the core's message when the manifest does not read.
     """
 
-def parse(data: typing_extensions.Buffer, spec: typing.Optional[Spec] = None, delimiters: typing.Optional[Delimiters] = None, mask: typing.Optional[Mask] = None) -> Result:
+def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None) -> Result:
     r"""
     Parses a whole file: indexes every segment, runs the loop engine, the
     structure checker and the projector, and returns the document, the
-    tables and every diagnostic. Without `spec`, the built-in spec of the
-    version the file declares is used, else the default one. With `mask`, the
-    patient data of the tables and diagnostics is hidden.
+    tables and every diagnostic. With `SpecAuto.FROM_FILE`, the built-in spec
+    of the version the file declares is used, else the default one; with
+    `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
+    With `mask`, the patient data of the tables and diagnostics is hidden.
     """
 
 def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, builtins.int]:

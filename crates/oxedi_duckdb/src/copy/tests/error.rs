@@ -7,6 +7,7 @@ use oxedi_core::api::{
 
 use super::super::error::CopyError;
 use super::super::options::{OPTIONS, REQUIRED};
+use crate::packages::PackagesError;
 
 const DECIMAL: ColumnType = ColumnType::Decimal128 {
     precision: 38,
@@ -27,7 +28,7 @@ fn unknown_option() {
         "edi835: unknown option \"header\"; the options are \"sender_id\", \"receiver_id\", \
          \"date\", \"time\", \"sender_qualifier\", \"receiver_qualifier\", \"usage_indicator\", \
          \"control_number\", \"application_sender\", \"application_receiver\", \"delimiters\", \
-         \"line_break\", \"version\""
+         \"line_break\", \"version\", \"packages\""
     );
 }
 
@@ -100,6 +101,25 @@ fn output_when_the_size_cannot_be_measured() {
         }),
         "edi835: \"s3://bucket/out.835\" could not be measured: the file size is unknown"
     );
+}
+
+#[test]
+fn packages_wraps_the_packages_error() {
+    let error = CopyError::Packages {
+        source: PackagesError::Empty,
+    };
+    assert_eq!(
+        text(error),
+        "edi835: packages must not be empty; give the package files, bases first and the top last"
+    );
+}
+
+#[test]
+fn packages_does_not_chain_its_source() {
+    let error = CopyError::Packages {
+        source: PackagesError::Empty,
+    };
+    assert!(error.source().is_none());
 }
 
 #[test]

@@ -1,5 +1,6 @@
 //! The options of `COPY … (FORMAT edi835, …)`: the envelope, with the names
-//! and defaults of `oxedi.Envelope`, and the spec's version.
+//! and defaults of `oxedi.Envelope`, and the spec: a version or a stack of
+//! package files.
 //!
 //! DuckDB hands the options over as one STRUCT value, upper-cased names to
 //! values; [`OptionValue`] is that value read into Rust, so the rules here
@@ -10,7 +11,8 @@ use oxedi_core::api::{
 };
 
 use super::error::CopyError;
-use crate::options::VersionOption;
+use crate::options::{SpecOption, VersionOption};
+use crate::packages::{ListFault, PackagesError};
 
 /// Every option, in the order the messages list them.
 pub const OPTIONS: &[&str] = &[
@@ -27,6 +29,7 @@ pub const OPTIONS: &[&str] = &[
     "delimiters",
     "line_break",
     "version",
+    "packages",
 ];
 
 /// The options without a default.
@@ -79,6 +82,8 @@ pub enum Kind {
     Time { value: i64, unit: TimeUnit },
     /// A STRUCT, its fields in order.
     Struct(Vec<(String, OptionValue)>),
+    /// A LIST, its items in order (a NULL item is [`Kind::Null`]).
+    List(Vec<OptionValue>),
     /// Any other type, or several values.
     Other,
 }
@@ -88,9 +93,10 @@ pub enum Kind {
 pub struct Settings {
     /// The envelope to write.
     pub envelope: Envelope,
-    /// The version of the built-in spec (checked by the caller against the
-    /// built-ins).
-    pub version: VersionOption,
+    /// The spec to write with: a built-in version (checked by the caller
+    /// against the built-ins) or a stack of package files (read by the
+    /// caller).
+    pub spec: SpecOption,
 }
 
 /// A required option's value.
@@ -242,13 +248,48 @@ fn version(given: &[(String, OptionValue)]) -> Result<VersionOption, CopyError> 
     }
 }
 
+/// The paths of `packages`; `None` when it is not given.
+fn packages(given: &[(String, OptionValue)]) -> Result<Option<Vec<String>>, CopyError> {
+    let Some(value) = lookup(given, "packages") else {
+        return Ok(None);
+    };
+    match &value.kind {
+        Kind::List(items) => Ok(Some(paths(items).map_err(PackagesError::from)?)),
+        Kind::Null => Err(CopyError::NoValue { name: "packages" }),
+        _ => Err(PackagesError::PathType {
+            found: value.shown.clone(),
+        }
+        .into()),
+    }
+}
+
+/// The paths of a non-empty list of text.
+fn paths(items: &[OptionValue]) -> Result<Vec<String>, ListFault> {
+    if items.is_empty() {
+        return Err(ListFault::Empty);
+    }
+    items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| match &item.kind {
+            Kind::Text(path) => Ok(path.clone()),
+            Kind::Null => Err(ListFault::Null {
+                position: index + 1,
+            }),
+            _ => Err(ListFault::Type {
+                found: item.shown.clone(),
+            }),
+        })
+        .collect()
+}
+
 impl Settings {
     /// Reads the options, each name lower case.
     pub fn parse(given: &[(String, OptionValue)]) -> Result<Settings, CopyError> {
         reject_unknown(given)?;
         Ok(Settings {
             envelope: envelope(given)?,
-            version: version(given)?,
+            spec: SpecOption::of(version(given)?, packages(given)?)?,
         })
     }
 }

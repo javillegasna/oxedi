@@ -75,9 +75,30 @@ SELECT count(*) AS claims, sum(payment_amount) AS paid FROM read_835('out.835');
 | `delimiters` | `*` `:` `~` `^` | a struct of delimiters (see below) |
 | `line_break` | `false` | a line break after each segment |
 | `version` | `'5010'` | the built-in spec, `'5010'` or `'4010'` |
+| `packages` | none | a list of package files, bases first and the top last, to write with instead of a built-in; not with `version` |
 
 The options are those of [`oxedi.Envelope`](../python/writing.md#fill-in-the-envelope), with the
 same defaults.
+
+`packages` writes with a stack of package files of your own, as
+[`read_835`](reading.md#parameters) reads with one. This writes the tables of
+`payments`, `claims`, `services`, `adjustments` and `provider_adjustments` (read above) with the
+five files of the 5010 stack, then reads the result back with the same stack:
+
+```sql
+COPY (
+  SELECT {
+    'payments':             (SELECT list(t ORDER BY t."row") FROM payments t),
+    'claims':               (SELECT list(t ORDER BY t."row") FROM claims t),
+    'services':             (SELECT list(t ORDER BY t."row") FROM services t),
+    'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
+    'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t)
+  }
+) TO 'stacked.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+                    date DATE '2024-01-10', time TIME '09:00',
+                    packages ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+SELECT count(*) AS claims FROM read_835('stacked.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+```
 
 ??? note "Details: the `delimiters` struct"
     Pass a struct such as `{'element': '|', 'repetition': '^'}` with any of `element`,

@@ -11,6 +11,7 @@ use oxedi_core::api::{
 
 use crate::builtins::LookupError;
 use crate::function::FromPanic;
+use crate::packages::PackagesError;
 
 /// The name every message starts with: the format's name in `COPY`.
 pub const FORMAT: &str = "edi835";
@@ -67,6 +68,11 @@ pub enum CopyError {
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
         source: UnknownVersion,
+    },
+    /// The `packages` given do not make a stack.
+    Packages {
+        /// Why: the option, the file or the core's account.
+        source: PackagesError,
     },
     /// A field of `delimiters` the envelope does not have.
     UnknownDelimiter {
@@ -207,6 +213,7 @@ impl fmt::Display for CopyError {
                 source,
             } => write!(f, "{FORMAT}: the option {name:?} is {value}: {source}"),
             CopyError::UnknownVersion { source } => write!(f, "{FORMAT}: {source}"),
+            CopyError::Packages { source } => write!(f, "{FORMAT}: {source}"),
             CopyError::UnknownDelimiter { name, known } => write!(
                 f,
                 "{FORMAT}: delimiters has no field {name:?}; its fields are {}",
@@ -277,6 +284,12 @@ impl fmt::Display for CopyError {
     }
 }
 
+impl From<PackagesError> for CopyError {
+    fn from(source: PackagesError) -> CopyError {
+        CopyError::Packages { source }
+    }
+}
+
 /// The DuckDB types a column of the spec's type takes.
 pub fn accepted(kind: ColumnType) -> &'static str {
     match kind {
@@ -296,8 +309,8 @@ impl FromPanic for CopyError {
 
 impl std::error::Error for CopyError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Envelope`, `Delimiter`, `FloatForDecimal`, `Row`, `Write` and
-        // `UnknownVersion` print their inner error in
+        // `Envelope`, `Delimiter`, `FloatForDecimal`, `Row`, `Write`,
+        // `UnknownVersion` and `Packages` print their inner error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
             CopyError::UnknownOption { .. }
@@ -307,6 +320,7 @@ impl std::error::Error for CopyError {
             | CopyError::OptionValue { .. }
             | CopyError::Envelope { .. }
             | CopyError::UnknownVersion { .. }
+            | CopyError::Packages { .. }
             | CopyError::UnknownDelimiter { .. }
             | CopyError::Delimiter(_)
             | CopyError::ColumnCount { .. }

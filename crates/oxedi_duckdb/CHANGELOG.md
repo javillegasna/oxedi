@@ -8,6 +8,8 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `COPY … (FORMAT edi835, packages [...])` writes with a stack of package files you give (the
+  last file is the top); it cannot be given with `version`.
 - `read_835(..., packages := [...])` reads every file with a stack of package files you give
   (the last file is the top); it cannot be given with `version`.
 - `oxedi_schema(packages := ['envelope.json', …, 'top.json'])` describes the tables of a stack of
@@ -23,6 +25,7 @@ and the extension has its own version.
   `parent` (the table a reference column points at, else NULL) and `position`, without a file.
 
 ### Changed
+- The list of `COPY` options in the unknown-option message ends with `"packages"`.
 - A field left out of `COPY`'s `delimiters` keeps the envelope's default, the repetition
   separator `^` included, as when `delimiters` is not given (it used to drop the repetition
   separator, which a 5010 interchange refuses); `'repetition': NULL` writes without one.

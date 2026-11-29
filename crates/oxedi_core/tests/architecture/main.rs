@@ -2,6 +2,8 @@
 //! only the modules its row lists (or an exception names), every listed one is used, and the
 //! rows hold no cycle. A new dependency fails here until the table says it is allowed.
 
+mod binding_uses;
+mod binding_uses_cases;
 mod blank;
 mod blank_cases;
 mod files;

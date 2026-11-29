@@ -3,8 +3,7 @@
 use std::ffi::c_char;
 
 use libduckdb_sys as ffi;
-use oxedi_core::value::TimeUnit;
-use oxedi_core::{Cell, Column, ColumnData};
+use oxedi_core::api::{Cell, Column, ColumnData, TimeUnit};
 
 use crate::error::ReadError;
 use crate::types::SqlType;

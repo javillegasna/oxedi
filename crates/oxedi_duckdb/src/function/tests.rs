@@ -1,7 +1,7 @@
-use super::{c_message, guarded, panic_message, table_name};
+use super::{Shape, c_message, guarded, panic_message, table_name};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
-use crate::options::TableChoice;
+use crate::options::{Options, TableChoice, VersionOption};
 
 #[test]
 fn a_panic_becomes_an_internal_error() {
@@ -54,7 +54,30 @@ fn a_named_table_is_read_as_named() {
     let builtins = Builtins::load();
     let choice = TableChoice::Named("diagnostics".to_owned());
     assert_eq!(
-        table_name(builtins.default(), &choice).ok(),
+        table_name(builtins.fallback(), &choice).ok(),
         Some("diagnostics")
+    );
+}
+
+#[test]
+fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
+    let builtins = Builtins::load();
+    let options = Options {
+        paths: Vec::new(),
+        table_name: TableChoice::Named("nope".to_owned()),
+        filename: false,
+        version: VersionOption::FromFile,
+        binary: false,
+        ignore_errors: false,
+        mask: None,
+    };
+    let Err(error) = Shape::of(builtins.fallback(), &options) else {
+        panic!("nope is not a table");
+    };
+    assert_eq!(
+        error.to_string(),
+        "read_835: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
+         \"claims\", \"payments\", \"provider_adjustments\", \"services\"; table_name may also be \
+         \"diagnostics\""
     );
 }

@@ -3,7 +3,7 @@
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::{DateMode, Mask};
+use oxedi_core::api::{DateMode, Identity, Mask, Spec, SpecChoice, UnknownVersion};
 
 use crate::error::ReadError;
 use crate::value::Value;
@@ -29,8 +29,8 @@ pub struct Options {
     pub table_name: TableChoice,
     /// Whether to add a `filename` column.
     pub filename: bool,
-    /// The forced spec version, if any.
-    pub version: Option<String>,
+    /// Which spec version the call reads with.
+    pub version: VersionOption,
     /// Whether text columns are `BLOB` instead of `VARCHAR`.
     pub binary: bool,
     /// Whether a file that cannot be parsed is reported instead of failing.
@@ -46,6 +46,37 @@ pub enum TableChoice {
     SpecDefault,
     /// The table `table_name` names.
     Named(String),
+}
+
+/// Which spec version a call names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VersionOption {
+    /// `version` was not given (for `read_835`, also NULL): `read_835` reads
+    /// each file with the version it declares, `COPY` writes the default
+    /// built-in.
+    FromFile,
+    /// The version `version` names, as text.
+    Named(String),
+}
+
+impl VersionOption {
+    /// The built-in this option names: the registry's default for
+    /// `FromFile`; a text no built-in covers is the core's `UnknownVersion`.
+    pub fn identity(&self) -> Result<Identity<'static>, UnknownVersion> {
+        match self {
+            VersionOption::FromFile => Ok(Identity::fallback()),
+            VersionOption::Named(text) => Identity::at_text(text),
+        }
+    }
+
+    /// The spec choice a bind makes over `builtin`'s spec: `Given` when a
+    /// version was named, so every file uses it.
+    pub fn choice(&self, builtin: &'static Spec) -> SpecChoice<&'static Spec> {
+        match self {
+            VersionOption::FromFile => SpecChoice::Declared,
+            VersionOption::Named(_) => SpecChoice::Given(builtin),
+        }
+    }
 }
 
 /// A named parameter as the call gave it.
@@ -123,11 +154,14 @@ impl Bind {
     }
 
     /// The `version`: not given and NULL both leave the choice to the file.
-    fn version(&self) -> Result<Option<String>, ReadError> {
-        match self.named("version") {
-            Named::Absent | Named::Null => Ok(None),
-            Named::Given(value) => constant("version", value.text()).map(Some),
-        }
+    fn version(&self) -> Result<VersionOption, ReadError> {
+        version_option(self.named("version"), |parameter, value| {
+            ReadError::MacroParameter {
+                name: "version",
+                parameter,
+                value,
+            }
+        })
     }
 
     /// The mask `mask_key` and `mask_dates` ask for.
@@ -230,6 +264,22 @@ pub(crate) fn macro_parameter(text: &str) -> Option<Option<String>> {
     let qualified = text.strip_prefix(MACRO_PARAMETERS)?;
     let (_, parameter) = qualified.split_once('.')?;
     Some((!parameter.contains('.')).then(|| parameter.to_owned()))
+}
+
+/// The `version` parameter: not given and NULL leave the choice to the file;
+/// a table macro's parameter is refused as `refuse` builds it.
+pub(crate) fn version_option<E>(
+    version: Named,
+    refuse: impl FnOnce(Option<String>, String) -> E,
+) -> Result<VersionOption, E> {
+    let Named::Given(value) = version else {
+        return Ok(VersionOption::FromFile);
+    };
+    let text = value.text();
+    match macro_parameter(&text) {
+        Some(parameter) => Err(refuse(parameter, text)),
+        None => Ok(VersionOption::Named(text)),
+    }
 }
 
 /// The paths of a VARCHAR or a list of VARCHAR.

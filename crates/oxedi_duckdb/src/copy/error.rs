@@ -4,10 +4,12 @@
 
 use std::fmt;
 
-use oxedi_core::ColumnType;
-use oxedi_core::column::RowError;
-use oxedi_core::write::WriteError;
+use oxedi_core::api::{
+    ColumnType, DelimiterLength, EnvelopeValueError, FloatForDecimal, RowError, UnknownVersion,
+    WriteError,
+};
 
+use crate::builtins::LookupError;
 use crate::function::FromPanic;
 
 /// The name every message starts with: the format's name in `COPY`.
@@ -51,36 +53,30 @@ pub enum CopyError {
         /// What the option takes.
         expected: &'static str,
     },
-    /// The time has a fraction of a second.
-    FractionalTime {
+    /// A date or time the envelope cannot hold (a fraction of a second, a
+    /// time outside 00:00:00 to 23:59:59, a day the calendar lacks).
+    Envelope {
+        /// The option.
+        name: &'static str,
         /// The value as given, with its DuckDB type.
         value: String,
-    },
-    /// The time is not one an X12 time can hold (DuckDB's TIME allows
-    /// 24:00:00).
-    TimeOutOfRange {
-        /// The value as given, with its DuckDB type.
-        value: String,
+        /// The core's account of why the envelope cannot hold it.
+        source: EnvelopeValueError,
     },
     /// `version` names no built-in spec.
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
-        source: oxedi_core::UnknownVersion,
+        source: UnknownVersion,
     },
     /// A field of `delimiters` the envelope does not have.
     UnknownDelimiter {
         /// The field as given.
         name: String,
         /// The fields `delimiters` takes.
-        known: &'static [&'static str],
+        known: [&'static str; 5],
     },
     /// A delimiter that is not exactly one byte.
-    DelimiterLength {
-        /// The delimiter's field.
-        name: String,
-        /// Its bytes.
-        bytes: Vec<u8>,
-    },
+    Delimiter(DelimiterLength),
     /// The query returns other than one column.
     ColumnCount {
         /// How many columns it returns.
@@ -117,9 +113,9 @@ pub enum CopyError {
         /// The field, named after the table's column.
         field: String,
         /// The field's DuckDB type.
-        found: String,
-        /// The spec's type of the column.
-        expected: ColumnType,
+        sql: String,
+        /// The core's account of why the column refuses a float.
+        source: FloatForDecimal,
     },
     /// A value that would change on its way into the column's type.
     Value {
@@ -169,14 +165,12 @@ fn quoted<S: AsRef<str>>(names: &[S]) -> String {
         .join(", ")
 }
 
-/// Bytes as a Python bytes literal, e.g. `b'**'`.
-pub fn bytes_literal(bytes: &[u8]) -> String {
-    format!("b'{}'", bytes.escape_ascii())
-}
-
-impl From<oxedi_core::UnknownVersion> for CopyError {
-    fn from(source: oxedi_core::UnknownVersion) -> CopyError {
-        CopyError::UnknownVersion { source }
+impl From<LookupError> for CopyError {
+    fn from(error: LookupError) -> CopyError {
+        match error.split() {
+            Ok(source) => CopyError::UnknownVersion { source },
+            Err(message) => CopyError::Internal { message },
+        }
     }
 }
 
@@ -207,28 +201,18 @@ impl fmt::Display for CopyError {
                 f,
                 "{FORMAT}: the option {name:?} is {value}; it must be {expected}"
             ),
-            CopyError::FractionalTime { value } => write!(
-                f,
-                "{FORMAT}: the option \"time\" is {value}, which has a fraction of a second; \
-                 the envelope holds whole seconds"
-            ),
-            CopyError::TimeOutOfRange { value } => write!(
-                f,
-                "{FORMAT}: the option \"time\" is {value}, which is out of range for an X12 time; \
-                 it must be from 00:00:00 to 23:59:59"
-            ),
+            CopyError::Envelope {
+                name,
+                value,
+                source,
+            } => write!(f, "{FORMAT}: the option {name:?} is {value}: {source}"),
             CopyError::UnknownVersion { source } => write!(f, "{FORMAT}: {source}"),
             CopyError::UnknownDelimiter { name, known } => write!(
                 f,
                 "{FORMAT}: delimiters has no field {name:?}; its fields are {}",
                 quoted(known)
             ),
-            CopyError::DelimiterLength { name, bytes } => write!(
-                f,
-                "{FORMAT}: delimiter {name} must be exactly one byte, got {} bytes: {}",
-                bytes.len(),
-                bytes_literal(bytes)
-            ),
+            CopyError::Delimiter(source) => write!(f, "{FORMAT}: {source}"),
             CopyError::ColumnCount { found } => write!(
                 f,
                 "{FORMAT}: the query returns {found} columns; it must return one, a STRUCT with \
@@ -258,13 +242,11 @@ impl fmt::Display for CopyError {
             CopyError::FloatForDecimal {
                 table,
                 field,
-                found,
-                expected,
+                sql,
+                source,
             } => write!(
                 f,
-                "{FORMAT}: table {table:?} field {field:?} is {found}, which is refused for the \
-                 spec's {expected} values: a float may not hold the amount exactly; cast it to \
-                 DECIMAL"
+                "{FORMAT}: table {table:?} field {field:?} is {sql}: {source}; cast it to DECIMAL"
             ),
             CopyError::Value {
                 table,
@@ -314,7 +296,8 @@ impl FromPanic for CopyError {
 
 impl std::error::Error for CopyError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Row`, `Write` and `UnknownVersion` print their inner error in
+        // `Envelope`, `Delimiter`, `FloatForDecimal`, `Row`, `Write` and
+        // `UnknownVersion` print their inner error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
             CopyError::UnknownOption { .. }
@@ -322,11 +305,10 @@ impl std::error::Error for CopyError {
             | CopyError::MissingOption { .. }
             | CopyError::NoValue { .. }
             | CopyError::OptionValue { .. }
-            | CopyError::FractionalTime { .. }
-            | CopyError::TimeOutOfRange { .. }
+            | CopyError::Envelope { .. }
             | CopyError::UnknownVersion { .. }
             | CopyError::UnknownDelimiter { .. }
-            | CopyError::DelimiterLength { .. }
+            | CopyError::Delimiter(_)
             | CopyError::ColumnCount { .. }
             | CopyError::NotStruct { .. }
             | CopyError::NotRows { .. }

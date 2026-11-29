@@ -9,9 +9,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::ColumnType;
+use oxedi_core::api::ColumnType;
 
-use crate::builtins::{BuiltinSchema, Builtins};
+use crate::builtins::{BuiltinSchema, BuiltinTable, Builtins};
 use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
@@ -99,7 +99,7 @@ pub(crate) unsafe extern "C" fn drop_box<T>(pointer: *mut c_void) {
     }
 }
 
-/// An error a callback can report a caught panic as.
+/// An internal error a callback can report: a caught panic or a missing handle.
 pub(crate) trait FromPanic {
     /// The error for a panic with this message.
     fn from_panic(message: String) -> Self;
@@ -161,14 +161,7 @@ impl Shape {
                 types: diagnostics::types(options.binary)?,
             });
         }
-        let table = builtin.table(name).ok_or_else(|| ReadError::UnknownTable {
-            table: name.to_owned(),
-            known: builtin
-                .table_names()
-                .into_iter()
-                .chain([diagnostics::TABLE.to_owned()])
-                .collect(),
-        })?;
+        let table = table_of(builtin, name)?;
         let types = table
             .columns
             .iter()
@@ -180,6 +173,19 @@ impl Shape {
             types,
         })
     }
+}
+
+/// The schema of the table `name` of `builtin`; the core's error when the
+/// spec defines no such table.
+fn table_of<'a>(builtin: &'a BuiltinSchema, name: &str) -> Result<&'a BuiltinTable, ReadError> {
+    builtin.spec().require_table(name)?;
+    builtin.table(name).ok_or_else(|| ReadError::Internal {
+        message: format!(
+            "the schema of version {} lacks table {name:?}; it is built from the spec's tables, \
+             so this is a bug: report it",
+            builtin.version()
+        ),
+    })
 }
 
 /// The table `table_name` names, or the default table of `builtin`'s spec.
@@ -209,22 +215,23 @@ fn no_context(what: &str) -> ReadError {
     }
 }
 
-/// The built-ins `read_835` was registered with.
+/// The built-ins the function was registered with.
 ///
 /// # Safety
 ///
-/// `info` must be the live bind info of `read_835`.
-unsafe fn extra_info<'a>(info: ffi::duckdb_bind_info) -> Result<&'a Arc<Builtins>, ReadError> {
-    // SAFETY: the extra info of `read_835` is the `Arc<Builtins>` set at
-    // registration, alive as long as the function.
+/// `info` must be the live bind info of a function registered with an
+/// `Arc<Builtins>` as its extra info.
+pub(crate) unsafe fn extra_info<'a, E: FromPanic>(
+    info: ffi::duckdb_bind_info,
+) -> Result<&'a Arc<Builtins>, E> {
+    // SAFETY: the extra info is the `Arc<Builtins>` set at registration,
+    // alive as long as the function (caller contract).
     unsafe {
         ffi::duckdb_bind_get_extra_info(info)
             .cast::<Arc<Builtins>>()
             .as_ref()
     }
-    .ok_or_else(|| ReadError::Internal {
-        message: "the function has no extra info".to_owned(),
-    })
+    .ok_or_else(|| E::from_panic("the function has no extra info".to_owned()))
 }
 
 /// The files the call reads, and the file system that reads them.
@@ -254,10 +261,10 @@ unsafe fn caller_files(
 /// `info` must be the live bind info of `read_835`.
 unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
     // SAFETY: `info` is the live bind info (caller contract).
-    let builtins = unsafe { extra_info(info) }?;
+    let builtins = unsafe { extra_info::<ReadError>(info) }?;
     // SAFETY: as above.
     let options = unsafe { Options::of_bind(info) }?;
-    let builtin = builtins.pick(options.version.as_deref())?;
+    let builtin = builtins.by_option(&options.version)?;
     let shape = Shape::of(builtin, &options)?;
     // SAFETY: as above.
     unsafe { add_columns(info, &shape, options.filename) }?;
@@ -271,8 +278,8 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
         table: shape.table,
         columns: shape.columns,
         types: shape.types,
-        bound_version: builtin.version(),
-        forced: options.version.is_some(),
+        spec: options.version.choice(builtin.spec()),
+        bound: builtin.identity(),
         filename: options.filename,
         ignore_errors: options.ignore_errors,
         binary: options.binary,

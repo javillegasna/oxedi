@@ -1,7 +1,7 @@
 use super::super::convert::{
     float_integer, rescale, timestamp_date, unsigned_integer, whole_seconds, wide_integer,
 };
-use oxedi_core::value::TimeUnit;
+use oxedi_core::api::TimeUnit;
 
 #[test]
 fn integers_fit_or_say_why() {

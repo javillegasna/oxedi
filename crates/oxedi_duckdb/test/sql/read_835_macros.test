@@ -76,7 +76,7 @@ SELECT count(*) FROM one('payments');
 statement error
 SELECT count(*) FROM one('nope');
 ----
-read_835: unknown table "nope"
+read_835: table "nope" is not a table of the spec
 
 statement ok
 CREATE MACRO pinned(v) AS TABLE
@@ -102,4 +102,4 @@ SELECT count(*) FROM t835('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', 
 statement error
 SELECT * FROM read_835('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', table_name := '0_macro_parameters');
 ----
-read_835: unknown table "0_macro_parameters"
+read_835: table "0_macro_parameters" is not a table of the spec

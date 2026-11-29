@@ -1,4 +1,4 @@
-use oxedi_core::ColumnType;
+use oxedi_core::api::ColumnType;
 
 use super::super::error::CopyError;
 use super::super::input::{
@@ -12,12 +12,12 @@ fn builtins() -> Builtins {
 }
 
 fn spec(builtins: &Builtins) -> &BuiltinSchema {
-    builtins.default()
+    builtins.fallback()
 }
 
 fn schema(table: &str) -> Vec<(String, ColumnType)> {
     builtins()
-        .default()
+        .fallback()
         .table(table)
         .map(|schema| schema.columns.clone())
         .unwrap_or_default()
@@ -221,9 +221,8 @@ fn a_field_of_the_wrong_type() {
     );
     assert_eq!(
         message(&field("charge_amount", FieldType::Double, "DOUBLE")),
-        "edi835: table \"claims\" field \"charge_amount\" is DOUBLE, which is refused for the \
-         spec's decimal128(38, 2) values: a float may not hold the amount exactly; cast it to \
-         DECIMAL"
+        "edi835: table \"claims\" field \"charge_amount\" is DOUBLE: a float may not hold the \
+         spec's decimal128(38, 2) values exactly; give decimal values; cast it to DECIMAL"
     );
     assert_eq!(
         message(&field(

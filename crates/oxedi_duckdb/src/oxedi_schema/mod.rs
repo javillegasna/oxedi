@@ -22,8 +22,8 @@ use libduckdb_sys as ffi;
 
 use crate::builtins::{BuiltinSchema, BuiltinTable, Builtins};
 use crate::diagnostics;
-use crate::function::{TableFunction, c_message, drop_box, guarded};
-use crate::options::{Named, macro_parameter, named};
+use crate::function::{TableFunction, c_message, drop_box, extra_info, guarded};
+use crate::options::{Named, VersionOption, named, version_option};
 use crate::scan::Vector;
 use crate::types::{self, LogicalType, SqlType};
 pub use error::{FUNCTION, SchemaError};
@@ -133,12 +133,12 @@ pub fn rows(builtin: &BuiltinSchema, binary: bool) -> Result<Vec<Row>, SchemaErr
     Ok(rows)
 }
 
-/// The built-in `version` names, the default for `None`.
+/// The built-in `version` names, the default for `FromFile`.
 pub fn builtin<'b>(
     builtins: &'b Builtins,
-    version: Option<&str>,
+    version: &VersionOption,
 ) -> Result<&'b BuiltinSchema, SchemaError> {
-    Ok(builtins.pick(version)?)
+    Ok(builtins.by_option(version)?)
 }
 
 /// Registers `oxedi_schema` on `connection`, with `builtins` as the
@@ -199,42 +199,21 @@ unsafe extern "C" fn bind(info: ffi::duckdb_bind_info) {
     }
 }
 
+/// The `binary` parameter: left out is `false`, NULL is refused.
+fn binary_option(binary: Named) -> Result<bool, SchemaError> {
+    match binary {
+        Named::Absent => Ok(false),
+        Named::Null => Err(SchemaError::NullOption { name: "binary" }),
+        Named::Given(value) => Ok(value.boolean()),
+    }
+}
+
+/// Adds the output columns of [`COLUMNS`] to the bind.
+///
 /// # Safety
 ///
 /// `info` must be the live bind info of `oxedi_schema`.
-unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), SchemaError> {
-    // SAFETY: the extra info of `oxedi_schema` is the `Arc<Builtins>` set at
-    // registration, alive as long as the function.
-    let builtins = unsafe {
-        ffi::duckdb_bind_get_extra_info(info)
-            .cast::<Arc<Builtins>>()
-            .as_ref()
-    }
-    .ok_or_else(|| SchemaError::Internal {
-        message: "the function has no extra info".to_owned(),
-    })?;
-    // SAFETY: `info` is live and both names are among the registered
-    // named parameters.
-    let (version, binary) = unsafe { (named(info, "version"), named(info, "binary")) };
-    let version = match version {
-        Named::Absent | Named::Null => None,
-        Named::Given(value) => {
-            let text = value.text();
-            if let Some(parameter) = macro_parameter(&text) {
-                return Err(SchemaError::MacroParameter {
-                    parameter,
-                    value: text,
-                });
-            }
-            Some(text)
-        }
-    };
-    let binary = match binary {
-        Named::Absent => false,
-        Named::Null => return Err(SchemaError::NullOption { name: "binary" }),
-        Named::Given(value) => value.boolean(),
-    };
-    let rows = rows(builtin(builtins, version.as_deref())?, binary)?;
+unsafe fn add_columns(info: ffi::duckdb_bind_info) -> Result<(), SchemaError> {
     for (column, integer) in COLUMNS {
         let name = CString::new(column).map_err(|err| SchemaError::Internal {
             message: err.to_string(),
@@ -244,9 +223,29 @@ unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), SchemaError> {
         } else {
             types::varchar_type()
         };
-        // SAFETY: `info` is live; DuckDB copies the name and type.
+        // SAFETY: `info` is live (caller contract); DuckDB copies the name
+        // and type.
         unsafe { ffi::duckdb_bind_add_result_column(info, name.as_ptr(), kind.raw()) };
     }
+    Ok(())
+}
+
+/// # Safety
+///
+/// `info` must be the live bind info of `oxedi_schema`.
+unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), SchemaError> {
+    // SAFETY: `info` is live (caller contract).
+    let builtins = unsafe { extra_info::<SchemaError>(info) }?;
+    // SAFETY: `info` is live and both names are among the registered
+    // named parameters.
+    let (version, binary) = unsafe { (named(info, "version"), named(info, "binary")) };
+    let version = version_option(version, |parameter, value| SchemaError::MacroParameter {
+        parameter,
+        value,
+    })?;
+    let rows = rows(builtin(builtins, &version)?, binary_option(binary)?)?;
+    // SAFETY: as above.
+    unsafe { add_columns(info) }?;
     // SAFETY: `info` is live; DuckDB owns the box from here and frees it
     // with `drop_box::<Vec<Row>>`.
     unsafe {

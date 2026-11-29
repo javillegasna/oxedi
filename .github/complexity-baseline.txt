@@ -51,10 +51,9 @@ crates/oxedi_core/src/write/emit.rs	repeat_segments	11	4
 crates/oxedi_core/src/write/envelope.rs	field_value	14	0	flat
 crates/oxedi_core/src/write/nest.rs	nest	19	5
 crates/oxedi_core/src/write/walk.rs	instances	10	1
-crates/oxedi_duckdb/src/copy/error.rs	fmt	21	0	flat
+crates/oxedi_duckdb/src/copy/error.rs	fmt	20	0	flat
 crates/oxedi_duckdb/src/copy/input.rs	field_type	25	0	flat
 crates/oxedi_duckdb/src/copy/mod.rs	global_init	10	1
-crates/oxedi_duckdb/src/copy/options.rs	delimiters	10	3
 crates/oxedi_duckdb/src/copy/read.rs	option_value	11	0	flat
 crates/oxedi_duckdb/src/copy/sink.rs	append_table	9	3
 crates/oxedi_duckdb/src/copy/sink.rs	convert	12	0	flat
@@ -63,7 +62,6 @@ crates/oxedi_duckdb/src/error/mod.rs	fmt	22	0	flat
 crates/oxedi_duckdb/src/files/glob.rs	open	10	1
 crates/oxedi_duckdb/src/files/glob.rs	resolve	9	2
 crates/oxedi_duckdb/src/files/write.rs	write_all	11	3
-crates/oxedi_duckdb/src/oxedi_schema/mod.rs	bind_with	12	2
 crates/oxedi_duckdb/src/oxedi_schema/mod.rs	scan_with	9	2
 crates/oxedi_duckdb/src/scan/write.rs	fill	21	3
 crates/oxedi_duckdb/src/types/mod.rs	try_of	10	1

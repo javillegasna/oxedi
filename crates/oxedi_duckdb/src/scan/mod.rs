@@ -11,7 +11,10 @@ mod write;
 use std::sync::Arc;
 
 use libduckdb_sys as ffi;
-use oxedi_core::{ColumnType, Document, DocumentError, Mask, Processor, Table};
+use oxedi_core::api::{
+    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
+    ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, read, read_tables,
+};
 
 use crate::builtins::{BuiltinSchema, Builtins};
 use crate::diagnostics;
@@ -36,11 +39,11 @@ pub struct Bound {
     pub columns: Vec<(String, ColumnType)>,
     /// The DuckDB type of each column.
     pub types: Vec<SqlType>,
-    /// The version whose spec the columns were bound with.
-    pub bound_version: &'static str,
-    /// Whether every file uses the bound version instead of the one it
-    /// declares.
-    pub forced: bool,
+    /// The built-in whose spec the columns were bound with.
+    pub bound: Identity<'static>,
+    /// `Given` the bound spec when the call named a version, so every file
+    /// uses it; else `Declared`, so each file uses the version it declares.
+    pub spec: SpecChoice<&'static Spec>,
     /// Whether a `filename` column follows the table's columns.
     pub filename: bool,
     /// Whether the table is `diagnostics`, which every spec shares.
@@ -122,7 +125,7 @@ impl Scan {
                 file,
                 table: &bound.table,
                 column: name,
-                rows: table.column(oxedi_core::spec::ROW_COLUMN),
+                rows: table.column(ROW_COLUMN),
             };
             vector.fill(data, *sql, start, len, &place)?;
         }
@@ -136,24 +139,49 @@ impl Scan {
     }
 }
 
-/// Reads and parses one file, checks that its spec projects the bound table
-/// with the bound columns, and fills that table only (or collects its
-/// diagnostics, for `diagnostics`).
+/// Reads one file for the bound table: its rows, or for `diagnostics` the
+/// diagnostics of the file.
 fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
     let bytes = bound.file_system.read_all(file)?;
-    let document = match Document::parse(bytes.as_slice()) {
-        Ok(document) => document,
-        Err(source) => return unparsable(bound, file, &bytes, source),
-    };
-    let builtin = builtin_of(bound, file, &document)?;
     if bound.diagnostics {
-        // Every table is filled: a text value too large to store is a
-        // diagnostic of the table that would hold it.
-        let (_tables, found) = Processor::run(builtin.spec(), &document, bound.mask.as_ref());
-        return diagnostics::of_diagnostics(&found);
+        diagnostics_of(bound, file, &bytes)
+    } else {
+        table_of(bound, file, &bytes)
     }
-    check_schema(bound, file, builtin)?;
-    project(builtin, &document, &bound.table, file, bound.mask.as_ref())
+}
+
+/// The diagnostics of a file read with every table filled: a text value too
+/// large to store is a diagnostic of the table that would hold it.
+fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
+    let options = ReadOptions {
+        spec: bound.spec.clone(),
+        mask: bound.mask.as_ref(),
+        ..ReadOptions::default()
+    };
+    match read(bytes, options) {
+        Ok(reading) => diagnostics::of_diagnostics(&reading.diagnostics),
+        Err(source) => unparsable(bound, file, bytes, source),
+    }
+}
+
+/// The bound table of a file, once its spec is checked to project it with
+/// the bound columns.
+fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
+    let document = match DelimiterChoice::FromHeader.document(bytes) {
+        Ok(document) => document,
+        Err(source) => return unparsable(bound, file, bytes, source),
+    };
+    let chosen = bound.spec.clone().choose(document.segments());
+    if let ChosenSpec::Builtin(builtin) = &chosen {
+        check_schema(bound, file, schema_of(bound, file, builtin)?)?;
+    }
+    project(
+        chosen.spec(),
+        &document,
+        &bound.table,
+        file,
+        bound.mask.as_ref(),
+    )
 }
 
 /// What a file that cannot be parsed gives: its error, or with
@@ -179,24 +207,18 @@ fn unparsable(
     Err(error)
 }
 
-/// The built-in that reads `document`: the bound version when it was named,
-/// else the one the file declares.
-fn builtin_of<'b>(
+/// The schema of `builtin`, which a file declared.
+fn schema_of<'b>(
     bound: &'b Bound,
     file: &str,
-    document: &Document<'_>,
+    builtin: &'static Builtin,
 ) -> Result<&'b BuiltinSchema, ReadError> {
-    let picked = if bound.forced {
-        bound.builtins.by_version(bound.bound_version).ok()
-    } else {
-        bound.builtins.select(document.segments())
-    };
-    picked.ok_or_else(|| ReadError::Internal {
-        message: format!(
-            "{file:?}: no built-in spec for version {}",
-            bound.bound_version
-        ),
-    })
+    bound
+        .builtins
+        .schema_of(builtin)
+        .ok_or_else(|| ReadError::Internal {
+            message: format!("{file:?}: no schema for version {}", builtin.version.text()),
+        })
 }
 
 /// Refuses a built-in that does not project the bound table with the bound
@@ -212,20 +234,20 @@ fn check_schema(bound: &Bound, file: &str, builtin: &BuiltinSchema) -> Result<()
         file: file.to_owned(),
         table: bound.table.clone(),
         version: builtin.version(),
-        bound: bound.bound_version,
+        bound: bound.bound.version.text(),
     })
 }
 
 /// Fills the table `name` alone from the document, with the rows a run that
 /// fills every table gives it.
 fn project(
-    builtin: &BuiltinSchema,
+    spec: &Spec,
     document: &Document<'_>,
     name: &str,
     file: &str,
     mask: Option<&Mask>,
 ) -> Result<Table, ReadError> {
-    Processor::run_tables(builtin.spec(), document, &[name], mask)
+    read_tables(document, spec, &[name], mask)
         .map_err(|error| ReadError::Internal {
             message: format!("{file:?}: {error}"),
         })?

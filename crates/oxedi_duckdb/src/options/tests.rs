@@ -1,4 +1,4 @@
-use oxedi_core::DateMode;
+use oxedi_core::api::DateMode;
 
 use super::{constant, macro_parameter, mask_of};
 use crate::error::ReadError;

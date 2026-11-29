@@ -1,11 +1,12 @@
 use std::error::Error;
 
-use oxedi_core::column::{CellError, RowError};
-use oxedi_core::write::WriteError;
-use oxedi_core::{ColumnType, UnknownColumn, UnknownTable};
+use oxedi_core::api::{
+    Builtin, CellError, ColumnType, DelimiterLength, DelimiterRole, Envelope, FloatForDecimal,
+    RowError, UnknownColumn, UnknownTable, WriteError,
+};
 
 use super::super::error::CopyError;
-use super::super::options::{DELIMITER_FIELDS, OPTIONS, REQUIRED};
+use super::super::options::{OPTIONS, REQUIRED};
 
 const DECIMAL: ColumnType = ColumnType::Decimal128 {
     precision: 38,
@@ -76,24 +77,16 @@ fn option_value() {
 }
 
 #[test]
-fn fractional_time() {
+fn envelope() {
+    let source = Envelope::time_of(10, 30, 0, 500_000_000).unwrap_err();
     assert_eq!(
-        text(CopyError::FractionalTime {
+        text(CopyError::Envelope {
+            name: "time",
             value: "TIME 10:30:00.5".to_owned(),
+            source,
         }),
-        "edi835: the option \"time\" is TIME 10:30:00.5, which has a fraction of a second; the \
-         envelope holds whole seconds"
-    );
-}
-
-#[test]
-fn time_out_of_range() {
-    assert_eq!(
-        text(CopyError::TimeOutOfRange {
-            value: "TIME 24:00:00".to_owned(),
-        }),
-        "edi835: the option \"time\" is TIME 24:00:00, which is out of range for an X12 time; \
-         it must be from 00:00:00 to 23:59:59"
+        "edi835: the option \"time\" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of a \
+         second; the envelope holds whole seconds"
     );
 }
 
@@ -112,7 +105,7 @@ fn output_when_the_size_cannot_be_measured() {
 #[test]
 fn unknown_version() {
     let error = CopyError::UnknownVersion {
-        source: oxedi_core::Builtin::find_text("835", "3070").unwrap_err(),
+        source: Builtin::find_text("835", "3070").unwrap_err(),
     };
     assert_eq!(
         error.to_string(),
@@ -126,7 +119,7 @@ fn unknown_delimiter() {
     assert_eq!(
         text(CopyError::UnknownDelimiter {
             name: "sub".to_owned(),
-            known: DELIMITER_FIELDS,
+            known: DelimiterRole::ALL.map(DelimiterRole::word),
         }),
         "edi835: delimiters has no field \"sub\"; its fields are \"element\", \"component\", \
          \"segment\", \"repetition\", \"release\""
@@ -134,13 +127,13 @@ fn unknown_delimiter() {
 }
 
 #[test]
-fn delimiter_length() {
+fn delimiter() {
     assert_eq!(
-        text(CopyError::DelimiterLength {
-            name: "element".to_owned(),
+        text(CopyError::Delimiter(DelimiterLength {
+            role: DelimiterRole::Element,
             bytes: b"**".to_vec(),
-        }),
-        "edi835: delimiter element must be exactly one byte, got 2 bytes: b'**'"
+        })),
+        "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
     );
 }
 
@@ -220,12 +213,11 @@ fn float_for_decimal() {
         text(CopyError::FloatForDecimal {
             table: "claims".to_owned(),
             field: "charge_amount".to_owned(),
-            found: "DOUBLE".to_owned(),
-            expected: DECIMAL,
+            sql: "DOUBLE".to_owned(),
+            source: FloatForDecimal { column: DECIMAL },
         }),
-        "edi835: table \"claims\" field \"charge_amount\" is DOUBLE, which is refused for the \
-         spec's decimal128(38, 2) values: a float may not hold the amount exactly; cast it to \
-         DECIMAL"
+        "edi835: table \"claims\" field \"charge_amount\" is DOUBLE: a float may not hold the \
+         spec's decimal128(38, 2) values exactly; give decimal values; cast it to DECIMAL"
     );
 }
 

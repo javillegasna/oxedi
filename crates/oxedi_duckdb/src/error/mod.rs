@@ -4,7 +4,9 @@
 
 use std::fmt;
 
-use oxedi_core::{ColumnType, DocumentError, MaskError};
+use oxedi_core::api::{ColumnType, DocumentError, MaskError, UnknownTable, UnknownVersion};
+
+use crate::builtins::LookupError;
 
 /// The name every message starts with, as DuckDB shows it to the user.
 pub const FUNCTION: &str = "read_835";
@@ -55,15 +57,13 @@ pub enum ReadError {
     },
     /// `table_name` names no table of the spec.
     UnknownTable {
-        /// The name given.
-        table: String,
-        /// The tables the spec projects.
-        known: Vec<String>,
+        /// The core's account of the name given and the tables there are.
+        source: UnknownTable,
     },
     /// `version` names no built-in spec.
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
-        source: oxedi_core::UnknownVersion,
+        source: UnknownVersion,
     },
     /// A glob pattern was given while the caller's `enable_external_access`
     /// is off, so it may not be expanded.
@@ -147,15 +147,6 @@ pub enum ReadError {
         /// What went wrong.
         message: String,
     },
-}
-
-/// Quotes each name and joins them with commas.
-fn quoted<S: AsRef<str>>(names: &[S]) -> String {
-    names
-        .iter()
-        .map(|name| format!("{:?}", name.as_ref()))
-        .collect::<Vec<_>>()
-        .join(", ")
 }
 
 /// DuckDB's reserved keywords (`duckdb_keywords()` with category `reserved`),
@@ -270,9 +261,18 @@ pub(crate) fn macro_hint(parameter: Option<&str>, value: &str) -> (String, Strin
     }
 }
 
-impl From<oxedi_core::UnknownVersion> for ReadError {
-    fn from(source: oxedi_core::UnknownVersion) -> ReadError {
-        ReadError::UnknownVersion { source }
+impl From<LookupError> for ReadError {
+    fn from(error: LookupError) -> ReadError {
+        match error.split() {
+            Ok(source) => ReadError::UnknownVersion { source },
+            Err(message) => ReadError::Internal { message },
+        }
+    }
+}
+
+impl From<UnknownTable> for ReadError {
+    fn from(source: UnknownTable) -> ReadError {
+        ReadError::UnknownTable { source }
     }
 }
 
@@ -323,10 +323,9 @@ impl fmt::Display for ReadError {
                 "{FUNCTION}: mask_dates {dates:?} was given without mask_key; mask_dates only \
                  chooses how a mask treats dates, so give mask_key as well"
             ),
-            ReadError::UnknownTable { table, known } => write!(
+            ReadError::UnknownTable { source } => write!(
                 f,
-                "{FUNCTION}: unknown table {table:?}; table_name must be one of {}",
-                quoted(known)
+                "{FUNCTION}: {source}; table_name may also be \"diagnostics\""
             ),
             ReadError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::PatternWithoutExternalAccess { pattern } => write!(
@@ -399,7 +398,7 @@ impl fmt::Display for ReadError {
 
 impl std::error::Error for ReadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Parse`, `Mask` and `UnknownVersion` print the core error in
+        // `Parse`, `Mask`, `UnknownTable` and `UnknownVersion` print the core error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
             ReadError::PathType { .. }

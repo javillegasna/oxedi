@@ -3,6 +3,25 @@
 Thank you for helping. This page says how to start, how to test fast, the rules every change
 keeps, and how to send it. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the code is laid out.
 
+```mermaid
+flowchart LR
+  issue["Issue: comment first<br/>(a good first issue has Pointers)"]
+  branch["Branch from master"]
+  loop["Fast loop"]
+  gates["make gates<br/>(plus make py-test when crates/oxedi_py changed)"]
+  pr["Pull request: Intent, Verification, 400 lines,<br/>CHANGELOG line for a change users can see"]
+  ci["CI result"]
+  merge["The maintainer merges"]
+  issue --> branch --> loop --> gates --> pr --> ci --> merge
+  classDef step fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef end_ fill:#dcfce7,stroke:#15803d,color:#111
+  class issue,branch,loop,gates,pr,ci step
+  class merge end_
+```
+
+Each step has its section: [Good first issues](#good-first-issues), [the fast loop](#the-fast-loop),
+[Pull requests](#pull-requests) and [CI](#ci).
+
 ## Start here
 
 1. Read [ARCHITECTURE.md](ARCHITECTURE.md): the pipelines, where to change what, and the
@@ -11,6 +30,35 @@ keeps, and how to send it. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the c
    your machine builds the Rust workspace and passes the commit gates. The Python, SQL and
    viewer checks are separate targets (`make py-test`, `make test_release`, `make viewer-test`).
 3. While you work, run only the tests you need: see [the fast loop](#the-fast-loop).
+
+## Setup
+
+Prerequisites: [rustup](https://rustup.rs), Python 3.11 or later, and
+[uv](https://docs.astral.sh/uv/). `make venv` creates `.venv` with maturin and the test tools.
+
+The Rust version lives in one place: the `channel` of `rust-toolchain.toml`, an exact `X.Y.Z`
+with clippy and rustfmt. rustup installs it on the first `cargo` command in the checkout.
+
+CI and the sandbox image read the version from that file, so clippy and fmt give the same result
+on your machine, in CI and in the sandbox. Nothing else names the version, so a bump edits only
+that line of `rust-toolchain.toml`, in a pull request of its own (see
+[Bumping Rust](tools/sandbox/README.md#bumping-rust)).
+
+```bash
+make help       # list every target, grouped by area (the targets live in make/*.mk)
+make venv       # create .venv with the dev tools
+make py-dev     # build the extension into .venv (debug)
+make gates      # format, clippy, Rust tests, benches compile, docs
+make py-test    # build and run the Python test suite
+make dist       # build the sdist and the release wheel into target/wheels
+make smoke      # install the built wheel in a clean venv and run the suite
+make stubs      # regenerate the native module's type stub (CI fails on drift)
+make stubtest   # check the stub against the built module and the public API
+```
+
+`make stubs` links the libpython of `.venv` (or of `python3` without it), so that Python must
+have a shared libpython: uv's Pythons, distribution and Homebrew packages and framework builds
+do; a static pyenv build does not.
 
 ## The fast loop
 
@@ -35,8 +83,10 @@ Times are for a machine that has built once. Some notes:
 - The first `cargo test -p …` after a workspace build compiles the crate again, once (about a
   minute), because a single package builds with fewer features than the workspace.
 - `crates/oxedi_py` has no Rust tests (`test = false`): its tests are pytest, and `make py-dev`
-  builds the extension first. `make py-dev` always installs into the checkout's own `.venv`,
-  whatever virtual environment is active in your shell; set `OXEDI_VENV=/path` to use another (a relative path is taken from the repository root).
+  builds the extension first.
+- `make py-dev` always installs into the checkout's own `.venv`, whatever virtual environment is
+  active in your shell. Set `OXEDI_VENV=/path` to use another (a relative path is taken from the
+  repository root).
 - The SQL tests need the DuckDB tools once: `git submodule update --init && make configure_ci`.
   See [DuckDB extension](#duckdb-extension).
 
@@ -240,34 +290,6 @@ Issues labelled `good first issue` have a **Pointers** section: where the code l
 pins it and how to check it. Comment on the issue before starting, so two people do not take
 the same one.
 
-## Setup
-
-Prerequisites: [rustup](https://rustup.rs), Python 3.11 or later, and
-[uv](https://docs.astral.sh/uv/). `make venv` creates `.venv` with maturin and the test tools.
-
-The Rust version lives in one place: the `channel` of `rust-toolchain.toml`, an exact `X.Y.Z`
-with clippy and rustfmt. rustup installs it on the first `cargo` command in the checkout, and CI
-and the sandbox image read it from that file, so clippy and fmt give the same result on your
-machine, in CI and in the sandbox. Nothing else names the version, so a bump edits only that line
-of `rust-toolchain.toml`, in a pull request of its own (see
-[Bumping Rust](tools/sandbox/README.md#bumping-rust)).
-
-```bash
-make help       # list every target, grouped by area (the targets live in make/*.mk)
-make venv       # create .venv with the dev tools
-make py-dev     # build the extension into .venv (debug)
-make gates      # format, clippy, Rust tests, benches compile, docs
-make py-test    # build and run the Python test suite
-make dist       # build the sdist and the release wheel into target/wheels
-make smoke      # install the built wheel in a clean venv and run the suite
-make stubs      # regenerate the native module's type stub (CI fails on drift)
-make stubtest   # check the stub against the built module and the public API
-```
-
-`make stubs` links the libpython of `.venv` (or of `python3` without it), so that Python must have a
-shared libpython: uv's Pythons, distribution and Homebrew packages and framework builds do; a
-static pyenv build does not.
-
 ## DuckDB extension
 
 From the repository root (Rust, Python 3 and the `extension-ci-tools` submodule are needed):
@@ -290,6 +312,18 @@ The viewer (`viewer/`) is a static page that runs the core as WebAssembly (`crat
 an internal binding with no public API). It has no JavaScript build step: `make wasm` builds the
 module and generates `viewer/pkg/` (git-ignored).
 
+```mermaid
+flowchart LR
+  wasm["crates/oxedi_wasm"] -->|"make wasm"| pkg["viewer/pkg/"]
+  pkg --> page["viewer/ page"]
+  pkg --> ui["ui/ with the oxedi-viewer element"]
+  ui -->|"bun run build"| dist["dist/oxedi-viewer.js"]
+  classDef src fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef out fill:#dcfce7,stroke:#15803d,color:#111
+  class wasm src
+  class pkg,page,ui,dist out
+```
+
 ```bash
 make wasm              # build the module into viewer/pkg
 make wasm-size-check   # fail if the gzipped module is over 255,000 bytes
@@ -300,11 +334,15 @@ make viewer-test       # unit checks (node), the oracle against oxedi.parse, the
 Tools: the `wasm32-unknown-unknown` Rust target (`make wasm` adds it), the `wasm-bindgen` CLI at
 exactly the version `make wasm-bindgen-version` prints (from `Cargo.lock`), `wasm-opt` from
 binaryen (CI uses release 133), Node 24 for the oracle and unit checks, and Chromium for the
-browser tests. `crates/oxedi_wasm/scripts/install_tools.sh` installs the two prebuilt tools with
-pinned checksums; CI and the deploy use it. Bumping the crate's `wasm-bindgen` pin means bumping
-the version and checksum in that script. The browser tests run in the docs environment
-(`make docs-venv`); install the browser once with `.venv-docs/bin/playwright install chromium`.
-To run the viewer checks without installing any of these tools, use the sandbox's viewer image:
+browser tests.
+
+`crates/oxedi_wasm/scripts/install_tools.sh` installs the two prebuilt tools with pinned
+checksums; CI and the deploy use it. Bumping the crate's `wasm-bindgen` pin means bumping the
+version and checksum in that script.
+
+The browser tests run in the docs environment (`make docs-venv`); install the browser once with
+`.venv-docs/bin/playwright install chromium`. To run the viewer checks without installing any of
+these tools, use the sandbox's viewer image:
 `make sandbox CMD="make viewer-test" IMAGE=viewer` (see [Sandbox](#sandbox)).
 
 The page's Content-Security-Policy forbids network connections, so it loads the module from
@@ -320,8 +358,9 @@ elements manifest; its stories run as browser tests, accessibility checks includ
 
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
 `bun install --lockfile-only` in `ui/`, with the Bun version the sandbox image pins (`BUN_VERSION`
-in `tools/sandbox/Dockerfile.viewer`), and track `ui/bun.lock` with `git add`. Everything else runs
-in the sandbox's viewer image (see [Sandbox](#sandbox)):
+in `tools/sandbox/Dockerfile.viewer`), and track `ui/bun.lock` with `git add`.
+
+Everything else runs in the sandbox's viewer image (see [Sandbox](#sandbox)):
 
 ```bash
 make sandbox CMD="make wasm && cd ui && bun run build" IMAGE=viewer             # dist/oxedi-viewer.js
@@ -340,7 +379,9 @@ run in your browser.
 `README.md` is for GitHub and links to the guides under `docs/` with relative links.
 `crates/oxedi_py/README.md` is the PyPI page and has the same content with absolute
 `https://github.com/javillegasna/oxedi/blob/master/...` links, because relative links break on
-PyPI. Change the root `README.md` and regenerate the other with `make readme-py`; `make gates` and CI
+PyPI.
+
+Change the root `README.md` and regenerate the other with `make readme-py`; `make gates` and CI
 run `make readme-py-check`, which fails when the two differ.
 
 The site is built with MkDocs Material; its commands, the docs-test runner and its deploy are in
@@ -350,6 +391,22 @@ The site is built with MkDocs Material; its commands, the docs-test runner and i
 
 CI runs the checks of every area your change touches. How it is laid out is in
 [docs/contributing/ci.md](docs/contributing/ci.md).
+
+```mermaid
+flowchart LR
+  event["Push or pull request"] --> changes["Changes job<br/>(path filters)"]
+  changes --> rust["Rust"]
+  changes --> python["Python"]
+  changes --> duckdb["DuckDB"]
+  changes --> docs["Docs"]
+  changes --> viewer["Viewer"]
+  changes --> workflows["Workflows"]
+  rust & python & duckdb & docs & viewer & workflows --> result["CI result"]
+  classDef area fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef gate fill:#dcfce7,stroke:#15803d,color:#111
+  class changes,rust,python,duckdb,docs,viewer,workflows area
+  class result gate
+```
 
 ## Profiling
 
@@ -365,16 +422,20 @@ make profile-py SCRIPT=crates/oxedi_py/scripts/profile_parse.py ARGS='FILE 300'
 - `make profile` runs `cargo bench -p oxedi_core --bench BENCH -- --profile-time SECONDS`. For each
   benchmark it writes `flamegraph.svg` (open it in a browser) and `top.txt` (the 25 functions
   with the most samples of their own, with their share) into
-  `target/criterion/<group>/<benchmark>/profile/`, and lists the files this run wrote. Without
-  `--profile-time`, the benches run as always and nothing is sampled.
+  `target/criterion/<group>/<benchmark>/profile/`, and lists the files this run wrote.
+
+  Without `--profile-time`, the benches run as always and nothing is sampled.
 - `make profile-py` builds the extension in release mode into `.venv`, then runs the script
   twice under `py-spy`: `target/profile-py/flamegraph.svg` and `target/profile-py/stacks.txt`
-  (one collapsed stack and its sample count per line). It sees Python frames; the time inside
-  the Rust extension shows as the call into it, so profile the Rust side with `make profile`. The target fails when the script exits non-zero.
+  (one collapsed stack and its sample count per line).
+
+  It sees Python frames; the time inside the Rust extension shows as the call into it, so profile
+  the Rust side with `make profile`. The target fails when the script exits non-zero.
 - The sampler is `pprof`, a development dependency of `oxedi_core` that only the benches use
   (`crates/oxedi_core/benches/common/profiler.rs`); `py-spy` is in the `profile` dependency group
-  of `crates/oxedi_py/pyproject.toml`. Neither reaches a published artifact: `make deps-check`
-  proves it.
+  of `crates/oxedi_py/pyproject.toml`.
+
+  Neither reaches a published artifact: `make deps-check` proves it.
 
 ## Sandbox
 
@@ -396,7 +457,27 @@ make sandbox-clean                # remove this checkout's storage; ALL=1 remove
 ```
 
 The mechanics of a run (variables, containers, read-only paths, the audit, the guard, limits and
-storage) are in [tools/sandbox/README.md](tools/sandbox/README.md).
+storage) are in [tools/sandbox/README.md](tools/sandbox/README.md). One run looks like this:
+
+```mermaid
+sequenceDiagram
+  actor you as You
+  participant mk as make sandbox
+  participant fetch as Fetch container
+  participant run as Run container
+  participant audit as Audit
+  you->>mk: make sandbox CMD="..."
+  mk->>mk: lock the checkout
+  mk->>audit: fingerprint every file
+  mk->>fetch: fetch with the network, checkout read-only, no project code run
+  fetch-->>mk: cargo fetch --locked, wheels only
+  mk->>run: your CMD with no network
+  run-->>mk: exit status
+  mk->>audit: fingerprint again
+  audit-->>you: exit 3 when a file changed or a new path appeared
+  Note over you,audit: The guard blocks make until you review the path
+  mk->>mk: release the lock
+```
 
 **What stays on the host.** Targets that need `git`, the network or tools the image does not
 hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, the publishing targets,
@@ -404,8 +485,8 @@ and the DuckDB and docs targets. The viewer targets (`make wasm`, `make viewer-t
 run in the sandbox with `IMAGE=viewer`.
 
 `make sandbox-pr` reviews someone else's change without running any of it on your machine; its
-steps, reports and exit codes, and the procedures to bump Rust, the viewer tools and the audit tools,
-are in [tools/sandbox/README.md](tools/sandbox/README.md#reviewing-a-pull-request).
+steps, reports and exit codes, and the procedures to bump Rust, the viewer tools and the audit
+tools, are in [tools/sandbox/README.md](tools/sandbox/README.md#reviewing-a-pull-request).
 
 ## Releases
 

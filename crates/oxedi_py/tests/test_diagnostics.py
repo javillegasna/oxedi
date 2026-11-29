@@ -69,7 +69,7 @@ def test_every_core_finding_has_the_core_origin_and_no_code():
 
 
 def test_an_external_finding_is_a_diagnostic_with_its_origin_and_code():
-    d = oxedi._core._external_diagnostic(
+    d = oxedi.Diagnostic.external(
         "pyx12", "msg", 2, code="1", segment=3, element=2, datum=b"X"
     )
     assert isinstance(d, oxedi.Diagnostic)
@@ -96,7 +96,7 @@ def test_external_diagnostic_signature_names_kinds_and_defaults():
     # The signature is written three times in the binding (`signature =`,
     # `text_signature` and the stub description); this pins the one Python
     # reports, and stubtest holds the stub to it.
-    parameters = inspect.signature(oxedi._core._external_diagnostic).parameters
+    parameters = inspect.signature(oxedi.Diagnostic.external).parameters
     keyword = inspect.Parameter.POSITIONAL_OR_KEYWORD
     empty = inspect.Parameter.empty
     assert [(p.name, p.kind, p.default) for p in parameters.values()] == [
@@ -108,12 +108,12 @@ def test_external_diagnostic_signature_names_kinds_and_defaults():
         ("element", keyword, None),
         ("component", keyword, None),
         ("datum", keyword, b""),
-        ("path", keyword, None),
+        ("path", keyword, ()),
     ]
 
 
 def test_external_diagnostic_takes_every_parameter_by_keyword():
-    d = oxedi._core._external_diagnostic(
+    d = oxedi.Diagnostic.external(
         origin="pyx12",
         message="msg",
         level=3,
@@ -135,7 +135,7 @@ def test_external_diagnostic_takes_every_parameter_by_keyword():
 
 
 def test_an_external_finding_without_code_or_position():
-    d = oxedi._core._external_diagnostic("pyx12", "it failed", 1)
+    d = oxedi.Diagnostic.external("pyx12", "it failed", 1)
     assert (d.level, d.code, d.segment, d.element, d.datum) == (
         1,
         None,
@@ -152,20 +152,20 @@ def test_an_external_finding_without_code_or_position():
 @pytest.mark.parametrize("level", [0, 4, -1])
 def test_an_external_level_outside_one_to_three_is_refused(level):
     with pytest.raises(ValueError, match=f"^level must be 1, 2 or 3, got {level}$"):
-        oxedi._core._external_diagnostic("pyx12", "msg", level)
+        oxedi.Diagnostic.external("pyx12", "msg", level)
 
 
 @pytest.mark.parametrize("argument", ["segment", "element", "component"])
 @pytest.mark.parametrize("value", [-1, 2**64, 10**30])
 def test_external_position_out_of_range_names_the_argument(argument, value):
     with pytest.raises(ValueError, match=rf"^{argument} must be a non-negative integer, got {value}$"):
-        oxedi._core._external_diagnostic("pyx12", "msg", 1, **{argument: value})
+        oxedi.Diagnostic.external("pyx12", "msg", 1, **{argument: value})
 
 
 @pytest.mark.parametrize("value", [-(2**63) - 1, 2**63, 99999999999999999999])
 def test_external_level_beyond_i64_is_a_value_error(value):
     with pytest.raises(ValueError, match=rf"^level must be 1, 2 or 3, got {value}$"):
-        oxedi._core._external_diagnostic("pyx12", "msg", value)
+        oxedi.Diagnostic.external("pyx12", "msg", value)
 
 
 # Rules parse reports while a loop opens or closes: their path is the stack
@@ -176,18 +176,16 @@ TRANSITIONS = {"ImplicitLoop", "UnterminatedLoop", "RequiredOccurrenceMissing", 
 
 def test_parse_document_gives_the_document_the_spec_and_the_leading_length():
     data = b"\xef\xbb\xbf\r\n" + read("multi_claim_sample.txt")
-    document, spec, leading = oxedi._core._parse_document(data)
+    document, spec, leading = oxedi.parse_document(data)
     parsed = oxedi.parse(data)
     assert leading == 3 + 2
     assert spec.to_json() == parsed.spec.to_json()
     assert document.write() == parsed.document.write() == data
-    patched = oxedi.Spec.builtin().patch({"loops": {"ZZ": {"parent": "1000A", "trigger": {"segment": "N3"}}}})
-    assert oxedi._core._parse_document(data, patched)[1].to_json() == patched.to_json()
 
 
 def test_parse_document_refuses_input_without_an_isa_as_parse_does():
     with pytest.raises(oxedi.ParseError) as info:
-        oxedi._core._parse_document(b"hello")
+        oxedi.parse_document(b"hello")
     with pytest.raises(oxedi.ParseError) as expected:
         oxedi.parse(b"hello")
     assert str(info.value) == str(expected.value)
@@ -198,9 +196,9 @@ def test_loop_paths_name_the_loops_parse_names_at_each_segment(file_name):
     named = [
         d for d in result.diagnostics if d.segment is not None and d.kind not in TRANSITIONS
     ]
-    paths = oxedi._core._loop_paths(result.document, result.spec, [d.segment for d in named])
+    paths = result.document.loop_paths(result.spec, [d.segment for d in named])
     for diagnostic, path in zip(named, paths):
-        built = oxedi._core._external_diagnostic("x", "m", 1, segment=diagnostic.segment, path=path)
+        built = oxedi.Diagnostic.external("x", "m", 1, segment=diagnostic.segment, path=path)
         assert built.path == diagnostic.path, (diagnostic.segment, str(diagnostic))
 
 
@@ -208,7 +206,7 @@ def test_loop_paths_count_instances_from_the_start_of_the_stream():
     result = parse_named("multi_claim_sample.txt")
     document = result.document
     clps = [i for i in range(len(document)) if document[i].id == b"CLP"]
-    paths = oxedi._core._loop_paths(result.document, result.spec, [0] + clps)
+    paths = result.document.loop_paths(result.spec, [0] + clps)
     assert paths[0] == [("interchange", 1)]
     claims = [path[-1] for path in paths[1:]]
     assert claims == [("2100", n) for n in range(1, len(clps) + 1)]
@@ -216,21 +214,38 @@ def test_loop_paths_count_instances_from_the_start_of_the_stream():
 
 def test_loop_paths_of_no_segment_is_empty():
     result = parse_named("multi_claim_sample.txt")
-    assert oxedi._core._loop_paths(result.document, result.spec, []) == []
+    assert result.document.loop_paths(result.spec, []) == []
 
 
 def test_loop_paths_keep_the_order_and_repeats_asked_for():
     result = parse_named("multi_claim_sample.txt")
-    every = oxedi._core._loop_paths(result.document, result.spec, list(range(len(result.document))))
+    every = result.document.loop_paths(result.spec, list(range(len(result.document))))
     picked = [5, 0, 5, 2]
-    assert oxedi._core._loop_paths(result.document, result.spec, picked) == [every[i] for i in picked]
+    assert result.document.loop_paths(result.spec, picked) == [every[i] for i in picked]
 
 
 def test_loop_paths_refuse_a_segment_past_the_last():
     result = parse_named("multi_claim_sample.txt")
     count = len(result.document)
     with pytest.raises(ValueError) as info:
-        oxedi._core._loop_paths(result.document, result.spec, [0, count])
+        result.document.loop_paths(result.spec, [0, count])
     assert str(info.value) == (
-        f"_loop_paths: segment {count} is past the document's last segment ({count} segments)"
+        f"Document.loop_paths: segment {count} is past the document's last segment ({count} segments)"
     )
+
+
+@pytest.mark.parametrize("file_name,version", [
+    ("balanced_4010_sample.txt", oxedi.Version.V4010),
+    ("balanced_5010_sample.txt", oxedi.Version.V5010),
+])
+def test_parse_document_gives_the_builtin_the_file_declares(file_name, version):
+    data = read(file_name)
+    document, spec, _ = oxedi.parse_document(data)
+    assert spec.to_json() == oxedi.Spec.builtin(version).to_json()
+    assert document.write() == data
+    assert oxedi.parse_document(b"\xef\xbb\xbf" + data)[2] == 3
+
+
+def test_the_private_adapter_helpers_are_gone():
+    for name in ("_external_diagnostic", "_mask_findings", "_loop_paths", "_parse_document"):
+        assert not hasattr(oxedi._core, name)

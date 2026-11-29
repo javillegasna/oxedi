@@ -2,6 +2,32 @@
 
 use crate::value::ColumnType;
 
+/// What kind of failure a [`SummaryError`] is, in domain terms.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SummaryErrorClass {
+    /// A name, table or column that is not there.
+    Lookup,
+    /// A value of the wrong type.
+    Type,
+    /// A value that cannot be used: the wrong number of rows or an amount that overflows.
+    Value,
+}
+
+impl SummaryError {
+    /// The kind of failure this error is.
+    pub fn class(&self) -> SummaryErrorClass {
+        match self {
+            SummaryError::Undeclared { .. }
+            | SummaryError::MissingTable { .. }
+            | SummaryError::MissingColumn { .. } => SummaryErrorClass::Lookup,
+            SummaryError::NotDecimal { .. } => SummaryErrorClass::Type,
+            SummaryError::NotOneRow { .. } | SummaryError::Overflow { .. } => {
+                SummaryErrorClass::Value
+            }
+        }
+    }
+}
+
 /// Why [`summarize`](super::summarize) cannot compute a summary.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SummaryError {

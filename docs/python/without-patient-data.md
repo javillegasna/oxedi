@@ -8,7 +8,7 @@ synthetic test files from them.
 ```python
 import oxedi
 
-mask = oxedi.Mask("a-secret-of-at-least-16-bytes", dates="year")
+mask = oxedi.Mask("a-secret-of-at-least-16-bytes", dates=oxedi.DateMode.YEAR)
 result = oxedi.parse_file("remittance.835", mask=mask)
 ```
 
@@ -43,32 +43,32 @@ The diagnostics are masked too. The value a diagnostic quotes is masked when it 
 so it also hides the value of a diagnostic about the payer, the payee or a provider, such as one
 about a `DTM*405` date or a payer `REF02`. Amounts a diagnostic quotes stay as they are.
 A `LengthOutOfRange` diagnostic still states the length of the original value. With
-`dates="shift"`, a date inside a diagnostic is reduced to its year.
+`dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
 ## Choose what happens to dates
 
 | `dates` | Result |
 |---|---|
-| `"year"` (default) | January 1 of the same year. |
-| `"shift"` | A claim and its service lines move by the same number of days, between -182 and +182, derived from the key and the claim's patient id. Intervals inside a claim are kept. |
-| `"keep"` | The date is unchanged. |
+| `DateMode.YEAR` (default) | January 1 of the same year. |
+| `DateMode.SHIFT` | A claim and its service lines move by the same number of days, between -182 and +182, derived from the key and the claim's patient id. Intervals inside a claim are kept. |
+| `DateMode.KEEP` | The date is unchanged. |
 
 A claim with no patient id cannot be shifted: its dates and those of its service lines fall back
-to `"year"`.
+to `DateMode.YEAR`.
 
 ```python
 import polars as pl
 
 key = "a-secret-of-at-least-16-bytes"
-for dates in ("year", "shift"):
+for dates in (oxedi.DateMode.YEAR, oxedi.DateMode.SHIFT):
     result = oxedi.parse_file("remittance.835", mask=oxedi.Mask(key, dates=dates))
     claims = result.tables.to_polars()["claims"]
     print(dates, claims.select(pl.col("patient_last_name").cast(pl.String), "statement_from").row(0))
 ```
 
 ```text
-year ('3955b11ab0c58e93', datetime.date(2024, 1, 1))
-shift ('3955b11ab0c58e93', datetime.date(2024, 4, 26))
+DateMode.YEAR ('3955b11ab0c58e93', datetime.date(2024, 1, 1))
+DateMode.SHIFT ('3955b11ab0c58e93', datetime.date(2024, 4, 26))
 ```
 
 ## The key
@@ -172,10 +172,10 @@ LIMIT 2;
 - **Payer, payee and provider data.** Names, addresses and identification codes of the payer, the
   payee and the rendering provider are not patient data and stay as they are.
 
-With the default `dates="year"`, this follows the HIPAA Safe Harbor identifiers that appear in the
-tables: names, member and claim numbers, and dates reduced to the year. `"shift"` and `"keep"`
-do not remove dates the way Safe Harbor requires. It is not a legal de-identification
-determination. Free text, rare combinations of values and the data you add yourself are still
+With the default `dates=oxedi.DateMode.YEAR`, this follows the HIPAA Safe Harbor identifiers that
+appear in the tables: names, member and claim numbers, and dates reduced to the year.
+`DateMode.SHIFT` and `DateMode.KEEP` do not remove dates the way Safe Harbor requires. It is not a
+legal de-identification determination. Free text, rare combinations of values and the data you add yourself are still
 yours to review.
 
 ## Make synthetic test files

@@ -1,7 +1,10 @@
 """``oxedi.Mask``: patient data hidden in the tables and diagnostics."""
 
+import ast
 import importlib.util
+import inspect
 import re
+from pathlib import Path
 
 import pyarrow
 import pytest
@@ -16,6 +19,7 @@ from conftest import (
 )
 from test_write import CLEAN, envelope, pyx12_findings
 
+STUB = Path(oxedi.__file__).parent / "_core.pyi"
 KEY = b"oxedi-test-key-0"
 MASKED = GOLDEN / "masked"
 
@@ -57,15 +61,18 @@ def test_masked_diagnostics_display_as_the_golden_files(file_name):
     )
 
 
-def test_the_shift_mode_renders_as_its_golden_files():
+def test_each_date_mode_masks_as_before():
     name = "balanced_5010_sample.txt"
-    result = masked(name, oxedi.Mask(KEY, dates="shift"))
+    result = masked(name, oxedi.Mask(KEY, dates=oxedi.DateMode.SHIFT))
     assert result.tables.render() == (MASKED / f"{name}.shift.tables.txt").read_text(
         encoding="utf-8"
     )
     assert "".join(f"{d}\n" for d in result.diagnostics) == (
         MASKED / f"{name}.shift.diagnostics.txt"
     ).read_text(encoding="utf-8")
+    kept = masked(name, oxedi.Mask(KEY, dates=oxedi.DateMode.KEEP)).tables.render()
+    assert kept not in (result.tables.render(), masked(name).tables.render())
+    assert repr(oxedi.DateMode.SHIFT) == "DateMode.SHIFT"
 
 
 def test_a_str_key_is_its_utf8_bytes():
@@ -113,18 +120,48 @@ def test_an_empty_key_is_refused_with_the_core_message():
     assert str(info.value) == "the mask key must be at least 16 bytes long; got 0"
 
 
-def test_an_unknown_date_mode_is_refused():
-    with pytest.raises(ValueError) as info:
-        oxedi.Mask(KEY, dates="month")
-    assert str(info.value) == (
-        'the mask date mode must be "year", "shift" or "keep"; got "month"'
-    )
+def test_dates_default_to_year():
+    # `inspect.signature` cannot evaluate an object default, so the signature
+    # text is read and the behaviour compared.
+    assert oxedi.Mask.__text_signature__ == "(key, dates=DateMode.YEAR)"
+    name = "emedny_sample.txt"
+    year = oxedi.Mask(KEY, dates=oxedi.DateMode.YEAR)
+    assert masked(name, oxedi.Mask(KEY)).tables.render() == masked(name, year).tables.render()
+
+
+def test_a_text_date_mode_is_refused():
+    with pytest.raises(TypeError, match="DateMode"):
+        oxedi.Mask(b"k" * 16, dates="shift")
+
+
+def test_adapter_helpers_and_date_mode_have_their_stub_docs():
+    stub = ast.parse(STUB.read_text(encoding="utf-8"))
+    classes = {n.name: n for n in stub.body if isinstance(n, ast.ClassDef)}
+
+    def stub_node(cls, member=None):
+        node = classes[cls]
+        if member is None:
+            return node
+        return next(n for n in node.body if getattr(n, "name", None) == member)
+
+    for runtime, node in [
+        (oxedi.Mask.diagnostics, stub_node("Mask", "diagnostics")),
+        (oxedi.Diagnostic.external, stub_node("Diagnostic", "external")),
+        (oxedi.DateMode, stub_node("DateMode")),
+    ]:
+        assert inspect.cleandoc(runtime.__doc__) == ast.get_docstring(node)
 
 
 def test_the_repr_does_not_show_the_key():
     shown = repr(oxedi.Mask(KEY))
     assert KEY.decode() not in shown and "oxedi-test" not in shown
-    assert "year" in shown
+
+
+def test_the_repr_shows_the_date_mode():
+    assert repr(oxedi.Mask(KEY)) == "Mask(key=<hidden>, dates=DateMode.YEAR)"
+    assert repr(oxedi.Mask(KEY, dates=oxedi.DateMode.KEEP)) == (
+        "Mask(key=<hidden>, dates=DateMode.KEEP)"
+    )
 
 
 def test_no_masked_patient_value_survives_in_cells_or_diagnostics():

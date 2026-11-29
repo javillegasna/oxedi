@@ -94,6 +94,9 @@ impl PyDiagnostic {
         PyBytes::new(py, &self.inner.datum)
     }
 
+    /// Builds the diagnostic of a finding an external validator reported, for adapters to such validators.
+    ///
+    /// `level` is the SNIP level, 1, 2 or 3; `code`, `segment`, `element` and `component` are `None` when the finding names no code or place; `path` holds the open loops as `(name, ordinal)` pairs, outermost first, as `Document.loop_paths` returns them. Raises `ValueError` for a level or a position that is not valid.
     #[staticmethod]
     #[pyo3(
         signature = (origin, message, level, code=None, segment=None, element=None, component=None, datum=b"".to_vec(), path=Vec::new()),

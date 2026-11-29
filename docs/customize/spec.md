@@ -131,9 +131,9 @@ part of the spec. A column carries a `phi` key with one of three words:
   one the spec does not type).
 - `"date"` shifts or reduces a date. It needs a date (`DT`) column.
 
-A table can also carry `phi_seed`, the name of one `id` column. With `dates="shift"` its value
-decides how many days the row and the rows under it move; the built-in `claims` table uses
-`patient_id`.
+A table can also carry `phi_seed`, the name of one `id` column. With `dates=oxedi.DateMode.SHIFT`
+its value decides how many days the row and the rows under it move; the built-in `claims` table
+uses `patient_id`.
 
 ```python
 spec = oxedi.Spec.builtin().patch({

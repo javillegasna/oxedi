@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- Python: `oxedi.DateMode`.
 - Python: `oxedi.GroupAuto.FROM_INTERCHANGE` and `oxedi.TablesAuto.FROM_TABLES`, the defaults of an envelope's group codes and of `write`'s `spec`, and `Envelope.DEFAULT_DELIMITERS`.
 - Python: `oxedi.ByAuto.INNERMOST_ENVELOPE`, the default of `stream`'s `by`: the spec's innermost envelope loop (`transaction` for the 835).
 - Python: `oxedi.SpecAuto.FROM_FILE` and `oxedi.DelimitersAuto.FROM_HEADER`, the defaults the core chooses for a `spec` and a `delimiters` parameter; each parameter takes its own class, so a member of another parameter's class is a type error.
@@ -70,6 +71,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - Rust: `write::LoopWriter` (`Envelope`, `Table`): what writes the instances of a loop. `Selector` gains `Where`, a column's segment and its `where` values.
 
 ### Changed
+- Python, breaking: `oxedi.Mask`'s `dates` is an `oxedi.DateMode` (`DateMode.YEAR`, the default, `DateMode.SHIFT`, `DateMode.KEEP`) instead of the text `"year"`, `"shift"` or `"keep"`; a text raises `TypeError`, and its repr shows `dates=DateMode.YEAR`.
 - Rust, breaking: the crate root re-exports nothing, so `oxedi_core::Spec` and every other root path are gone: import from `oxedi_core::api` (the door a binding uses) or a stage module (`oxedi_core::spec::Spec`, `oxedi_core::process::Processor`).
 - `Delimiters` refuses a value that is not one byte with `delimiter element must be exactly one byte, got 2 bytes: "**"` (the bytes in double quotes; it was `b'**'`).
 - An index past a document says `the document has 1 segment` for one segment. `Document.loop_paths` refuses an index past the end with `Document.loop_paths: segment index 7 is out of range: the document has 7 segments`.

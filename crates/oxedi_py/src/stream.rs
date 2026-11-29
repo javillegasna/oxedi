@@ -7,9 +7,8 @@
 
 use std::sync::{Mutex, TryLockError};
 
-use oxedi_core::api::SpecChoice;
-use oxedi_core::{
-    Builtin, Delimiters, Diagnostic, LoopId, Mask, Processor, Spec, Tables, Tokenizer,
+use oxedi_core::api::{
+    Batch, BatchBy, Batches, DelimiterChoice, Delimiters, Mask, SpecChoice, Tokenizer,
 };
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -17,11 +16,12 @@ use pyo3::types::PyList;
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyfunction, gen_stub_pymethods};
 use self_cell::self_cell;
 
+use crate::auto::{Choice, PyByAuto};
 use crate::diagnostic;
-use crate::document::{ParseError, PyDelimiters};
+use crate::document::ParseError;
 use crate::mask::PyMask;
-use crate::parse::copy_input;
-use crate::spec::{self, HeldSpec, PySpec};
+use crate::parse::{DELIMITERS_FROM_HEADER, DelimitersArg, SPEC_FROM_FILE, SpecArg, copy_input};
+use crate::spec::HeldSpec;
 use crate::tables::PyTables;
 
 /// What the walk borrows from: the spec, the input and its delimiters.
@@ -32,55 +32,20 @@ struct Source {
     mask: Option<Mask>,
 }
 
-/// The tokenizer over the input and the processor over the spec.
-struct Pass<'a> {
-    segments: Tokenizer<'a>,
-    processor: Processor<'a>,
-}
-
 self_cell!(
     struct Walk {
         owner: Source,
         #[covariant]
-        dependent: Pass,
+        dependent: Batches,
     }
 );
 
-/// One batch: the tables and diagnostics produced since the previous one,
-/// and the spec that projected them.
-type Produced = (Tables, Vec<Diagnostic>, HeldSpec);
-
-struct State {
-    walk: Walk,
-    by: LoopId,
-    done: bool,
-}
-
-impl State {
-    /// Feeds segments until an instance of `by` closes, or finishes the
-    /// stream at its end. `None` once the stream is over and nothing is left.
-    fn step(&mut self) -> Option<Produced> {
-        if self.done {
-            return None;
-        }
-        let by = self.by;
-        let (produced, done) = self.walk.with_dependent_mut(|source, pass| {
-            let spec = source.spec.clone();
-            let mut diagnostics = Vec::new();
-            for segment in pass.segments.by_ref() {
-                let output = pass.processor.feed(&segment);
-                diagnostics.extend_from_slice(output.diagnostics());
-                if output.events().iter().any(|event| event.closes(by)) {
-                    return ((pass.processor.take_tables(), diagnostics, spec), false);
-                }
-            }
-            diagnostics.extend_from_slice(pass.processor.finish().diagnostics());
-            ((pass.processor.take_tables(), diagnostics, spec), true)
-        });
-        self.done = done;
-        let empty = produced.0.iter().all(|table| table.is_empty()) && produced.1.is_empty();
-        if done && empty { None } else { Some(produced) }
-    }
+/// The next batch of the walk and the spec that projected it, `None` once
+/// the stream is over and nothing is left.
+fn step(walk: &mut Walk) -> Option<(Batch, HeldSpec)> {
+    walk.with_dependent_mut(|source, batches| {
+        batches.next().map(|batch| (batch, source.spec.clone()))
+    })
 }
 
 /// Iterates the batches of a file. Each step runs with the GIL released.
@@ -91,7 +56,7 @@ impl State {
 #[gen_stub_pyclass(module = "oxedi._core")]
 #[pyclass(name = "Stream", module = "oxedi", frozen)]
 pub struct PyStream {
-    state: Mutex<State>,
+    walk: Mutex<Walk>,
 }
 
 /// The tables and diagnostics of one closed loop instance (or of the end
@@ -138,8 +103,8 @@ impl PyStream {
     // Returning `None` ends the iteration, so a call never yields `None`.
     #[gen_stub(override_return_type(type_repr = "Batch"))]
     fn __next__(&self, py: Python<'_>) -> PyResult<Option<PyBatch>> {
-        let stepped = py.detach(|| match self.state.try_lock() {
-            Ok(mut state) => Ok(state.step()),
+        let stepped = py.detach(|| match self.walk.try_lock() {
+            Ok(mut walk) => Ok(step(&mut walk)),
             Err(TryLockError::WouldBlock) => Err(
                 "Stream.__next__: this stream is already being advanced by another thread; \
                  a stream is advanced from one thread at a time",
@@ -148,77 +113,74 @@ impl PyStream {
                 "Stream.__next__: a previous step of this stream panicked, so it cannot be advanced",
             ),
         });
-        let Some((tables, diagnostics, spec)) = stepped.map_err(PyRuntimeError::new_err)? else {
+        let Some((batch, spec)) = stepped.map_err(PyRuntimeError::new_err)? else {
             return Ok(None);
         };
-        let diagnostics = diagnostic::to_list(py, diagnostics)?;
+        let diagnostics = diagnostic::to_list(py, batch.diagnostics)?;
         Ok(Some(PyBatch {
-            tables: Py::new(py, PyTables::projected(tables, spec))?,
+            tables: Py::new(py, PyTables::projected(batch.tables, spec))?,
             diagnostics: diagnostics.unbind(),
         }))
     }
 }
 
-/// The loop of `spec` named `by`, or an error naming the loops it has.
-fn loop_of(spec: &Spec, by: &str) -> PyResult<LoopId> {
-    spec.loop_id(by).ok_or_else(|| {
-        let names: Vec<&str> = spec.loops().iter().map(|l| l.name.as_str()).collect();
-        PyValueError::new_err(format!(
-            "stream by {by:?}: the spec has no such loop; its loops are {}",
-            names.join(", ")
-        ))
-    })
-}
+/// The `by` parameter: a loop name, or the spec's innermost envelope loop.
+pub type ByArg = Choice<String, PyByAuto>;
+
+/// The default of `by`.
+pub const BY_INNERMOST_ENVELOPE: ByArg = Choice::Auto(PyByAuto);
 
 /// Walks a file and yields a batch each time an instance of loop `by`
-/// closes, and one more at the end when anything is left. Without `spec`,
-/// the built-in spec of the version the file declares is used, else the
-/// default one. With `mask`, the patient data of every batch is hidden.
+/// closes, and one more at the end when anything is left. With
+/// `SpecAuto.FROM_FILE`, the built-in spec of the version the file declares is
+/// used, else the default one; `ByAuto.INNERMOST_ENVELOPE` is the spec's
+/// innermost envelope loop (the transaction for the 835). With `mask`, the
+/// patient data of every batch is hidden. A given spec checks `by` before the
+/// input is read; the spec the file chooses checks it once the header is read.
 #[gen_stub_pyfunction]
 #[pyfunction]
-#[pyo3(signature = (data, spec = None, by = "transaction", delimiters = None, mask = None))]
+#[pyo3(signature = (data, spec = SPEC_FROM_FILE, by = BY_INNERMOST_ENVELOPE, delimiters = DELIMITERS_FROM_HEADER, mask = None))]
 pub fn stream(
     py: Python<'_>,
     #[gen_stub(override_type(type_repr = "typing_extensions.Buffer", imports = ("typing_extensions",)))]
     data: &Bound<'_, PyAny>,
-    spec: Option<&Bound<'_, PySpec>>,
-    // Described as written so the stub carries the default value.
-    #[gen_stub(override_type(type_repr = "builtins.str", imports = ("builtins",)))] by: &str,
-    delimiters: Option<&Bound<'_, PyDelimiters>>,
+    spec: SpecArg,
+    by: ByArg,
+    delimiters: DelimitersArg,
     mask: Option<&Bound<'_, PyMask>>,
 ) -> PyResult<PyStream> {
     let bytes = copy_input("stream", data)?;
-    let given = spec::given(spec);
-    // The loop is checked before the input is read, against the given spec
-    // or the default built-in; every built-in has the same loops.
-    loop_of(given.as_deref().unwrap_or(&Builtin::fallback().spec), by)?;
-    let delimiters = match delimiters {
-        Some(delimiters) => delimiters.get().inner,
-        None => *Tokenizer::new(&bytes)
-            .map_err(|err| ParseError::new_err(err.to_string()))?
-            .delimiters(),
-    };
-    let choice = given.map_or(SpecChoice::Declared, SpecChoice::Given);
-    let spec = HeldSpec::from(choice.choose(Tokenizer::with_delimiters(&bytes, delimiters)));
-    let by = loop_of(&spec, by)?;
+    let by = by.or(BatchBy::InnermostEnvelope, BatchBy::Loop);
+    let spec = spec.or(SpecChoice::Declared, |given| SpecChoice::Given(given.inner));
+    if let SpecChoice::Given(given) = &spec {
+        by.resolve(given).map_err(loop_error)?;
+    }
+    let delimiters = delimiters.or(DelimiterChoice::FromHeader, |given| {
+        DelimiterChoice::Given(given.inner)
+    });
+    let tokenizer = delimiters
+        .tokenizer(&bytes)
+        .map_err(|err| ParseError::new_err(err.to_string()))?;
+    let delimiters = *tokenizer.delimiters();
     let source = Source {
-        spec,
+        spec: HeldSpec::from(spec.choose(tokenizer)),
         bytes,
         delimiters,
         mask: mask.map(|mask| mask.get().inner.clone()),
     };
     let walk = py.detach(|| {
-        Walk::new(source, |source| Pass {
-            segments: Tokenizer::with_delimiters(&source.bytes, source.delimiters),
-            processor: Processor::new(&source.spec, &source.delimiters)
-                .with_mask(source.mask.as_ref()),
+        Walk::try_new(source, |source| {
+            let segments = Tokenizer::with_delimiters(&source.bytes, source.delimiters);
+            Batches::new(&source.spec, segments, &by, source.mask.as_ref())
         })
     });
+    let walk = walk.map_err(loop_error)?;
     Ok(PyStream {
-        state: Mutex::new(State {
-            walk,
-            by,
-            done: false,
-        }),
+        walk: Mutex::new(walk),
     })
+}
+
+/// A loop that `stream` cannot cut at, as a `ValueError`.
+fn loop_error(error: impl std::fmt::Display) -> PyErr {
+    PyValueError::new_err(format!("stream {error}"))
 }

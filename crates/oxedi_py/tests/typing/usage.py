@@ -149,7 +149,7 @@ def table_exports(tables: Tables) -> None:
 
 
 def streams(data: bytes) -> int:
-    batches: Stream = oxedi.stream(data, spec=None, by="claim", delimiters=None)
+    batches: Stream = oxedi.stream(data, spec=oxedi.SpecAuto.FROM_FILE, by="claim", delimiters=oxedi.DelimitersAuto.FROM_HEADER)
     total = 0
     for batch in batches:
         checked: Batch = batch

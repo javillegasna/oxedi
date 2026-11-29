@@ -135,3 +135,12 @@ auto_class!(
     "The default of a `delimiters` parameter: the core reads them.",
     "The delimiters the file's ISA segment states."
 );
+
+auto_class!(
+    PyByAuto,
+    "ByAuto",
+    "INNERMOST_ENVELOPE",
+    "str",
+    "The default of a `by` parameter: the core chooses the loop.",
+    "The innermost envelope loop of the spec: the transaction for the 835."
+);

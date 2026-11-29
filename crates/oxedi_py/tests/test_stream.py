@@ -191,11 +191,30 @@ def test_input_without_an_isa_raises_parse_error():
     )
 
 
-def test_an_unknown_loop_is_reported_before_the_input_is_read():
+def test_with_a_given_spec_an_unknown_loop_is_reported_before_the_input_is_read():
     with pytest.raises(ValueError) as info:
-        oxedi.stream(b"ST*835~", by="claim")
+        oxedi.stream(b"ST*835~", spec=oxedi.Spec.builtin(), by="claim")
     assert not isinstance(info.value, oxedi.ParseError)
     assert str(info.value).startswith('stream by "claim": the spec has no such loop')
+
+
+def test_from_file_the_header_is_read_before_the_loop():
+    with pytest.raises(oxedi.ParseError):
+        oxedi.stream(b"ST*835~", by="claim")
+
+
+def test_the_default_is_the_innermost_envelope(file_name):
+    data = read(file_name)
+    delimiters = delimiters_for(file_name)
+    default = oxedi.stream(data, delimiters=delimiters)
+    named = oxedi.stream(data, by="transaction", delimiters=delimiters)
+    assert [b.tables.render() for b in default] == [b.tables.render() for b in named]
+
+
+def test_a_member_of_another_parameter_is_refused_by_stream():
+    with pytest.raises(TypeError) as info:
+        oxedi.stream(b"", by=oxedi.SpecAuto.FROM_FILE)
+    assert str(info.value) == "must be a str or ByAuto.INNERMOST_ENVELOPE, not SpecAuto"
 
 
 def test_the_batch_repr():

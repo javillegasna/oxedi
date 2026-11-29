@@ -13,6 +13,7 @@ import typing
 import typing_extensions
 __all__ = [
     "Batch",
+    "ByAuto",
     "Capability",
     "CaseReport",
     "Change",
@@ -71,6 +72,19 @@ class Batch:
         r"""
         The diagnostics emitted since the previous batch, in stream order.
         """
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class ByAuto:
+    r"""
+    The default of a `by` parameter: the core chooses the loop.
+    """
+    INNERMOST_ENVELOPE: ByAuto
+    r"""
+    The innermost envelope loop of the spec: the transaction for the 835.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -1125,12 +1139,15 @@ def run_kit(manifest: builtins.str, stack: Valid, files: typing.Mapping[builtins
     not read or checks another package than the stack's top.
     """
 
-def stream(data: typing_extensions.Buffer, spec: typing.Optional[Spec] = None, by: builtins.str = "transaction", delimiters: typing.Optional[Delimiters] = None, mask: typing.Optional[Mask] = None) -> Stream:
+def stream(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, by: builtins.str  |  ByAuto = ByAuto.INNERMOST_ENVELOPE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None) -> Stream:
     r"""
     Walks a file and yields a batch each time an instance of loop `by`
-    closes, and one more at the end when anything is left. Without `spec`,
-    the built-in spec of the version the file declares is used, else the
-    default one. With `mask`, the patient data of every batch is hidden.
+    closes, and one more at the end when anything is left. With
+    `SpecAuto.FROM_FILE`, the built-in spec of the version the file declares is
+    used, else the default one; `ByAuto.INNERMOST_ENVELOPE` is the spec's
+    innermost envelope loop (the transaction for the 835). With `mask`, the
+    patient data of every batch is hidden. A given spec checks `by` before the
+    input is read; the spec the file chooses checks it once the header is read.
     """
 
 def validate_stack(top: builtins.str, pool: typing.Sequence[builtins.str] = ()) -> Valid | Invalid:

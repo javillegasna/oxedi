@@ -22,3 +22,4 @@ def test_a_value_that_is_not_a_spec_is_refused(value, kind):
         oxedi.parse(read("balanced_5010_sample.txt"), spec=value)
     assert str(info.value) == f"must be a Spec or SpecAuto.FROM_FILE, not {kind}"
     assert info.value.__notes__ == ["while processing 'spec'"]
+

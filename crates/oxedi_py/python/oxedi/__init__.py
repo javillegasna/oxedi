@@ -15,6 +15,7 @@ from typing import Optional, Union
 
 from ._core import (
     Batch,
+    ByAuto,
     Capability,
     CaseReport,
     Change,
@@ -62,6 +63,7 @@ __version__ = importlib.metadata.version("oxedi")
 
 __all__ = [
     "Batch",
+    "ByAuto",
     "Capability",
     "CaseReport",
     "Change",

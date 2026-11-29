@@ -33,4 +33,6 @@ Read a file into a `Result`: the document, the tables and the diagnostics. See
 
 ::: oxedi.DelimitersAuto
 
+::: oxedi.ByAuto
+
 ::: oxedi.ParseError

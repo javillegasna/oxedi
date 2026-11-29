@@ -311,8 +311,8 @@ fn time(value: &OptionValue) -> Result<i32, CopyError> {
     }
 }
 
-/// Each delimiter's byte when `delimiters` leaves it out, in the order of
-/// [`DelimiterRole::ALL`].
+/// Each delimiter's byte when `delimiters` leaves it out: the envelope's default,
+/// as when `delimiters` is not given, in the order of [`DelimiterRole::ALL`].
 const DELIMITER_DEFAULTS: [(DelimiterRole, Option<u8>); 5] = [
     (
         DelimiterRole::Element,
@@ -326,8 +326,11 @@ const DELIMITER_DEFAULTS: [(DelimiterRole, Option<u8>); 5] = [
         DelimiterRole::Segment,
         Some(Envelope::DEFAULT_DELIMITERS.segment),
     ),
-    (DelimiterRole::Repetition, None),
-    (DelimiterRole::Release, None),
+    (
+        DelimiterRole::Repetition,
+        Envelope::DEFAULT_DELIMITERS.repetition,
+    ),
+    (DelimiterRole::Release, Envelope::DEFAULT_DELIMITERS.release),
 ];
 
 /// One field of `delimiters`: its byte, or `None` for a NULL repetition or
@@ -356,8 +359,8 @@ fn delimiter_byte(
         .map_err(CopyError::Delimiter)
 }
 
-/// The delimiters of a STRUCT, with `oxedi.Delimiters`' defaults: `*`, `:`,
-/// `~`, and no repetition or release byte.
+/// The delimiters of a STRUCT; a field left out keeps the default of
+/// [`Envelope::DEFAULT_DELIMITERS`], and a NULL repetition or release writes none.
 fn delimiters(value: &OptionValue) -> Result<Delimiters, CopyError> {
     let fields = match &value.kind {
         Kind::Struct(fields) => fields,

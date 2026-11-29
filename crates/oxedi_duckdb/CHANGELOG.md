@@ -18,6 +18,9 @@ and the extension has its own version.
   `parent` (the table a reference column points at, else NULL) and `position`, without a file.
 
 ### Changed
+- A field left out of `COPY`'s `delimiters` keeps the envelope's default, the repetition
+  separator `^` included, as when `delimiters` is not given (it used to drop the repetition
+  separator, which a 5010 interchange refuses); `'repetition': NULL` writes without one.
 - `COPY` names the interchange version when it is refused for a missing repetition separator:
   `the interchange version "00501" (ISA12) carries a repetition separator in ISA11, but the
   envelope field "delimiters.repetition" is not set; set it to the separator to write`.

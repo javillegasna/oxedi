@@ -2136,9 +2136,10 @@ same defaults.</p>
 <details class="note">
 <summary>Details: the <code>delimiters</code> struct</summary>
 <p>Pass a struct such as <code>{'element': '|', 'repetition': '^'}</code> with any of <code>element</code>,
-<code>component</code>, <code>segment</code>, <code>repetition</code> and <code>release</code>. Fields left out take the defaults of
-<code>oxedi.Delimiters()</code>: <code>*</code>, <code>:</code>, <code>~</code>, and no repetition or release. So on 5010, give
-<code>repetition</code>.</p>
+<code>component</code>, <code>segment</code>, <code>repetition</code> and <code>release</code>. Fields left out keep the
+defaults of the table above: <code>*</code>, <code>:</code>, <code>~</code> and repetition <code>^</code>, no release. Give
+<code>'repetition': NULL</code> to write without a repetition separator (a 5010 interchange refuses
+that).</p>
 <p>With a <code>release</code> character, a value holding the element separator, the component
 separator, the segment terminator or the release character is written with the release
 character before it, for example <code>A?*B</code>, instead of being a finding. The values of the

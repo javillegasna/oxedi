@@ -27,7 +27,11 @@ Start reading at the `//!` header of `crates/oxedi_core/src/lib.rs` (one paragra
 then `crates/oxedi_core/src/process/mod.rs` (where the layers meet). Every core folder's
 `mod.rs` lists what each of its files holds, and `crates/oxedi_core/tests/architecture/table.rs`
 lists which module may use which.
-`api/` is the door a binding uses: it owns the read, batch and lookup options and re-exports the types a binding takes and gives.
+`api/` is the door a binding uses, and the only core path a binding names: it owns the read, batch
+and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
+`Identity`) and re-exports the types a binding takes and gives. The stage modules stay public for
+the core's tests, benches and Rust tools. The architecture test holds the bindings to the door (see
+[CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Pipelines
 
@@ -90,14 +94,17 @@ every diagnostic about a place a patient-data column reads, the checker's includ
 leave the processor. Change this order and the goldens change.
 
 The loop tree is not built by the processor. A caller that wants it folds the events into a
-`TreeBuilder` in the same pass (the viewer does, in `crates/oxedi_wasm/src/view/mod.rs`) or
-calls `LoopTree::build`.
+`TreeBuilder` in the same pass or calls `LoopTree::build`. The viewer takes it from
+`api::read_tree` and reads each segment's node from `LoopTree::owner` and each node's ordinal from
+the `Node::ordinal` field (`crates/oxedi_wasm/src/view/mod.rs`).
 
-Which spec reads a file: the bindings call `Builtin::select` (`spec_load/builtin.rs`), which picks the
-built-in spec from the version the file declares in `GS08` (sharing the choice code of
-`Spec::select`, `spec/version.rs`) and falls back to `Builtin::fallback`. The registry is keyed by
-package identity (`Builtin::get`, the id of a built-in's top package); `Builtin::find` looks one up
-by the transaction set and version that identity names.
+Which spec reads a file: a read takes a `SpecChoice` (`api/choice.rs`). `Declared` is the built-in
+of the version the file declares in `GS08`, picked by `Builtin::select` (`spec_load/builtin.rs`,
+sharing the choice code of `Spec::select`, `spec/version.rs`), else `Builtin::fallback`; `Given` is
+the caller's spec. A binding never calls either function: the default identity is
+`Identity::fallback()`, named once in the core. The registry is keyed by package identity
+(`Builtin::get`, the id of a built-in's top package); `Builtin::find` looks one up by the
+transaction set and version that identity names, and `api::builtin(Identity)` is the door's lookup.
 
 ### Writing: tables to bytes
 
@@ -288,11 +295,12 @@ Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-key
 | Add a value type | `ElementType` in `value/element_type.rs`; `ColumnType` in `value/column_type.rs`; `ColumnData` and `render` in `column/mod.rs`; a parser in `value/parse.rs`; its text, displayed and as an element, in `value/format.rs` | Core writer in `write/render.rs` and `write/data.rs`; DuckDB `types/`, `scan/write.rs` and `copy/`; Python `arrow.rs`, `import.rs` and `native.rs` |
 | Refuse a spec the writer cannot write | `write/refusal.rs` (`Refusal`, `LoopWriter`), its text and `remedy` in `problem/write/refusal.rs` | Raise it where the plan is built (`write/build.rs`, `write/codes.rs`, `write/place.rs`, `write/required.rs` for the three `Required*WithoutSource`, `write/segments.rs` for `DuplicateSource` and `PickNotContiguous`); `Display` test in `write/tests/display.rs` |
 | Give a new problem family its shape | `problem/shape/` (`Problem`, `Place`, `Detail`, `ProblemRecord`; one file per family) | Implement `Problem` for the family in its own file: `kind` is the variant's name, `place` the most specific place its fields name. |
-| Change a message's wording | its family's file in `problem/` (`diagnostic/`, `write/`, `load/`, `syntax.rs`, `value.rs`, `lookup.rs`, `validate.rs`, `conformance.rs`) | its full-text `Display` test; a line in `CHANGELOG.md`, since a text is a break |
+| Change a message's wording | its family's file in `problem/` (`diagnostic/`, `write/`, `load/`, `spec.rs`, `syntax.rs`, `text.rs`, `value.rs`, `lookup.rs`, `validate.rs`, `conformance.rs`) | its full-text `Display` test; a line in `CHANGELOG.md`, since a text is a break |
 | Report a new problem in written tables | `write/finding.rs` (`Finding`), its text in `problem/write/finding.rs` | Raise it where the writer meets it (`write/nest.rs` for references, `write/emit.rs` and `write/cells.rs` while writing); test in `tests/write_findings.rs` |
 | Change patient-data masking | `mask/` (tokens, dates), `vocabulary/` (`Phi`, `DateMode`), `project/mask.rs` (columns and datums) | `spec_load/phi.rs` for the flags; `tests/mask.rs` |
 | Add or change a Python attribute | the file in `crates/oxedi_py/src/` with `#[pyclass(name = "X")]` (files are by topic: `Result` is in `parse.rs`), plus `python/oxedi/` when a Python wrapper is involved | `make stubs`, `make stubtest`, a test in `crates/oxedi_py/tests/` |
-| Add a `read_835` parameter | `crates/oxedi_duckdb/src/options/mod.rs` | An error in `error/` with its `Display` test; a SQLLogicTest in `crates/oxedi_duckdb/test/sql/` |
+| Add an option a binding passes to a read | `api/` (`choice.rs`, `read.rs`, `batches.rs`): a typed value with its default | Each binding's parameter (Python a per-parameter choice class in `crates/oxedi_py/src/auto.rs`, DuckDB a named parameter); tests in `api/tests/` |
+| Add a `read_835` parameter | `crates/oxedi_duckdb/src/options/mod.rs` (`packages` is the example of a spec option) | An error in `error/` with its `Display` test; a SQLLogicTest in `crates/oxedi_duckdb/test/sql/` |
 | Change the viewer | `viewer/js/` (page), `crates/oxedi_wasm/src/view/` (JSON it reads) | `make viewer-units`, `make viewer-test` |
 
 Core paths above are relative to `crates/oxedi_core/src/` unless they start with `tests/`
@@ -306,10 +314,11 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 
 | Concept (core) | Python (`oxedi`) | DuckDB (SQL) | Viewer (WebAssembly) |
 |---|---|---|---|
-| Read a file (`Processor::run`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) | `parse(bytes, mask_key)` → JSON `View` (`lib.rs`, `view/`) |
-| Read in batches (`Processor::feed`) | `oxedi.stream(data, by='transaction')` (`stream.rs`) | one file at a time (`scan/`) | — |
-| Choose the spec (`Builtin::select`, `Builtin::find`) | `Spec.builtin("4010")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`) | `version := '4010'` (`builtins/`, `BuiltinTable`) | by the file's declared version |
-| Check a stack, run a kit (`validate::validate`, `conformance::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | — | — |
+| Read a file (`api::read`, `ReadOptions`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) | `parse(bytes, mask_key)` → JSON `View` (`lib.rs`, `view/`) |
+| Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) | — |
+| Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin("4010")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) | `SpecChoice::Declared` |
+| Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) | — |
+| Adapters to an external validator (`Rule::External`, `mask_diagnostics`, `loop_paths`) | `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths`, `oxedi.parse_document` (`diagnostic.rs`, `mask.rs`, `document.rs`, `parse.rs`) | — | — |
 | Tables (`Tables`, `Table`) | `Result.tables`, `Table.to_polars()` (`tables.rs`, `arrow.rs`) | the rows of `table_name` (`scan/`, `types/`) | `View.tables` (`TableView`, `ColumnView`) |
 | Table schema (`spec_schema`, `spec/schema.rs`) | `Spec.schema()` | `oxedi_schema()` (`oxedi_schema/`) | — |
 | Loops and their triggers (`Spec::loops`, `LoopDef::trigger`) | `Spec.loops()`, `Spec.trigger_segment(name)`, `Spec.tables()` (`spec.rs`), `Spec.envelope()` → `EnvelopeLoop` (`envelope_loop.rs`) | — | — |
@@ -318,13 +327,14 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 | Segments (`Document`, `Segment`) | `Result.document[i]`, `Segment.element(position, component)`, `Segment.has(...)` over `Segment::component` (`document.rs`) | — | `View.segments` (`SegmentView`) |
 | Summaries (`summarize`, `Spec::summaries`) | `Result.summary(name)` (`native.rs`) | — | — |
 | Delimiters (`Delimiters`) | `Delimiters` | — | `View.delimiters` (`DelimitersView`) |
-| Loop tree (`LoopTree`) | — | — | `View.nodes` (`NodeView`) |
+| Loop tree (`LoopTree`) | — | — | `View.nodes` (`NodeView`, from `api::read_tree`) |
 | Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) | the page's mask switch (`mask_key`) |
-| Write (`write::write`) | `oxedi.write(tables, envelope)` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) | — |
+| Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) | — |
 | Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings | — |
 
-Every binding delegates to the core. The only logic a binding owns is converting values (to
-Arrow, DuckDB types or JSON) and reporting errors in its own terms.
+Every binding delegates to the core, and each one reaches it through `oxedi_core::api` only. The
+only logic a binding owns is converting values (to Arrow, DuckDB types or JSON) and reporting
+errors in its own terms.
 
 ## Rules a change must keep
 
@@ -381,7 +391,11 @@ Internal words used in the code. X12 and payment terms for users are in
 | layer | One level of a vocabulary, in order: envelope, dictionary, transaction-set, guide, views, patch (`Layer`); a package declares the ones it holds (`Layers`). | `spec_load/package/layer.rs` |
 | role: narrows / edition / patch | How a package relates to its bases (`Role`): a package that only narrows (makes stricter) may add and tighten; an edition repeats a layer of its lineage and a patch holds the patch layer, and both may change anything, listed as `Change` values. | `spec_load/package/stack.rs`, `narrow.rs` |
 | kit | A conformance kit: a manifest (`Kit`) naming inputs and the tables and diagnostics each must give, read strictly; `conformance` runs it. | `spec_load/kit/`, `conformance/` |
-| built-in | The shipped 5010 stack (five packages, one per layer) and the 4010 stack (three editions over it), chosen by `Builtin::select` from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
+| built-in | The shipped 5010 stack (five packages, one per layer) and the 4010 stack (three editions over it), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
+| api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
+| choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
+| identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
+| given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |
 | trigger | The segment (and element conditions) that opens a loop. | `spec/loops.rs` |
 | occurrence | A named segment slot of a loop: position, usage, maximum repeat, qualifier, element entries (usage, lengths, codes). The JSON key is `occurrences`. | `spec/occurrences.rs` |
 | end / closer, opener | A loop's end segment (JSON `end`). For control checks, the trigger (opener) and end (closer) segments whose control numbers must match. | `spec/loops.rs` (`Control`) |

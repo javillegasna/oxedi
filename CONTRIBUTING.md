@@ -78,8 +78,8 @@ def all() -> builtins.list[Version]: ...
 **Errors explain themselves.** Every error and diagnostic names the rule that failed, where it
 failed and the offending value. The layers raise the values; the text is written only in
 `crates/oxedi_core/src/problem/`, one file per family, and the architecture test refuses an
-`impl Display` of a problem anywhere else. "Where" is the loop and key as written for a spec, and the
-segment index, byte range, element and component position and loop path for a file. Each
+`impl Display` of a problem anywhere else. "Where" is the loop and key as written for a spec, and
+the segment index, byte range, element and component position and loop path for a file. Each
 variant has one test of its full `Display` text. `Display` reads well on its own and prints any
 inner error in full. `source()` returns the inner error only when `Display` does not print it,
 and one test per error type pins which (for example `no_spec_error_chains_its_source` in
@@ -96,7 +96,8 @@ the structure. The Rust bindings (`crates/oxedi_py/src`, `crates/oxedi_duckdb/sr
 `crates/oxedi_wasm/src/view/mod.rs`:
 
 ```rust
-&Builtin::select(document.segments()).spec
+let (reading, tree) = read_tree(bytes, options).map_err(|err| err.to_string())?;
+let spec = reading.spec.spec();
 ```
 
 **The core stays sans-IO.** `oxedi_core`'s `[dependencies]` are `serde`, `serde_json`,
@@ -126,8 +127,8 @@ one file.
 lists the modules each core module may use, and the architecture test fails on a use the list does
 not allow, on an entry no file uses and on a cycle. A new dependency changes the list in the same
 commit. The test reads a dependency from the path that names it, so a path to another module names
-that module (`crate::frame::find_unescaped`), never an item written
-directly after `crate::` (`crate::Segment`), a glob of the crate root (`crate::*`) or a `super::` chain that leaves the
+that module (`crate::frame::find_unescaped`), never an item written directly after `crate::`
+(`crate::Segment`), a glob of the crate root (`crate::*`) or a `super::` chain that leaves the
 file's module (`super::spec::Spec` in `engine/mod.rs`); the test refuses each of those and says
 what to write instead. A call to an item another module writes on a type, listed in the test's
 `SHORTCUTS` (`Spec::from_json`, `Spec::builtin_835`), is a use of that module (`spec_load`). If
@@ -136,6 +137,17 @@ the row of `element` did not list `frame`, the test would print, for line 8 of
 
 ```text
 element uses frame, which the table does not allow · element/mod.rs:8 · crate::frame::find_unescaped · remove the use, or add "frame" to the row of element in tests/architecture/table.rs when the design allows it
+```
+
+**A binding imports only the door.** Every `oxedi_core` path in `crates/oxedi_py/src`,
+`crates/oxedi_duckdb/src` and `crates/oxedi_wasm/src`, tests included, starts with
+`oxedi_core::api`; the architecture test fails on any other path, on an alias of the crate and on
+a glob, and no core module's row lists `api` among its uses. A binding that needs a core item adds
+it to `api/mod.rs` in the same commit. For `use oxedi_core::Processor;` on line 4 of
+`crates/oxedi_wasm/src/view/mod.rs`, the test would print:
+
+```text
+oxedi_wasm reaches the core outside the api door · crates/oxedi_wasm/src/view/mod.rs:4 · oxedi_core::Processor · import it from oxedi_core::api, or add it to the door when a binding needs it
 ```
 
 **Files stay small.** About 400 lines of code per file, tests excluded. A longer file needs a
@@ -152,9 +164,9 @@ pub element: Option<usize>,
 
 **One name per concept.** A binding type that mirrors a core type is `Py<Core>` in Python
 (`PyDiagnostic`) and `<Core>View` in the viewer (`DiagnosticView`, `DelimitersView`). Do not
-reuse a core type's name for a different shape. In prose, a "diagnostic" is a reading result, a "finding" a writing or
-external-validator result and a "refusal" why a spec cannot be written; "problem" names any of
-them (`Problem`).
+reuse a core type's name for a different shape. In prose, a "diagnostic" is a reading result, a
+"finding" a writing or external-validator result and a "refusal" why a spec cannot be written;
+"problem" names any of them (`Problem`).
 
 **A rename moves the map too.** A change that renames a public core item or moves a module
 updates [ARCHITECTURE.md](ARCHITECTURE.md) and `crates/oxedi_core/tests/public_paths.rs` (which

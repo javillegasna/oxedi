@@ -32,6 +32,10 @@ the few changes the changelog lists.
 - **One shape for every problem** (done). Every error, diagnostic, finding and refusal is written in
   one place and has the same parts: what kind it is, where it points and its text; the bindings
   read those parts from the core.
+- **One door for the bindings** (done). Python, DuckDB and the browser viewer reach the core
+  through one module that owns every option and its default; Python's defaults are typed
+  values instead of `None`, and SQL reads and writes a stack of package files you give
+  (`packages :=`).
 
 ## Next: specs for any X12 transaction set
 
@@ -61,6 +65,8 @@ exclusions) the format should express. Discussed in
   before anything is written. See [Writing](python/writing.md).
 - **Use SQL** with the DuckDB extension: read files, folders, globs or cloud storage with
   `read_835`, and write an 835 with `COPY`. See [DuckDB](duckdb/index.md).
+- **Read and write with your own packages in SQL**: give `packages` to `read_835`,
+  `oxedi_schema` or `COPY`. See [Reading with SQL](duckdb/reading.md).
 - **Validate with pyx12** and get its findings in the same shape as oxedi's own. See
   [Validating with pyx12](python/pyx12.md).
 - **Adapt to your payers** by changing the spec. See [The spec](customize/spec.md).

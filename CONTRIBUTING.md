@@ -292,7 +292,7 @@ module and generates `viewer/pkg/` (git-ignored).
 
 ```bash
 make wasm              # build the module into viewer/pkg
-make wasm-size-check   # fail if the gzipped module is over 250 KB
+make wasm-size-check   # fail if the gzipped module is over 255,000 bytes
 make viewer-serve      # build, then serve at http://127.0.0.1:8001
 make viewer-test       # unit checks (node), the oracle against oxedi.parse, the browser tests
 ```

@@ -180,3 +180,117 @@ viewer image is amd64 only. When the
 daemon lists the gVisor runtime (`runsc`), the sandbox uses it; otherwise `runc`. The line
 printed before each run names the runtime, the image and its Rust version, the limits, the
 storage and the read-only, masked and hidden paths.
+
+## Reviewing a pull request
+
+`make sandbox-pr` tests someone else's change in the sandbox
+without running any of it on your machine:
+
+```bash
+make sandbox-pr PR=251                         # the merge ref refs/pull/251/merge, as CI tests it
+make sandbox-pr PR=251 HEAD=1                  # its head instead, when it has no merge ref
+make sandbox-pr REF=feature                    # a branch or any ref of this checkout, as it is
+make sandbox-pr PR=251 TARGET="make py-test"   # another command (default: make gates && make py-test)
+make sandbox-pr PR=251 CONFIRM=yes             # go on without asking when something is flagged
+make sandbox-pr PR=251 IMAGE=viewer TARGET="make viewer-test"   # in the viewer image
+```
+
+Those variables are read from the command line only, as [Command-line variables](#command-line-variables) says. It clones
+this checkout into a throwaway directory and fetches the pull request anonymously over HTTPS from
+the GitHub repository your `origin` names. With `PR`, it tests the merge ref; when
+there is none (the pull request has conflicts or is closed), it refuses and says to set `HEAD=1`.
+Every `git` it runs on the clone runs without your global and system git configuration, hooks,
+attributes file or file transport, so a filter or hook the change names never runs on your
+machine. It needs git 2.40 or later (for `--attr-source`), and refuses with the version it found.
+
+Then, in order:
+
+1. A risk report made from the diff alone (base...head; the base is the merge commit's first
+   parent for `PR`, the merge base with `origin/master`, else `master`, otherwise): every path it
+   touches, flagged when it is a build script, a manifest or lock file, a file the host executes,
+   a script, a test hook such as `conftest.py`, a procedural macro, documentation `make docs-test`
+   runs, a binary, a symbolic link, a submodule or a `.gitattributes`; and the packages it adds,
+   changes or removes in `Cargo.lock` and in the declared Python dependencies. The Python
+   diff covers `pyproject.toml` dependencies and dependency groups, `requirements*.txt`, and the
+   uv sources and package indexes (`[tool.uv.sources]`, `index-url` and the like), so a
+   dependency moved to a git URL or another index shows as changed.
+2. A confirmation before `cargo-deny`, which resolves the change's manifests and so can reach a
+   source the change adds: asked when the change adds a git or registry source (a `git` or
+   `registry-index` URL, a `[source.*]` registry, or a `[registries.*]` index that a dependency's
+   `registry` name leads to) to a `Cargo.toml`, a `Cargo.lock` or a `.cargo/config(.toml)` (each
+   URL is listed first), and when a Cargo file it touches cannot be read (not UTF-8 or not
+   TOML), because its sources cannot be checked. Same `y/N`, exit 4 and `CONFIRM=yes` as below.
+3. `cargo-deny` (advisories, sources, bans) over the change's `Cargo.lock`, in a container with
+   the network and the checkout read-only.
+4. A confirmation when something is flagged or cargo-deny failed: `y/N` on a terminal; without
+   one it stops with exit 4 unless `CONFIRM=yes` is set.
+5. The fetch, then `pip-audit` over the wheels the fetch installed in each venv (`.venv`, and
+   `.venv-docs` with `IMAGE=viewer`), and a second confirmation, asked the same way, when one of
+   them failed.
+6. `TARGET` in the run phase, with no network, and the audit of the clone.
+
+Before any container, a change whose `crates/oxedi_py/pyproject.toml` has no `contributor`
+dependency group (a change not rebased on `master`) is refused with
+`sandbox-pr: the change's crates/oxedi_py/pyproject.toml has no "contributor" dependency group,
+which the fetch installs; rebase the change on master`, instead of failing in the fetch.
+
+The rules come from your checkout, never from the change: the scripts in `tools/sandbox/`, the
+list of flagged paths and the cargo-deny policy (`tools/sandbox/deny.toml`, mounted read-only into
+the audit container). A change that edits them is judged by your copies, and the report flags it.
+
+The clone and both reports, `report.txt` and `report.json`, are in
+`${XDG_CACHE_HOME:-~/.cache}/oxedi-sandbox/prs/<id>-<sha12>/` (`<id>` is `pr<N>` or
+`ref-<name>`, `<sha12>` the tested commit). A run of the same change and commit removes that
+directory and the clone's `target/` first, so no build output survives from one run to the next.
+`make sandbox-clean ALL=1` removes them with the rest of the storage. Nothing is published: no
+comment, label, push or status reaches GitHub. Reviewed with the base image, a change that touches
+`viewer/` or `crates/oxedi_wasm/` gets a last line in `report.txt` (and `image_hint` in
+`report.json`) saying to rerun with `IMAGE=viewer`, since the base image cannot run its tests.
+`report.json` holds the change, the touched paths with their kinds, the `cargo` and `python`
+package diffs, `new_sources` (the sources the change adds) and `unreadable_cargo` (the Cargo files
+it touches that could not be read), both lists, then `cargo_deny`, `pip_audit`, `flagged`,
+`confirmed`, `run`, `image`, `runtime` and `image_hint`. `cargo_deny` and
+`run` are `null` when that step did not run (a refusal before it), and `pip_audit` is `[]`.
+
+The exit status is that of `make sandbox` (the command's, 2 refused, 3 dirty audit, 124 timeout,
+129, 130 and 143 on a signal), the fetch's when the fetch failed, and 4 when a confirmation was needed
+and not given. Every refusal is one line starting `sandbox-pr:`.
+
+`make sandbox-pr-check` proves it with a hostile change: in a temporary clone of your checkout, on
+a local branch that is never pushed, it plants a build script and a test hook that try to list your
+home directory, reach the network and write to the cargo cache and to a canary file, recording only
+whether each try worked. It reviews that branch with `CONFIRM=yes`, checks that every try was
+refused, that the canary, your home and your repository's refs are unchanged, and removes the
+clone. One line per check says ok or FAIL.
+
+## Bumping Rust
+
+`rust-toolchain.toml` is the one place the version is written (an exact
+`X.Y.Z`); CI and the image read it from there, and nothing else names it. A bump edits its
+`channel` only, in a pull request of its own: run `make sandbox-image` (the file is an input of
+the tag, so the version is a new tag), then both gates, `make gates` on the host and
+`make sandbox CMD="make gates"`, and fix what the new clippy or rustfmt reports in that same pull
+request.
+
+## Bumping the viewer tools
+
+Each pin lives in one place, and a bump is a new viewer tag:
+
+- Playwright: change `playwright==` in `docs/requirements.in`, regenerate `docs/requirements.txt`
+  with the command in its header (it keeps the hashes), and regenerate `tools/sandbox/playwright.txt`
+  at the same version as its header says; `make sandbox-image-viewer` refuses when the two differ.
+  The new Chromium revision fails the first build with the digest of its installed tree (each
+  file's SHA-256 and mode, and each symbolic link's target): check it, then set
+  `CHROMIUM_TREE_SHA256_AMD64` in `tools/sandbox/Dockerfile.viewer`. Until the image
+  is rebuilt, `IMAGE=viewer` refuses a checkout with the new pin.
+- `wasm-bindgen` and `wasm-opt`: change the versions and checksums in
+  `crates/oxedi_wasm/scripts/install_tools.sh`; the image reads them from there.
+- Node: `NODE_VERSION` and `NODE_SHA256` in `tools/sandbox/Dockerfile.viewer`.
+- Bun: `BUN_VERSION` and `BUN_SHA256` in `tools/sandbox/Dockerfile.viewer`; the checksum of
+  `bun-linux-x64.zip` is in the release's `SHASUMS256.txt`.
+
+## Bumping the audit tools
+
+A cargo-deny or pip-audit bump must pass `make sandbox-tools-check`.
+cargo-deny 0.19.1 and later need the `git` command to fetch the advisory database, which the image
+does not carry, so the image keeps 0.19.0 until that changes.

@@ -1633,6 +1633,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#oxedi.Envelope.DEFAULT_DELIMITERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_DELIMITERS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#oxedi.Envelope.sender_id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1769,6 +1780,62 @@
     <span class="md-ellipsis">
       
         __new__
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.GroupAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GroupAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GroupAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.GroupAuto.FROM_INTERCHANGE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_INTERCHANGE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.TablesAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TablesAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TablesAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TablesAuto.FROM_TABLES" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_TABLES
       
     </span>
   </a>
@@ -2285,6 +2352,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#oxedi.Envelope.DEFAULT_DELIMITERS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DEFAULT_DELIMITERS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#oxedi.Envelope.sender_id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2421,6 +2499,62 @@
     <span class="md-ellipsis">
       
         __new__
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.GroupAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GroupAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GroupAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.GroupAuto.FROM_INTERCHANGE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_INTERCHANGE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.TablesAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TablesAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TablesAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TablesAuto.FROM_TABLES" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_TABLES
       
     </span>
   </a>
@@ -2573,27 +2707,27 @@
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">write</span><span class="p">(</span>
     <span class="n">tables</span><span class="p">:</span> <span class="n">TablesLike</span><span class="p">,</span>
     <span class="n">envelope</span><span class="p">:</span> <span class="n">Envelope</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Spec</span><span class="p">,</span> <span class="n">TablesAuto</span><span class="p">]</span> <span class="o">=</span> <span class="n">TablesAuto</span><span class="o">.</span><span class="n">FROM_TABLES</span><span class="p">,</span>
     <span class="n">allow_findings</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span>
 </code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">write</span><span class="p">(</span>
     <span class="n">tables</span><span class="p">:</span> <span class="n">TablesLike</span><span class="p">,</span>
     <span class="n">envelope</span><span class="p">:</span> <span class="n">Envelope</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Spec</span><span class="p">,</span> <span class="n">TablesAuto</span><span class="p">]</span> <span class="o">=</span> <span class="n">TablesAuto</span><span class="o">.</span><span class="n">FROM_TABLES</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">allow_findings</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="kc">True</span><span class="p">],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">WriteFinding</span><span class="p">]]</span>
 </code></pre></div><div class="doc-signature highlight"><pre><span></span><code><span class="nf">write</span><span class="p">(</span>
     <span class="n">tables</span><span class="p">:</span> <span class="n">TablesLike</span><span class="p">,</span>
     <span class="n">envelope</span><span class="p">:</span> <span class="n">Envelope</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Spec</span><span class="p">,</span> <span class="n">TablesAuto</span><span class="p">]</span> <span class="o">=</span> <span class="n">TablesAuto</span><span class="o">.</span><span class="n">FROM_TABLES</span><span class="p">,</span>
     <span class="n">allow_findings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">WriteFinding</span><span class="p">]]]</span>
 </code></pre></div>          </div>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">write</span><span class="p">(</span>
     <span class="n">tables</span><span class="p">:</span> <span class="n">TablesLike</span><span class="p">,</span>
     <span class="n">envelope</span><span class="p">:</span> <span class="n">Envelope</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Spec</span><span class="p">,</span> <span class="n">TablesAuto</span><span class="p">]</span> <span class="o">=</span> <span class="n">TablesAuto</span><span class="o">.</span><span class="n">FROM_TABLES</span><span class="p">,</span>
     <span class="n">allow_findings</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Union</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">WriteFinding</span><span class="p">]]]</span>
 </code></pre></div>
@@ -2603,8 +2737,9 @@
         <p>Writes tables with a spec's schema as one interchange.</p>
 <p><code>tables</code> is the <code>tables</code> of a parse, or a mapping of table names to
 Arrow, Polars or pandas tables with the spec's columns (a table left out
-has no rows, a column left out is null). <code>spec</code> defaults to the spec
-that parsed the tables, else the built-in 5010 spec. The written file is
+has no rows, a column left out is null). <code>spec</code> defaults to
+<code>TablesAuto.FROM_TABLES</code>: the spec that parsed the tables, else the
+built-in 5010 spec. The written file is
 read back with the spec, and every diagnostic of that read is a finding.</p>
 <p>A null cell in the middle of a segment is written as an empty element,
 which reads back as empty text; only trailing nulls read back as null.</p>
@@ -2725,6 +2860,30 @@ default of <code>sender_qualifier</code> and <code>receiver_qualifier</code>.</p
 
         <p>The first control number when none is given, the default of
 <code>control_number</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.Envelope.DEFAULT_DELIMITERS" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">DEFAULT_DELIMITERS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.Envelope.DEFAULT_DELIMITERS" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">DEFAULT_DELIMITERS</span><span class="p">:</span> <span class="n">Delimiters</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The delimiters of a new envelope, the default of <code>delimiters</code>.</p>
 
     </div>
 
@@ -2935,12 +3094,13 @@ default of <code>sender_qualifier</code> and <code>receiver_qualifier</code>.</p
   </span>
 
 <a href="#oxedi.Envelope.application_sender" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">application_sender</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">application_sender</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">GroupAuto</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The functional group's sender code, when it is not the sender id.</p>
+        <p>The functional group's sender code: the one given, or
+<code>GroupAuto.FROM_INTERCHANGE</code> for the sender id's.</p>
 
     </div>
 
@@ -2959,12 +3119,13 @@ default of <code>sender_qualifier</code> and <code>receiver_qualifier</code>.</p
   </span>
 
 <a href="#oxedi.Envelope.application_receiver" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="n">application_receiver</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">application_receiver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">GroupAuto</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The functional group's receiver code, when it is not the receiver id.</p>
+        <p>The functional group's receiver code: the one given, or
+<code>GroupAuto.FROM_INTERCHANGE</code> for the receiver id's.</p>
 
     </div>
 
@@ -3039,9 +3200,17 @@ default of <code>sender_qualifier</code> and <code>receiver_qualifier</code>.</p
     <span class="n">receiver_qualifier</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ZZ"</span><span class="p">,</span>
     <span class="n">usage_indicator</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"P"</span><span class="p">,</span>
     <span class="n">control_number</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="n">application_sender</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">application_receiver</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Delimiters</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">application_sender</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="o">|</span> <span class="n">GroupAuto</span> <span class="o">=</span> <span class="n">GroupAuto</span><span class="o">.</span><span class="n">FROM_INTERCHANGE</span><span class="p">,</span>
+    <span class="n">application_receiver</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="o">|</span> <span class="n">GroupAuto</span> <span class="o">=</span> <span class="n">GroupAuto</span><span class="o">.</span><span class="n">FROM_INTERCHANGE</span><span class="p">,</span>
+    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Delimiters</span> <span class="o">=</span> <span class="n">Delimiters</span><span class="p">(</span>
+        <span class="n">element</span><span class="o">=</span><span class="sa">b</span><span class="s2">"*"</span><span class="p">,</span>
+        <span class="n">component</span><span class="o">=</span><span class="sa">b</span><span class="s2">":"</span><span class="p">,</span>
+        <span class="n">segment</span><span class="o">=</span><span class="sa">b</span><span class="s2">"~"</span><span class="p">,</span>
+        <span class="n">repetition</span><span class="o">=</span><span class="sa">b</span><span class="s2">"^"</span><span class="p">,</span>
+        <span class="n">release</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="p">),</span>
     <span class="n">line_break</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Envelope</span>
 </code></pre></div>
@@ -3052,13 +3221,153 @@ default of <code>sender_qualifier</code> and <code>receiver_qualifier</code>.</p
 time zone, whole seconds) stamp the interchange and the group: the
 interchange header holds the date without its century and the time
 without its seconds, the group header keeps both. <code>delimiters</code>
-defaults to <code>*</code>, <code>:</code>, <code>~</code> and the repetition separator <code>^</code>;
+defaults to <code>Envelope.DEFAULT_DELIMITERS</code>: <code>*</code>, <code>:</code>, <code>~</code> and the repetition separator <code>^</code>;
 <code>line_break</code> adds a line break after each segment.</p>
 
 
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.GroupAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">GroupAuto</span>
+
+
+<a href="#oxedi.GroupAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of a group code: the core takes it from the interchange.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.GroupAuto.FROM_INTERCHANGE" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FROM_INTERCHANGE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.GroupAuto.FROM_INTERCHANGE" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">FROM_INTERCHANGE</span><span class="p">:</span> <span class="n">GroupAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The interchange's sender or receiver id, trailing spaces trimmed.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.TablesAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">TablesAuto</span>
+
+
+<a href="#oxedi.TablesAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of <code>write</code>'s <code>spec</code>: the core takes the spec of the tables.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.TablesAuto.FROM_TABLES" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FROM_TABLES</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.TablesAuto.FROM_TABLES" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">FROM_TABLES</span><span class="p">:</span> <span class="n">TablesAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The spec of the tables of a parse, else the default built-in.</p>
+
+    </div>
+
+</div>
+
+
+
 
 
 

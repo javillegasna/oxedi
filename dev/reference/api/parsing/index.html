@@ -2147,6 +2147,90 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.SpecAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SpecAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SpecAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SpecAuto.FROM_FILE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_FILE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.DelimitersAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DelimitersAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DelimitersAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DelimitersAuto.FROM_HEADER" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_HEADER
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.ByAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ByAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ByAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.ByAuto.INNERMOST_ENVELOPE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        INNERMOST_ENVELOPE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.ParseError" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3127,6 +3211,90 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.SpecAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SpecAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SpecAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SpecAuto.FROM_FILE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_FILE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.DelimitersAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DelimitersAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="DelimitersAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.DelimitersAuto.FROM_HEADER" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FROM_HEADER
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.ByAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ByAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ByAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.ByAuto.INNERMOST_ENVELOPE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        INNERMOST_ENVELOPE
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.ParseError" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3172,8 +3340,9 @@
 <a href="#oxedi.parse" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">parse</span><span class="p">(</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">Buffer</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Delimiters</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Spec</span> <span class="o">|</span> <span class="n">SpecAuto</span> <span class="o">=</span> <span class="n">SpecAuto</span><span class="o">.</span><span class="n">FROM_FILE</span><span class="p">,</span>
+    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Delimiters</span>
+    <span class="o">|</span> <span class="n">DelimitersAuto</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span>
 </code></pre></div>
@@ -3182,9 +3351,10 @@
 
         <p>Parses a whole file: indexes every segment, runs the loop engine, the
 structure checker and the projector, and returns the document, the
-tables and every diagnostic. Without <code>spec</code>, the built-in spec of the
-version the file declares is used, else the default one. With <code>mask</code>, the
-patient data of the tables and diagnostics is hidden.</p>
+tables and every diagnostic. With <code>SpecAuto.FROM_FILE</code>, the built-in spec
+of the version the file declares is used, else the default one; with
+<code>DelimitersAuto.FROM_HEADER</code>, the delimiters are the ones the <abbr title="Interchange control header segment">ISA</abbr> states.
+With <code>mask</code>, the patient data of the tables and diagnostics is hidden.</p>
 
 
     </div>
@@ -3201,8 +3371,10 @@ patient data of the tables and diagnostics is hidden.</p>
 <a href="#oxedi.parse_file" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">parse_file</span><span class="p">(</span>
     <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="s2">"os.PathLike[str]"</span><span class="p">],</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Delimiters</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Spec</span><span class="p">,</span> <span class="n">SpecAuto</span><span class="p">]</span> <span class="o">=</span> <span class="n">SpecAuto</span><span class="o">.</span><span class="n">FROM_FILE</span><span class="p">,</span>
+    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span>
+        <span class="n">Delimiters</span><span class="p">,</span> <span class="n">DelimitersAuto</span>
+    <span class="p">]</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span>
 </code></pre></div>
@@ -3252,9 +3424,10 @@ without an <abbr title="Interchange control header segment">ISA</abbr> raises <c
 <a href="#oxedi.stream" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">stream</span><span class="p">(</span>
     <span class="n">data</span><span class="p">:</span> <span class="n">Buffer</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"transaction"</span><span class="p">,</span>
-    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Delimiters</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Spec</span> <span class="o">|</span> <span class="n">SpecAuto</span> <span class="o">=</span> <span class="n">SpecAuto</span><span class="o">.</span><span class="n">FROM_FILE</span><span class="p">,</span>
+    <span class="n">by</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">ByAuto</span> <span class="o">=</span> <span class="n">ByAuto</span><span class="o">.</span><span class="n">INNERMOST_ENVELOPE</span><span class="p">,</span>
+    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Delimiters</span>
+    <span class="o">|</span> <span class="n">DelimitersAuto</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stream</span>
 </code></pre></div>
@@ -3262,9 +3435,12 @@ without an <abbr title="Interchange control header segment">ISA</abbr> raises <c
     <div class="doc doc-contents first">
 
         <p>Walks a file and yields a batch each time an instance of loop <code>by</code>
-closes, and one more at the end when anything is left. Without <code>spec</code>,
-the built-in spec of the version the file declares is used, else the
-default one. With <code>mask</code>, the patient data of every batch is hidden.</p>
+closes, and one more at the end when anything is left. With
+<code>SpecAuto.FROM_FILE</code>, the built-in spec of the version the file declares is
+used, else the default one; <code>ByAuto.INNERMOST_ENVELOPE</code> is the spec's
+innermost envelope loop (the transaction for the 835). With <code>mask</code>, the
+patient data of every batch is hidden. A given spec checks <code>by</code> before the
+input is read; the spec the file chooses checks it once the header is read.</p>
 
 
     </div>
@@ -4566,6 +4742,216 @@ Raises <code>ValueError</code> for a value that is not exactly one byte.</p>
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.SpecAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">SpecAuto</span>
+
+
+<a href="#oxedi.SpecAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of a <code>spec</code> parameter: the core chooses the spec.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.SpecAuto.FROM_FILE" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FROM_FILE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.SpecAuto.FROM_FILE" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">FROM_FILE</span><span class="p">:</span> <span class="n">SpecAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The built-in spec of the version the file declares, else the default built-in.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.DelimitersAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">DelimitersAuto</span>
+
+
+<a href="#oxedi.DelimitersAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of a <code>delimiters</code> parameter: the core reads them.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.DelimitersAuto.FROM_HEADER" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FROM_HEADER</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.DelimitersAuto.FROM_HEADER" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">FROM_HEADER</span><span class="p">:</span> <span class="n">DelimitersAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The delimiters the file's <abbr title="Interchange control header segment">ISA</abbr> segment states.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.ByAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">ByAuto</span>
+
+
+<a href="#oxedi.ByAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of a <code>by</code> parameter: the core chooses the loop.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.ByAuto.INNERMOST_ENVELOPE" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">INNERMOST_ENVELOPE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.ByAuto.INNERMOST_ENVELOPE" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">INNERMOST_ENVELOPE</span><span class="p">:</span> <span class="n">ByAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The innermost envelope loop of the spec: the transaction for the 835.</p>
+
+    </div>
+
+</div>
+
+
+
 
 
 

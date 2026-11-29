@@ -1977,7 +1977,7 @@
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">validate</span><span class="p">(</span>
     <span class="n">source</span><span class="p">:</span> <span class="n">Source</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">spec</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Spec</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">Spec</span><span class="p">,</span> <span class="n">SpecAuto</span><span class="p">]</span> <span class="o">=</span> <span class="n">SpecAuto</span><span class="o">.</span><span class="n">FROM_FILE</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">]</span>
 </code></pre></div>
 
@@ -2044,7 +2044,7 @@ spell a word of the message replace that word. Every other attribute,
 and the findings' number and order, stay as without it. The flagged
 places are those of the spec the parse uses: <code>spec</code>, an
 <code>oxedi.Spec</code>, or the built-in spec of the file's version when it is
-<code>None</code>, so a patched spec that flags more columns masks them here as
+<code>oxedi.SpecAuto.FROM_FILE</code>, so a patched spec that flags more columns masks them here as
 <code>parse(source, spec=spec, mask=mask)</code> does. The same spec locates the
 findings' loop paths, as in <code>parse(source, spec=spec)</code>. A failure
 finding for an exception inside pyx12, whose text no flagged place
@@ -2059,7 +2059,8 @@ its datum is <code>ISA</code> instead of the <abbr title="Interchange control he
 pyx12 still reads the original file: the
 mask hides what <code>validate</code> returns, not what pyx12 is given. <code>mask</code>
 of any other type than <code>oxedi.Mask</code> or <code>None</code> raises <code>TypeError</code>,
-and so does <code>spec</code> of any other type than <code>oxedi.Spec</code> or <code>None</code>.</p>
+and so does <code>spec</code> of any other type than <code>oxedi.Spec</code> or
+<code>oxedi.SpecAuto</code>.</p>
 
 
     </div>

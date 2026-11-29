@@ -2136,8 +2136,9 @@ TRN*1*CHK100235*1512345678~
 <li><code>date</code> and <code>time</code>.</li>
 <li><code>usage_indicator</code> (<code>"P"</code> by default).</li>
 <li><code>control_number</code>, the first one (default 1).</li>
-<li><code>application_sender</code> and <code>application_receiver</code>, optional, for the group header.</li>
-<li><code>delimiters</code>: default <code>*</code>, <code>:</code>, <code>~</code> and repetition <code>^</code>.</li>
+<li><code>application_sender</code> and <code>application_receiver</code>, for the group header (default
+  <code>oxedi.GroupAuto.FROM_INTERCHANGE</code>: the interchange id, trailing spaces trimmed).</li>
+<li><code>delimiters</code>, default <code>oxedi.Envelope.DEFAULT_DELIMITERS</code>.</li>
 <li><code>line_break</code>: a line break after each segment.</li>
 </ul>
 <p>A value holding a delimiter is reported, unless the delimiters give a release character

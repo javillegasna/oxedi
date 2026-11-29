@@ -226,11 +226,6 @@ pub const RENDERERS: &[Listed] = &[
         "render_row",
         "a row as the table displays it",
     ),
-    listed(
-        "spec_load/build.rs",
-        "render_trigger",
-        "check_ambiguity holds triggers as text",
-    ),
 ];
 
 /// An item on a type, by the module whose files write it.

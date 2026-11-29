@@ -15,15 +15,50 @@ use super::model::{SegmentModel, SpecModel, VersionModel};
 use super::places::place_columns;
 use super::segments::compile_elements;
 use super::summaries::{compile_default_table, compile_summaries};
-use crate::spec::{
-    DeclaredVersion, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Selector, Spec, Trigger,
-};
+use crate::spec::{DeclaredVersion, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger};
 
-/// The trigger's message text, for the overlapping-triggers error, which holds
-/// it as text.
-// TODO: hold the two triggers as `Selector` values once `check_ambiguity` is restructured.
-fn render_trigger(trigger: &Trigger) -> String {
-    Selector::trigger(trigger).to_string()
+/// How two sibling triggers relate.
+enum Relation {
+    /// Different segments, a position both test with different values, or
+    /// conditions one trigger's contain: the engine prefers the trigger with
+    /// more conditions and the other is the catch-all.
+    Apart,
+    /// The same trigger.
+    Same,
+    /// One segment can satisfy both and neither is more specific.
+    Overlap,
+}
+
+impl Relation {
+    fn of(a: &Trigger, b: &Trigger) -> Relation {
+        let contains = |big: &Trigger, small: &Trigger| {
+            small.conditions.iter().all(|c| big.conditions.contains(c))
+        };
+        let excluded = |a: &Trigger, b: &Trigger| {
+            a.conditions.iter().any(|(position, value)| {
+                b.conditions
+                    .iter()
+                    .any(|(p, v)| p == position && v != value)
+            })
+        };
+        if a.segment != b.segment {
+            Relation::Apart
+        } else if a == b {
+            Relation::Same
+        } else if excluded(a, b) || contains(a, b) || contains(b, a) {
+            Relation::Apart
+        } else {
+            Relation::Overlap
+        }
+    }
+}
+
+/// Every pair of `siblings`, in spec order.
+fn sibling_pairs(siblings: &[LoopId]) -> impl Iterator<Item = (LoopId, LoopId)> + '_ {
+    siblings
+        .iter()
+        .enumerate()
+        .flat_map(|(i, &first)| siblings[i + 1..].iter().map(move |&second| (first, second)))
 }
 
 /// A spec while it compiles, and the model every step reads.
@@ -66,65 +101,45 @@ impl Spec {
         Ok(build.spec)
     }
 
+    /// The first pair of sibling loops, in spec order, whose triggers cannot be told apart.
     fn check_ambiguity(&self) -> Result<(), SpecError> {
         let groups = std::iter::once(self.roots.as_slice())
             .chain(self.loops.iter().map(|def| def.children.as_slice()));
-        for siblings in groups {
-            for (i, &first) in siblings.iter().enumerate() {
-                for &second in &siblings[i + 1..] {
-                    let trigger = &self.loops[first.0].trigger;
-                    let other = &self.loops[second.0].trigger;
-                    if trigger.segment != other.segment {
-                        continue;
-                    }
-                    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
-                    let parent = self.loops[first.0]
-                        .parent
-                        .map(|parent| self.loops[parent.0].name.clone());
-                    if trigger == other {
-                        return Err(SpecError::AmbiguousTrigger {
-                            first: self.loops[first.0].name.clone(),
-                            second: self.loops[second.0].name.clone(),
-                            parent,
-                            segment: text(&trigger.segment),
-                            conditions: trigger
-                                .conditions
-                                .iter()
-                                .map(|(position, value)| (*position, text(value)))
-                                .collect(),
-                        });
-                    }
-                    // Siblings are told apart when a shared position requires
-                    // different values, or when one trigger's conditions
-                    // contain the other's: the engine then prefers the one
-                    // with more conditions and the other is the catch-all.
-                    let excluded = trigger.conditions.iter().any(|(position, value)| {
-                        other
-                            .conditions
-                            .iter()
-                            .any(|(p, v)| p == position && v != value)
-                    });
-                    let contains = |big: &Trigger, small: &Trigger| {
-                        small
-                            .conditions
-                            .iter()
-                            .all(|condition| big.conditions.contains(condition))
-                    };
-                    let nested = contains(trigger, other) || contains(other, trigger);
-                    if !excluded && !nested {
-                        return Err(SpecError::OverlappingTriggers {
-                            parent,
-                            a: self.loops[first.0].name.clone(),
-                            b: self.loops[second.0].name.clone(),
-                            conditions_a: render_trigger(trigger),
-                            conditions_b: render_trigger(other),
-                        });
-                    }
-                }
-            }
-        }
-        Ok(())
+        let conflict = groups
+            .flat_map(sibling_pairs)
+            .find_map(|(first, second)| self.conflict(first, second));
+        conflict.map_or(Ok(()), Err)
     }
+
+    /// The error for two sibling loops whose triggers cannot be told apart.
+    fn conflict(&self, first: LoopId, second: LoopId) -> Option<SpecError> {
+        let (a, b) = (&self.loops[first.0], &self.loops[second.0]);
+        let parent = || a.parent.map(|parent| self.loops[parent.0].name.clone());
+        match Relation::of(&a.trigger, &b.trigger) {
+            Relation::Apart => None,
+            Relation::Same => Some(SpecError::AmbiguousTrigger {
+                first: a.name.clone(),
+                second: b.name.clone(),
+                parent: parent(),
+                segment: lossy(&a.trigger.segment),
+                conditions: (a.trigger.conditions.iter())
+                    .map(|(position, value)| (*position, lossy(value)))
+                    .collect(),
+            }),
+            Relation::Overlap => Some(SpecError::OverlappingTriggers {
+                parent: parent(),
+                a: a.name.clone(),
+                b: b.name.clone(),
+                trigger_a: Box::new(a.trigger.clone()),
+                trigger_b: Box::new(b.trigger.clone()),
+            }),
+        }
+    }
+}
+
+/// The bytes as text, with U+FFFD for what is not UTF-8.
+fn lossy(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
 }
 
 impl<'m> Build<'m> {

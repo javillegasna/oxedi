@@ -4,9 +4,7 @@
 
 use std::fmt;
 
-use oxedi_core::ColumnType;
-use oxedi_core::column::RowError;
-use oxedi_core::write::WriteError;
+use oxedi_core::api::{ColumnType, RowError, UnknownVersion, WriteError};
 
 use crate::builtins::LookupError;
 use crate::function::FromPanic;
@@ -66,7 +64,7 @@ pub enum CopyError {
     /// `version` names no built-in spec.
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
-        source: oxedi_core::UnknownVersion,
+        source: UnknownVersion,
     },
     /// A field of `delimiters` the envelope does not have.
     UnknownDelimiter {
@@ -181,12 +179,6 @@ impl From<LookupError> for CopyError {
             Ok(source) => CopyError::UnknownVersion { source },
             Err(message) => CopyError::Internal { message },
         }
-    }
-}
-
-impl From<oxedi_core::UnknownVersion> for CopyError {
-    fn from(source: oxedi_core::UnknownVersion) -> CopyError {
-        CopyError::UnknownVersion { source }
     }
 }
 

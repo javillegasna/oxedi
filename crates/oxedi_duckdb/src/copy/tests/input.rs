@@ -1,4 +1,4 @@
-use oxedi_core::ColumnType;
+use oxedi_core::api::ColumnType;
 
 use super::super::error::CopyError;
 use super::super::input::{

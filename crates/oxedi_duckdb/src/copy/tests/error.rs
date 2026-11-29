@@ -1,8 +1,8 @@
 use std::error::Error;
 
-use oxedi_core::column::{CellError, RowError};
-use oxedi_core::write::WriteError;
-use oxedi_core::{ColumnType, UnknownColumn, UnknownTable};
+use oxedi_core::api::{
+    Builtin, CellError, ColumnType, RowError, UnknownColumn, UnknownTable, WriteError,
+};
 
 use super::super::error::CopyError;
 use super::super::options::{DELIMITER_FIELDS, OPTIONS, REQUIRED};
@@ -112,7 +112,7 @@ fn output_when_the_size_cannot_be_measured() {
 #[test]
 fn unknown_version() {
     let error = CopyError::UnknownVersion {
-        source: oxedi_core::Builtin::find_text("835", "3070").unwrap_err(),
+        source: Builtin::find_text("835", "3070").unwrap_err(),
     };
     assert_eq!(
         error.to_string(),

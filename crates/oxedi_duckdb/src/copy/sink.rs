@@ -8,8 +8,7 @@
 use std::ffi::c_void;
 
 use libduckdb_sys as ffi;
-use oxedi_core::value::TimeUnit;
-use oxedi_core::{Cell, ColumnType, Table};
+use oxedi_core::api::{Cell, ColumnType, Table, TimeUnit};
 
 use super::convert;
 use super::error::CopyError;

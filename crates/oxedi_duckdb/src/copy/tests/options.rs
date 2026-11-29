@@ -1,9 +1,8 @@
-use oxedi_core::Delimiters;
-use oxedi_core::value::TimeUnit;
-use oxedi_core::write::{Envelope, GroupCode};
+use oxedi_core::api::{Delimiters, Envelope, GroupCode, TimeUnit};
 
 use super::super::error::CopyError;
 use super::super::options::{Kind, OptionValue, Settings, parse_date, parse_time};
+use crate::options::VersionOption;
 
 fn value(kind: Kind, shown: &str) -> OptionValue {
     OptionValue {
@@ -45,7 +44,7 @@ fn defaults_are_those_of_python() {
         settings,
         Some(Settings {
             envelope: expected,
-            version: "5010".to_owned(),
+            version: VersionOption::FromFile,
         })
     );
 }
@@ -89,7 +88,7 @@ fn every_option_reaches_the_envelope() {
         settings,
         Some(Settings {
             envelope: expected,
-            version: "4010".to_owned(),
+            version: VersionOption::Named("4010".to_owned()),
         })
     );
 }

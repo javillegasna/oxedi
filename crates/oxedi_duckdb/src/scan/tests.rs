@@ -5,6 +5,7 @@ use oxedi_core::api::{ChosenSpec, Document, ReadOptions, Spec, SpecChoice, read}
 use super::project;
 use super::write::{cell_bytes, hugeint};
 use crate::builtins::Builtins;
+use crate::options::VersionOption;
 
 #[test]
 fn hugeint_splits_low_and_high_words() {
@@ -90,7 +91,7 @@ fn a_named_version_reads_a_file_with_its_spec_whatever_the_file_declares() {
         panic!("the interchange indexes");
     };
     let builtins = Builtins::load();
-    let Ok(named) = builtins.by_version("4010") else {
+    let Ok(named) = builtins.by_option(&VersionOption::Named("4010".to_owned())) else {
         panic!("4010 is a built-in");
     };
     let given = SpecChoice::Given(named.spec()).choose(document.segments());

@@ -2,7 +2,7 @@
 //! [`OptionValue`]s.
 
 use libduckdb_sys as ffi;
-use oxedi_core::value::TimeUnit;
+use oxedi_core::api::TimeUnit;
 
 use super::convert::from_hugeint;
 use super::options::{Kind, OptionValue};

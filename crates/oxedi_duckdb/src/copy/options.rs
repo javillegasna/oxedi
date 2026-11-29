@@ -5,13 +5,11 @@
 //! values; [`OptionValue`] is that value read into Rust, so the rules here
 //! do not touch the C API.
 
-use oxedi_core::value::{
-    ConvertError, TimeUnit, days_from_civil, seconds_from, seconds_of_day, time_of_day,
-};
-use oxedi_core::write::{Envelope, GroupCode};
-use oxedi_core::{Builtin, Delimiters};
+use oxedi_core::api::{ConvertError, Delimiters, Envelope, GroupCode, TimeUnit, seconds_from};
+use oxedi_core::value::{days_from_civil, seconds_of_day, time_of_day};
 
 use super::error::CopyError;
+use crate::options::VersionOption;
 
 /// Every option, in the order the messages list them.
 pub const OPTIONS: &[&str] = &[
@@ -92,9 +90,9 @@ pub enum Kind {
 pub struct Settings {
     /// The envelope to write.
     pub envelope: Envelope,
-    /// The version of the built-in spec, as given (checked by the caller
-    /// against the built-ins).
-    pub version: String,
+    /// The version of the built-in spec (checked by the caller against the
+    /// built-ins).
+    pub version: VersionOption,
 }
 
 /// A required option's value.
@@ -235,11 +233,12 @@ fn line_break(value: &OptionValue) -> Result<bool, CopyError> {
     }
 }
 
-/// The version option, the fallback built-in's version when it is not given.
-fn version(given: &[(String, OptionValue)]) -> Result<String, CopyError> {
+/// The version option; the file's own choice (the default built-in) when it
+/// is not given.
+fn version(given: &[(String, OptionValue)]) -> Result<VersionOption, CopyError> {
     match lookup(given, "version").map(|value| (&value.kind, value)) {
-        None => Ok(Builtin::fallback().version.text().to_owned()),
-        Some((Kind::Text(version), _)) => Ok(version.clone()),
+        None => Ok(VersionOption::FromFile),
+        Some((Kind::Text(version), _)) => Ok(VersionOption::Named(version.clone())),
         Some((Kind::Null, _)) => Err(CopyError::NoValue { name: "version" }),
         Some((_, value)) => Err(wrong("version", value, VERSION)),
     }

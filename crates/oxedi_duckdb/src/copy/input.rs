@@ -7,10 +7,7 @@
 //! table, with a DuckDB type its values convert from.
 
 use libduckdb_sys as ffi;
-use oxedi_core::ColumnType;
-use oxedi_core::spec::{require_column, table_columns};
-use oxedi_core::value::TimeUnit;
-use oxedi_core::write::WriteError;
+use oxedi_core::api::{ColumnType, TimeUnit, WriteError, require_column, table_columns};
 
 use super::error::CopyError;
 use crate::builtins::BuiltinSchema;

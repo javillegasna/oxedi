@@ -32,8 +32,7 @@ use std::ffi::{CStr, CString};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use libduckdb_sys as ffi;
-use oxedi_core::write::{Envelope, write};
-use oxedi_core::{Table, Tables};
+use oxedi_core::api::{Envelope, Identity, Table, Tables, write};
 
 use crate::builtins::Builtins;
 use crate::files::ClientContext;
@@ -100,7 +99,7 @@ impl Drop for CopyFunction {
 /// What the bind settled: the spec, the envelope and the input tables.
 struct Bound {
     builtins: Arc<Builtins>,
-    version: &'static str,
+    version: Identity<'static>,
     envelope: Envelope,
     tables: Vec<BoundTable>,
     /// The first file DuckDB asked this bind for. Asking for another one
@@ -188,13 +187,13 @@ unsafe fn bind_with(info: ffi::duckdb_copy_function_bind_info) -> Result<(), Cop
     // SAFETY: `info` is the live bind info (caller contract).
     let given = unsafe { read::options(info) };
     let settings = Settings::parse(&given)?;
-    let builtin = builtins.by_version(&settings.version)?;
+    let builtin = builtins.by_option(&settings.version)?;
     // SAFETY: `info` is live (caller contract).
     let columns = unsafe { input_columns(info) }?;
     let tables = input::bind(builtin, &columns)?;
     let bound = Bound {
         builtins: Arc::clone(builtins),
-        version: builtin.version(),
+        version: builtin.identity(),
         envelope: settings.envelope,
         tables,
         target: Mutex::new(None),
@@ -337,7 +336,7 @@ unsafe fn finalize_with(info: ffi::duckdb_copy_function_finalize_info) -> Result
     let tables = std::mem::take(&mut *state.lock()?);
     let builtin = bound
         .builtins
-        .by_version(bound.version)
+        .by_identity(bound.version)
         .map_err(|_| missing("built-in spec of the bound version"))?;
     let bytes =
         write(builtin.spec(), &Tables::new(tables), &bound.envelope).map_err(CopyError::Write)?;

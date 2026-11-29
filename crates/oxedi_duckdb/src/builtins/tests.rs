@@ -1,6 +1,7 @@
 use oxedi_core::api::{Builtin, Identity};
 
 use super::{Builtins, LookupError};
+use crate::options::VersionOption;
 
 const TABLES: [&str; 5] = [
     "adjustments",
@@ -36,7 +37,7 @@ fn a_version_text_finds_its_schema() {
 fn an_unknown_version_is_the_cores() {
     let builtins = Builtins::load();
     let core = Builtin::find_text("835", "3070").unwrap_err();
-    let Err(error) = builtins.by_version("3070") else {
+    let Err(error) = builtins.by_option(&VersionOption::Named("3070".to_owned())) else {
         panic!("3070 is not a built-in");
     };
     assert_eq!(error.split().unwrap().to_string(), core.to_string());

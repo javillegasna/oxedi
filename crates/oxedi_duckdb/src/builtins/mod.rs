@@ -156,12 +156,6 @@ impl Builtins {
     pub fn by_option(&self, version: &VersionOption) -> Result<&BuiltinSchema, LookupError> {
         self.by_identity(version.identity()?)
     }
-
-    /// The schema of the built-in the version `text` names, in the
-    /// registry's default transaction set.
-    pub fn by_version(&self, text: &str) -> Result<&BuiltinSchema, LookupError> {
-        self.by_identity(Identity::at_text(text)?)
-    }
 }
 
 #[cfg(test)]

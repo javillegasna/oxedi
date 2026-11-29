@@ -18,6 +18,7 @@ __all__ = [
     "CaseReport",
     "Change",
     "ChangeKind",
+    "DateMode",
     "Delimiters",
     "DelimitersAuto",
     "Diagnostic",
@@ -184,6 +185,29 @@ class ChangeKind:
     ADDED: ChangeKind
     r"""
     It is new.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class DateMode:
+    r"""
+    How a mask treats dates: `YEAR` moves each date to January 1 of its year,
+    `SHIFT` moves every date of a row by the same number of days, `KEEP` leaves
+    dates as they are.
+    """
+    YEAR: DateMode
+    r"""
+    Each date moves to January 1 of its year.
+    """
+    SHIFT: DateMode
+    r"""
+    Every date of a row moves by the same number of days.
+    """
+    KEEP: DateMode
+    r"""
+    Dates stay as they are.
     """
     def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
     def __hash__(self) -> builtins.int: ...
@@ -700,10 +724,13 @@ class Mask:
     originals cannot be recovered.
     """
     def __repr__(self) -> builtins.str: ...
-    def __new__(cls, key: builtins.bytes | builtins.str, dates: builtins.str = 'year') -> Mask: ...
+    def __new__(cls, key: builtins.bytes | builtins.str, dates: DateMode = DateMode.YEAR) -> Mask: ...
     def diagnostics(self, diagnostics: typing.Sequence[Diagnostic], document: Document, spec: Spec, own_text: typing.Sequence[builtins.bool] = ()) -> builtins.list[Diagnostic]:
         r"""
-        Copies of `diagnostics`, findings an external validator raised about `document`, masked as `parse` masks its own. A finding whose position in `own_text` is true was written by the adapter: its datum is masked but its message, which holds no value of the file, is kept.
+        Copies of `diagnostics`, findings an external validator raised about
+        `document`, masked as `parse` masks its own. A finding whose position in
+        `own_text` is true was written by the adapter: its datum is masked but
+        its message, which holds no value of the file, is kept.
         """
 
 class ParseError(builtins.ValueError):

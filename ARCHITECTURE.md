@@ -319,7 +319,7 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 | Summaries (`summarize`, `Spec::summaries`) | `Result.summary(name)` (`native.rs`) | — | — |
 | Delimiters (`Delimiters`) | `Delimiters` | — | `View.delimiters` (`DelimitersView`) |
 | Loop tree (`LoopTree`) | — | — | `View.nodes` (`NodeView`) |
-| Mask patient data (`Mask`) | `oxedi.Mask(key, dates='year')` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) | the page's mask switch (`mask_key`) |
+| Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) | the page's mask switch (`mask_key`) |
 | Write (`write::write`) | `oxedi.write(tables, envelope)` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) | — |
 | Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings | — |
 

@@ -70,7 +70,7 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Every exception, class and function of the module, one registration each.
-fn members() -> [Register; 44] {
+fn members() -> [Register; 45] {
     [
         |m| m.add("ParseError", m.py().get_type::<document::ParseError>()),
         |m| m.add("SpecError", m.py().get_type::<spec::SpecError>()),
@@ -94,6 +94,7 @@ fn members() -> [Register; 44] {
         |m| m.add_class::<kit::PyKitOutput>(),
         |m| m.add_class::<kit::PyKitPassed>(),
         |m| m.add_class::<kit::PyKitReport>(),
+        |m| m.add_class::<mask::PyDateMode>(),
         |m| m.add_class::<mask::PyMask>(),
         |m| m.add_class::<validate::PyCapability>(),
         |m| m.add_class::<validate::PyChange>(),

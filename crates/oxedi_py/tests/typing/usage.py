@@ -233,7 +233,7 @@ version: str = oxedi.__version__
 
 
 def masked(data: bytes) -> Result:
-    mask: oxedi.Mask = oxedi.Mask(b"0123456789abcdef", dates="shift")
+    mask: oxedi.Mask = oxedi.Mask(b"0123456789abcdef", dates=oxedi.DateMode.SHIFT)
     batches: Stream = oxedi.stream(data, mask=oxedi.Mask("0123456789abcdef"))
     assert batches
     return oxedi.parse(data, mask=mask)

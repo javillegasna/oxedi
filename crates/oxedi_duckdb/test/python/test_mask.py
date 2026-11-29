@@ -26,7 +26,12 @@ from test_oracle import (
 )
 
 KEY = "oxedi-test-key-0"
-MODES = ["year", "shift", "keep"]
+# The SQL word of each date mode, and the mode the Python mask takes.
+MODES = {
+    "year": oxedi.DateMode.YEAR,
+    "shift": oxedi.DateMode.SHIFT,
+    "keep": oxedi.DateMode.KEEP,
+}
 
 
 def masked_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, mode: str):
@@ -42,7 +47,7 @@ def masked_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, 
 @pytest.mark.parametrize("mode", MODES)
 @pytest.mark.parametrize("path", PARSABLE, ids=file_id)
 def test_every_masked_table_equals_the_masked_parse(con, path, mode) -> None:  # noqa: F811
-    result = oxedi.parse_file(str(path), mask=oxedi.Mask(KEY, dates=mode))
+    result = oxedi.parse_file(str(path), mask=oxedi.Mask(KEY, dates=MODES[mode]))
     for table in tables_of(result):
         if table == DIAGNOSTICS:
             expected = oracle_diagnostics(result)

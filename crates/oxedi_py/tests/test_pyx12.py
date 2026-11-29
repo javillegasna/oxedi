@@ -850,7 +850,7 @@ def place(d):
     return (d.code, d.level, d.segment, d.element, d.component, d.path)
 
 
-@pytest.mark.parametrize("dates", ["year", "shift"])
+@pytest.mark.parametrize("dates", [oxedi.DateMode.YEAR, oxedi.DateMode.SHIFT])
 @pytest.mark.parametrize("name", VALIDATED)
 def test_a_masked_validation_keeps_every_finding_and_quotes_no_patient_value(name, dates):
     assert_masked_like_plain(name, read(name), dates)
@@ -888,7 +888,7 @@ ON_FLAGGED = {
 QUOTED_ONLY = {"claim out of place": "SECRETPCN77"}
 
 
-@pytest.mark.parametrize("dates", ["year", "shift"])
+@pytest.mark.parametrize("dates", [oxedi.DateMode.YEAR, oxedi.DateMode.SHIFT])
 @pytest.mark.parametrize("case", sorted(ON_FLAGGED))
 def test_a_masked_validation_hides_findings_on_flagged_places(case, dates):
     before, after = ON_FLAGGED[case]
@@ -906,7 +906,7 @@ def test_a_masked_validation_hides_findings_on_flagged_places(case, dates):
 def test_a_masked_validation_leaves_words_holding_a_short_flagged_value_as_written():
     # The patient's last name is "D": "Data" in pyx12's message is not it.
     data = balanced_5010().replace(b"NM1*QC*1*DOE*JANE", b"NM1*QC*1*D*J\xe9", 1)
-    plain, masked = assert_masked_like_plain("short name", data, "year")
+    plain, masked = assert_masked_like_plain("short name", data, oxedi.DateMode.YEAR)
     ((before, after),) = [
         (p, m) for p, m in zip(plain, masked) if p.datum == "J\xe9".encode("latin-1")
     ]

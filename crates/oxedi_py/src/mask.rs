@@ -12,6 +12,75 @@ use crate::diagnostic::PyDiagnostic;
 use crate::document::PyDocument;
 use crate::spec::PySpec;
 
+/// A date mode's member, hashable so the class compares and hashes by value.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Mode {
+    Year,
+    Shift,
+    Keep,
+}
+
+/// How a mask treats dates: `YEAR` moves each date to January 1 of its year,
+/// `SHIFT` moves every date of a row by the same number of days, `KEEP` leaves
+/// dates as they are.
+#[gen_stub_pyclass(module = "oxedi._core")]
+#[pyclass(name = "DateMode", module = "oxedi", eq, frozen, hash, from_py_object)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PyDateMode(Mode);
+
+impl From<DateMode> for PyDateMode {
+    fn from(mode: DateMode) -> PyDateMode {
+        PyDateMode(match mode {
+            DateMode::Year => Mode::Year,
+            DateMode::Shift => Mode::Shift,
+            DateMode::Keep => Mode::Keep,
+        })
+    }
+}
+
+impl From<PyDateMode> for DateMode {
+    fn from(mode: PyDateMode) -> DateMode {
+        match mode.0 {
+            Mode::Year => DateMode::Year,
+            Mode::Shift => DateMode::Shift,
+            Mode::Keep => DateMode::Keep,
+        }
+    }
+}
+
+#[gen_stub_pymethods]
+#[pymethods]
+impl PyDateMode {
+    /// Each date moves to January 1 of its year.
+    #[classattr]
+    #[pyo3(name = "YEAR")]
+    fn year() -> PyDateMode {
+        PyDateMode(Mode::Year)
+    }
+
+    /// Every date of a row moves by the same number of days.
+    #[classattr]
+    #[pyo3(name = "SHIFT")]
+    fn shift() -> PyDateMode {
+        PyDateMode(Mode::Shift)
+    }
+
+    /// Dates stay as they are.
+    #[classattr]
+    #[pyo3(name = "KEEP")]
+    fn keep() -> PyDateMode {
+        PyDateMode(Mode::Keep)
+    }
+
+    fn __repr__(&self) -> &'static str {
+        match self.0 {
+            Mode::Year => "DateMode.YEAR",
+            Mode::Shift => "DateMode.SHIFT",
+            Mode::Keep => "DateMode.KEEP",
+        }
+    }
+}
+
 /// Hides the patient data of a parse: the columns the spec flags as
 /// patient data are replaced by keyed tokens or shifted dates, and the
 /// diagnostics that quote them are masked the same way. The same key always
@@ -27,17 +96,16 @@ pub struct PyMask {
 #[pymethods]
 impl PyMask {
     /// A mask from `key` (at least 16 bytes; a `str` is encoded as UTF-8)
-    /// and `dates`: `"year"` (the default) moves each date to January 1 of
-    /// its year, `"shift"` moves every date of a row by the same number of
-    /// days, and `"keep"` leaves dates as they are. Raises `ValueError` for
-    /// a short key or an unknown mode.
+    /// and `dates`, a `DateMode` that defaults to `DateMode.YEAR`. Raises
+    /// `ValueError` for a short key and `TypeError` for a `dates` that is not
+    /// a `DateMode`.
     #[new]
     #[pyo3(
-        signature = (key, dates = "year"),
-        text_signature = "(key, dates='year')"
+        signature = (key, dates = PyDateMode(Mode::Year)),
+        text_signature = "(key, dates=DateMode.YEAR)"
     )]
     #[gen_stub(skip)]
-    fn new(key: &Bound<'_, PyAny>, dates: &str) -> PyResult<Self> {
+    fn new(key: &Bound<'_, PyAny>, dates: PyDateMode) -> PyResult<Self> {
         let bytes: Vec<u8> = if let Ok(text) = key.cast::<PyString>() {
             text.to_cow()?.as_bytes().to_vec()
         } else if let Ok(bytes) = key.cast::<PyBytes>() {
@@ -48,14 +116,15 @@ impl PyMask {
                 key.get_type().name()?
             )));
         };
-        let dates = DateMode::parse(dates).map_err(|err| PyValueError::new_err(err.to_string()))?;
-        let inner =
-            Mask::new(&bytes, dates).map_err(|err| PyValueError::new_err(err.to_string()))?;
+        let inner = Mask::new(&bytes, dates.into())
+            .map_err(|err| PyValueError::new_err(err.to_string()))?;
         Ok(PyMask { inner })
     }
 
-    /// Copies of `diagnostics`, an external validator's findings about `document`,
-    /// masked as `parse` masks its own; a message flagged in `own_text` is kept.
+    /// Copies of `diagnostics`, findings an external validator raised about
+    /// `document`, masked as `parse` masks its own. A finding whose position in
+    /// `own_text` is true was written by the adapter: its datum is masked but
+    /// its message, which holds no value of the file, is kept.
     #[pyo3(
         signature = (diagnostics, document, spec, own_text=Vec::new()),
         text_signature = "($self, diagnostics, document, spec, own_text=())"
@@ -80,7 +149,8 @@ impl PyMask {
     }
 
     fn __repr__(&self) -> String {
-        format!("Mask(key=<hidden>, dates='{}')", self.inner.dates().word())
+        let dates = PyDateMode::from(self.inner.dates());
+        format!("Mask(key=<hidden>, dates={})", dates.__repr__())
     }
 }
 
@@ -88,7 +158,7 @@ pyo3_stub_gen::inventory::submit! {
     gen_methods_from_python! {
         r#"
         class PyMask:
-            def __new__(cls, key: builtins.bytes | builtins.str, dates: builtins.str = "year") -> Mask: ...
+            def __new__(cls, key: builtins.bytes | builtins.str, dates: DateMode = DateMode.YEAR) -> Mask: ...
             def diagnostics(
                 self,
                 diagnostics: typing.Sequence[Diagnostic],
@@ -96,7 +166,10 @@ pyo3_stub_gen::inventory::submit! {
                 spec: Spec,
                 own_text: typing.Sequence[builtins.bool] = (),
             ) -> builtins.list[Diagnostic]:
-                """Copies of `diagnostics`, findings an external validator raised about `document`, masked as `parse` masks its own. A finding whose position in `own_text` is true was written by the adapter: its datum is masked but its message, which holds no value of the file, is kept."""
+                """Copies of `diagnostics`, findings an external validator raised about
+                `document`, masked as `parse` masks its own. A finding whose position in
+                `own_text` is true was written by the adapter: its datum is masked but
+                its message, which holds no value of the file, is kept."""
         "#
     }
 }

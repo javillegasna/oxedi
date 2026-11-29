@@ -580,13 +580,16 @@ a release. The Python package and the DuckDB extension are versioned and tagged 
 
 ## Complexity
 
-**Targets.** Per function: cyclomatic complexity (CCN) of 6–7, nesting no deeper than 3, at
-most 8 branches. Flat per-variant dispatch (a big `Display` or kind `match`) is the expected
-exception. No pinned tool counts branches apart from CCN, so the 8-branch limit is checked in
-review.
+### Targets
 
-**The ratchet.** Today's code is the baseline: nothing may get worse, and a function over a
-target may only shrink. Two checks hold that line:
+Per function: cyclomatic complexity (CCN) of 6–7, nesting no deeper than 3, at most 8 branches.
+Flat per-variant dispatch (a big `Display` or kind `match`) is the expected exception. No pinned
+tool counts branches apart from CCN, so the 8-branch limit is checked in review.
+
+### The ratchet
+
+Today's code is the baseline: nothing may get worse, and a function over a target may only
+shrink. Two checks hold that line:
 
 - Clippy (`make clippy`) caps cognitive complexity, nesting, function length and argument count
   at today's largest values, set in `clippy.toml`. Lower a ceiling when a refactor brings the
@@ -598,51 +601,81 @@ target may only shrink. Two checks hold that line:
   Workflows area (see [CI](#ci)). The tool is in `tools/complexity/` (see
   [tools/README.md](tools/README.md)); its tests run with `.github/scripts/lint.sh`.
 
-**What it reports.** Every line says how to resolve it:
+```mermaid
+flowchart LR
+  change["Your change"] --> run["make complexity"]
+  run --> lizard["lizard measures CCN and nesting"]
+  lizard --> compare["Compare with<br/>.github/complexity-baseline.txt"]
+  lizard --> dup["Look for duplicate blocks"]
+  compare --> lines["FAIL, STALE, TOUCHED or MOVED"]
+  dup --> dupline["DUPLICATE"]
+  lines --> fix["The fix each line names"]
+  dupline --> fix
+  classDef step fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef out fill:#fef9c3,stroke:#a16207,color:#111
+  class change,run,lizard,compare,dup step
+  class lines,dupline,fix out
+```
 
-- `FAIL`: a function is over a target and not in the baseline, or worse than its entry.
-  Simplify it.
-- `STALE`: an entry is better than recorded, or its function is within the targets or gone.
-  Run `make complexity-update` and commit the baseline with the refactor, so the baseline
-  shrinks.
-- `TOUCHED`: this change modifies a function that is in the baseline and leaves it over a
-  target. See [Touch it, fix it](#touch-it-fix-it).
-- `MOVED`: a file was moved or renamed, and a function in it matches its old entry, no worse.
-  Run `make complexity-update` to record the new path.
-- `DUPLICATE`: the same code is written in two or more places. Write it once and use it from
-  each place.
+### What it reports
 
-**Duplicate code.** `make complexity` also looks for copied code in every tracked Rust, Python
-and JavaScript file, tests, benches, examples and tooling included, with the same pinned lizard
-(its duplicate extension at its default size of 70 tokens). There is no baseline: every block it
-finds fails with a `DUPLICATE` line naming each copy's file and lines. A Rust module's list of its
-files is not code written twice: a block whose every line is a `mod` declaration, an attribute or
-blank is not reported, so a `tests/mod.rs` can list one topic per file of its module. Remove a real
-duplicate at its cause: a helper or fixture each place calls, a table of cases or
-`pytest.mark.parametrize`, a shared base class. Rewording one copy until it no longer matches does
-not count.
+Every line says how to resolve it:
 
-**Touch it, fix it.** A change that modifies a function listed in the baseline must leave it
-within the targets (CCN 7 or less, nesting 3 or less). The check diffs your change against the
-base (`origin/master` locally, the base of the push or pull request in CI; set `COMPLEXITY_BASE`
-to use another ref) and reports a `TOUCHED` line for each such function that is still over a
-target. A function is modified when a changed line, committed or not, falls inside it, so
-moving or re-indenting a function inside its file counts, and so does editing one in a file you
-rename. Moving a file without editing its functions modifies nothing. To fix it, find the cause
-and remove it with the fitting pattern or data structure: a table instead of a chain of `if`s,
-an enum with a method instead of repeated `match`es, a parser that reads one step per function. Splitting the function into pieces that
-call each other only moves the complexity, so it does not count. Flat per-variant dispatch is
-the one exception: record it with `make complexity-update ACCEPT='path::function'`, which marks
-its baseline line `flat`, and explain it in the pull request's **Intent**. When the check
-cannot find the base (no `origin/master`, a shallow clone), it prints one line saying it skipped
-the touched check and does not fail.
+| Line | Means | What to do |
+|---|---|---|
+| `FAIL` | A function is over a target and not in the baseline, or worse than its entry. | Simplify it. |
+| `STALE` | An entry is better than recorded, or its function is within the targets or gone. | Run `make complexity-update` and commit the baseline with the refactor, so the baseline shrinks. |
+| `TOUCHED` | This change modifies a function that is in the baseline and leaves it over a target. | See [Touch it, fix it](#touch-it-fix-it). |
+| `MOVED` | A file was moved or renamed, and a function in it matches its old entry, no worse. | Run `make complexity-update` to record the new path. |
+| `DUPLICATE` | The same code is written in two or more places. | Write it once and use it from each place. |
 
-**Reviewed exceptions.** Adding a variant to a flat dispatch, such as one more arm in an
-error's `Display`, raises its CCN by one and is acceptable. Record it with
-`make complexity-update ACCEPT='path::function'` (several separated by spaces) and say why in
-the pull request's **Intent**. `ACCEPT` also marks the entry `flat`, which exempts it from the
-touch rule from then on, so use it only for flat per-variant dispatch (an error's `Display`, a
-kind `match`). Nothing else is accepted this way: fix the cause instead.
+### Duplicate code
+
+`make complexity` also looks for copied code in every tracked Rust, Python and JavaScript file,
+tests, benches, examples and tooling included, with the same pinned lizard (its duplicate
+extension at its default size of 70 tokens). There is no baseline: every block it finds fails
+with a `DUPLICATE` line naming each copy's file and lines.
+
+A Rust module's list of its files is not code written twice: a block whose every line is a `mod`
+declaration, an attribute or blank is not reported, so a `tests/mod.rs` can list one topic per
+file of its module.
+
+Remove a real duplicate at its cause: a helper or fixture each place calls, a table of cases or
+`pytest.mark.parametrize`, a shared base class. Rewording one copy until it no longer matches
+does not count.
+
+### Touch it, fix it
+
+A change that modifies a function listed in the baseline must leave it within the targets (CCN 7
+or less, nesting 3 or less). The check diffs your change against the base (`origin/master`
+locally, the base of the push or pull request in CI; set `COMPLEXITY_BASE` to use another ref)
+and reports a `TOUCHED` line for each such function that is still over a target.
+
+A function is modified when a changed line, committed or not, falls inside it, so moving or
+re-indenting a function inside its file counts, and so does editing one in a file you rename.
+Moving a file without editing its functions modifies nothing.
+
+To fix it, find the cause and remove it with the fitting pattern or data structure: a table
+instead of a chain of `if`s, an enum with a method instead of repeated `match`es, a parser that
+reads one step per function. Splitting the function into pieces that call each other only moves
+the complexity, so it does not count.
+
+Flat per-variant dispatch is the one exception: record it with
+`make complexity-update ACCEPT='path::function'`, which marks its baseline line `flat`, and
+explain it in the pull request's **Intent**. When the check cannot find the base (no
+`origin/master`, a shallow clone), it prints one line saying it skipped the touched check and
+does not fail.
+
+### Reviewed exceptions
+
+Adding a variant to a flat dispatch, such as one more arm in an error's `Display`, raises its CCN
+by one and is acceptable. Record it with `make complexity-update ACCEPT='path::function'`
+(several separated by spaces) and say why in the pull request's **Intent**.
+
+`ACCEPT` also marks the entry `flat`, which exempts it from the touch rule from then on, so use
+it only for flat per-variant dispatch (an error's `Display`, a kind `match`). Nothing else is
+accepted this way: fix the cause instead.
+
 On a pull request, CI lists every added or raised entry, and every entry newly marked `flat`, in
 the job summary, and changes to the baseline or `clippy.toml` need the maintainer's review
 (`.github/CODEOWNERS`).

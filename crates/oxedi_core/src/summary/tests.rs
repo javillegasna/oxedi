@@ -323,3 +323,62 @@ fn every_summary_error_displays_in_full() {
         assert!(std::error::Error::source(&err).is_none(), "{err}");
     }
 }
+
+#[test]
+fn every_summary_error_has_its_class() {
+    let cases = [
+        (
+            SummaryError::Undeclared {
+                summary: text("s"),
+                declared: Vec::new(),
+            },
+            SummaryErrorClass::Lookup,
+        ),
+        (
+            SummaryError::MissingTable {
+                summary: text("s"),
+                table: text("t"),
+                present: Vec::new(),
+            },
+            SummaryErrorClass::Lookup,
+        ),
+        (
+            SummaryError::MissingColumn {
+                summary: text("s"),
+                table: text("t"),
+                column: text("c"),
+            },
+            SummaryErrorClass::Lookup,
+        ),
+        (
+            SummaryError::NotDecimal {
+                summary: text("s"),
+                table: text("t"),
+                column: text("c"),
+                found: ColumnType::Binary,
+            },
+            SummaryErrorClass::Type,
+        ),
+        (
+            SummaryError::NotOneRow {
+                summary: text("s"),
+                table: text("t"),
+                rows: 2,
+            },
+            SummaryErrorClass::Value,
+        ),
+        (
+            SummaryError::Overflow {
+                summary: text("s"),
+                table: text("t"),
+                column: text("c"),
+                row: 0,
+                amount: text("1"),
+            },
+            SummaryErrorClass::Value,
+        ),
+    ];
+    for (error, class) in cases {
+        assert_eq!(error.class(), class, "{error:?}");
+    }
+}

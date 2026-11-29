@@ -12,39 +12,17 @@ use crate::diagnostic::PyDiagnostic;
 use crate::document::PyDocument;
 use crate::spec::PySpec;
 
-/// A date mode's member, hashable so the class compares and hashes by value.
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
-enum Mode {
-    Year,
-    Shift,
-    Keep,
-}
-
 /// How a mask treats dates: `YEAR` moves each date to January 1 of its year,
 /// `SHIFT` moves every date of a row by the same number of days, `KEEP` leaves
 /// dates as they are.
 #[gen_stub_pyclass(module = "oxedi._core")]
 #[pyclass(name = "DateMode", module = "oxedi", eq, frozen, hash, from_py_object)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
-pub struct PyDateMode(Mode);
+pub struct PyDateMode(DateMode);
 
 impl From<DateMode> for PyDateMode {
     fn from(mode: DateMode) -> PyDateMode {
-        PyDateMode(match mode {
-            DateMode::Year => Mode::Year,
-            DateMode::Shift => Mode::Shift,
-            DateMode::Keep => Mode::Keep,
-        })
-    }
-}
-
-impl From<PyDateMode> for DateMode {
-    fn from(mode: PyDateMode) -> DateMode {
-        match mode.0 {
-            Mode::Year => DateMode::Year,
-            Mode::Shift => DateMode::Shift,
-            Mode::Keep => DateMode::Keep,
-        }
+        PyDateMode(mode)
     }
 }
 
@@ -55,29 +33,25 @@ impl PyDateMode {
     #[classattr]
     #[pyo3(name = "YEAR")]
     fn year() -> PyDateMode {
-        PyDateMode(Mode::Year)
+        PyDateMode(DateMode::Year)
     }
 
     /// Every date of a row moves by the same number of days.
     #[classattr]
     #[pyo3(name = "SHIFT")]
     fn shift() -> PyDateMode {
-        PyDateMode(Mode::Shift)
+        PyDateMode(DateMode::Shift)
     }
 
     /// Dates stay as they are.
     #[classattr]
     #[pyo3(name = "KEEP")]
     fn keep() -> PyDateMode {
-        PyDateMode(Mode::Keep)
+        PyDateMode(DateMode::Keep)
     }
 
-    fn __repr__(&self) -> &'static str {
-        match self.0 {
-            Mode::Year => "DateMode.YEAR",
-            Mode::Shift => "DateMode.SHIFT",
-            Mode::Keep => "DateMode.KEEP",
-        }
+    fn __repr__(&self) -> String {
+        format!("DateMode.{}", self.0.word().to_ascii_uppercase())
     }
 }
 
@@ -101,7 +75,7 @@ impl PyMask {
     /// a `DateMode`.
     #[new]
     #[pyo3(
-        signature = (key, dates = PyDateMode(Mode::Year)),
+        signature = (key, dates = PyDateMode(DateMode::Year)),
         text_signature = "(key, dates=DateMode.YEAR)"
     )]
     #[gen_stub(skip)]
@@ -116,8 +90,8 @@ impl PyMask {
                 key.get_type().name()?
             )));
         };
-        let inner = Mask::new(&bytes, dates.into())
-            .map_err(|err| PyValueError::new_err(err.to_string()))?;
+        let inner =
+            Mask::new(&bytes, dates.0).map_err(|err| PyValueError::new_err(err.to_string()))?;
         Ok(PyMask { inner })
     }
 

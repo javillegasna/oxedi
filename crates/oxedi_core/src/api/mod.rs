@@ -57,7 +57,7 @@ pub use crate::vocabulary::DateMode;
 
 // Tables: the columns and the checked conversions into their cells.
 pub use crate::column::{Cell, CellError, Column, ColumnData, RowError, Table, Tables};
-pub use crate::summary::{SummaryError, SummaryValue, summarize};
+pub use crate::summary::{SummaryError, SummaryErrorClass, SummaryValue, summarize};
 pub use crate::value::{
     ColumnType, ConvertError, TimeUnit, date_from_midnight, date_from_millis, decimal_display,
     integer_from_f64, integer_from_i128, integer_from_u128, rescale, seconds_from,

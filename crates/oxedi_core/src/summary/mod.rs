@@ -12,7 +12,7 @@ mod error;
 #[cfg(test)]
 mod tests;
 
-pub use error::SummaryError;
+pub use error::{SummaryError, SummaryErrorClass};
 
 use std::borrow::Cow;
 use std::collections::HashSet;

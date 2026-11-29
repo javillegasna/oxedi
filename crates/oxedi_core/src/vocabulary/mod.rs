@@ -126,7 +126,7 @@ impl Vocabulary for Phi {
 serde_by_word!(Phi);
 
 /// What happens to a date.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DateMode {
     /// January 1 of the same year.
     Year,

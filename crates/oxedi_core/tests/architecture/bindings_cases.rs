@@ -45,7 +45,7 @@ fn a_pending_root_item_is_not_reported() {
 fn a_renamed_dependency_says_where_and_what_to_do() {
     let manifest =
         "[dependencies]\ncore = { path = \"../oxedi_core\", package = \"oxedi_core\" }\n";
-    let found = manifest_violation(&PENDING, manifest);
+    let found = manifest_violation(&PENDING, manifest, "");
     assert_eq!(
         found.map(|v| v.to_string()).as_deref(),
         Some(
@@ -58,7 +58,7 @@ fn a_renamed_dependency_says_where_and_what_to_do() {
 fn a_dependency_by_its_name_is_accepted() {
     let manifest = "[dependencies]\noxedi_core = { path = \"../oxedi_core\" }\n";
     assert_eq!(
-        manifest_violation(&PENDING, manifest),
+        manifest_violation(&PENDING, manifest, ""),
         None::<BindingViolation>
     );
 }
@@ -79,7 +79,7 @@ fn a_pending_item_no_file_names_says_to_remove_it() {
 #[test]
 fn a_renamed_dependency_in_single_quotes_is_found() {
     let manifest = "core = { path = '../oxedi_core', package = 'oxedi_core' }";
-    assert!(manifest_violation(&PENDING, manifest).is_some());
+    assert!(manifest_violation(&PENDING, manifest, "").is_some());
 }
 
 #[test]
@@ -90,4 +90,35 @@ fn an_extern_crate_alias_keeps_its_keyword() {
             "oxedi_wasm aliases the core crate · crates/oxedi_wasm/src/parse.rs:1 · extern crate oxedi_core as x · name oxedi_core::api in each path"
         ]
     );
+}
+
+#[test]
+fn a_workspace_rename_the_binding_takes_is_found() {
+    let workspace = "[workspace.dependencies]\nfoo = { package = \"oxedi_core\", path = \"crates/oxedi_core\" }\n";
+    let manifest = "[dependencies]\nfoo.workspace = true\n";
+    assert_eq!(
+        manifest_violation(&PENDING, manifest, workspace)
+            .map(|v| v.to_string())
+            .as_deref(),
+        Some(
+            "oxedi_wasm takes the core crate from a renamed entry of [workspace.dependencies] in the root Cargo.toml · foo = { package = \"oxedi_core\", path = \"crates/oxedi_core\" } · name the entry oxedi_core, without package"
+        )
+    );
+}
+
+#[test]
+fn a_workspace_rename_no_binding_takes_is_accepted() {
+    let workspace = "foo = { package = \"oxedi_core\", path = \"crates/oxedi_core\" }\n";
+    let manifest = "[dependencies]\nserde.workspace = true\n";
+    assert_eq!(
+        manifest_violation(&PENDING, manifest, workspace),
+        None::<BindingViolation>
+    );
+}
+
+#[test]
+fn a_workspace_rename_taken_as_an_inline_table_without_spaces_is_found() {
+    let workspace = "foo = { package = \"oxedi_core\", path = \"crates/oxedi_core\" }\n";
+    let manifest = "[dependencies]\nfoo={workspace=true}\n";
+    assert!(manifest_violation(&PENDING, manifest, workspace).is_some());
 }

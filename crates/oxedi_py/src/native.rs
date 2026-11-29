@@ -1,7 +1,7 @@
 //! The summaries a spec declares, read for `Result.summary`: the core
 //! computes them, this module turns the value and the errors into Python's.
 
-use oxedi_core::api::{SummaryError, SummaryValue, decimal_display, summarize};
+use oxedi_core::api::{SummaryErrorClass, SummaryValue, decimal_display, summarize};
 use pyo3::exceptions::{PyKeyError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -16,14 +16,10 @@ type Row = Option<Vec<(String, Option<String>)>>;
 fn summary(tables: &PyTables, name: &str) -> PyResult<SummaryValue> {
     summarize(tables.spec(), name, tables.tables()).map_err(|error| {
         let text = format!("Result.summary({name:?}): {error}");
-        match error {
-            SummaryError::Undeclared { .. }
-            | SummaryError::MissingTable { .. }
-            | SummaryError::MissingColumn { .. } => PyKeyError::new_err(text),
-            SummaryError::NotDecimal { .. } => PyTypeError::new_err(text),
-            SummaryError::NotOneRow { .. } | SummaryError::Overflow { .. } => {
-                PyValueError::new_err(text)
-            }
+        match error.class() {
+            SummaryErrorClass::Lookup => PyKeyError::new_err(text),
+            SummaryErrorClass::Type => PyTypeError::new_err(text),
+            SummaryErrorClass::Value => PyValueError::new_err(text),
         }
     })
 }

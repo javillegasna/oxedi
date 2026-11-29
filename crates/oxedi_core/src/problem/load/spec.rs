@@ -3,6 +3,7 @@
 use std::fmt;
 
 use super::text::{Under, write_ambiguous, write_cycle};
+use crate::spec::Selector;
 use crate::spec_load::SpecError;
 
 impl fmt::Display for SpecError {
@@ -121,14 +122,16 @@ impl fmt::Display for SpecError {
                 parent,
                 a,
                 b,
-                conditions_a,
-                conditions_b,
+                trigger_a,
+                trigger_b,
             } => write!(
                 f,
                 "loops {a:?} and {b:?} under {} can open on the same segment: {a:?} on \
-                 {conditions_a}, {b:?} on {conditions_b}, no position they both test requires \
+                 {}, {b:?} on {}, no position they both test requires \
                  different values, and neither trigger is more specific than the other",
-                Under(parent.as_deref())
+                Under(parent.as_deref()),
+                Selector::trigger(trigger_a),
+                Selector::trigger(trigger_b),
             ),
             SpecError::BadSummary { summary, reason } => write!(f, "summary {summary:?}: {reason}"),
             SpecError::UnknownDefaultTable { table, known } => write!(

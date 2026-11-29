@@ -165,6 +165,7 @@ mod by_module {
     use oxedi_core::spec_load::VersionModel;
     use oxedi_core::spec_load::merge_patch;
     use oxedi_core::summary::SummaryError;
+    use oxedi_core::summary::SummaryErrorClass;
     use oxedi_core::summary::SummaryValue;
     use oxedi_core::summary::summarize;
     use oxedi_core::tokenizer::Tokenizer;
@@ -315,6 +316,7 @@ mod api_door {
     use oxedi_core::api::SpecError;
     use oxedi_core::api::SpecPlace;
     use oxedi_core::api::SummaryError;
+    use oxedi_core::api::SummaryErrorClass;
     use oxedi_core::api::SummaryValue;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;

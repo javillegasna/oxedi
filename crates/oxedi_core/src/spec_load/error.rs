@@ -9,7 +9,7 @@ use super::package::{HeaderError, PackageId, StackError};
 use super::segments::ElementDefError;
 use super::summary_error::SummaryDefError;
 use super::table_error::TableDefError;
-use crate::spec::Selector;
+use crate::spec::{Selector, Trigger};
 
 /// Why a spec could not be loaded. Each variant names where in the spec the fault is.
 #[derive(Debug)]
@@ -202,10 +202,10 @@ pub enum SpecError {
         a: String,
         /// Second loop, in spec order.
         b: String,
-        /// The first loop's trigger, e.g. `"N1" where {1: "PR"}`.
-        conditions_a: String,
-        /// The second loop's trigger, written the same way.
-        conditions_b: String,
+        /// The first loop's trigger, boxed to keep the error small.
+        trigger_a: Box<Trigger>,
+        /// The second loop's trigger.
+        trigger_b: Box<Trigger>,
     },
     /// A summary is invalid.
     BadSummary {

@@ -163,8 +163,14 @@ fn overlapping_triggers_display_both_loops_and_their_triggers() {
         parent: Some("transaction".into()),
         a: "1000A".into(),
         b: "1000C".into(),
-        conditions_a: "\"N1\" where {1: \"PR\"}".into(),
-        conditions_b: "\"N1\" where {2: \"X\"}".into(),
+        trigger_a: Box::new(Trigger {
+            segment: b"N1".to_vec(),
+            conditions: vec![(1, b"PR".to_vec())],
+        }),
+        trigger_b: Box::new(Trigger {
+            segment: b"N1".to_vec(),
+            conditions: vec![(2, b"X".to_vec())],
+        }),
     };
     assert_eq!(
         err.to_string(),
@@ -175,8 +181,14 @@ fn overlapping_triggers_display_both_loops_and_their_triggers() {
         parent: None,
         a: "a".into(),
         b: "b".into(),
-        conditions_a: "\"AA\" where {1: \"X\"}".into(),
-        conditions_b: "\"AA\" where {2: \"Y\"}".into(),
+        trigger_a: Box::new(Trigger {
+            segment: b"AA".to_vec(),
+            conditions: vec![(1, b"X".to_vec())],
+        }),
+        trigger_b: Box::new(Trigger {
+            segment: b"AA".to_vec(),
+            conditions: vec![(2, b"Y".to_vec())],
+        }),
     };
     assert_eq!(
         err.to_string(),

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use oxedi_core::{Table, Tables};
+use oxedi_core::api::{Table, Tables};
 use pyo3::exceptions::{PyImportError, PyKeyError, PyRuntimeError};
 use pyo3::prelude::*;
 use pyo3::types::{PyCapsule, PyDict, PyIterator, PyTuple};
@@ -146,16 +146,21 @@ impl PyTables {
 
     #[gen_stub(skip)]
     fn __getitem__(&self, name: &str) -> PyResult<PyTable> {
-        match self.tables.iter().position(|table| table.name() == name) {
-            Some(index) => Ok(PyTable {
+        self.spec
+            .require_table(name)
+            .map_err(|error| PyKeyError::new_err(error.to_string()))?;
+        self.tables
+            .iter()
+            .position(|table| table.name() == name)
+            .map(|index| PyTable {
                 tables: Arc::clone(&self.tables),
                 index,
-            }),
-            None => Err(PyKeyError::new_err(format!(
-                "there is no table \"{name}\"; the tables are: {}",
-                self.names().join(", ")
-            ))),
-        }
+            })
+            .ok_or_else(|| {
+                PyRuntimeError::new_err(format!(
+                    "table \"{name}\" is in the spec but these tables hold no such table; this is a bug in oxedi, please report it"
+                ))
+            })
     }
 
     /// Every table as text: title, header and one line per row.

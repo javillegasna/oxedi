@@ -1,6 +1,11 @@
 //! `Document`, `Segment` and `Delimiters`: the file held losslessly.
 
-use oxedi_core::api::{self, Delimiters, Document, Element, Segment};
+use std::num::NonZeroUsize;
+
+use oxedi_core::api::{
+    self, DelimiterRole, Delimiters, Document, Element, Envelope, Segment, SegmentIndex,
+    SegmentOutOfRange,
+};
 use pyo3::exceptions::{PyIndexError, PyOverflowError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyInt, PyList};
@@ -106,15 +111,9 @@ fn bytes_repr(py: Python<'_>, bytes: &[u8]) -> PyResult<String> {
     Ok(PyBytes::new(py, bytes).repr()?.to_string())
 }
 
-fn one_byte(py: Python<'_>, name: &str, value: &[u8]) -> PyResult<u8> {
-    match value {
-        [byte] => Ok(*byte),
-        _ => Err(PyValueError::new_err(format!(
-            "delimiter {name} must be exactly one byte, got {} bytes: {}",
-            value.len(),
-            bytes_repr(py, value)?
-        ))),
-    }
+/// The one byte `value` holds for `role`, or a `ValueError` with the core's text.
+fn delimiter_byte(role: DelimiterRole, value: &[u8]) -> PyResult<u8> {
+    Delimiters::byte(role, value).map_err(|error| PyValueError::new_err(error.to_string()))
 }
 
 fn optional_repr(py: Python<'_>, byte: Option<u8>) -> PyResult<String> {
@@ -132,11 +131,10 @@ impl PyDelimiters {
     #[gen_stub(skip)]
     // `text_signature` mirrors `signature =`, as the stub description above does.
     #[pyo3(
-        signature = (element = b"*".as_slice(), component = b":".as_slice(), segment = b"~".as_slice(), repetition = None, release = None),
+        signature = (element = [Envelope::DEFAULT_DELIMITERS.element].as_slice(), component = [Envelope::DEFAULT_DELIMITERS.component].as_slice(), segment = [Envelope::DEFAULT_DELIMITERS.segment].as_slice(), repetition = None, release = None),
         text_signature = "(element=b'*', component=b':', segment=b'~', repetition=None, release=None)"
     )]
     fn new(
-        py: Python<'_>,
         element: &[u8],
         component: &[u8],
         segment: &[u8],
@@ -144,15 +142,15 @@ impl PyDelimiters {
         release: Option<&[u8]>,
     ) -> PyResult<Self> {
         let mut inner = Delimiters::new(
-            one_byte(py, "element", element)?,
-            one_byte(py, "component", component)?,
-            one_byte(py, "segment", segment)?,
+            delimiter_byte(DelimiterRole::Element, element)?,
+            delimiter_byte(DelimiterRole::Component, component)?,
+            delimiter_byte(DelimiterRole::Segment, segment)?,
         );
         inner.repetition = repetition
-            .map(|value| one_byte(py, "repetition", value))
+            .map(|value| delimiter_byte(DelimiterRole::Repetition, value))
             .transpose()?;
         inner.release = release
-            .map(|value| one_byte(py, "release", value))
+            .map(|value| delimiter_byte(DelimiterRole::Release, value))
             .transpose()?;
         Ok(Self { inner })
     }
@@ -215,21 +213,19 @@ impl PyDocument {
 
     #[gen_stub(skip)]
     fn __getitem__(slf: &Bound<'_, Self>, index: isize) -> PyResult<PySegment> {
-        let len = slf.get().inner.len();
-        let resolved = if index < 0 {
-            len.checked_sub(index.unsigned_abs())
-        } else {
-            Some(index.unsigned_abs()).filter(|position| *position < len)
+        let asked = match NonZeroUsize::new(index.unsigned_abs()) {
+            Some(back) if index < 0 => SegmentIndex::FromEnd(back),
+            _ => SegmentIndex::FromStart(index.unsigned_abs()),
         };
-        match resolved {
-            Some(index) => Ok(PySegment {
-                document: slf.clone().unbind(),
-                index,
-            }),
-            None => Err(PyIndexError::new_err(format!(
-                "segment index {index} is out of range: the document has {len} segments"
-            ))),
-        }
+        let index = slf
+            .get()
+            .inner
+            .resolve(asked)
+            .map_err(|error| PyIndexError::new_err(error.to_string()))?;
+        Ok(PySegment {
+            document: slf.clone().unbind(),
+            index,
+        })
     }
 
     /// The file, byte for byte.
@@ -249,12 +245,10 @@ impl PyDocument {
             return Ok(Vec::new());
         }
         let document = &self.inner;
-        let count = document.len();
-        if let Some(&past) = segments.iter().find(|&&index| index >= count) {
-            return Err(PyValueError::new_err(format!(
-                "Document.loop_paths: segment {past} is past the document's last segment ({count} segments)"
-            )));
-        }
+        segments
+            .iter()
+            .try_for_each(|&index| document.resolve(SegmentIndex::FromStart(index)).map(drop))
+            .map_err(|error| PyValueError::new_err(format!("Document.loop_paths: {error}")))?;
         let spec = &spec.get().inner;
         let paths = api::loop_paths(spec, document.segments(), &segments);
         Ok(paths
@@ -375,10 +369,10 @@ fn places(
     Ok((position, component))
 }
 
+/// A segment that is gone from its document, as an `IndexError` with the core's text.
 fn out_of_range(index: usize, len: usize) -> PyErr {
-    PyIndexError::new_err(format!(
-        "segment index {index} is out of range: the document has {len} segments"
-    ))
+    let index = SegmentIndex::FromStart(index);
+    PyIndexError::new_err(SegmentOutOfRange { index, len }.to_string())
 }
 
 #[gen_stub_pymethods]

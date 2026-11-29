@@ -1,7 +1,6 @@
 //! `validate_stack`: whether a stack of package texts loads, as typed objects.
 
-use oxedi_core::spec_load::{Change, ChangeKind};
-use oxedi_core::{Capability, Invalid, Reasons, Valid, Validation};
+use oxedi_core::api::{self, Capability, Change, ChangeKind, Invalid, Reasons, Valid, Validation};
 use pyo3::prelude::*;
 use pyo3::types::{PyString, PyTuple};
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyfunction, gen_stub_pymethods};
@@ -402,7 +401,7 @@ fn invalid(invalid: &Invalid) -> PyInvalid {
 #[pyo3(signature = (top, pool = Pool::default()), text_signature = "(top, pool=())")]
 #[gen_stub(override_return_type(type_repr = "Valid | Invalid", imports = ()))]
 pub fn validate_stack(py: Python<'_>, top: &str, pool: Pool) -> PyResult<Py<PyAny>> {
-    match oxedi_core::validate(top, &pool.texts()) {
+    match api::validate(top, &pool.texts()) {
         Validation::Yes(valid) => Ok(Py::new(py, PyValid::new(py, *valid)?)?.into_any()),
         Validation::No(no) => Ok(Py::new(py, invalid(&no))?.into_any()),
     }

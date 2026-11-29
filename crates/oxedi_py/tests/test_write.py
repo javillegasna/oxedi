@@ -386,8 +386,13 @@ def test_frames_with_categories_and_timestamps_write_like_the_tables():
 
 
 def test_a_float_for_a_decimal_column_is_refused():
-    with pytest.raises(oxedi.WriteError, match=r"float may not hold the amount exactly; give decimal values \(decimal.Decimal"):
+    with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"charge_amount": [1.5]})}, envelope())
+    assert str(info.value) == (
+        'table "claims" column "charge_amount" row 0: an Arrow Float64 column is refused: '
+        "a float may not hold the spec's decimal128(38, 2) values exactly; "
+        "give decimal values (decimal.Decimal in Python)"
+    )
     with pytest.raises(oxedi.WriteError, match="is not at midnight"):
         oxedi.write(
             {"claims": pyarrow.table({"statement_from": [datetime.datetime(2024, 1, 1, 1)]})},
@@ -427,6 +432,19 @@ def test_a_dictionary_key_outside_its_values_is_refused():
         'table "claims" column "claim_status" row 1: '
         "the dictionary key 5 is outside the column's 2 dictionary values"
     )
+
+
+def test_a_null_inside_a_dictionary_is_a_null_cell():
+    values = pyarrow.array([b"1", None])
+    keys = pyarrow.array([0, 1], type=pyarrow.int32())
+    encoded = pyarrow.DictionaryArray.from_arrays(keys, values)
+    plain = pyarrow.array([b"1", None])
+    def written(column):
+        tables = {"claims": pyarrow.table({"claim_status": column})}
+        data, findings = oxedi.write(tables, envelope(), allow_findings=True)
+        return data, [f.message for f in findings]
+
+    assert written(encoded) == written(plain)
 
 
 def test_a_reference_against_the_parent_chain_is_a_finding():

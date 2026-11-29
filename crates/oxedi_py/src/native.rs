@@ -1,8 +1,7 @@
 //! The summaries a spec declares, read for `Result.summary`: the core
 //! computes them, this module turns the value and the errors into Python's.
 
-use oxedi_core::value::decimal_display;
-use oxedi_core::{SummaryError, SummaryValue, summarize};
+use oxedi_core::api::{SummaryError, SummaryValue, decimal_display, summarize};
 use pyo3::exceptions::{PyKeyError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;

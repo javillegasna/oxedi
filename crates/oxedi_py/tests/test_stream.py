@@ -215,6 +215,17 @@ def test_a_member_of_another_parameter_is_refused_by_stream():
     with pytest.raises(TypeError) as info:
         oxedi.stream(b"", by=oxedi.SpecAuto.FROM_FILE)
     assert str(info.value) == "must be a str or ByAuto.INNERMOST_ENVELOPE, not SpecAuto"
+    assert info.value.__notes__ == ["while processing 'by'"]
+
+
+def test_a_spec_without_an_envelope_loop_needs_a_named_loop():
+    spec = oxedi.Spec.from_json('{"name": "t", "loops": {"a": {"trigger": {"segment": "HD"}}}}')
+    with pytest.raises(ValueError) as info:
+        oxedi.stream(b"", spec=spec)
+    assert str(info.value) == (
+        "stream the spec has no envelope loop (a loop whose end segment checks it) "
+        "to cut batches at; name a loop"
+    )
 
 
 def test_the_batch_repr():

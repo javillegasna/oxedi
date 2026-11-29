@@ -1571,6 +1571,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.parse_document" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_document
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.stream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1589,6 +1600,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Mask">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.Mask.diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1919,6 +1947,17 @@
     <span class="md-ellipsis">
       
         write
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.Document.loop_paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        loop_paths
       
     </span>
   </a>
@@ -2512,6 +2551,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.parse_document" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parse_document
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.stream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2530,6 +2580,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Mask">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.Mask.diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2866,6 +2933,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#oxedi.Document.loop_paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        loop_paths
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3141,6 +3219,32 @@ patient data of the tables and diagnostics is hidden.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="oxedi.parse_document" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">parse_document</span>
+
+
+<a href="#oxedi.parse_document" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">parse_document</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Buffer</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Document</span><span class="p">,</span> <span class="n">Spec</span><span class="p">,</span> <span class="n">builtins</span><span class="o">.</span><span class="n">int</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Indexes a file without building its tables, for adapters to external
+validators. Returns the document, the built-in spec of the version the file
+declares (the default one when it declares none) and the bytes before the
+first segment's text (byte order mark and whitespace before the <abbr title="Interchange control header segment">ISA</abbr>). Input
+without an <abbr title="Interchange control header segment">ISA</abbr> raises <code>ParseError</code>, as <code>parse</code> does.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="oxedi.stream" class="doc doc-heading">
             <span class="doc doc-object-name doc-function-name">stream</span>
 
@@ -3208,6 +3312,31 @@ originals cannot be recovered.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="oxedi.Mask.diagnostics" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">diagnostics</span>
+
+
+<a href="#oxedi.Mask.diagnostics" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">diagnostics</span><span class="p">(</span>
+    <span class="n">diagnostics</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">],</span>
+    <span class="n">document</span><span class="p">:</span> <span class="n">Document</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Spec</span><span class="p">,</span>
+    <span class="n">own_text</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">list</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Copies of <code>diagnostics</code>, findings an external validator raised about <code>document</code>, masked as <code>parse</code> masks its own. A finding whose position in <code>own_text</code> is true was written by the adapter: its datum is masked but its message, which holds no value of the file, is kept.</p>
+
+
+    </div>
+
+</div>
 
 
 
@@ -3994,6 +4123,32 @@ allows.</p>
     <div class="doc doc-contents ">
 
         <p>The file, byte for byte.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="oxedi.Document.loop_paths" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">loop_paths</span>
+
+
+<a href="#oxedi.Document.loop_paths" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">loop_paths</span><span class="p">(</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Spec</span><span class="p">,</span> <span class="n">segments</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">list</span><span class="p">[</span>
+    <span class="n">builtins</span><span class="o">.</span><span class="n">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">builtins</span><span class="o">.</span><span class="n">str</span><span class="p">,</span> <span class="n">builtins</span><span class="o">.</span><span class="n">int</span><span class="p">]]</span>
+<span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The open loops at each of <code>segments</code>, outermost first, as <code>(name,
+ordinal)</code> pairs, as <code>parse</code> names them in a diagnostic's <code>path</code>, for
+adapters to external validators. Raises <code>ValueError</code> past the last segment.</p>
 
 
     </div>

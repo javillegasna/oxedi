@@ -1754,6 +1754,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#oxedi.Diagnostic.external" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        external
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2168,6 +2179,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#oxedi.Diagnostic.external" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        external
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2477,6 +2499,41 @@ parser's own rules and for external findings without one.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="oxedi.Diagnostic.external" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">external</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-staticmethod"><code>staticmethod</code></small>
+  </span>
+
+<a href="#oxedi.Diagnostic.external" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">external</span><span class="p">(</span>
+    <span class="n">origin</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">level</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">code</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">segment</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">element</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">component</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">datum</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">""</span><span class="p">,</span>
+    <span class="n">path</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(),</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Diagnostic</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Builds the diagnostic of a finding an external validator reported, for adapters to such validators.</p>
+<p><code>level</code> is the <abbr title="Validation level (1, 2 or 3) of a rule, reported as the level of a diagnostic">SNIP</abbr> level, 1, 2 or 3; <code>code</code>, <code>segment</code>, <code>element</code> and <code>component</code> are <code>None</code> when the finding names no code or place; <code>path</code> holds the open loops as <code>(name, ordinal)</code> pairs, outermost first, as <code>Document.loop_paths</code> returns them. Raises <code>ValueError</code> for a level or a position that is not valid.</p>
+
+
+    </div>
+
+</div>
 
 
 

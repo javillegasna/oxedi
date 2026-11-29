@@ -860,6 +860,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#report-another-validators-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report another validator's findings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-to-do-about-a-diagnostic" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2014,6 +2025,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#report-another-validators-findings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report another validator's findings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-to-do-about-a-diagnostic" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2222,6 +2244,19 @@ and <code>.span</code> its byte range in your file:</p>
 </tbody>
 </table>
 </details>
+<h2 id="report-another-validators-findings">Report another validator's findings<a class="headerlink" href="#report-another-validators-findings" title="Permanent link">&para;</a></h2>
+<p>An adapter to another validator turns each finding into a <code>Diagnostic</code>, so the finding sits in
+the same list as the parser's own. <code>parse_document</code> gives the document and the spec without
+building the tables, <code>Document.loop_paths</code> gives the loops open at a segment, and
+<code>Diagnostic.external</code> builds the diagnostic. <code>Mask.diagnostics</code> masks such findings as <code>parse</code>
+masks its own.</p>
+<div class="highlight"><pre><span></span><code><span class="n">document</span><span class="p">,</span> <span class="n">spec</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_document</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="p">(</span><span class="n">path</span><span class="p">,)</span> <span class="o">=</span> <span class="n">document</span><span class="o">.</span><span class="n">loop_paths</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">[</span><span class="mi">10</span><span class="p">])</span>
+<span class="n">finding</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Diagnostic</span><span class="o">.</span><span class="n">external</span><span class="p">(</span><span class="s2">"my-validator"</span><span class="p">,</span> <span class="s2">"claim looks wrong"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">segment</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">finding</span><span class="o">.</span><span class="n">origin</span><span class="p">,</span> <span class="n">finding</span><span class="o">.</span><span class="n">level</span><span class="p">,</span> <span class="n">finding</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>my-validator 2 interchange#1/group#1/transaction#1/2000#1/2100#1
+</code></pre></div>
 <h2 id="what-to-do-about-a-diagnostic">What to do about a diagnostic<a class="headerlink" href="#what-to-do-about-a-diagnostic" title="Permanent link">&para;</a></h2>
 <p>A diagnostic describes the file, not a failure of the parse. You decide what to do with it:</p>
 <ul>

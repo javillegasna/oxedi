@@ -230,7 +230,8 @@ def test_loop_paths_refuse_a_segment_past_the_last():
     with pytest.raises(ValueError) as info:
         result.document.loop_paths(result.spec, [0, count])
     assert str(info.value) == (
-        f"Document.loop_paths: segment {count} is past the document's last segment ({count} segments)"
+        f"Document.loop_paths: segment index {count} is out of range: "
+        f"the document has {count} segments"
     )
 
 

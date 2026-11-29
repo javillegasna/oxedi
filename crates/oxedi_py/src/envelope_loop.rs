@@ -1,6 +1,6 @@
 //! `EnvelopeLoop`: a loop of the spec's envelope, as a Python value.
 
-use oxedi_core::Spec;
+use oxedi_core::api::Spec;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyString};
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};

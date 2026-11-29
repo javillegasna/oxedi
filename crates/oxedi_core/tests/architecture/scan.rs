@@ -15,7 +15,7 @@ use std::path::Path;
 pub enum Target {
     /// Another module of the core, by its folder name.
     Module(String),
-    /// An item the crate root re-exports, named without its module.
+    /// An item named directly after `crate::`, without its module.
     Root(String),
     /// A `super::` chain that climbs out of the file's module.
     Outside,
@@ -204,19 +204,19 @@ impl Reader<'_> {
 }
 
 /// The bytes from `at` on that `keep` accepts, as text.
-fn text_at(b: &[u8], at: usize, keep: fn(u8) -> bool) -> String {
+pub(super) fn text_at(b: &[u8], at: usize, keep: fn(u8) -> bool) -> String {
     let len = b[at..].iter().take_while(|&&c| keep(c)).count();
     String::from_utf8_lossy(&b[at..at + len]).into_owned()
 }
 
 /// The path written at `from`, without any group that follows it.
-fn path_text(b: &[u8], from: usize) -> String {
+pub(super) fn path_text(b: &[u8], from: usize) -> String {
     let text = text_at(b, from, |c| is_ident(c) || b":$*".contains(&c));
     text.trim_end_matches(':').to_owned()
 }
 
 /// Offset of the first byte of each line.
-fn line_starts(b: &[u8]) -> Vec<usize> {
+pub(super) fn line_starts(b: &[u8]) -> Vec<usize> {
     let breaks = b.iter().enumerate().filter(|&(_, &c)| c == b'\n');
     std::iter::once(0)
         .chain(breaks.map(|(i, _)| i + 1))
@@ -225,7 +225,7 @@ fn line_starts(b: &[u8]) -> Vec<usize> {
 
 /// The start of each first-level item of the `{...}` group that opens at `open`, and the
 /// offset after its closing brace. Nested groups belong to their item.
-fn group_item_starts(b: &[u8], open: usize) -> (Vec<usize>, usize) {
+pub(super) fn group_item_starts(b: &[u8], open: usize) -> (Vec<usize>, usize) {
     let mut starts = Vec::new();
     let mut depth = 0;
     let mut item_next = true;

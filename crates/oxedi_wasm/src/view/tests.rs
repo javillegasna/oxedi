@@ -1,7 +1,7 @@
 use super::*;
+use oxedi_core::api::loop_paths;
 use oxedi_core::api::{ChosenSpec, ReadOptions, SpecChoice, read};
-use oxedi_core::loop_paths;
-use oxedi_core::{Document, Spec};
+use oxedi_core::api::{Document, Spec};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -84,7 +84,7 @@ fn assert_ownership(label: &str, bytes: &[u8]) -> View {
     let document = Document::parse(bytes).expect("parse");
     let chosen = chosen(&document);
     let spec = chosen.spec();
-    let tree = oxedi_core::LoopTree::build(spec, document.segments());
+    let tree = oxedi_core::api::LoopTree::build(spec, document.segments());
     let mut holders: Vec<Vec<usize>> = vec![Vec::new(); view.segments.len()];
     for (index, node) in tree.nodes().iter().enumerate() {
         for &segment in node.segments.iter().chain(&node.unmatched) {

@@ -1,6 +1,7 @@
 use super::*;
 use crate::delimiters::test_support::{concat_raw, plain};
-use crate::{Delimiters, Element, IsaError};
+use crate::delimiters::{Delimiters, IsaError};
+use crate::element::Element;
 use std::borrow::Cow;
 
 const ISA: &[u8] =

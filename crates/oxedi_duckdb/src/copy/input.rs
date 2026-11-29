@@ -10,7 +10,7 @@ use libduckdb_sys as ffi;
 use oxedi_core::api::{ColumnType, TimeUnit, WriteError, require_column, table_columns};
 
 use super::error::CopyError;
-use crate::builtins::BuiltinSchema;
+use crate::builtins::SpecSchema;
 use crate::types::LogicalType;
 use crate::value::{primitive_name, take_text};
 
@@ -160,10 +160,7 @@ pub struct BoundTable {
 /// Binds the query's columns, which must be one STRUCT keyed by table, to
 /// the tables of `builtin`; one bound table per field of the STRUCT, in its
 /// order.
-pub fn bind(
-    builtin: &BuiltinSchema,
-    columns: &[InputColumn],
-) -> Result<Vec<BoundTable>, CopyError> {
+pub fn bind(builtin: &SpecSchema, columns: &[InputColumn]) -> Result<Vec<BoundTable>, CopyError> {
     let fields = match columns {
         [InputColumn::Tables(fields)] => fields,
         [InputColumn::Other(found)] => {

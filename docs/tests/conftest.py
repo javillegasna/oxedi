@@ -6,6 +6,7 @@ import pytest
 from blocks import ROOT, pages
 
 FIXTURES = ROOT / "crates" / "oxedi_core" / "tests" / "fixtures"
+PACKAGES = ROOT / "crates" / "oxedi_core" / "specs" / "oxedi"
 
 # Conventional file names the pages use, and the fixture each one is a copy of.
 FILES = {
@@ -29,6 +30,7 @@ def workdir(tmp_path, monkeypatch):
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(FIXTURES / source, target)
+    shutil.copytree(PACKAGES, tmp_path / "packages" / "oxedi")
     monkeypatch.chdir(tmp_path)
     return tmp_path
 

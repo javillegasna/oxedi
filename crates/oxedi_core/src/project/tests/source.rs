@@ -97,10 +97,13 @@ fn a_value_read_above_the_anchor_starts_over_with_each_instance_of_its_loop() {
 #[test]
 fn values_read_above_the_anchor_do_not_outlive_finish() {
     let spec = Spec::from_json(SPEC).unwrap();
-    let mut engine = crate::LoopEngine::new(&spec);
+    let mut engine = crate::engine::LoopEngine::new(&spec);
     let mut projector = Projector::new(&spec, &delimiters());
-    let feed = |engine: &mut crate::LoopEngine<'_>, projector: &mut Projector<'_>, input: &str| {
-        for segment in crate::Tokenizer::with_delimiters(input.as_bytes(), delimiters()) {
+    let feed = |engine: &mut crate::engine::LoopEngine<'_>,
+                projector: &mut Projector<'_>,
+                input: &str| {
+        for segment in crate::tokenizer::Tokenizer::with_delimiters(input.as_bytes(), delimiters())
+        {
             let events = engine.feed(&segment).to_vec();
             projector.on(&segment, &events, engine.path());
         }

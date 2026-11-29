@@ -240,11 +240,11 @@ mod by_module {
     use oxedi_core::write::write_with_findings;
 }
 
-use oxedi_core::conformance::CaseFault;
 // The door a binding uses.
 mod api_door {
     use oxedi_core::api::Batch;
     use oxedi_core::api::BatchBy;
+    use oxedi_core::api::BatchLoopError;
     use oxedi_core::api::Batches;
     use oxedi_core::api::Builtin;
     use oxedi_core::api::Capability;
@@ -353,46 +353,13 @@ mod api_door {
     use oxedi_core::api::write;
     use oxedi_core::api::write_with_findings;
 }
-
-use oxedi_core::spec_load::SpecModel;
-use oxedi_core::write::{Finding, WriteError};
-// Root re-exports from lib.rs
-use oxedi_core::ConvertError;
-use oxedi_core::ElementRef;
-use oxedi_core::Place;
-use oxedi_core::Problem;
-use oxedi_core::ProblemRecord;
-use oxedi_core::Projector;
-use oxedi_core::StructureChecker;
-use oxedi_core::Tokenizer;
-use oxedi_core::{
-    AnchorChains, AnchorPositions, Builtin, ColumnSource, Control, ControlCount, ControlError,
-    DeclaredVersion, ElementDef, ElementDefError, ElementType, EnvelopeField, EnvelopeFields,
-    LoadedSpec, LoopDef, LoopId, LoopSegments, OccurrenceId, Pick, Repeat, SegmentDef, Selector,
-    Spec, SpecError, TableDef, TableDefError, Terms, Trigger, UnknownColumn, UnknownTable,
-    UnknownVersion, Version, VersionError, merge_patch,
+use oxedi_core::api::{
+    Builtin, CaseFault, DateMode, Delimiters, Diagnostic, DocumentError, Envelope, Finding,
+    IsaError, LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownVersion,
+    Validation, Version, WriteError, validate,
 };
-use oxedi_core::{
-    Bitmap, Cell, CellError, Column, ColumnData, ColumnType, RowError, Table, Tables,
-};
-use oxedi_core::{
-    CannotWrite, Capability, Invalid, Member, NoPatientData, Reasons, Text, Valid, Validation,
-    validate,
-};
-use oxedi_core::{ColumnSchema, TableSchema, spec_schema};
-use oxedi_core::{DateMode, Mask, MaskError, Phi};
-use oxedi_core::{Delimiters, IsaError};
-use oxedi_core::{Diagnostic, LoopRef, PARSER_ORIGIN, Rule, SnipLevel};
-use oxedi_core::{Document, DocumentError, Segments, SizeError, Span, Spans};
-use oxedi_core::{Element, Value};
-use oxedi_core::{Event, Instance, InstanceId, LoopEngine, lineage, loop_paths, named_lineage};
-use oxedi_core::{Frame, SegmentEnd, next_frame};
-use oxedi_core::{LoopTree, Node, NodeId, TreeBuilder};
-use oxedi_core::{Output, Processor};
-use oxedi_core::{PlanError, Refusal, WritePlan};
-use oxedi_core::{Segment, SegmentWriteError};
-use oxedi_core::{Summary, SummaryDefError, SummaryError, SummaryValue, summarize};
-use oxedi_core::{parse_dt, parse_n, parse_r, parse_tm};
+use oxedi_core::spec::{DeclaredVersion, Summary};
+use oxedi_core::spec_load::{SpecModel, merge_patch};
 
 #[test]
 fn every_public_path_resolves() {}
@@ -419,9 +386,9 @@ fn builtin_items() {
     let _: fn(&str, &str) -> Option<oxedi_core::conformance::LineDifference> =
         oxedi_core::conformance::first_difference;
     let _: fn(
-        oxedi_core::spec_load::KitOutput,
-        &oxedi_core::column::Tables,
-        &[oxedi_core::diagnostic::Diagnostic],
+        oxedi_core::api::KitOutput,
+        &oxedi_core::api::Tables,
+        &[oxedi_core::api::Diagnostic],
     ) -> String = oxedi_core::conformance::render;
     let _: fn() -> &'static Builtin = Builtin::fallback;
     let _: fn(&str, Version) -> Result<&'static Builtin, UnknownVersion> = Builtin::find;
@@ -442,8 +409,7 @@ fn builtin_items() {
 #[allow(dead_code)]
 fn loaded_items() {
     let _: fn(&str) -> Result<LoadedSpec, SpecError> = LoadedSpec::from_json;
-    let _: fn(&str) -> Result<oxedi_core::spec_load::Kit, SpecError> =
-        oxedi_core::spec_load::Kit::from_json;
+    let _: fn(&str) -> Result<oxedi_core::api::Kit, SpecError> = oxedi_core::api::Kit::from_json;
     let _: fn(SpecModel) -> Result<LoadedSpec, SpecError> = LoadedSpec::from_model;
     let _: fn(&LoadedSpec, &str) -> Result<LoadedSpec, SpecError> = LoadedSpec::merge_patch;
     let _: fn(&LoadedSpec) -> Result<String, serde_json::Error> = LoadedSpec::to_json;
@@ -457,9 +423,6 @@ fn loaded_items() {
 // named so the build fails if one disappears.
 #[allow(dead_code)]
 fn binding_items() {
-    use oxedi_core::DateMode;
-    use oxedi_core::value::TimeUnit;
-    use oxedi_core::write::Envelope;
     let _: Envelope = Envelope::with_ids("SENDER", "RECEIVER", 0, 0);
     let _: &str = Envelope::DEFAULT_QUALIFIER;
     let _: &str = Envelope::DEFAULT_USAGE_INDICATOR;

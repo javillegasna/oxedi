@@ -73,7 +73,7 @@ def results(data: bytes, path: str) -> list[Result]:
     return [
         oxedi.parse(data),
         oxedi.parse(bytearray(data), spec=spec, delimiters=delimiters),
-        oxedi.parse(memoryview(data), spec=None, delimiters=None),
+        oxedi.parse(memoryview(data), spec=oxedi.SpecAuto.FROM_FILE, delimiters=oxedi.DelimitersAuto.FROM_HEADER),
         oxedi.parse_file(path),
         oxedi.parse_file(path, spec=Spec.builtin(), delimiters=Delimiters()),
     ]
@@ -149,7 +149,7 @@ def table_exports(tables: Tables) -> None:
 
 
 def streams(data: bytes) -> int:
-    batches: Stream = oxedi.stream(data, spec=None, by="claim", delimiters=None)
+    batches: Stream = oxedi.stream(data, spec=oxedi.SpecAuto.FROM_FILE, by="claim", delimiters=oxedi.DelimitersAuto.FROM_HEADER)
     total = 0
     for batch in batches:
         checked: Batch = batch
@@ -188,8 +188,8 @@ def writes(result: Result, frames: dict[str, polars.DataFrame]) -> bytes:
         receiver_qualifier="ZZ",
         usage_indicator="T",
         control_number=1,
-        application_sender=None,
-        application_receiver=None,
+        application_sender=oxedi.GroupAuto.FROM_INTERCHANGE,
+        application_receiver="APP",
         delimiters=Delimiters(repetition=b"^"),
         line_break=False,
     )
@@ -199,8 +199,8 @@ def writes(result: Result, frames: dict[str, polars.DataFrame]) -> bytes:
     number: int = envelope.control_number
     day: datetime.date = envelope.date
     moment: datetime.time = envelope.time
-    app: str | None = envelope.application_sender
-    other: str | None = envelope.application_receiver
+    app: str | oxedi.GroupAuto = envelope.application_sender
+    other: str | oxedi.GroupAuto = envelope.application_receiver
     broken: bool = envelope.line_break
     print(day, moment, app, other, broken)
     data: bytes = oxedi.write(result.tables, envelope)

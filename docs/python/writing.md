@@ -77,8 +77,9 @@ The writer uses the spec that parsed the tables, else the built-in 5010 spec.
 - `date` and `time`.
 - `usage_indicator` (`"P"` by default).
 - `control_number`, the first one (default 1).
-- `application_sender` and `application_receiver`, optional, for the group header.
-- `delimiters`: default `*`, `:`, `~` and repetition `^`.
+- `application_sender` and `application_receiver`, for the group header (default
+  `oxedi.GroupAuto.FROM_INTERCHANGE`: the interchange id, trailing spaces trimmed).
+- `delimiters`, default `oxedi.Envelope.DEFAULT_DELIMITERS`.
 - `line_break`: a line break after each segment.
 
 A value holding a delimiter is reported, unless the delimiters give a release character

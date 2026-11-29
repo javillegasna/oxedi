@@ -1,7 +1,10 @@
+use crate::diagnostic::{Rule, SnipLevel};
+use crate::document::Document;
+use crate::mask::Mask;
 use crate::project::mask::{date_datum, masked_date};
 use crate::project::quote::unquoted;
 use crate::project::*;
-use crate::{DateMode, Document, Mask, Phi, Rule, SnipLevel};
+use crate::vocabulary::{DateMode, Phi};
 
 const SAMPLE: &[u8] = include_bytes!("../../../tests/fixtures/balanced_5010_sample.txt");
 const KEY: &[u8] = b"oxedi-test-key-0";

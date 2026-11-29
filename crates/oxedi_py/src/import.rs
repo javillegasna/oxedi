@@ -19,12 +19,10 @@ use arrow_array::types::{
 };
 use arrow_array::{Array, ArrowPrimitiveType, RecordBatch, RecordBatchReader};
 use arrow_schema::{DataType, TimeUnit};
-use oxedi_core::spec::{require_column, table_columns};
-use oxedi_core::value::{
-    TimeUnit as Unit, date_from_midnight, date_from_millis, integer_from_f64, integer_from_u128,
-    rescale, seconds_from,
+use oxedi_core::api::{
+    Cell, ColumnType, Spec, Table, Tables, TimeUnit as Unit, date_from_midnight, date_from_millis,
+    integer_from_f64, integer_from_u128, require_column, rescale, seconds_from, table_columns,
 };
-use oxedi_core::{Cell, ColumnType, Spec, Table, Tables};
 use pyo3::prelude::*;
 use pyo3::types::{PyCapsule, PyCapsuleMethods, PyMapping};
 
@@ -125,19 +123,55 @@ fn rows(
 
 /// The value of one row as a cell of the column's type.
 fn cell(array: &dyn Array, row: usize, kind: ColumnType) -> Result<Cell<'_>, String> {
-    if array.is_null(row) || *array.data_type() == DataType::Null {
+    if is_null(array, row) {
         return Ok(Cell::Null);
     }
-    let unsupported = || {
+    let Some((array, row)) = undictionaried(array, row, kind)? else {
+        return Ok(Cell::Null);
+    };
+    refuse_float(array, row, kind)?;
+    read(array, row, kind).ok_or_else(|| unsupported(array, kind))?
+}
+
+/// Whether the value at `row` is null; a dictionary-encoded array reports
+/// only whether its key is.
+fn is_null(array: &dyn Array, row: usize) -> bool {
+    array.is_null(row) || *array.data_type() == DataType::Null
+}
+
+/// The refusal of an array that cannot hold the spec's `kind` values.
+fn unsupported(array: &dyn Array, kind: ColumnType) -> String {
+    format!(
+        "an Arrow {} column cannot hold the spec's {kind} values",
+        array.data_type()
+    )
+}
+
+/// Refuses a float for a column of `kind` that cannot take one.
+fn refuse_float(array: &dyn Array, row: usize, kind: ColumnType) -> Result<(), String> {
+    if !matches!(array.data_type(), DataType::Float32 | DataType::Float64) || is_null(array, row) {
+        return Ok(());
+    }
+    kind.takes_float().map_err(|error| {
         format!(
-            "an Arrow {} column cannot hold the spec's {kind} values",
+            "an Arrow {} column is refused: {error} (decimal.Decimal in Python)",
             array.data_type()
         )
-    };
-    if let Some(dictionary) = array.as_any_dictionary_opt() {
-        let key = integer(dictionary.keys(), row)
+    })
+}
+
+/// The array and row that hold the value of `row`, through every level of
+/// dictionary encoding; `None` when a dictionary's value is null.
+fn undictionaried(
+    array: &dyn Array,
+    row: usize,
+    kind: ColumnType,
+) -> Result<Option<(&dyn Array, usize)>, String> {
+    let mut at = (array, row);
+    while let Some(dictionary) = at.0.as_any_dictionary_opt() {
+        let key = integer(dictionary.keys(), at.1)
             .and_then(Result::ok)
-            .ok_or_else(unsupported)?;
+            .ok_or_else(|| unsupported(at.0, kind))?;
         let values = dictionary.values();
         let index = usize::try_from(key)
             .ok()
@@ -148,27 +182,25 @@ fn cell(array: &dyn Array, row: usize, kind: ColumnType) -> Result<Cell<'_>, Str
                     values.len()
                 )
             })?;
-        return cell(values.as_ref(), index, kind);
-    }
-    match kind {
-        ColumnType::Binary => bytes(array, row).ok_or_else(unsupported).map(Cell::Binary),
-        ColumnType::Decimal128 { .. }
-            if matches!(array.data_type(), DataType::Float32 | DataType::Float64) =>
-        {
-            Err(format!(
-                "an Arrow {} column is refused for the spec's {kind} values: a float may not \
-                 hold the amount exactly; give decimal values (decimal.Decimal in Python)",
-                array.data_type()
-            ))
+        if is_null(values.as_ref(), index) {
+            return Ok(None);
         }
-        ColumnType::Int64 { .. } => integer(array, row)
-            .ok_or_else(unsupported)?
-            .map(Cell::Int64),
-        ColumnType::Decimal128 { scale, .. } => decimal(array, row, scale)
-            .ok_or_else(unsupported)?
-            .map(Cell::Decimal128),
-        ColumnType::Date32 => date(array, row).ok_or_else(unsupported)?.map(Cell::Date32),
-        ColumnType::Time32 => time(array, row).ok_or_else(unsupported)?.map(Cell::Time32),
+        at = (values.as_ref(), index);
+    }
+    Ok(Some(at))
+}
+
+/// The cell of `kind` that the value at `row` holds; `None` for an array
+/// type the kind does not read.
+fn read(array: &dyn Array, row: usize, kind: ColumnType) -> Option<Result<Cell<'_>, String>> {
+    match kind {
+        ColumnType::Binary => bytes(array, row).map(|value| Ok(Cell::Binary(value))),
+        ColumnType::Int64 { .. } => integer(array, row).map(|value| value.map(Cell::Int64)),
+        ColumnType::Decimal128 { scale, .. } => {
+            decimal(array, row, scale).map(|value| value.map(Cell::Decimal128))
+        }
+        ColumnType::Date32 => date(array, row).map(|value| value.map(Cell::Date32)),
+        ColumnType::Time32 => time(array, row).map(|value| value.map(Cell::Time32)),
     }
 }
 

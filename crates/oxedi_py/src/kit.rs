@@ -2,9 +2,9 @@
 
 use std::collections::BTreeMap;
 
-use oxedi_core::Kit;
-use oxedi_core::conformance::{self, CaseFault, CaseReport, Difference, KitReport, Line, Outcome};
-use oxedi_core::spec_load::KitOutput;
+use oxedi_core::api::{
+    self, CaseFault, CaseReport, Difference, Kit, KitOutput, KitReport, Line, Outcome,
+};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyMapping, PyString};
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyfunction, gen_stub_pymethods};
@@ -428,7 +428,7 @@ pub fn run_kit(
         .collect();
     let core = stack.core();
     let report = py
-        .detach(|| conformance::run_kit(&kit, core, &given))
+        .detach(|| api::run_kit(&kit, core, &given))
         .map_err(kit_error)?;
     PyKitReport::from_core(py, &report)
 }

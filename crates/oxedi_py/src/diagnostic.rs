@@ -1,8 +1,7 @@
 //! `Diagnostic`: a reading diagnostic as Python attributes, and the adapters
 //! that build and mask an external validator's findings.
 
-use oxedi_core::problem::Problem;
-use oxedi_core::{Diagnostic, LoopRef, Rule, SnipLevel};
+use oxedi_core::api::{Diagnostic, LoopRef, Problem, Rule, SnipLevel};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyInt, PyList};

@@ -32,9 +32,9 @@ use std::ffi::{CStr, CString};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{Envelope, Identity, Table, Tables, write};
+use oxedi_core::api::{Envelope, Table, Tables, write};
 
-use crate::builtins::Builtins;
+use crate::builtins::{Builtins, SpecSchema};
 use crate::files::ClientContext;
 use crate::function::{c_message, drop_box, guarded};
 use crate::types::LogicalType;
@@ -98,8 +98,7 @@ impl Drop for CopyFunction {
 
 /// What the bind settled: the spec, the envelope and the input tables.
 struct Bound {
-    builtins: Arc<Builtins>,
-    version: Identity<'static>,
+    schema: SpecSchema,
     envelope: Envelope,
     tables: Vec<BoundTable>,
     /// The first file DuckDB asked this bind for. Asking for another one
@@ -187,13 +186,12 @@ unsafe fn bind_with(info: ffi::duckdb_copy_function_bind_info) -> Result<(), Cop
     // SAFETY: `info` is the live bind info (caller contract).
     let given = unsafe { read::options(info) };
     let settings = Settings::parse(&given)?;
-    let builtin = builtins.by_option(&settings.version)?;
+    let schema = builtins.by_option(&settings.version)?;
     // SAFETY: `info` is live (caller contract).
     let columns = unsafe { input_columns(info) }?;
-    let tables = input::bind(builtin, &columns)?;
+    let tables = input::bind(schema, &columns)?;
     let bound = Bound {
-        builtins: Arc::clone(builtins),
-        version: builtin.identity(),
+        schema: schema.clone(),
         envelope: settings.envelope,
         tables,
         target: Mutex::new(None),
@@ -334,12 +332,8 @@ unsafe fn finalize_with(info: ffi::duckdb_copy_function_finalize_info) -> Result
     };
     let (bound, state) = parts(bound, state)?;
     let tables = std::mem::take(&mut *state.lock()?);
-    let builtin = bound
-        .builtins
-        .by_identity(bound.version)
-        .map_err(|_| missing("built-in spec of the bound version"))?;
-    let bytes =
-        write(builtin.spec(), &Tables::new(tables), &bound.envelope).map_err(CopyError::Write)?;
+    let bytes = write(bound.schema.spec(), &Tables::new(tables), &bound.envelope)
+        .map_err(CopyError::Write)?;
     // SAFETY: `info` is live (caller contract).
     unsafe { write_file(info, &state.path, &bytes) }
 }

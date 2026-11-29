@@ -301,3 +301,37 @@ query I
 SELECT count(*) FROM schema_eq('4010') WHERE table_name = 'claims';
 ----
 28
+
+# ---- packages := a stack of package files ----
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(packages := ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'])
+                      EXCEPT SELECT * FROM oxedi_schema());
+----
+0
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(packages := ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json'])
+                      EXCEPT SELECT * FROM oxedi_schema(version := '4010'));
+----
+0
+
+statement error
+SELECT * FROM oxedi_schema(packages := []);
+----
+oxedi_schema: packages must not be empty
+
+statement error
+SELECT * FROM oxedi_schema(packages := ['nope.json']);
+----
+oxedi_schema: packages: could not open "nope.json":
+
+statement error
+SELECT * FROM oxedi_schema(version := '4010', packages := ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
+----
+oxedi_schema: packages and version both name the spec (version "4010")
+
+statement error
+SELECT * FROM oxedi_schema(packages := NULL);
+----
+oxedi_schema: packages must not be NULL

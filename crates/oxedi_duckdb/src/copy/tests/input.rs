@@ -5,13 +5,13 @@ use super::super::input::{
     BoundField, BoundTable, EnumIndex, FieldType, InputColumn, InputField, InputTable, Integer,
     bind,
 };
-use crate::builtins::{BuiltinSchema, Builtins};
+use crate::builtins::{Builtins, SpecSchema};
 
 fn builtins() -> Builtins {
     Builtins::load()
 }
 
-fn spec(builtins: &Builtins) -> &BuiltinSchema {
+fn spec(builtins: &Builtins) -> &SpecSchema {
     builtins.fallback()
 }
 

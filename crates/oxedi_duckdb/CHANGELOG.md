@@ -8,6 +8,11 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(..., packages := [...])` reads every file with a stack of package files you give
+  (the last file is the top); it cannot be given with `version`.
+- `oxedi_schema(packages := ['envelope.json', …, 'top.json'])` describes the tables of a stack of
+  package files you give (the last is the top, the others its bases), read with DuckDB's file
+  system and checked as `oxedi.validate_stack` does; not with `version`.
 - `read_835(..., mask_key := ..., mask_dates := 'year' | 'shift' | 'keep')` hides patient data:
   the columns the spec flags are replaced by keyed 16-character tokens or coarser dates, and the
   diagnostics are masked the same way. A NULL or short key is refused, and `mask_dates` without

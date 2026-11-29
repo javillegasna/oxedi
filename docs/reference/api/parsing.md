@@ -29,4 +29,10 @@ Read a file into a `Result`: the document, the tables and the diagnostics. See
 
 ::: oxedi.Delimiters
 
+::: oxedi.SpecAuto
+
+::: oxedi.DelimitersAuto
+
+::: oxedi.ByAuto
+
 ::: oxedi.ParseError

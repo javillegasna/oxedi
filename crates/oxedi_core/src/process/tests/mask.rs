@@ -1,7 +1,11 @@
 use super::interchange;
+use crate::column::{Cell, Tables};
 use crate::delimiters::test_support::plain as delimiters;
+use crate::diagnostic::Rule;
+use crate::mask::Mask;
 use crate::process::*;
-use crate::{Cell, DateMode, Mask, Phi, Rule, Tables, parse_dt};
+use crate::value::parse_dt;
+use crate::vocabulary::{DateMode, Phi};
 
 const KEY: &[u8] = b"oxedi-test-key-0";
 

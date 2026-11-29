@@ -58,7 +58,7 @@ crates/oxedi_duckdb/src/copy/read.rs	option_value	11	0	flat
 crates/oxedi_duckdb/src/copy/sink.rs	append_table	9	3
 crates/oxedi_duckdb/src/copy/sink.rs	convert	12	0	flat
 crates/oxedi_duckdb/src/copy/sink.rs	raw	22	0	flat
-crates/oxedi_duckdb/src/error/mod.rs	fmt	22	0	flat
+crates/oxedi_duckdb/src/error/mod.rs	fmt	23	0	flat
 crates/oxedi_duckdb/src/files/glob.rs	open	10	1
 crates/oxedi_duckdb/src/files/glob.rs	resolve	9	2
 crates/oxedi_duckdb/src/files/write.rs	write_all	11	3
@@ -75,7 +75,6 @@ crates/oxedi_py/scripts/check_wheel.py	main	20	4
 crates/oxedi_py/scripts/compat_oracle.py	compare	26	3
 crates/oxedi_py/scripts/compat_oracle.py	main	8	3
 crates/oxedi_py/src/import.rs	bytes	13	0
-crates/oxedi_py/src/import.rs	cell	18	1
 crates/oxedi_py/src/import.rs	stream	9	1
 crates/oxedi_py/src/spec.rs	schema	8	1
 viewer/js/bytes.js	bodyRange	8	1

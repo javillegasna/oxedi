@@ -4,8 +4,9 @@
 
 use super::*;
 use crate::engine::InstanceId;
+use crate::engine::LoopEngine;
+use crate::tokenizer::Tokenizer;
 use crate::value::ColumnType;
-use crate::{LoopEngine, Tokenizer};
 use proptest::prelude::*;
 
 pub(super) use crate::spec::test_support::{SPEC, spec};

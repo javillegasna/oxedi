@@ -277,3 +277,36 @@ pub const SHORTCUTS: &[Shortcut] = &[
     shortcut("Spec::builtin_835", "spec_load", "spec"),
     shortcut("Spec::builtin_835_4010", "spec_load", "spec"),
 ];
+
+/// A binding crate: its name, its folder from the core's manifest folder, and the root items of
+/// the core it still names outside the api door.
+pub struct Binding {
+    pub name: &'static str,
+    pub dir: &'static str,
+    pub pending: &'static [&'static str],
+}
+
+impl Binding {
+    /// The binding's folder from the repository root, `crates/oxedi_py`.
+    pub fn path(&self) -> String {
+        format!("crates/{}", self.dir.trim_start_matches("../"))
+    }
+}
+
+pub const BINDINGS: &[Binding] = &[
+    Binding {
+        name: "oxedi_py",
+        dir: "../oxedi_py",
+        pending: &[],
+    },
+    Binding {
+        name: "oxedi_duckdb",
+        dir: "../oxedi_duckdb",
+        pending: &[],
+    },
+    Binding {
+        name: "oxedi_wasm",
+        dir: "../oxedi_wasm",
+        pending: &[],
+    },
+];

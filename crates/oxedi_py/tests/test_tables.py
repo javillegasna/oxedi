@@ -28,8 +28,8 @@ def test_an_unknown_table_names_the_tables(tables):
     with pytest.raises(KeyError) as info:
         tables["x"]
     assert info.value.args[0] == (
-        'there is no table "x"; the tables are: '
-        "adjustments, claims, payments, provider_adjustments, services"
+        'table "x" is not a table of the spec; its tables are '
+        '"adjustments", "claims", "payments", "provider_adjustments", "services"'
     )
 
 

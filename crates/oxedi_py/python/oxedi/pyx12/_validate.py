@@ -8,7 +8,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import BinaryIO, Optional, Union
 
-from .. import Diagnostic, Document, EnvelopeLoop, Mask, Segment, Spec, parse_document
+from .. import (
+    Diagnostic,
+    Document,
+    EnvelopeLoop,
+    Mask,
+    Segment,
+    Spec,
+    SpecAuto,
+    parse_document,
+)
 from ._pyx12 import Run, import_pyx12, refusal, run
 from ._report import parse_report
 from ._tree import Envelope, Finding, Place, collect
@@ -256,7 +265,9 @@ def _finish(
 
 
 def validate(
-    source: Source, mask: Optional[Mask] = None, spec: Optional[Spec] = None
+    source: Source,
+    mask: Optional[Mask] = None,
+    spec: Union[Spec, SpecAuto] = SpecAuto.FROM_FILE,
 ) -> list[Diagnostic]:
     """Validates an 835 file with pyx12 and returns what it finds.
 
@@ -324,7 +335,7 @@ def validate(
     and the findings' number and order, stay as without it. The flagged
     places are those of the spec the parse uses: ``spec``, an
     ``oxedi.Spec``, or the built-in spec of the file's version when it is
-    ``None``, so a patched spec that flags more columns masks them here as
+    ``oxedi.SpecAuto.FROM_FILE``, so a patched spec that flags more columns masks them here as
     ``parse(source, spec=spec, mask=mask)`` does. The same spec locates the
     findings' loop paths, as in ``parse(source, spec=spec)``. A failure
     finding for an exception inside pyx12, whose text no flagged place
@@ -339,20 +350,21 @@ def validate(
     pyx12 still reads the original file: the
     mask hides what ``validate`` returns, not what pyx12 is given. ``mask``
     of any other type than ``oxedi.Mask`` or ``None`` raises ``TypeError``,
-    and so does ``spec`` of any other type than ``oxedi.Spec`` or ``None``.
+    and so does ``spec`` of any other type than ``oxedi.Spec`` or
+    ``oxedi.SpecAuto``.
     """
     if mask is not None and not isinstance(mask, Mask):
         raise TypeError(
             f"validate: mask must be an oxedi.Mask or None, not {type(mask).__name__}"
         )
-    if spec is not None and not isinstance(spec, Spec):
+    if not isinstance(spec, (Spec, SpecAuto)):
         raise TypeError(
-            f"validate: spec must be an oxedi.Spec or None, not {type(spec).__name__}"
+            f"validate: spec must be a Spec or SpecAuto.FROM_FILE, not {type(spec).__name__}"
         )
     import_pyx12()
     data = _read(source)
     document, selected, base = parse_document(data)
-    used = spec if spec is not None else selected
+    used = selected if isinstance(spec, SpecAuto) else spec
     findings, own = _findings(
         data, document, used, base, used.envelope(), masked=mask is not None
     )

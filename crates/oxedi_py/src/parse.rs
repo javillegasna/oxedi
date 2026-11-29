@@ -1,7 +1,6 @@
 //! `parse`: one pass over a whole file, with the GIL released.
 
-use oxedi_core::trivia::LeadingTrivia;
-use oxedi_core::{Delimiters, Document, Mask, Processor};
+use oxedi_core::api::{self, DelimiterChoice, LeadingTrivia, ReadOptions, SpecChoice};
 
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::PyTypeError;
@@ -9,11 +8,12 @@ use pyo3::prelude::*;
 use pyo3::types::{PyList, PyString};
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyfunction, gen_stub_pymethods};
 
+use crate::auto::{Choice, PyDelimitersAuto, PySpecAuto};
 use crate::diagnostic;
-use crate::document::{self, PyDelimiters, PyDocument};
+use crate::document::{ParseError, PyDelimiters, PyDocument};
 use crate::mask::PyMask;
 use crate::native;
-use crate::spec::{self, HeldSpec, PySpec};
+use crate::spec::{HeldSpec, PySpec};
 use crate::tables::PyTables;
 
 /// Copies the input exactly once into memory Rust owns. Any object with the
@@ -117,75 +117,63 @@ impl PyParseResult {
     }
 }
 
+pub type SpecArg = Choice<PySpec, PySpecAuto>;
+
+pub type DelimitersArg = Choice<PyDelimiters, PyDelimitersAuto>;
+
+pub const SPEC_FROM_FILE: SpecArg = Choice::Auto(PySpecAuto);
+
+pub const DELIMITERS_FROM_HEADER: DelimitersArg = Choice::Auto(PyDelimitersAuto);
+
 /// Parses a whole file: indexes every segment, runs the loop engine, the
 /// structure checker and the projector, and returns the document, the
-/// tables and every diagnostic. Without `spec`, the built-in spec of the
-/// version the file declares is used, else the default one. With `mask`, the
-/// patient data of the tables and diagnostics is hidden.
+/// tables and every diagnostic. With `SpecAuto.FROM_FILE`, the built-in spec
+/// of the version the file declares is used, else the default one; with
+/// `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
+/// With `mask`, the patient data of the tables and diagnostics is hidden.
 #[gen_stub_pyfunction]
 #[pyfunction]
-#[pyo3(signature = (data, spec = None, delimiters = None, mask = None))]
+#[pyo3(signature = (data, spec = SPEC_FROM_FILE, delimiters = DELIMITERS_FROM_HEADER, mask = None))]
 pub fn parse(
     py: Python<'_>,
     #[gen_stub(override_type(type_repr = "typing_extensions.Buffer", imports = ("typing_extensions",)))]
     data: &Bound<'_, PyAny>,
-    spec: Option<&Bound<'_, PySpec>>,
-    delimiters: Option<&Bound<'_, PyDelimiters>>,
+    spec: SpecArg,
+    delimiters: DelimitersArg,
     mask: Option<&Bound<'_, PyMask>>,
 ) -> PyResult<PyParseResult> {
     let bytes = copy_input("parse", data)?;
-    let pass = Pass::new(spec, delimiters, mask);
-    let (document, tables, diagnostics) = py.detach(|| pass.run(bytes))?;
-    PyParseResult::new(py, document, tables, diagnostics)
-}
-
-/// What a parse is configured with, as core values: the Python wrappers are
-/// opened once, on the thread that holds the GIL, so the pass itself needs
-/// none.
-struct Pass {
-    given: Option<HeldSpec>,
-    delimiters: Option<Delimiters>,
-    mask: Option<Mask>,
-}
-
-impl Pass {
-    fn new(
-        spec: Option<&Bound<'_, PySpec>>,
-        delimiters: Option<&Bound<'_, PyDelimiters>>,
-        mask: Option<&Bound<'_, PyMask>>,
-    ) -> Pass {
-        Pass {
-            given: spec::given(spec),
-            delimiters: delimiters.map(|d| d.get().inner),
-            mask: mask.map(|mask| mask.get().inner.clone()),
-        }
-    }
-
-    /// Indexes `bytes`, then runs the processor with the spec given or the one
-    /// the file's version selects.
-    fn run(
-        self,
-        bytes: Vec<u8>,
-    ) -> PyResult<(Document<'static>, PyTables, Vec<oxedi_core::Diagnostic>)> {
-        let document = document::index(bytes, self.delimiters)?;
-        let spec = spec::given_or_selected(self.given, document.segments());
-        let (tables, diagnostics) = Processor::run(&spec, &document, self.mask.as_ref());
-        Ok((document, PyTables::projected(tables, spec), diagnostics))
-    }
+    let options_spec = spec.or(SpecChoice::Declared, |spec| SpecChoice::Given(spec.inner));
+    let options_delimiters = delimiters.or(DelimiterChoice::FromHeader, |given| {
+        DelimiterChoice::Given(given.inner)
+    });
+    let mask = mask.map(|mask| mask.get().inner.clone());
+    let reading = py
+        .detach(|| {
+            let options = ReadOptions {
+                spec: options_spec,
+                delimiters: options_delimiters,
+                mask: mask.as_ref(),
+            };
+            api::read(bytes, options)
+        })
+        .map_err(|err| ParseError::new_err(err.to_string()))?;
+    PyParseResult::new(py, reading)
 }
 
 impl PyParseResult {
     /// Wraps the parts of one parse as Python objects.
-    fn new(
-        py: Python<'_>,
-        document: Document<'static>,
-        tables: PyTables,
-        diagnostics: Vec<oxedi_core::Diagnostic>,
-    ) -> PyResult<PyParseResult> {
+    fn new(py: Python<'_>, reading: api::Reading<'static, HeldSpec>) -> PyResult<PyParseResult> {
+        let spec = HeldSpec::from(reading.spec);
         Ok(PyParseResult {
-            document: Py::new(py, PyDocument { inner: document })?,
-            tables: Py::new(py, tables)?,
-            diagnostics: diagnostic::to_list(py, diagnostics)?.unbind(),
+            document: Py::new(
+                py,
+                PyDocument {
+                    inner: reading.document,
+                },
+            )?,
+            tables: Py::new(py, PyTables::projected(reading.tables, spec))?,
+            diagnostics: diagnostic::to_list(py, reading.diagnostics)?.unbind(),
         })
     }
 }
@@ -206,8 +194,10 @@ pub fn parse_document(
     let bytes = copy_input("parse_document", data)?;
     let (document, spec, leading) = py.detach(|| -> PyResult<_> {
         let leading = LeadingTrivia::of(&bytes).len();
-        let document = document::index(bytes, None)?;
-        let spec = spec::given_or_selected(None, document.segments());
+        let document = DelimiterChoice::FromHeader
+            .document(bytes)
+            .map_err(|err| ParseError::new_err(err.to_string()))?;
+        let spec = HeldSpec::from(SpecChoice::<HeldSpec>::Declared.choose(document.segments()));
         Ok((document, spec, leading))
     })?;
     Ok((PyDocument { inner: document }, PySpec::from(spec), leading))

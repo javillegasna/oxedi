@@ -1,7 +1,10 @@
+use std::sync::Arc;
+
 use oxedi_core::api::{Builtin, Identity};
 
-use super::{Builtins, LookupError};
+use super::{Builtins, LookupError, Origin, SpecSchema};
 use crate::options::VersionOption;
+use crate::scan::BoundSpec;
 
 const TABLES: [&str; 5] = [
     "adjustments",
@@ -19,7 +22,7 @@ fn the_cache_holds_every_builtin() {
         let Some(schema) = builtins.schema_of(known) else {
             panic!("version {} has no schema", known.version.text());
         };
-        assert_eq!(schema.version(), known.version.text());
+        assert_eq!(schema.version(), Some(known.version.text()));
     }
 }
 
@@ -28,7 +31,10 @@ fn a_version_text_finds_its_schema() {
     let builtins = Builtins::load();
     let identity = Identity::at_text("4010").unwrap();
     assert_eq!(
-        builtins.by_identity(identity).map(|b| b.version()).ok(),
+        builtins
+            .by_identity(identity)
+            .ok()
+            .and_then(|b| b.version()),
         Some("4010")
     );
 }
@@ -55,7 +61,7 @@ fn every_builtin_projects_the_same_tables_with_the_same_columns() {
             builtin.tables,
             default.tables,
             "version {}",
-            builtin.version()
+            builtin.version().unwrap_or_default()
         );
     }
 }
@@ -76,4 +82,36 @@ fn an_undescribed_builtin_is_an_internal_error_that_says_what_to_do() {
         "the schema cache has no entry for the built-in of version 5010; it is built from \
          every built-in of the core, so this is a bug: report it"
     );
+}
+
+#[test]
+fn a_schema_of_a_spec_equals_the_builtins() {
+    let builtins = Builtins::load();
+    let Ok(builtin) = builtins.by_identity(Identity::fallback()) else {
+        panic!("the default built-in is described");
+    };
+    let known = Builtin::all()
+        .iter()
+        .find(|known| Identity::of(known) == Identity::fallback());
+    let Some(known) = known else {
+        panic!("the default built-in exists");
+    };
+    let schema = SpecSchema::of_spec(
+        Origin::Packages { top: "t".into() },
+        Arc::clone(&known.spec),
+    );
+    assert_eq!(schema.table_names(), builtin.table_names());
+    assert_eq!(schema.tables, builtin.tables);
+}
+
+#[test]
+fn bound_spec_is_given_for_a_named_version() {
+    let builtins = Builtins::load();
+    let schema = builtins.fallback();
+    let named = VersionOption::Named("4010".to_owned()).bound_spec(schema);
+    assert!(matches!(named, BoundSpec::Given(_)));
+    let BoundSpec::Declared { bound } = VersionOption::FromFile.bound_spec(schema) else {
+        panic!("a version read from the file is declared");
+    };
+    assert_eq!(bound, Identity::fallback());
 }

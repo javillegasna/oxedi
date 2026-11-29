@@ -65,7 +65,7 @@ def file_name(request):
 def delimiters_for(name):
     import oxedi
 
-    return oxedi.Delimiters() if name in NO_ISA else None
+    return oxedi.Delimiters() if name in NO_ISA else oxedi.DelimitersAuto.FROM_HEADER
 
 
 def pyx12_golden(name):

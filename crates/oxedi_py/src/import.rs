@@ -51,18 +51,23 @@ pub fn tables(spec: &Spec, mapping: &Bound<'_, PyMapping>) -> PyResult<Result<Ta
     Ok(Ok(Tables::new(out)))
 }
 
-/// The Arrow stream of a table: its own capsule, or pyarrow's reading of it.
+/// What exports a table's Arrow stream: the value itself when it speaks the
+/// Arrow PyCapsule interface, else pyarrow's table of it.
+fn exporter<'py>(value: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    if value.hasattr("__arrow_c_stream__")? {
+        return Ok(value.clone());
+    }
+    extra(value.py(), "oxedi", "write", "pyarrow", "pandas")?
+        .getattr("table")?
+        .call1((value,))
+}
+
+/// The Arrow stream of a table, read from its exporter's capsule.
 fn stream(value: &Bound<'_, PyAny>) -> PyResult<RecordBatchStreamReader> {
-    let exporter = if value.hasattr("__arrow_c_stream__")? {
-        value.clone()
-    } else {
-        extra(value.py(), "oxedi", "write", "pyarrow", "pandas")?
-            .getattr("table")?
-            .call1((value,))?
-    };
-    let capsule = exporter.call_method0("__arrow_c_stream__")?;
-    let capsule = capsule.cast::<PyCapsule>()?;
-    let pointer = capsule.pointer_checked(Some(c"arrow_array_stream"))?;
+    let capsule = exporter(value)?.call_method0("__arrow_c_stream__")?;
+    let pointer = capsule
+        .cast::<PyCapsule>()?
+        .pointer_checked(Some(c"arrow_array_stream"))?;
     // SAFETY: a capsule named "arrow_array_stream" holds an
     // `ArrowArrayStream` (the Arrow PyCapsule interface). `from_raw` moves
     // the stream out and leaves a released one in its place, so the

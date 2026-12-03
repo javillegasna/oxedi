@@ -10,7 +10,7 @@
 //! would change on the way is refused with the table, column and row.
 
 use arrow_array::cast::AsArray;
-use arrow_array::ffi_stream::{ArrowArrayStreamReader, FFI_ArrowArrayStream};
+use arrow_array::ffi_stream::{FFI_ArrowArrayStream, RecordBatchStreamReader};
 use arrow_array::types::{
     Date32Type, Date64Type, Decimal128Type, Float32Type, Float64Type, Int8Type, Int16Type,
     Int32Type, Int64Type, Time32MillisecondType, Time32SecondType, Time64MicrosecondType,
@@ -52,7 +52,7 @@ pub fn tables(spec: &Spec, mapping: &Bound<'_, PyMapping>) -> PyResult<Result<Ta
 }
 
 /// The Arrow stream of a table: its own capsule, or pyarrow's reading of it.
-fn stream(value: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader> {
+fn stream(value: &Bound<'_, PyAny>) -> PyResult<RecordBatchStreamReader> {
     let exporter = if value.hasattr("__arrow_c_stream__")? {
         value.clone()
     } else {
@@ -68,7 +68,7 @@ fn stream(value: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader> {
     // the stream out and leaves a released one in its place, so the
     // capsule's destructor releases nothing twice.
     let stream = unsafe { FFI_ArrowArrayStream::from_raw(pointer.as_ptr().cast()) };
-    ArrowArrayStreamReader::try_new(stream)
+    RecordBatchStreamReader::try_new(stream)
         .map_err(|err| pyo3::exceptions::PyValueError::new_err(err.to_string()))
 }
 
@@ -76,7 +76,7 @@ fn stream(value: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader> {
 fn table(
     name: &str,
     schema: &[(String, ColumnType)],
-    reader: ArrowArrayStreamReader,
+    reader: RecordBatchStreamReader,
 ) -> Result<Table, Refused> {
     let fields = reader.schema();
     let mut columns = Vec::with_capacity(fields.fields().len());

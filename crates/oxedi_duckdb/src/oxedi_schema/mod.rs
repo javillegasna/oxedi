@@ -76,25 +76,6 @@ fn position(index: usize) -> Result<i32, SchemaError> {
         })
 }
 
-impl Row {
-    /// The row of a column at 0-based `index` in its table.
-    fn at(
-        index: usize,
-        table: &str,
-        column: &str,
-        sql: SqlType,
-        parent: Option<&str>,
-    ) -> Result<Row, SchemaError> {
-        Ok(Row {
-            table: table.to_owned(),
-            column: column.to_owned(),
-            sql,
-            parent: parent.map(str::to_owned),
-            position: position(index)?,
-        })
-    }
-}
-
 /// The rows of one spec table, in column order.
 fn table_rows(
     table: &SchemaTable,
@@ -113,7 +94,13 @@ fn table_rows(
                     column: column.clone(),
                     kind: *kind,
                 })?;
-            Row::at(index, &table.name, column, sql, parent)
+            Ok(Row {
+                table: table.name.clone(),
+                column: column.clone(),
+                sql,
+                parent: parent.map(str::to_owned),
+                position: position(index)?,
+            })
         })
 }
 
@@ -126,7 +113,15 @@ fn diagnostic_rows(binary: bool) -> Result<Vec<Row>, SchemaError> {
         .into_iter()
         .zip(types)
         .enumerate()
-        .map(|(index, ((column, _), sql))| Row::at(index, diagnostics::TABLE, &column, sql, None))
+        .map(|(index, ((column, _), sql))| {
+            Ok(Row {
+                table: diagnostics::TABLE.to_owned(),
+                column,
+                sql,
+                parent: None,
+                position: position(index)?,
+            })
+        })
         .collect()
 }
 

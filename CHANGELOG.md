@@ -9,6 +9,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+This release breaks the Python API in a few places and changes the format of a custom spec once;
+each break is marked **Breaking** below, and
+[Migrating to 0.7](https://javillegas.dev/oxedi/latest/migrating-to-0.7/) shows it before and
+after.
+
 ### Added
 - Specs are stacks of layer packages. A package is a JSON file
   `{"package": {"format", "id", "layers", "bases"}, "spec": {...}}`; the built-in 835 is five 5010

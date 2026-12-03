@@ -132,6 +132,7 @@ nav:
           - edi_835_parser: reference/api/edi_835_parser.md
   - About:
       - Migrating from edi-835-parser: migrating-from-edi-835-parser.md
+      - Migrating to 0.7: migrating-to-0.7.md
       - Roadmap: roadmap.md
       - Changelog: https://github.com/javillegasna/oxedi/blob/master/CHANGELOG.md
       - Contributing:

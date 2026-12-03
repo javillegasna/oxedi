@@ -10,7 +10,7 @@ use oxedi_core::api::{
     DelimiterRole, Delimiters, Envelope, EnvelopeValueError, GroupCode, TimeUnit,
 };
 
-use super::error::CopyError;
+use super::error::{CopyError, DelimitersError};
 use crate::options::{SpecOption, VersionOption};
 use crate::packages::{ListFault, PackagesError};
 
@@ -47,9 +47,6 @@ const CONTROL_NUMBER: &str = "a whole number from 0 to 18446744073709551615";
 const DATE: &str = "a DATE, or text in the form YYYY-MM-DD";
 const TIME: &str = "a TIME or TIME_NS, or text in the form HH:MM, HHMM or HH:MM:SS";
 const BOOLEAN: &str = "a BOOLEAN";
-const DELIMITERS: &str = "a STRUCT of one-byte texts with any of the fields element, component, \
-                          segment, repetition and release, such as {'element': '|'}";
-const DELIMITER: &str = "a one-byte VARCHAR or BLOB";
 const VERSION: &str = "text (VARCHAR) naming a version";
 
 /// One option value as DuckDB gave it.
@@ -196,7 +193,10 @@ const OPTIONAL: [(&str, Apply); 8] = [
         Ok(())
     }),
     ("delimiters", |envelope, value| {
-        envelope.delimiters = delimiters(value)?;
+        envelope.delimiters = match value.kind {
+            Kind::Null => return Err(CopyError::NoValue { name: "delimiters" }),
+            _ => delimiters(value).map_err(CopyError::Delimiters)?,
+        };
         Ok(())
     }),
     ("line_break", |envelope, value| {
@@ -380,7 +380,7 @@ fn delimiter_byte(
     role: DelimiterRole,
     name: &str,
     field: &OptionValue,
-) -> Result<Option<u8>, CopyError> {
+) -> Result<Option<u8>, DelimitersError> {
     let given: &[u8] = match &field.kind {
         Kind::Text(text) => text.as_bytes(),
         Kind::Bytes(bytes) => bytes,
@@ -388,30 +388,28 @@ fn delimiter_byte(
             return Ok(None);
         }
         _ => {
-            return Err(CopyError::OptionValue {
-                name: "delimiters",
-                value: format!("{} in the field {name:?}", field.shown),
-                expected: DELIMITER,
+            return Err(DelimitersError::FieldType {
+                field: name.to_owned(),
+                value: field.shown.clone(),
             });
         }
     };
     Delimiters::byte(role, given)
         .map(Some)
-        .map_err(CopyError::Delimiter)
+        .map_err(DelimitersError::Length)
 }
 
-/// The delimiters of a STRUCT; a field left out keeps the default of
-/// [`Envelope::DEFAULT_DELIMITERS`], and a NULL repetition or release writes none.
-fn delimiters(value: &OptionValue) -> Result<Delimiters, CopyError> {
-    let fields = match &value.kind {
-        Kind::Struct(fields) => fields,
-        Kind::Null => return Err(CopyError::NoValue { name: "delimiters" }),
-        _ => return Err(wrong("delimiters", value, DELIMITERS)),
+/// The delimiters of a STRUCT, as `COPY` writes with and `read_835` reads
+/// with; a field left out keeps the default of
+/// [`Envelope::DEFAULT_DELIMITERS`], and a NULL repetition or release means none.
+pub fn delimiters(value: &OptionValue) -> Result<Delimiters, DelimitersError> {
+    let Kind::Struct(fields) = &value.kind else {
+        return Err(DelimitersError::not_struct(value));
     };
     let mut slots = DELIMITER_DEFAULTS;
     for (name, field) in fields {
         let Some((role, slot)) = slots.iter_mut().find(|(role, _)| role.word() == name) else {
-            return Err(CopyError::UnknownDelimiter {
+            return Err(DelimitersError::UnknownField {
                 name: name.clone(),
                 known: DelimiterRole::ALL.map(DelimiterRole::word),
             });
@@ -426,7 +424,7 @@ fn delimiters(value: &OptionValue) -> Result<Delimiters, CopyError> {
         (_, release),
     ] = slots
     else {
-        return Err(wrong("delimiters", value, DELIMITERS));
+        return Err(DelimitersError::not_struct(value));
     };
     let mut delimiters = Delimiters::new(element, component, segment);
     delimiters.repetition = repetition;

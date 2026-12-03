@@ -3,9 +3,10 @@
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{DateMode, Identity, Mask, UnknownVersion};
+use oxedi_core::api::{DateMode, DelimiterChoice, Identity, Mask, UnknownVersion};
 
 use crate::builtins::{Builtins, LookupError, SpecSchema};
+use crate::copy::{delimiters, option_value};
 use crate::error::ReadError;
 use crate::files::FileSystem;
 use crate::packages::{self, ListFault, PackagesError};
@@ -22,6 +23,8 @@ pub enum ParamType {
     Boolean,
     /// A list of VARCHAR.
     VarcharList,
+    /// Any type, checked at bind, such as a STRUCT of some of its fields.
+    Any,
 }
 
 impl ParamType {
@@ -31,12 +34,13 @@ impl ParamType {
             ParamType::Varchar => types::varchar_type(),
             ParamType::Boolean => types::boolean_type(),
             ParamType::VarcharList => types::list_type(types::varchar_type()),
+            ParamType::Any => types::any_type(),
         }
     }
 }
 
 /// The named parameters, in registration order, with their types.
-pub const NAMED: [(&str, ParamType); 8] = [
+pub const NAMED: [(&str, ParamType); 9] = [
     ("table_name", ParamType::Varchar),
     ("filename", ParamType::Boolean),
     ("version", ParamType::Varchar),
@@ -45,6 +49,7 @@ pub const NAMED: [(&str, ParamType); 8] = [
     ("mask_key", ParamType::Varchar),
     ("mask_dates", ParamType::Varchar),
     ("packages", ParamType::VarcharList),
+    ("delimiters", ParamType::Any),
 ];
 
 /// What one call of `read_835` asked for.
@@ -64,6 +69,8 @@ pub struct Options {
     pub ignore_errors: bool,
     /// The mask that hides patient data, when `mask_key` was given.
     pub mask: Option<Mask>,
+    /// Where each file's delimiters come from: its ISA, or `delimiters`.
+    pub delimiters: DelimiterChoice,
 }
 
 /// Which table `read_835` returns.
@@ -205,6 +212,7 @@ impl Options {
             binary,
             ignore_errors,
             mask: bind.mask()?,
+            delimiters: bind.delimiters()?,
         })
     }
 }
@@ -268,6 +276,20 @@ impl Bind {
     /// The mask `mask_key` and `mask_dates` ask for.
     fn mask(&self) -> Result<Option<Mask>, ReadError> {
         mask_of(self.text("mask_key")?, self.text("mask_dates")?)
+    }
+
+    /// The `delimiters`: the file's ISA when not given, refused when NULL.
+    fn delimiters(&self) -> Result<DelimiterChoice, ReadError> {
+        let value = match self.named("delimiters") {
+            Named::Absent => return Ok(DelimiterChoice::FromHeader),
+            Named::Null => return Err(ReadError::NullOption { name: "delimiters" }),
+            Named::Given(value) => value,
+        };
+        // SAFETY: `value` is a live value owned here.
+        let given = unsafe { option_value(&value) };
+        delimiters(&given)
+            .map(DelimiterChoice::Given)
+            .map_err(ReadError::Delimiters)
     }
 
     /// Boolean parameters, `false` when not given, refused when NULL.

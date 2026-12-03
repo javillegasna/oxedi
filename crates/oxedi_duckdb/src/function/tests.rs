@@ -1,3 +1,5 @@
+use oxedi_core::api::DelimiterChoice;
+
 use super::{Shape, c_message, guarded, panic_message, table_name};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
@@ -74,6 +76,7 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
         binary: false,
         ignore_errors: false,
         mask: None,
+        delimiters: DelimiterChoice::FromHeader,
     };
     let Err(error) = Shape::of(builtins.fallback(), &options) else {
         panic!("nope is not a table");

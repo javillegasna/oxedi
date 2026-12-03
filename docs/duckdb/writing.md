@@ -110,9 +110,38 @@ SELECT count(*) AS claims FROM read_835('stacked.835', packages := ['packages/ox
     With a `release` character, a value holding the element separator, the component
     separator, the segment terminator or the release character is written with the release
     character before it, for example `A?*B`, instead of being a finding. The values of the
-    interchange header and a value holding the repetition separator are still findings. The
-    file cannot be read back with `read_835`, which has no release option. Python's
-    `oxedi.parse(data, delimiters=oxedi.Delimiters(repetition=b"^", release=b"?"))` reads it.
+    interchange header and a value holding the repetition separator are still findings.
+
+The ISA has no place for a release character, so a file written with one reads back only when
+`read_835` is given the same `delimiters`. This writes every claim id as `A*B`, which the file
+holds as `A?*B`, and reads it back:
+
+```sql
+COPY (
+  SELECT {
+    'payments':             (SELECT list(t ORDER BY t."row") FROM payments t),
+    'claims':               (SELECT list(struct_update(t, claim_id := 'A*B') ORDER BY t."row")
+                             FROM claims t),
+    'services':             (SELECT list(t ORDER BY t."row") FROM services t),
+    'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
+    'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t)
+  }
+) TO 'released.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+                     date DATE '2024-01-10', time TIME '09:00',
+                     delimiters {'repetition': '^', 'release': '?'});
+SELECT DISTINCT claim_id FROM read_835('released.835', delimiters := {'release': '?'});
+```
+
+```text
+┌──────────┐
+│ claim_id │
+│ varchar  │
+├──────────┤
+│ A*B      │
+└──────────┘
+```
+
+Without `delimiters`, `read_835` takes the delimiters from the ISA, and `A?*B` splits at the `*`.
 
 ## When COPY refuses
 

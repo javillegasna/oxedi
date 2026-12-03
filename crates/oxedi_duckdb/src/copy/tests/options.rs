@@ -1,7 +1,9 @@
 use oxedi_core::api::{Delimiters, Envelope, GroupCode, TimeUnit};
 
-use super::super::error::CopyError;
-use super::super::options::{Kind, OptionValue, Settings, parse_date, parse_time};
+use super::super::error::{CopyError, DelimitersError};
+use super::super::options::{
+    Kind, OptionValue, Settings, delimiters as struct_delimiters, parse_date, parse_time,
+};
 use crate::options::{SpecOption, VersionOption};
 
 fn value(kind: Kind, shown: &str) -> OptionValue {
@@ -350,6 +352,23 @@ fn a_field_left_out_keeps_the_envelopes_default() {
     assert_eq!(
         parsed_delimiters("element", varchar("|")).map(|found| found.repetition),
         Some(Some(b'^'))
+    );
+}
+
+#[test]
+fn the_struct_alone_is_what_read_835_reads_with() {
+    assert_eq!(
+        struct_delimiters(&delimiters("release", varchar("?"))),
+        Ok(Delimiters {
+            release: Some(b'?'),
+            ..Envelope::DEFAULT_DELIMITERS
+        })
+    );
+    assert_eq!(
+        struct_delimiters(&varchar("?")),
+        Err(DelimitersError::NotStruct {
+            value: "VARCHAR \"?\"".to_owned()
+        })
     );
 }
 

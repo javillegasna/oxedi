@@ -13,6 +13,8 @@ use crate::builtins::LookupError;
 use crate::function::FromPanic;
 use crate::packages::PackagesError;
 
+use super::options::OptionValue;
+
 /// The name every message starts with: the format's name in `COPY`.
 pub const FORMAT: &str = "edi835";
 
@@ -74,15 +76,8 @@ pub enum CopyError {
         /// Why: the option, the file or the core's account.
         source: PackagesError,
     },
-    /// A field of `delimiters` the envelope does not have.
-    UnknownDelimiter {
-        /// The field as given.
-        name: String,
-        /// The fields `delimiters` takes.
-        known: [&'static str; 5],
-    },
-    /// A delimiter that is not exactly one byte.
-    Delimiter(DelimiterLength),
+    /// `delimiters` gives no delimiters.
+    Delimiters(DelimitersError),
     /// The query returns other than one column.
     ColumnCount {
         /// How many columns it returns.
@@ -162,6 +157,71 @@ pub enum CopyError {
     },
 }
 
+/// Why a `delimiters` STRUCT gives no delimiters, shared by `COPY` and
+/// `read_835`, whose errors put their own name first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DelimitersError {
+    /// The value is not a STRUCT.
+    NotStruct {
+        /// The value as given, with its DuckDB type.
+        value: String,
+    },
+    /// A field that is neither text nor a BLOB, nor a NULL repetition or
+    /// release.
+    FieldType {
+        /// The field as given.
+        field: String,
+        /// The field's value as given, with its DuckDB type.
+        value: String,
+    },
+    /// A field the delimiters do not have.
+    UnknownField {
+        /// The field as given.
+        name: String,
+        /// The fields `delimiters` takes.
+        known: [&'static str; 5],
+    },
+    /// A delimiter that is not exactly one byte.
+    Length(DelimiterLength),
+}
+
+impl DelimitersError {
+    /// `value` is not a STRUCT.
+    pub fn not_struct(value: &OptionValue) -> DelimitersError {
+        DelimitersError::NotStruct {
+            value: value.shown.clone(),
+        }
+    }
+}
+
+impl fmt::Display for DelimitersError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DelimitersError::NotStruct { value } => write!(
+                f,
+                "the option \"delimiters\" is {value}; it must be a STRUCT of one-byte texts \
+                 with any of the fields element, component, segment, repetition and release, \
+                 such as {{'element': '|'}}"
+            ),
+            DelimitersError::FieldType { field, value } => write!(
+                f,
+                "the option \"delimiters\" is {value} in the field {field:?}; it must be a \
+                 one-byte VARCHAR or BLOB"
+            ),
+            DelimitersError::UnknownField { name, known } => write!(
+                f,
+                "delimiters has no field {name:?}; its fields are {}",
+                quoted(known)
+            ),
+            DelimitersError::Length(source) => write!(f, "{source}"),
+        }
+    }
+}
+
+/// `Length` prints the core's error in full, so the chain stops here instead
+/// of printing it a second time.
+impl std::error::Error for DelimitersError {}
+
 /// Quotes each name and joins them with commas.
 fn quoted<S: AsRef<str>>(names: &[S]) -> String {
     names
@@ -214,12 +274,7 @@ impl fmt::Display for CopyError {
             } => write!(f, "{FORMAT}: the option {name:?} is {value}: {source}"),
             CopyError::UnknownVersion { source } => write!(f, "{FORMAT}: {source}"),
             CopyError::Packages { source } => write!(f, "{FORMAT}: {source}"),
-            CopyError::UnknownDelimiter { name, known } => write!(
-                f,
-                "{FORMAT}: delimiters has no field {name:?}; its fields are {}",
-                quoted(known)
-            ),
-            CopyError::Delimiter(source) => write!(f, "{FORMAT}: {source}"),
+            CopyError::Delimiters(source) => write!(f, "{FORMAT}: {source}"),
             CopyError::ColumnCount { found } => write!(
                 f,
                 "{FORMAT}: the query returns {found} columns; it must return one, a STRUCT with \
@@ -309,7 +364,7 @@ impl FromPanic for CopyError {
 
 impl std::error::Error for CopyError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Envelope`, `Delimiter`, `FloatForDecimal`, `Row`, `Write`,
+        // `Envelope`, `Delimiters`, `FloatForDecimal`, `Row`, `Write`,
         // `UnknownVersion` and `Packages` print their inner error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
@@ -321,8 +376,7 @@ impl std::error::Error for CopyError {
             | CopyError::Envelope { .. }
             | CopyError::UnknownVersion { .. }
             | CopyError::Packages { .. }
-            | CopyError::UnknownDelimiter { .. }
-            | CopyError::Delimiter(_)
+            | CopyError::Delimiters(_)
             | CopyError::ColumnCount { .. }
             | CopyError::NotStruct { .. }
             | CopyError::NotRows { .. }

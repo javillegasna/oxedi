@@ -52,6 +52,8 @@ pub struct Bound {
     pub binary: bool,
     /// The mask that hides patient data, when one was asked for.
     pub mask: Option<Mask>,
+    /// Where each file's delimiters come from.
+    pub delimiters: DelimiterChoice,
 }
 
 /// The spec a bind reads with.
@@ -175,8 +177,8 @@ fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
 fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
     let options = ReadOptions {
         spec: bound.spec.choice(),
+        delimiters: bound.delimiters,
         mask: bound.mask.as_ref(),
-        ..ReadOptions::default()
     };
     match read(bytes, options) {
         Ok(reading) => diagnostics::of_diagnostics(&reading.diagnostics),
@@ -187,7 +189,7 @@ fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, Read
 /// The bound table of a file, once its spec is checked to project it with
 /// the bound columns.
 fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
-    let document = match DelimiterChoice::FromHeader.document(bytes) {
+    let document = match bound.delimiters.document(bytes) {
         Ok(document) => document,
         Err(source) => return unparsable(bound, file, bytes, source),
     };

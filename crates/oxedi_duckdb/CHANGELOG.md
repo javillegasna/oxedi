@@ -7,6 +7,8 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 - `read_835(..., delimiters := {'release': '?'})` reads every file with the delimiters given, the
   struct `COPY … (FORMAT edi835, delimiters {...})` takes, instead of the ISA's, so a file written
@@ -121,7 +123,8 @@ and the extension has its own version.
   `read_835(...)` returns the payments, claims, services, adjustments, provider adjustments and
   diagnostics tables in SQL.
 
-[Unreleased]: https://github.com/javillegasna/oxedi/compare/duckdb-v0.2.0...HEAD
+[Unreleased]: https://github.com/javillegasna/oxedi/compare/duckdb-v0.3.0...HEAD
+[0.3.0]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.3.0
 [0.2.0]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.2.0
 [0.1.2]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.1.2
 [0.1.1]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.1.1

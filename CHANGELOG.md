@@ -9,6 +9,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-04
+
 This release breaks the Python API in a few places and changes the format of a custom spec once;
 each break is marked **Breaking** below, and
 [Migrating to 0.7](https://javillegas.dev/oxedi/latest/migrating-to-0.7/) shows it before and
@@ -425,7 +427,8 @@ First usable version of oxedi835.
 
 Release candidate of 0.1.0, published to TestPyPI only. Same code as 0.1.0.
 
-[Unreleased]: https://github.com/javillegasna/oxedi/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/javillegasna/oxedi/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.7.0
 [0.6.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.6.0
 [0.5.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.5.0
 [0.5.0rc1]: https://github.com/javillegasna/oxedi/releases/tag/v0.5.0rc1

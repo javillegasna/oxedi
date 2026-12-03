@@ -10,7 +10,7 @@
 //! would change on the way is refused with the table, column and row.
 
 use arrow_array::cast::AsArray;
-use arrow_array::ffi_stream::{ArrowArrayStreamReader, FFI_ArrowArrayStream};
+use arrow_array::ffi_stream::{FFI_ArrowArrayStream, RecordBatchStreamReader};
 use arrow_array::types::{
     Date32Type, Date64Type, Decimal128Type, Float32Type, Float64Type, Int8Type, Int16Type,
     Int32Type, Int64Type, Time32MillisecondType, Time32SecondType, Time64MicrosecondType,
@@ -51,24 +51,29 @@ pub fn tables(spec: &Spec, mapping: &Bound<'_, PyMapping>) -> PyResult<Result<Ta
     Ok(Ok(Tables::new(out)))
 }
 
-/// The Arrow stream of a table: its own capsule, or pyarrow's reading of it.
-fn stream(value: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader> {
-    let exporter = if value.hasattr("__arrow_c_stream__")? {
-        value.clone()
-    } else {
-        extra(value.py(), "oxedi", "write", "pyarrow", "pandas")?
-            .getattr("table")?
-            .call1((value,))?
-    };
-    let capsule = exporter.call_method0("__arrow_c_stream__")?;
-    let capsule = capsule.cast::<PyCapsule>()?;
-    let pointer = capsule.pointer_checked(Some(c"arrow_array_stream"))?;
+/// What exports a table's Arrow stream: the value itself when it speaks the
+/// Arrow PyCapsule interface, else pyarrow's table of it.
+fn exporter<'py>(value: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    if value.hasattr("__arrow_c_stream__")? {
+        return Ok(value.clone());
+    }
+    extra(value.py(), "oxedi", "write", "pyarrow", "pandas")?
+        .getattr("table")?
+        .call1((value,))
+}
+
+/// The Arrow stream of a table, read from its exporter's capsule.
+fn stream(value: &Bound<'_, PyAny>) -> PyResult<RecordBatchStreamReader> {
+    let capsule = exporter(value)?.call_method0("__arrow_c_stream__")?;
+    let pointer = capsule
+        .cast::<PyCapsule>()?
+        .pointer_checked(Some(c"arrow_array_stream"))?;
     // SAFETY: a capsule named "arrow_array_stream" holds an
     // `ArrowArrayStream` (the Arrow PyCapsule interface). `from_raw` moves
     // the stream out and leaves a released one in its place, so the
     // capsule's destructor releases nothing twice.
     let stream = unsafe { FFI_ArrowArrayStream::from_raw(pointer.as_ptr().cast()) };
-    ArrowArrayStreamReader::try_new(stream)
+    RecordBatchStreamReader::try_new(stream)
         .map_err(|err| pyo3::exceptions::PyValueError::new_err(err.to_string()))
 }
 
@@ -76,7 +81,7 @@ fn stream(value: &Bound<'_, PyAny>) -> PyResult<ArrowArrayStreamReader> {
 fn table(
     name: &str,
     schema: &[(String, ColumnType)],
-    reader: ArrowArrayStreamReader,
+    reader: RecordBatchStreamReader,
 ) -> Result<Table, Refused> {
     let fields = reader.schema();
     let mut columns = Vec::with_capacity(fields.fields().len());

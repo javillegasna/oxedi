@@ -7,6 +7,7 @@ use std::fmt;
 use oxedi_core::api::{ColumnType, DocumentError, MaskError, UnknownTable, UnknownVersion};
 
 use crate::builtins::LookupError;
+use crate::copy::DelimitersError;
 use crate::packages::PackagesError;
 
 /// The name every message starts with, as DuckDB shows it to the user.
@@ -56,6 +57,8 @@ pub enum ReadError {
         /// The core's error.
         source: MaskError,
     },
+    /// `delimiters` gives no delimiters.
+    Delimiters(DelimitersError),
     /// `mask_dates` was given without `mask_key`, so there is nothing to
     /// choose the date mode of.
     MaskDatesWithoutKey {
@@ -332,6 +335,7 @@ impl fmt::Display for ReadError {
                 )
             }
             ReadError::Mask { name, source } => write!(f, "{FUNCTION}: {name}: {source}"),
+            ReadError::Delimiters(source) => write!(f, "{FUNCTION}: {source}"),
             ReadError::MaskDatesWithoutKey { dates } => write!(
                 f,
                 "{FUNCTION}: mask_dates {dates:?} was given without mask_key; mask_dates only \
@@ -412,7 +416,7 @@ impl fmt::Display for ReadError {
 
 impl std::error::Error for ReadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Parse`, `Mask`, `UnknownTable` and `UnknownVersion` print the core error in
+        // `Parse`, `Mask`, `Delimiters`, `UnknownTable` and `UnknownVersion` print the error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
             ReadError::PathType { .. }
@@ -422,6 +426,7 @@ impl std::error::Error for ReadError {
             | ReadError::NullOption { .. }
             | ReadError::MacroParameter { .. }
             | ReadError::Mask { .. }
+            | ReadError::Delimiters(_)
             | ReadError::MaskDatesWithoutKey { .. }
             | ReadError::UnknownTable { .. }
             | ReadError::UnknownVersion { .. }

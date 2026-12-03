@@ -5,7 +5,7 @@ use oxedi_core::api::{
     RowError, UnknownColumn, UnknownTable, WriteError,
 };
 
-use super::super::error::CopyError;
+use super::super::error::{CopyError, DelimitersError};
 use super::super::options::{OPTIONS, REQUIRED};
 use crate::packages::PackagesError;
 
@@ -135,26 +135,23 @@ fn unknown_version() {
 }
 
 #[test]
-fn unknown_delimiter() {
+fn delimiters() {
+    let error = CopyError::Delimiters(DelimitersError::Length(DelimiterLength {
+        role: DelimiterRole::Element,
+        bytes: b"**".to_vec(),
+    }));
     assert_eq!(
-        text(CopyError::UnknownDelimiter {
-            name: "sub".to_owned(),
-            known: DelimiterRole::ALL.map(DelimiterRole::word),
-        }),
-        "edi835: delimiters has no field \"sub\"; its fields are \"element\", \"component\", \
-         \"segment\", \"repetition\", \"release\""
+        text(error),
+        "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
     );
 }
 
 #[test]
-fn delimiter() {
-    assert_eq!(
-        text(CopyError::Delimiter(DelimiterLength {
-            role: DelimiterRole::Element,
-            bytes: b"**".to_vec(),
-        })),
-        "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
-    );
+fn no_delimiters_error_chains_its_source() {
+    let error = DelimitersError::NotStruct {
+        value: "VARCHAR \"|\"".to_owned(),
+    };
+    assert!(error.source().is_none());
 }
 
 #[test]

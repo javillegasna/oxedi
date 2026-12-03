@@ -1,5 +1,5 @@
 //! The options of a `COPY` read from DuckDB's STRUCT value into
-//! [`OptionValue`]s.
+//! [`OptionValue`]s, and any one value, such as `read_835`'s `delimiters`.
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::TimeUnit;
@@ -128,7 +128,7 @@ unsafe fn list_items(value: &Value) -> Vec<OptionValue> {
 /// # Safety
 ///
 /// `value` must be live.
-unsafe fn option_value(value: &Value) -> OptionValue {
+pub unsafe fn option_value(value: &Value) -> OptionValue {
     let id = value.type_id();
     let raw = value.raw();
     let text = value.text();

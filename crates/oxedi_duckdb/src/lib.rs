@@ -12,7 +12,9 @@
 //! version it declares (or `version`), and the rows of one projected table
 //! are returned with the column types the core declares. Without
 //! `table_name`, the table is the one the spec declares as its
-//! `default_table`.
+//! `default_table`. `delimiters := {'release': '?'}`, the STRUCT the copy
+//! format takes, reads every file with those delimiters instead of its ISA's,
+//! so a file written with a release character reads back.
 //!
 //! `table_name := 'diagnostics'` returns the core's diagnostics instead, one
 //! row per diagnostic (`level`, `kind`, `rule`, `segment`, `element`,

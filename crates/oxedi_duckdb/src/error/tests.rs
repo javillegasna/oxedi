@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use crate::copy::DelimitersError;
 use crate::packages::PackagesError;
 use oxedi_core::api::{Builtin, ColumnType, Document, MaskError, UnknownTable};
 
@@ -212,6 +213,18 @@ fn unsupported_type() {
 }
 
 #[test]
+fn delimiters() {
+    assert_eq!(
+        text(ReadError::Delimiters(DelimitersError::UnknownField {
+            name: "escape".to_owned(),
+            known: ["element", "component", "segment", "repetition", "release"],
+        })),
+        "read_835: delimiters has no field \"escape\"; its fields are \"element\", \
+         \"component\", \"segment\", \"repetition\", \"release\""
+    );
+}
+
+#[test]
 fn internal() {
     assert_eq!(
         text(ReadError::Internal {
@@ -247,7 +260,11 @@ fn no_read_error_has_a_source() {
     let packages = ReadError::Packages {
         source: PackagesError::Empty,
     };
+    let delimiters = ReadError::Delimiters(DelimitersError::NotStruct {
+        value: "VARCHAR \"?\"".to_owned(),
+    });
     for error in [
+        delimiters,
         ReadError::EmptyPathList,
         mask,
         parse,

@@ -285,6 +285,7 @@ fn bound_of(
         ignore_errors: options.ignore_errors,
         binary: options.binary,
         mask: options.mask,
+        delimiters: options.delimiters,
     })
 }
 

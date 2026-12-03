@@ -1,0 +1,75 @@
+# name: test/sql/read_835_delimiters.test
+# description: read_835 reads with the delimiters COPY wrote with, a release character included
+# group: [oxedi]
+
+require oxedi
+
+# Every claim id holds the element separator, which the release character escapes.
+
+statement ok
+COPY (
+    SELECT {
+        'payments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'payments') t),
+        'claims': (SELECT list(struct_update(t, claim_id := 'A*B') ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims') t),
+        'services': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'services') t),
+        'adjustments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'adjustments') t),
+        'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'provider_adjustments') t)
+    }
+) TO '__TEST_DIR__/released.835'
+    (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30',
+     delimiters {'repetition': '^', 'release': '?'});
+
+# With the same release character the values come back as written, in every table.
+
+query IT
+SELECT count(*), list(DISTINCT claim_id) FROM read_835('__TEST_DIR__/released.835', delimiters := {'release': '?'});
+----
+4	[A*B]
+
+query I
+SELECT count(*) FROM read_835('__TEST_DIR__/released.835', table_name := 'diagnostics', delimiters := {'release': '?'});
+----
+0
+
+# The full struct binds too.
+
+query T
+SELECT list(DISTINCT claim_id) FROM read_835('__TEST_DIR__/released.835',
+    delimiters := {'element': '*', 'component': ':', 'segment': '~', 'repetition': '^', 'release': '?'});
+----
+[A*B]
+
+# Without delimiters the ISA's are used, which have no release character: the escaped
+# separator splits the claim id.
+
+query T
+SELECT list(DISTINCT claim_id) FROM read_835('__TEST_DIR__/released.835');
+----
+[A?]
+
+# Refusals: NULL, not a struct, an unknown field, a value that is not one byte, a wrong type.
+
+statement error
+SELECT * FROM read_835('__TEST_DIR__/released.835', delimiters := NULL);
+----
+read_835: delimiters must not be NULL; leave it out to use its default
+
+statement error
+SELECT * FROM read_835('__TEST_DIR__/released.835', delimiters := '?');
+----
+read_835: the option "delimiters" is VARCHAR "?"; it must be a STRUCT of one-byte texts with any of the fields element, component, segment, repetition and release, such as {'element': '|'}
+
+statement error
+SELECT * FROM read_835('__TEST_DIR__/released.835', delimiters := {'escape': '?'});
+----
+read_835: delimiters has no field "escape"; its fields are "element", "component", "segment", "repetition", "release"
+
+statement error
+SELECT * FROM read_835('__TEST_DIR__/released.835', delimiters := {'release': '??'});
+----
+read_835: delimiter release must be exactly one byte, got 2 bytes: "??"
+
+statement error
+SELECT * FROM read_835('__TEST_DIR__/released.835', delimiters := {'segment': 7});
+----
+read_835: the option "delimiters" is INTEGER 7 in the field "segment"; it must be a one-byte VARCHAR or BLOB

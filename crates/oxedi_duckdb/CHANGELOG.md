@@ -8,6 +8,9 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(..., delimiters := {'release': '?'})` reads every file with the delimiters given, the
+  struct `COPY … (FORMAT edi835, delimiters {...})` takes, instead of the ISA's, so a file written
+  with a release character reads back.
 - `COPY … (FORMAT edi835, packages [...])` writes with a stack of package files you give (the
   last file is the top); it cannot be given with `version`.
 - `read_835(..., packages := [...])` reads every file with a stack of package files you give

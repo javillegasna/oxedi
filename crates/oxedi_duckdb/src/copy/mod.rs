@@ -15,7 +15,8 @@
 //!
 //! - `mod.rs`: registration and the bind, init, sink and finalize callbacks.
 //! - `error.rs`: the errors the format reports.
-//! - `options.rs`: the options and the envelope they make.
+//! - `options.rs`: the options and the envelope they make; its `delimiters`
+//!   STRUCT is `read_835`'s too.
 //! - `read.rs`: the options read from DuckDB's value.
 //! - `input.rs`: the query's column bound to the spec's tables.
 //! - `sink.rs`: the rows of one input chunk.
@@ -42,6 +43,10 @@ use crate::types::LogicalType;
 use error::{CopyError, FORMAT};
 use input::BoundTable;
 use options::Settings;
+
+pub(crate) use error::DelimitersError;
+pub(crate) use options::delimiters;
+pub(crate) use read::option_value;
 
 /// Registers the `edi835` copy format on `connection`, with `builtins` as
 /// the function's extra info.

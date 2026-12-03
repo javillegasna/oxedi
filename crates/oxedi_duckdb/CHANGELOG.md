@@ -11,13 +11,11 @@ and the extension has its own version.
 - `read_835(..., delimiters := {'release': '?'})` reads every file with the delimiters given, the
   struct `COPY … (FORMAT edi835, delimiters {...})` takes, instead of the ISA's, so a file written
   with a release character reads back.
-- `COPY … (FORMAT edi835, packages [...])` writes with a stack of package files you give (the
-  last file is the top); it cannot be given with `version`.
-- `read_835(..., packages := [...])` reads every file with a stack of package files you give
-  (the last file is the top); it cannot be given with `version`.
-- `oxedi_schema(packages := ['envelope.json', …, 'top.json'])` describes the tables of a stack of
-  package files you give (the last is the top, the others its bases), read with DuckDB's file
-  system and checked as `oxedi.validate_stack` does; not with `version`.
+- `packages`: `read_835(..., packages := [...])` reads, `COPY … (FORMAT edi835, packages [...])`
+  writes and `oxedi_schema(packages := ['envelope.json', …, 'top.json'])` describes the tables of a
+  stack of package files you give (the last file is the top, the others its bases), read with
+  DuckDB's file system and checked as `oxedi.validate_stack` does; it cannot be given with
+  `version`, and `COPY`'s unknown-option message lists it.
 - `read_835(..., mask_key := ..., mask_dates := 'year' | 'shift' | 'keep')` hides patient data:
   the columns the spec flags are replaced by keyed 16-character tokens or coarser dates, and the
   diagnostics are masked the same way. A NULL or short key is refused, and `mask_dates` without
@@ -28,7 +26,6 @@ and the extension has its own version.
   `parent` (the table a reference column points at, else NULL) and `position`, without a file.
 
 ### Changed
-- The list of `COPY` options in the unknown-option message ends with `"packages"`.
 - A field left out of `COPY`'s `delimiters` keeps the envelope's default, the repetition
   separator `^` included, as when `delimiters` is not given (it used to drop the repetition
   separator, which a 5010 interchange refuses); `'repetition': NULL` writes without one.
@@ -37,7 +34,7 @@ and the extension has its own version.
   envelope field "delimiters.repetition" is not set; set it to the separator to write`.
 - The error for a table macro parameter given with `:=` or `=>` says that this DuckDB version
   does not substitute it, since newer versions (2.0.1) do and the macro then works.
-- `COPY`'s `release` option now makes values holding the element separator, the component
+- **Breaking:** `COPY`'s `release` option now makes values holding the element separator, the component
   separator, the segment terminator or the release character be written escaped with it, instead of
   reported (the repetition separator stays a finding); the interchange header's values are the
   exception and stay findings. `COPY` now refuses a `release` that is a letter, a digit, whitespace
@@ -54,12 +51,9 @@ and the extension has its own version.
 - `COPY` with a DOUBLE or FLOAT field for a decimal column says `table "claims" field
   "charge_amount" is DOUBLE: a float may not hold the spec's decimal128(38, 2) values exactly;
   give decimal values; cast it to DECIMAL`.
-- `read_835` with an unknown `table_name` says `table "nope" is not a table of the spec; its
-  tables are "adjustments", "claims", "payments", "provider_adjustments", "services";
-  table_name may also be "diagnostics"` (it was `unknown table "nope"; table_name must be one
-  of ...`).
-- `COPY ... (FORMAT edi835)` names a table the spec does not define as `table "x" is not a table of
-  the spec; its tables are ...` (it was `..., whose tables are ...`).
+- An unknown table reads `table "nope" is not a table of the spec; its tables are ...`, in
+  `read_835`'s `table_name` (which adds `table_name may also be "diagnostics"`; it was `unknown
+  table "nope"; table_name must be one of ...`) and in `COPY ... (FORMAT edi835)`.
 - Without `table_name`, `read_835` returns the table the chosen spec declares as its
   `default_table` (`claims` for the built-in 835, as before).
 - `read_835` fills only the table it reads instead of every table of the spec and then keeping

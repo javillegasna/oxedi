@@ -1830,10 +1830,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#mask-takes-a-datemode" class="md-nav__link">
+  <a href="#mask-dates-are-a-datemode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Mask takes a DateMode
+        Mask dates are a DateMode
       
     </span>
   </a>
@@ -1841,10 +1841,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#typed-defaults-instead-of-none" class="md-nav__link">
+  <a href="#none-is-no-longer-the-default" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Typed defaults instead of None
+        None is no longer the default
       
     </span>
   </a>
@@ -1852,10 +1852,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-spec-format-usage-and-elements" class="md-nav__link">
+  <a href="#your-own-specs-usage-and-elements" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The spec format: usage and elements
+        Your own specs: usage and elements
       
     </span>
   </a>
@@ -2138,10 +2138,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#mask-takes-a-datemode" class="md-nav__link">
+  <a href="#mask-dates-are-a-datemode" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Mask takes a DateMode
+        Mask dates are a DateMode
       
     </span>
   </a>
@@ -2149,10 +2149,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#typed-defaults-instead-of-none" class="md-nav__link">
+  <a href="#none-is-no-longer-the-default" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Typed defaults instead of None
+        None is no longer the default
       
     </span>
   </a>
@@ -2160,10 +2160,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#the-spec-format-usage-and-elements" class="md-nav__link">
+  <a href="#your-own-specs-usage-and-elements" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The spec format: usage and elements
+        Your own specs: usage and elements
       
     </span>
   </a>
@@ -2202,97 +2202,131 @@
 
 
 <h1 id="migrating-to-07">Migrating to 0.7<a class="headerlink" href="#migrating-to-07" title="Permanent link">&para;</a></h1>
-<p>oxedi 0.7 breaks the Python API in a few places and changes the format of a custom spec once.
-This page lists each break with the code before and after. Every other change is in the
+<p>Code that only calls <code>oxedi.parse(data)</code> and reads <code>result.tables</code> keeps working. The table says
+what else changed; each row has its section below, with the 0.6 code and the 0.7 code side by
+side. Every other change is in the
 <a href="https://github.com/javillegasna/oxedi/blob/master/CHANGELOG.md">changelog</a>.</p>
+<table>
+<thead>
+<tr>
+<th>If your 0.6 code</th>
+<th>In 0.7</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>calls <code>count_claims()</code>, <code>count_patients()</code>, <code>sum_payments()</code>, <code>payer</code> or <code>payee</code></td>
+<td><a href="#summaries-are-read-by-name"><code>result.summary("count_claims")</code></a></td>
+</tr>
+<tr>
+<td>gives <code>Mask</code> <code>dates="shift"</code> (or another text)</td>
+<td><a href="#mask-dates-are-a-datemode"><code>dates=oxedi.DateMode.SHIFT</code></a></td>
+</tr>
+<tr>
+<td>passes <code>None</code> to <code>spec</code>, <code>delimiters</code>, <code>by</code> or an <code>Envelope</code> field</td>
+<td><a href="#none-is-no-longer-the-default">leave the argument out</a></td>
+</tr>
+<tr>
+<td>writes its own spec or patch with <code>"required"</code> or an occurrence's <code>codes</code></td>
+<td><a href="#your-own-specs-usage-and-elements"><code>"usage"</code> and <code>elements</code></a></td>
+</tr>
+<tr>
+<td>installs <code>oxedi[test]</code>, uses pyx12 before 4.1 or <code>EDI_835_PARSER_PATCH</code></td>
+<td><a href="#smaller-breaks">smaller breaks</a></td>
+</tr>
+</tbody>
+</table>
+<p>The examples share this setup:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
 
 <span class="n">data</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
-</code></pre></div>
-<h2 id="summaries-are-read-by-name">Summaries are read by name<a class="headerlink" href="#summaries-are-read-by-name" title="Permanent link">&para;</a></h2>
-<p><code>Result.count_claims()</code>, <code>count_patients()</code>, <code>sum_payments()</code>, <code>payer</code> and <code>payee</code> are removed. The
-spec now declares its summaries, and <code>Result.summary(name)</code> reads any of them.</p>
-<div class="highlight"><pre><span></span><code># 0.6
-result.count_claims()
-result.payer["name"]
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">),</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"sum_payments"</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payer"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">])</span>
-</code></pre></div>
-<p>A spec patch that removes a table or column a summary reads must now remove the summary too, with
-<code>null</code> (<code>None</code> in Python); otherwise <code>Spec.patch</code> raises <code>SpecError</code> naming the summary.</p>
-<h2 id="mask-takes-a-datemode"><code>Mask</code> takes a <code>DateMode</code><a class="headerlink" href="#mask-takes-a-datemode" title="Permanent link">&para;</a></h2>
-<p><code>dates</code> is an <code>oxedi.DateMode</code> instead of a text; a text raises <code>TypeError</code>.</p>
-<div class="highlight"><pre><span></span><code># 0.6
-oxedi.Mask(key, dates="shift")
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="n">key</span> <span class="o">=</span> <span class="s2">"a-secret-of-at-least-16-bytes"</span>
-<span class="n">masked</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">DateMode</span><span class="o">.</span><span class="n">SHIFT</span><span class="p">))</span>
-</code></pre></div>
-<h2 id="typed-defaults-instead-of-none">Typed defaults instead of <code>None</code><a class="headerlink" href="#typed-defaults-instead-of-none" title="Permanent link">&para;</a></h2>
-<p><code>spec</code>, <code>delimiters</code> and <code>stream</code>'s <code>by</code> default to typed values, and passing <code>None</code> raises
-<code>TypeError</code>. Leave the argument out, or pass the default by its name:</p>
-<div class="highlight"><pre><span></span><code># 0.6
-oxedi.parse(data, spec=None, delimiters=None)
-oxedi.Envelope(..., application_sender=None, delimiters=None)
-oxedi.write(tables, envelope, spec=None)
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">SpecAuto</span><span class="o">.</span><span class="n">FROM_FILE</span><span class="p">,</span> <span class="n">delimiters</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">)</span>
-<span class="n">batches</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">by</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">ByAuto</span><span class="o">.</span><span class="n">INNERMOST_ENVELOPE</span><span class="p">))</span>
-
+<span class="n">key</span> <span class="o">=</span> <span class="s2">"a-secret-of-at-least-16-bytes"</span>
 <span class="n">envelope</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Envelope</span><span class="p">(</span>
     <span class="n">sender_id</span><span class="o">=</span><span class="s2">"ACMEPAYER"</span><span class="p">,</span>
     <span class="n">receiver_id</span><span class="o">=</span><span class="s2">"SUNRISECLINIC"</span><span class="p">,</span>
     <span class="n">date</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">date</span><span class="p">(</span><span class="mi">2024</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span>
     <span class="n">time</span><span class="o">=</span><span class="n">datetime</span><span class="o">.</span><span class="n">time</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>
 <span class="p">)</span>
-<span class="k">assert</span> <span class="n">envelope</span><span class="o">.</span><span class="n">application_sender</span> <span class="o">==</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">GroupAuto</span><span class="o">.</span><span class="n">FROM_INTERCHANGE</span>  <span class="c1"># it was None</span>
-<span class="n">written</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">,</span> <span class="n">envelope</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TablesAuto</span><span class="o">.</span><span class="n">FROM_TABLES</span><span class="p">)</span>
 </code></pre></div>
-<p>An envelope's <code>application_sender</code> and <code>application_receiver</code> read back as
-<code>GroupAuto.FROM_INTERCHANGE</code> when not given, where they read <code>None</code>.</p>
-<h2 id="the-spec-format-usage-and-elements">The spec format: <code>usage</code> and <code>elements</code><a class="headerlink" href="#the-spec-format-usage-and-elements" title="Permanent link">&para;</a></h2>
-<p>In a spec or a patch, an element's <code>required</code> key is refused, true or false: write
-<code>"usage": "required"</code>, or drop <code>"required": false</code> (<code>situational</code> is the default). An
-occurrence's <code>codes</code> map moves under <code>elements</code>, one entry per position.</p>
-<div class="highlight"><pre><span></span><code># 0.6
-{"segments": {"CLP": {"elements": {"7": {"required": true}}}}}
+<h2 id="summaries-are-read-by-name">Summaries are read by name<a class="headerlink" href="#summaries-are-read-by-name" title="Permanent link">&para;</a></h2>
+<p>The spec declares its summaries, and <code>result.summary(name)</code> reads any of them.</p>
+<p>Before (0.6):</p>
+<div class="highlight"><pre><span></span><code>result = oxedi.parse(data)
+result.count_claims()
+result.payer["name"]
+</code></pre></div>
+<p>Now (0.7):</p>
+<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">)</span>
+<span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payer"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">]</span>
+</code></pre></div>
+<p>A spec patch that removes a table or column a summary reads must remove that summary too (set it
+to <code>None</code>); otherwise <code>Spec.patch</code> raises <code>SpecError</code> naming the summary.</p>
+<h2 id="mask-dates-are-a-datemode"><code>Mask</code> dates are a <code>DateMode</code><a class="headerlink" href="#mask-dates-are-a-datemode" title="Permanent link">&para;</a></h2>
+<p>Before (0.6):</p>
+<div class="highlight"><pre><span></span><code>masked = oxedi.parse(data, mask=oxedi.Mask(key, dates="shift"))
+</code></pre></div>
+<p>Now (0.7):</p>
+<div class="highlight"><pre><span></span><code><span class="n">masked</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">dates</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">DateMode</span><span class="o">.</span><span class="n">SHIFT</span><span class="p">))</span>
+</code></pre></div>
+<p>The modes are <code>DateMode.YEAR</code>, <code>DateMode.SHIFT</code> and <code>DateMode.KEEP</code>. A text raises <code>TypeError</code>.</p>
+<h2 id="none-is-no-longer-the-default"><code>None</code> is no longer the default<a class="headerlink" href="#none-is-no-longer-the-default" title="Permanent link">&para;</a></h2>
+<p>Passing <code>None</code> raises <code>TypeError</code>. Leave the argument out to get the default.</p>
+<p>Before (0.6):</p>
+<div class="highlight"><pre><span></span><code>result = oxedi.parse(data, spec=None, delimiters=None)
+batches = list(oxedi.stream(data, by=None))
+written = oxedi.write(result.tables, envelope, spec=None)
+</code></pre></div>
+<p>Now (0.7):</p>
+<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="n">batches</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">data</span><span class="p">))</span>
+<span class="n">written</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">,</span> <span class="n">envelope</span><span class="p">)</span>
+</code></pre></div>
+<p>An envelope field left out reads back as its default instead of <code>None</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">assert</span> <span class="n">envelope</span><span class="o">.</span><span class="n">application_sender</span> <span class="o">==</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">GroupAuto</span><span class="o">.</span><span class="n">FROM_INTERCHANGE</span>  <span class="c1"># 0.6: None</span>
+</code></pre></div>
+<p>Each default has a name, for code that wants to write it out: <code>spec=oxedi.SpecAuto.FROM_FILE</code>
+and <code>delimiters=oxedi.DelimitersAuto.FROM_HEADER</code> in <code>parse</code>, <code>by=oxedi.ByAuto.INNERMOST_ENVELOPE</code>
+in <code>stream</code>, and <code>spec=oxedi.TablesAuto.FROM_TABLES</code> in <code>write</code>.</p>
+<h2 id="your-own-specs-usage-and-elements">Your own specs: <code>usage</code> and <code>elements</code><a class="headerlink" href="#your-own-specs-usage-and-elements" title="Permanent link">&para;</a></h2>
+<p>Only for code that writes a spec or a patch. An element's <code>required</code> key is refused, true or
+false: write <code>"usage": "required"</code>, or drop <code>"required": false</code> (<code>situational</code> is the default).
+An occurrence's <code>codes</code> move under <code>elements</code>, one entry per position.</p>
+<p>Before (0.6):</p>
+<div class="highlight"><pre><span></span><code>{"segments": {"CLP": {"elements": {"7": {"required": true}}}}}
 {"loops": {"2100": {"occurrences": {"patient_name": {"codes": {"8": ["MI"]}}}}}}
 </code></pre></div>
+<p>Now (0.7):</p>
 <div class="highlight"><pre><span></span><code><span class="n">spec</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span><span class="o">.</span><span class="n">patch</span><span class="p">({</span>
     <span class="s2">"segments"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"CLP"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"elements"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"7"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"usage"</span><span class="p">:</span> <span class="s2">"required"</span><span class="p">}}}},</span>
     <span class="s2">"loops"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"2100"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"occurrences"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"patient_name"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"elements"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"8"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codes"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"MI"</span><span class="p">]}}}}}},</span>
 <span class="p">})</span>
 </code></pre></div>
-<p>An occurrence that lists a code its element leaves out is refused. A whole spec still loads with
-<code>Spec.from_json</code> once those keys are rewritten. A whole spec whose envelope loops state no
-<code>control.fields</code> writes the sender, receiver, date and time empty: copy the <code>fields</code> of
-<code>oxedi/envelope/005010</code>. Every old key and what to write now is in
+<p>An occurrence that lists a code its element leaves out is refused. A whole spec whose envelope
+loops state no <code>control.fields</code> writes the sender, receiver, date and time empty: copy the
+<code>fields</code> of <code>oxedi/envelope/005010</code>. Every old key and what to write now is in
 <a href="../customize/packages/#from-the-old-keys-to-the-new">From the old keys to the new</a>.</p>
 <h2 id="smaller-breaks">Smaller breaks<a class="headerlink" href="#smaller-breaks" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The <code>test</code> extra is gone.</strong> <code>pip install "oxedi[test]"</code> no longer resolves; contributors run
   <code>make venv</code>.</li>
-<li><strong>pyx12 4.1 or later.</strong> <code>oxedi[pyx12]</code> requires it, and until pyx12's JSON output carries them,
+<li><strong>pyx12 4.1 or later.</strong> <code>oxedi[pyx12]</code> requires it. Until pyx12's JSON output carries them,
   errors inside the envelope segments (<abbr title="Interchange control header segment">ISA</abbr>, <abbr title="Functional group header segment">GS</abbr>, <abbr title="Transaction set header segment">ST</abbr>, <abbr title="Transaction set trailer segment">SE</abbr>, <abbr title="Functional group trailer segment">GE</abbr>, <abbr title="Interchange control trailer segment">IEA</abbr>) are not reported. See
   <a href="../python/pyx12/">Validating with pyx12</a>.</li>
-<li><strong>The compat spec.</strong> <code>oxedi._core.EDI_835_PARSER_PATCH</code> is removed; load the edi-835-parser spec
-  with <code>oxedi.edi_835_parser.spec()</code>.</li>
+<li><strong>The edi-835-parser spec.</strong> <code>oxedi._core.EDI_835_PARSER_PATCH</code> is removed; load the spec with
+  <code>oxedi.edi_835_parser.spec()</code>.</li>
 <li><strong>No <code>UnwrittenValue</code> finding.</strong> The writer writes every column where the reader reads it, so a
   write finding never has that kind.</li>
 <li><strong>DuckDB extension 0.3.</strong> <code>COPY</code>'s <code>release</code> option escapes the values that hold a delimiter
   instead of reporting them, and refuses a <code>release</code> that is a letter, a digit, whitespace or
   equal to another delimiter.</li>
 </ul>
-<p>The edi-835-parser spec, as the compat layer loads it:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">oxedi.edi_835_parser</span>
 
 <span class="n">compat</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">edi_835_parser</span><span class="o">.</span><span class="n">spec</span><span class="p">()</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">compat</span><span class="o">.</span><span class="n">tables</span><span class="p">())</span>
 </code></pre></div>
 
 

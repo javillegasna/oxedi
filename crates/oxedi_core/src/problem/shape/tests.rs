@@ -1,6 +1,6 @@
 use super::*;
 use crate::conformance::CaseFault;
-use crate::delimiters::IsaError;
+use crate::delimiters::{DelimiterRole, IsaError};
 use crate::diagnostic::{Diagnostic, PARSER_ORIGIN};
 use crate::document::{DocumentError, SizeError};
 use crate::mask::MaskError;
@@ -38,7 +38,7 @@ fn delimiter(origin: ValueOrigin) -> Finding {
         place: ElementRef::simple(b"CLP".to_vec(), 1),
         value: b"A:B".to_vec(),
         delimiter: b':',
-        role: "component separator",
+        role: DelimiterRole::Component,
     }
 }
 
@@ -139,8 +139,8 @@ fn a_write_error_gives_its_findings() {
         [delimiter(cell())]
     );
     let other = WriteError::SameDelimiter {
-        first: "element separator",
-        second: "repetition separator",
+        first: DelimiterRole::Element,
+        second: DelimiterRole::Repetition,
         byte: b'^',
     };
     assert!(other.findings().is_empty());
@@ -291,12 +291,12 @@ fn write_error_kinds() {
             found: crate::value::ColumnType::Time32,
         },
         WriteError::SameDelimiter {
-            first: "a",
-            second: "b",
+            first: DelimiterRole::Element,
+            second: DelimiterRole::Component,
             byte: b'*',
         },
         WriteError::DelimiterNotAllowed {
-            role: "a",
+            role: DelimiterRole::Segment,
             byte: b'*',
         },
         WriteError::NoRepetition {
@@ -767,7 +767,7 @@ fn a_batch_loop_error_names_its_kind_and_place() {
 
 #[test]
 fn a_checked_value_error_names_no_place() {
-    use crate::delimiters::{DelimiterLength, DelimiterRole};
+    use crate::delimiters::DelimiterLength;
     use crate::diagnostic::UnknownLevel;
     use crate::document::{SegmentIndex, SegmentOutOfRange};
     use crate::value::{ColumnType, FloatForDecimal};

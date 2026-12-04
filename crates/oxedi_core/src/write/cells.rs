@@ -3,7 +3,7 @@
 //! finished segment with where it came from.
 
 use crate::column::Cell;
-use crate::delimiters::Syntax;
+use crate::delimiters::{DelimiterRole, Syntax};
 
 use super::emit::Emitter;
 use super::finding::{Finding, ValueOrigin};
@@ -20,7 +20,7 @@ fn reported(syntax: Syntax, byte: u8) -> bool {
 }
 
 /// `true` when `held` holds one of the `delimiters` that `syntax` reports.
-fn holds_reported(delimiters: &[(u8, &'static str)], syntax: Syntax, held: &[u8]) -> bool {
+fn holds_reported(delimiters: &[(u8, DelimiterRole)], syntax: Syntax, held: &[u8]) -> bool {
     delimiters
         .iter()
         .any(|&(byte, _)| held.contains(&byte) && reported(syntax, byte))

@@ -1,4 +1,5 @@
-use super::text::{Conditions, Counted, render_names};
+use super::text::{Conditions, Counted, place_phrase, render_names, role_phrase};
+use crate::delimiters::{DelimiterRole, HeaderPlace};
 
 #[test]
 fn conditions_render_as_a_where_clause() {
@@ -36,4 +37,27 @@ fn counted_writes_the_singular_for_one_and_the_plural_otherwise() {
     assert_eq!(count(0), "0 bytes");
     assert_eq!(count(1), "1 byte");
     assert_eq!(count(2), "2 bytes");
+}
+
+#[test]
+fn every_role_has_its_phrase() {
+    assert_eq!(
+        DelimiterRole::ALL.map(role_phrase),
+        [
+            "element separator",
+            "component separator",
+            "segment terminator",
+            "repetition separator",
+            "release character",
+        ]
+    );
+}
+
+#[test]
+fn a_header_place_is_named_by_what_it_holds() {
+    assert_eq!(
+        place_phrase(HeaderPlace::Delimiter(DelimiterRole::Repetition)),
+        "repetition separator"
+    );
+    assert_eq!(place_phrase(HeaderPlace::Version), "interchange version");
 }

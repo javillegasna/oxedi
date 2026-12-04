@@ -7,6 +7,13 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-04
+
+### Fixed
+- The SQL tests pass on Windows, so DuckDB's community repository can build the extension for
+  `windows_amd64`: one test pinned DuckDB's text for a missing file, which on Windows names the
+  absolute path. The extension itself is unchanged.
+
 ## [0.3.1] - 2026-12-04
 
 ### Fixed

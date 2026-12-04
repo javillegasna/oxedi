@@ -4,10 +4,6 @@
 Python package's `oxedi.write`. For the same tables and envelope, the file is byte for byte
 what `oxedi.write` gives.
 
-!!! warning "Needs extension 0.2.0"
-    Writing with `COPY` needs extension 0.2.0 or later. Until it reaches the community
-    repository, build the extension (see [Install](index.md#install)).
-
 ## Write a file
 
 The query you copy returns **one `STRUCT` column**:

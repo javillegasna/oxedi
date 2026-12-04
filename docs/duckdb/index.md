@@ -17,13 +17,6 @@ INSTALL oxedi FROM community;
 LOAD oxedi;
 ```
 
-!!! warning "Writing needs extension 0.2.0"
-    `INSTALL` gives extension 0.1.x from DuckDB's community repository, which reads files.
-    Writing with `COPY` needs 0.2.0, which is not in the community repository yet. Until then,
-    build the extension (see
-    [CONTRIBUTING](https://github.com/javillegasna/oxedi/blob/master/CONTRIBUTING.md#duckdb-extension))
-    and load the file.
-
 ## Read your first file
 
 ```sql

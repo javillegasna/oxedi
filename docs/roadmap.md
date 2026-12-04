@@ -75,8 +75,8 @@ exclusions) the format should express. Discussed in
   conformance kit with `oxedi.run_kit`. See [Packages and layers](customize/packages.md).
 - **Try it in your browser.** Drop an 835 on the [viewer](https://javillegas.dev/oxedi/viewer/);
   the file is read in the browser and never uploaded. See [Try it in your browser](start/viewer.md).
-- **Hide patient data** with keyed tokens and coarser dates, in Python and in the viewer, and in
-  DuckDB with the next extension version. See
+- **Hide patient data** with keyed tokens and coarser dates, in Python, in the viewer and in
+  DuckDB (extension 0.3.0 or later). See
   [Sharing data without patient information](python/without-patient-data.md).
 - **Move from edi-835-parser** without rewriting your code. See
   [Migrating from edi-835-parser](migrating-from-edi-835-parser.md).

@@ -1,5 +1,6 @@
 //! Loop control declarations.
 
+use crate::delimiters::{DelimiterRole, HeaderPlace};
 use crate::spec::*;
 use crate::spec_load::*;
 
@@ -182,11 +183,29 @@ fn bad_control_displays_the_loop_and_every_reason() {
         (
             ControlError::FieldOnHeaderPlace {
                 element: 11,
-                place: "repetition separator",
+                place: HeaderPlace::Delimiter(DelimiterRole::Repetition),
                 field: EnvelopeField::Time,
                 segment: "ISA".into(),
             },
             "loop \"transaction\" has an invalid \"control\": \"fields\" puts \"time\" on element 11 of the top loop's trigger \"ISA\", the place of the repetition separator, which the syntax layer owns; move the field to another element",
+        ),
+        (
+            ControlError::FieldOnHeaderPlace {
+                element: 12,
+                place: HeaderPlace::Version,
+                field: EnvelopeField::Time,
+                segment: "ISA".into(),
+            },
+            "loop \"transaction\" has an invalid \"control\": \"fields\" puts \"time\" on element 12 of the top loop's trigger \"ISA\", the place of the interchange version, which the syntax layer owns; move the field to another element",
+        ),
+        (
+            ControlError::FieldOnHeaderPlace {
+                element: 16,
+                place: HeaderPlace::Delimiter(DelimiterRole::Component),
+                field: EnvelopeField::Time,
+                segment: "ISA".into(),
+            },
+            "loop \"transaction\" has an invalid \"control\": \"fields\" puts \"time\" on element 16 of the top loop's trigger \"ISA\", the place of the component separator, which the syntax layer owns; move the field to another element",
         ),
         (
             ControlError::FieldNotOnTrigger {

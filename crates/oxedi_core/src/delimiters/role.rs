@@ -40,6 +40,16 @@ impl DelimiterRole {
     }
 }
 
+/// A place of the interchange header the syntax layer owns: one that holds a
+/// delimiter, or the interchange version.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HeaderPlace {
+    /// The element holds the delimiter of this role.
+    Delimiter(DelimiterRole),
+    /// The element holds the interchange version.
+    Version,
+}
+
 /// A delimiter given as other than one byte.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DelimiterLength {

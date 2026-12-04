@@ -30,8 +30,7 @@ INSTALL oxedi FROM community;
 LOAD oxedi;
 ```
 
-`INSTALL` gives extension 0.1.x, which reads files. Writing with `COPY` needs 0.2.0, which is
-not in the community repository yet. See [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/).
+See [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) for reading with `read_835` and writing with `COPY`.
 
 ## Read
 

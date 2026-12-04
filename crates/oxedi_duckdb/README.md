@@ -12,10 +12,6 @@ INSTALL oxedi FROM community;
 LOAD oxedi;
 ```
 
-The community build is not available yet: it waits for the maintainers to merge
-duckdb/community-extensions#2942 (the fixed release is 0.1.2, PR #135). Until then, build the
-extension (see [Build and test](#build-and-test)) and `LOAD` the file.
-
 ## Use
 
 ```sql
@@ -26,7 +22,7 @@ FROM read_835('remits/*.835', table_name := 'services', filename := true);
 FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
 ```
 
-Write tables back into an 835 with `COPY` (extension 0.2.0 or later). `payments`, `claims` and the rest are tables or
+Write tables back into an 835 with `COPY`. `payments`, `claims` and the rest are tables or
 views of those names:
 
 ```sql

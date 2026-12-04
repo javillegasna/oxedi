@@ -87,6 +87,13 @@ class Guard(World):
         self.assertFalse(record.exists())
         self.assertEqual(self.make(checkout, "-n", "fmt-check").returncode, 0)
 
+    def test_windows_skips(self):
+        checkout = make_repo_copy(self.tmp / "repo")
+        self.leave(checkout, "hashlib.py")
+        result = self.make(checkout, "-n", "fmt-check", OS="Windows_NT")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("unreviewed", result.stderr)
+
     def test_submake_skips(self):
         checkout = make_repo_copy(self.tmp / "repo")
         self.leave(checkout, "hashlib.py")

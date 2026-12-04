@@ -62,6 +62,7 @@ mod by_module {
     use oxedi_core::mask::MaskError;
     use oxedi_core::message::ElementRef;
     use oxedi_core::problem::Detail;
+    use oxedi_core::problem::FilePosition;
     use oxedi_core::problem::Place;
     use oxedi_core::problem::Problem;
     use oxedi_core::problem::ProblemRecord;
@@ -276,6 +277,7 @@ mod api_door {
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
     use oxedi_core::api::EnvelopeValueError;
+    use oxedi_core::api::FilePosition;
     use oxedi_core::api::Finding;
     use oxedi_core::api::FloatForDecimal;
     use oxedi_core::api::GroupCode;

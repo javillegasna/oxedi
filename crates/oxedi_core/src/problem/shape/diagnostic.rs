@@ -1,7 +1,15 @@
 //! The shape of a reading diagnostic.
 
-use super::{Detail, Place, Problem};
+use super::{Detail, FilePosition, Place, Problem};
 use crate::diagnostic::Diagnostic;
+
+/// The diagnostic's position in the file: its segment, or the end of the
+/// stream when it names none.
+pub(in crate::problem) fn file_position(diagnostic: &Diagnostic) -> FilePosition {
+    diagnostic
+        .segment
+        .map_or(FilePosition::EndOfStream, FilePosition::Segment)
+}
 
 impl Problem for Diagnostic {
     fn kind(&self) -> &'static str {
@@ -10,7 +18,7 @@ impl Problem for Diagnostic {
 
     fn place(&self) -> Place<'_> {
         Place::File {
-            segment: self.segment,
+            at: file_position(self),
             element: self.element,
             component: self.component,
             path: &self.path,

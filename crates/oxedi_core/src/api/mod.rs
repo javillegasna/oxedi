@@ -67,7 +67,7 @@ pub use crate::value::{
 pub use crate::write::{Envelope, Finding, ValueOrigin, WriteError, write, write_with_findings};
 
 // What a problem says: its shape and its record.
-pub use crate::problem::{Detail, Place, Problem, ProblemRecord, SpecPlace};
+pub use crate::problem::{Detail, FilePosition, Place, Problem, ProblemRecord, SpecPlace};
 
 #[cfg(test)]
 mod tests;

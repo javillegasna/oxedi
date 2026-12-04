@@ -7,6 +7,7 @@ use std::fmt;
 
 use crate::diagnostic::{LoopPath, LoopRef};
 use crate::message::Quoted;
+use crate::problem::FilePosition;
 use crate::problem::text::MAX_LISTED_CODES;
 use crate::value::decimal_display;
 
@@ -186,16 +187,16 @@ impl fmt::Display for Reporter<'_> {
 /// when known, and its component when both are known; `end of stream` names no
 /// segment. A component alone writes no position.
 pub(super) struct Location {
-    pub(super) segment: Option<usize>,
+    pub(super) at: FilePosition,
     pub(super) element: Option<usize>,
     pub(super) component: Option<usize>,
 }
 
 impl fmt::Display for Location {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.segment {
-            Some(segment) => write!(f, "segment #{segment}")?,
-            None => write!(f, "end of stream")?,
+        match self.at {
+            FilePosition::Segment(segment) => write!(f, "segment #{segment}")?,
+            FilePosition::EndOfStream => write!(f, "end of stream")?,
         }
         match (self.element, self.component) {
             (Some(element), Some(component)) => {

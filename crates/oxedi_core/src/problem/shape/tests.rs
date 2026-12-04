@@ -24,6 +24,32 @@ fn unknown_segment() -> Diagnostic {
     )
 }
 
+#[test]
+fn the_end_of_the_stream_has_no_segment_number() {
+    let d = Diagnostic::new(
+        Rule::UnknownSegment {
+            segment_id: b"XX".to_vec(),
+        },
+        None,
+        Some(1),
+        None,
+        vec![],
+        b"XX".to_vec(),
+    );
+    assert_eq!(
+        d.place(),
+        Place::File {
+            at: FilePosition::EndOfStream,
+            element: Some(1),
+            component: None,
+            path: &[],
+        }
+    );
+    let text = d.to_string();
+    assert!(text.contains(" · end of stream, element 1 · "), "{text}");
+    assert!(!text.contains("segment #"), "{text}");
+}
+
 fn cell() -> ValueOrigin {
     ValueOrigin::Cell {
         table: "claims".into(),
@@ -62,7 +88,7 @@ fn a_diagnostic_record_holds_its_rule_and_place() {
         ProblemRecord {
             kind: "UnknownSegment",
             place: Place::File {
-                segment: Some(3),
+                at: FilePosition::Segment(3),
                 element: None,
                 component: Some(2),
                 path: &[],
@@ -257,7 +283,7 @@ fn document_error_places() {
         (
             "Isa",
             Place::File {
-                segment: Some(0),
+                at: FilePosition::Segment(0),
                 element: None,
                 component: None,
                 path: &[]

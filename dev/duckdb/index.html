@@ -2088,14 +2088,6 @@ uses the same parser, writer and tables as the Python package.</p>
 <div class="highlight"><pre><span></span><code><span class="n">INSTALL</span><span class="w"> </span><span class="n">oxedi</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">community</span><span class="p">;</span>
 <span class="k">LOAD</span><span class="w"> </span><span class="n">oxedi</span><span class="p">;</span>
 </code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">Writing needs extension 0.2.0</p>
-<p><code>INSTALL</code> gives extension 0.1.x from DuckDB's community repository, which reads files.
-Writing with <code>COPY</code> needs 0.2.0, which is not in the community repository yet. Until then,
-build the extension (see
-<a href="https://github.com/javillegasna/oxedi/blob/master/CONTRIBUTING.md#duckdb-extension">CONTRIBUTING</a>)
-and load the file.</p>
-</div>
 <h2 id="read-your-first-file">Read your first file<a class="headerlink" href="#read-your-first-file" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">claim_id</span><span class="p">,</span><span class="w"> </span><span class="n">claim_status</span><span class="p">,</span><span class="w"> </span><span class="n">charge_amount</span><span class="p">,</span><span class="w"> </span><span class="n">payment_amount</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">);</span>

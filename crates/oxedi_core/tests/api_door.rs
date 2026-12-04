@@ -16,7 +16,6 @@ use oxedi_core::{
     process::Processor,
     spec::Spec,
     spec_load::Builtin,
-    tokenizer::Tokenizer,
     tree::LoopTree,
     vocabulary::DateMode,
 };
@@ -165,10 +164,15 @@ fn batches_together_are_one_run() {
         let document = Document::parse(bytes.as_slice()).unwrap();
         let spec = &Builtin::select(document.segments()).spec;
         let (tables, diagnostics) = Processor::run(spec, &document, None);
-        let segments = Tokenizer::new(&bytes).unwrap();
-        let batches: Vec<_> = Batches::new(spec, segments, &BatchBy::default(), None)
-            .unwrap()
-            .collect();
+        let batches: Vec<_> = Batches::new(
+            &bytes,
+            SpecChoice::Given(spec),
+            DelimiterChoice::FromHeader,
+            &BatchBy::default(),
+            None,
+        )
+        .unwrap()
+        .collect();
         let found: Vec<_> = batches.iter().flat_map(|b| b.diagnostics.clone()).collect();
         assert_eq!(found, diagnostics, "{name}");
         for table in tables.iter() {
@@ -190,8 +194,14 @@ fn batches_by_the_interchange_are_one() {
     let bytes = load_fixture("emedny_sample.txt");
     let spec = &Builtin::fallback().spec;
     let by = BatchBy::Loop("interchange".into());
-    let segments = Tokenizer::new(&bytes).unwrap();
-    assert_eq!(Batches::new(spec, segments, &by, None).unwrap().count(), 1);
+    let batches = Batches::new(
+        &bytes,
+        SpecChoice::Given(spec),
+        DelimiterChoice::FromHeader,
+        &by,
+        None,
+    );
+    assert_eq!(batches.unwrap().count(), 1);
 }
 
 #[test]

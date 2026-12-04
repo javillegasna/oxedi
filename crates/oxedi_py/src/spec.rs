@@ -108,11 +108,17 @@ fn spec_error(err: CoreSpecError) -> PyErr {
     SpecError::new_err(err.to_string())
 }
 
-impl From<ChosenSpec<HeldSpec>> for HeldSpec {
-    fn from(chosen: ChosenSpec<HeldSpec>) -> HeldSpec {
+impl From<&HeldSpec> for HeldSpec {
+    fn from(held: &HeldSpec) -> HeldSpec {
+        held.clone()
+    }
+}
+
+impl<G: Into<HeldSpec>> From<ChosenSpec<G>> for HeldSpec {
+    fn from(chosen: ChosenSpec<G>) -> HeldSpec {
         match chosen {
             ChosenSpec::Builtin(builtin) => HeldSpec::builtin(builtin),
-            ChosenSpec::Given(given) => given,
+            ChosenSpec::Given(given) => given.into(),
         }
     }
 }

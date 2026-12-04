@@ -1,4 +1,6 @@
-//! The errors for a table or a column the spec does not define.
+//! The errors for what the spec does not define, and for batches that cannot start.
+
+use crate::delimiters::IsaError;
 
 /// A table name that the spec does not define.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +28,18 @@ pub enum BatchLoopError {
 }
 
 impl std::error::Error for BatchLoopError {}
+
+/// A stream of batches that cannot start.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BatchesError {
+    /// The delimiters cannot be found: the input does not start with a
+    /// readable ISA segment.
+    Delimiters(IsaError),
+    /// The loop the batches are cut at cannot be found.
+    Loop(BatchLoopError),
+}
+
+impl std::error::Error for BatchesError {}
 
 /// A column that a table of the spec does not have.
 #[derive(Debug, Clone, PartialEq, Eq)]

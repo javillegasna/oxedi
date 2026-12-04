@@ -73,6 +73,7 @@ mod by_module {
     use oxedi_core::segment::Segment;
     use oxedi_core::segment::SegmentWriteError;
     use oxedi_core::spec::BatchLoopError;
+    use oxedi_core::spec::BatchesError;
     use oxedi_core::spec::ColumnSchema;
     use oxedi_core::spec::ColumnSource;
     use oxedi_core::spec::Control;
@@ -249,6 +250,7 @@ mod api_door {
     use oxedi_core::api::BatchBy;
     use oxedi_core::api::BatchLoopError;
     use oxedi_core::api::Batches;
+    use oxedi_core::api::BatchesError;
     use oxedi_core::api::Builtin;
     use oxedi_core::api::Capability;
     use oxedi_core::api::CaseFault;

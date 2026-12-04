@@ -34,8 +34,8 @@ pub use crate::conformance::{
     CaseFault, CaseReport, Difference, KitReport, Line, Outcome, run_kit,
 };
 pub use crate::spec::{
-    BatchLoopError, ColumnSource, Control, LoopDef, LoopId, ROW_COLUMN, Repeat, Spec, TableDef,
-    UnknownColumn, UnknownTable, require_column, spec_schema, table_columns,
+    BatchLoopError, BatchesError, ColumnSource, Control, LoopDef, LoopId, ROW_COLUMN, Repeat, Spec,
+    TableDef, UnknownColumn, UnknownTable, require_column, spec_schema, table_columns,
 };
 pub use crate::spec_load::{
     Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,

@@ -792,6 +792,21 @@ fn a_batch_loop_error_names_its_kind_and_place() {
 }
 
 #[test]
+fn a_batches_error_names_its_kind_and_place() {
+    use crate::spec::{BatchLoopError, BatchesError};
+    let header = BatchesError::Delimiters(not_isa());
+    assert_eq!(
+        (header.kind(), header.place()),
+        ("Delimiters", DocumentError::Isa(not_isa()).place())
+    );
+    let by = BatchesError::Loop(BatchLoopError::NoEnvelope);
+    assert_eq!(
+        (by.kind(), by.place()),
+        ("Loop", Place::Spec(SpecPlace::Whole))
+    );
+}
+
+#[test]
 fn a_checked_value_error_names_no_place() {
     use crate::delimiters::DelimiterLength;
     use crate::diagnostic::UnknownLevel;

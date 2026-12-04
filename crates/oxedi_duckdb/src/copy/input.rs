@@ -461,6 +461,6 @@ unsafe fn sql_name(logical_type: ffi::duckdb_logical_type) -> String {
                 .collect();
             format!("STRUCT({})", parts.join(", "))
         }
-        _ => primitive_name(id).to_owned(),
+        _ => primitive_name(id),
     }
 }

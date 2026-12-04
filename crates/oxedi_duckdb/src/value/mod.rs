@@ -118,47 +118,64 @@ unsafe fn type_name(logical_type: ffi::duckdb_logical_type) -> String {
             format!("{name}[]")
         };
     }
-    primitive_name(id).to_owned()
+    primitive_name(id)
 }
 
-/// The SQL name of a type id.
-pub fn primitive_name(id: ffi::DUCKDB_TYPE) -> &'static str {
-    match id {
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_BOOLEAN => "BOOLEAN",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TINYINT => "TINYINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_SMALLINT => "SMALLINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_INTEGER => "INTEGER",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIGINT => "BIGINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_HUGEINT => "HUGEINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_UTINYINT => "UTINYINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_USMALLINT => "USMALLINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_UINTEGER => "UINTEGER",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_UBIGINT => "UBIGINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_UHUGEINT => "UHUGEINT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_FLOAT => "FLOAT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_DOUBLE => "DOUBLE",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_DECIMAL => "DECIMAL",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_DATE => "DATE",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME => "TIME",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP => "TIMESTAMP",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_S => "TIMESTAMP_S",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_MS => "TIMESTAMP_MS",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_NS => "TIMESTAMP_NS",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_TZ => "TIMESTAMP WITH TIME ZONE",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME_TZ => "TIME WITH TIME ZONE",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME_NS => "TIME_NS",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_INTERVAL => "INTERVAL",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR => "VARCHAR",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_BLOB => "BLOB",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_UUID => "UUID",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_STRUCT => "STRUCT",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_MAP => "MAP",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_ARRAY => "ARRAY",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_UNION => "UNION",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_ENUM => "ENUM",
-        ffi::DUCKDB_TYPE_DUCKDB_TYPE_SQLNULL => "NULL",
-        _ => "a type without a primitive name",
-    }
+/// The SQL name of each type id the extension's DuckDB headers define. The
+/// C API renders no logical type as text, so the names are written here.
+const PRIMITIVE_NAMES: &[(ffi::DUCKDB_TYPE, &str)] = &[
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_BOOLEAN, "BOOLEAN"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TINYINT, "TINYINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_SMALLINT, "SMALLINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_INTEGER, "INTEGER"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIGINT, "BIGINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_HUGEINT, "HUGEINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_UTINYINT, "UTINYINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_USMALLINT, "USMALLINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_UINTEGER, "UINTEGER"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_UBIGINT, "UBIGINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_UHUGEINT, "UHUGEINT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_FLOAT, "FLOAT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_DOUBLE, "DOUBLE"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_DECIMAL, "DECIMAL"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_DATE, "DATE"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME, "TIME"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP, "TIMESTAMP"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_S, "TIMESTAMP_S"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_MS, "TIMESTAMP_MS"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_NS, "TIMESTAMP_NS"),
+    (
+        ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_TZ,
+        "TIMESTAMP WITH TIME ZONE",
+    ),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME_TZ, "TIME WITH TIME ZONE"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME_NS, "TIME_NS"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_INTERVAL, "INTERVAL"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR, "VARCHAR"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_BLOB, "BLOB"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_UUID, "UUID"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_STRUCT, "STRUCT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_MAP, "MAP"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_ARRAY, "ARRAY"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_UNION, "UNION"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_ENUM, "ENUM"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_SQLNULL, "NULL"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIT, "BIT"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIGNUM, "BIGNUM"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_GEOMETRY, "GEOMETRY"),
+    (ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARIANT, "VARIANT"),
+];
+
+/// The SQL name of a type id; an id the table does not list (one a newer
+/// DuckDB added) is named by its number.
+pub fn primitive_name(id: ffi::DUCKDB_TYPE) -> String {
+    PRIMITIVE_NAMES
+        .iter()
+        .find(|(listed, _)| *listed == id)
+        .map_or_else(
+            || format!("an unknown DuckDB type (id {id})"),
+            |(_, name)| (*name).to_owned(),
+        )
 }
 
 #[cfg(test)]

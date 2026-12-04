@@ -1,5 +1,6 @@
 use std::error::Error;
 
+use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, CellError, ColumnType, DelimiterLength, DelimiterRole, Envelope, FloatForDecimal,
     RowError, UnknownColumn, UnknownTable, WriteError,
@@ -8,6 +9,7 @@ use oxedi_core::api::{
 use super::super::error::{CopyError, DelimitersError};
 use super::super::options::{OPTIONS, REQUIRED};
 use crate::packages::PackagesError;
+use crate::value::primitive_name;
 
 const DECIMAL: ColumnType = ColumnType::Decimal128 {
     precision: 38,
@@ -221,6 +223,28 @@ fn field_type() {
         }),
         "edi835: table \"synthetic_table\" field \"transmission_time\" is VARCHAR; the spec's \
          column is time32 (seconds), which takes TIME or TIME_NS in whole seconds"
+    );
+}
+
+#[test]
+fn field_type_names_a_type_outside_the_common_ones() {
+    let field_type = |found: String| {
+        text(CopyError::FieldType {
+            table: "claims".to_owned(),
+            field: "charge_amount".to_owned(),
+            found,
+            expected: DECIMAL,
+        })
+    };
+    assert_eq!(
+        field_type(primitive_name(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIT)),
+        "edi835: table \"claims\" field \"charge_amount\" is BIT; the spec's column is \
+         decimal128(38, 2), which takes DECIMAL or an integer type"
+    );
+    assert_eq!(
+        field_type(primitive_name(9999)),
+        "edi835: table \"claims\" field \"charge_amount\" is an unknown DuckDB type (id 9999); \
+         the spec's column is decimal128(38, 2), which takes DECIMAL or an integer type"
     );
 }
 

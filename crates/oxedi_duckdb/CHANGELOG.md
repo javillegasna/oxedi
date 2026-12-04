@@ -77,6 +77,9 @@ and the extension has its own version.
   path is fixed now fails with an error that says the value must be a constant string and to write
   the argument with `=` (`table_name = tbl`), which forwards the parameter, instead of naming
   DuckDB's internal identifier as an unknown table or version.
+- `COPY ... (FORMAT edi835)` names the type of a field it refuses for every DuckDB type
+  (`BIT`, `BIGNUM`, `GEOMETRY` and `VARIANT` included), and a type a newer DuckDB added by its
+  id (`an unknown DuckDB type (id 42)`), instead of "a type without a primitive name".
 
 ## [0.2.0] - 2026-10-12
 

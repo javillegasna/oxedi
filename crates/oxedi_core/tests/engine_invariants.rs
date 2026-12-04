@@ -2,7 +2,7 @@
 
 mod common;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use oxedi_core::{
     engine::{Event, Instance, LoopEngine},
@@ -232,9 +232,17 @@ fn events_agree_with_a_replay_of_their_own_stack() {
 
 #[test]
 fn the_index_agrees_with_a_scan() {
-    let spec = Spec::builtin_835();
+    let (five, four) = common::builtins();
+    let mut used = BTreeSet::new();
     for (name, bytes, delims) in common::all_files() {
-        let events = common::events_of(&spec, &bytes, delims);
+        let spec = common::select(&five, &four, &bytes, delims);
+        // Both built-ins are named "835", so the label comes from which one was chosen.
+        used.insert(if std::ptr::eq(spec, &five) {
+            "5010"
+        } else {
+            "4010"
+        });
+        let events = common::events_of(spec, &bytes, delims);
         let segments: Vec<_> = Tokenizer::with_delimiters(&bytes, delims).collect();
         for event in events {
             let Event::Captured {
@@ -255,4 +263,9 @@ fn the_index_agrees_with_a_scan() {
             assert_eq!(carried, scanned, "{name}: segment {segment:?}");
         }
     }
+    assert_eq!(
+        used.len(),
+        2,
+        "the files must exercise both built-in specs, used: {used:?}"
+    );
 }

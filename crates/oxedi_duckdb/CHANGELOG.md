@@ -7,6 +7,13 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+### Fixed
+- The extension builds on Windows again: `make` stopped there before any target with
+  `ModuleNotFoundError: No module named 'fcntl'`, so DuckDB's community repository could not build
+  0.3.0 for `windows_amd64`. The extension itself is unchanged.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

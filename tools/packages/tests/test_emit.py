@@ -3,9 +3,22 @@ import pathlib
 import unittest
 
 from tools.packages.emit import emit
-from tools.packages.model import Composite, Dictionary, Header, PackageError, PackageId, Segment, Simple
+from tools.packages.model import (
+    Composite,
+    Dictionary,
+    Header,
+    Loop,
+    Occurrence,
+    PackageError,
+    PackageId,
+    Segment,
+    Simple,
+    TransactionSet,
+    Trigger,
+)
 
 EXPECTED = pathlib.Path(__file__).parent / "expected" / "tiny_dictionary.json"
+EXPECTED_TRANSACTION_SET = EXPECTED.with_name("tiny_transaction_set.json")
 
 HEADER = Header(
     4,
@@ -42,9 +55,37 @@ def tiny() -> Dictionary:
     )
 
 
+def tiny_transaction_set() -> TransactionSet:
+    return TransactionSet(
+        (Occurrence("financial_information", "BPR", 10200), Occurrence("provider_adjustment", "PLB", 30100)),
+        (
+            Loop("1000A", "transaction", Trigger("N1", ((1, "PR"),)), (Occurrence("payer_identification", "N1", 10800),)),
+            Loop(
+                "2000",
+                "transaction",
+                Trigger("LX", ()),
+                (Occurrence("header_number", "LX", 20030), Occurrence("provider_summary_information", "TS3", 20050)),
+            ),
+        ),
+    )
+
+
 class EmitTest(unittest.TestCase):
     def test_a_package_is_written_as_the_built_in_ones_are(self):
         self.assertEqual(emit(HEADER, tiny()), EXPECTED.read_text())
+
+    def test_a_transaction_set_is_written_as_the_built_in_ones_are(self):
+        header = Header(
+            1,
+            PackageId("oxedi", "transaction-set", "005010", "835", None),
+            ("transaction-set",),
+            (PackageId("oxedi", "dictionary", "005010", None, None),),
+        )
+        self.assertEqual(emit(header, tiny_transaction_set()), EXPECTED_TRANSACTION_SET.read_text())
+
+    def test_a_transaction_set_without_table_segments_leaves_the_transaction_loop_out(self):
+        loops = json.loads(emit(HEADER, TransactionSet((), tiny_transaction_set().loops)))["spec"]["loops"]
+        self.assertEqual(list(loops), ["1000A", "2000"])
 
     def test_the_text_is_json_with_the_package_and_the_spec(self):
         self.assertEqual(list(json.loads(emit(HEADER, tiny()))), ["package", "spec"])

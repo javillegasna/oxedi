@@ -109,3 +109,43 @@ class DictionaryPackage:
     header: Header
     spec: Dictionary
 
+
+@dataclass(frozen=True, slots=True)
+class Occurrence:
+    """A place of a segment in a loop; `pos` is its position in the transaction's one space."""
+
+    name: str
+    segment: str
+    pos: int
+
+
+@dataclass(frozen=True, slots=True)
+class Trigger:
+    """The segment a loop opens on. `where` pairs a 1-based element position with the value it
+    must hold; empty, the segment alone opens the loop."""
+
+    segment: str
+    where: tuple[tuple[int, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Loop:
+    name: str
+    parent: str
+    trigger: Trigger
+    occurrences: tuple[Occurrence, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TransactionSet:
+    """`transaction` holds the occurrences the package adds to the envelope's transaction loop;
+    `loops` the loops it writes, in map order."""
+
+    transaction: tuple[Occurrence, ...]
+    loops: tuple[Loop, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TransactionSetPackage:
+    header: Header
+    spec: TransactionSet

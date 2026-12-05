@@ -150,3 +150,13 @@ fn a_rule_list_is_written_back_as_read() {
     let value: Value = serde_json::from_str(&written).unwrap();
     assert_eq!(value["segments"]["AA"]["syntax"], json!(["P0403", "C0201"]));
 }
+
+#[test]
+fn a_null_in_a_merge_patch_removes_a_segments_rules() {
+    let loaded = LoadedSpec::from_json(&spec_text(&json!(["P0304", "R0203"]))).unwrap();
+    let patched = loaded
+        .merge_patch(r#"{"segments":{"AA":{"syntax":null}}}"#)
+        .unwrap();
+    assert!(patched.spec.segment(b"AA").unwrap().syntax.is_empty());
+    assert!(!patched.to_json().unwrap().contains("syntax"));
+}

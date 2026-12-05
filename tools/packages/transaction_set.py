@@ -10,7 +10,7 @@ from itertools import combinations
 from .findings import Finding, FindingKind
 from .loops import NamedPlace, WrittenLoop, loops
 from .maps.model import SegmentPlace, TransactionMap, Usage
-from .maps.places import ref
+from .maps.refs import ref
 from .model import (
     AUTHOR,
     Header,

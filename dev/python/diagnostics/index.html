@@ -2291,8 +2291,8 @@ and <code>.span</code> its byte range in your file:</p>
 </tr>
 <tr>
 <td>2, requirements</td>
-<td>Required elements, types, lengths, codes and the loop structure</td>
-<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code></td>
+<td>Required elements, types, lengths, codes, syntax rules and the loop structure</td>
+<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code></td>
 </tr>
 <tr>
 <td>3, balancing</td>
@@ -2386,6 +2386,10 @@ and <code>.span</code> its byte range in your file:</p>
 <tr>
 <td><code>RequiredLoopMissing</code></td>
 <td>A required child loop is absent.</td>
+</tr>
+<tr>
+<td><code>SyntaxRuleBroken</code></td>
+<td>A segment breaks a syntax rule between its elements: a pair, a required one, an exclusion, a conditional or a list conditional. One diagnostic per broken rule, as in <code>syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty</code>.</td>
 </tr>
 <tr>
 <td><code>BalanceMismatch</code></td>

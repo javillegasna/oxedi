@@ -2229,11 +2229,12 @@ and 999. The plan:</p>
 <li>Proven first on the 835 (the generated spec must match today's), then the 277, the 271 and
   the 837P.</li>
 </ul>
-<p><strong>Syntax rules between elements:</strong> the format now expresses the five X12 kinds (paired, required,
-exclusion, conditional and list conditional); checking a file against them comes next. Discussed in
-<a href="https://github.com/javillegasna/oxedi/issues/130">#130</a>.</p>
 <h2 id="available-now">Available now<a class="headerlink" href="#available-now" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>Syntax rules between elements</strong>: a spec declares the five X12 kinds (paired, required,
+  exclusion, conditional and list conditional) per segment. Reading reports a broken rule as a
+  diagnostic, and writing refuses a spec that cannot keep one. The 835 declares its own. See
+  <a href="../customize/spec/#segmentsidsyntax">The spec</a>.</li>
 <li><strong>Read an 835</strong> from Python into payments, claims, service lines, adjustments and provider
   adjustments, as tables for Polars, pandas, pyarrow or DuckDB. Every byte of the file is kept,
   and problems come back as diagnostics instead of errors. See <a href="../python/reading/">Reading</a>.</li>

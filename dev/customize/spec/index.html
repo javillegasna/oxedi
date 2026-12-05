@@ -2998,7 +2998,19 @@ element also drops the rules that name it.</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>['R0102', 'P0304']
 </code></pre></div>
-<p>oxedi reads the rules and writes them back. It does not yet check a file against them.</p>
+<p>oxedi checks a file against the rules when it reads it. A segment that breaks one is a <abbr title="Validation level (1, 2 or 3) of a rule, reported as the level of a diagnostic">SNIP</abbr> 2
+<code>SyntaxRuleBroken</code> <a href="../../python/diagnostics/">diagnostic</a>, one per broken rule, with the elements at
+fault. The built-in 835 dictionary declares <code>P0304</code> for <code>N1</code>, so a payer <code>N1</code> with <code>N103</code> and no
+<code>N104</code> reports:</p>
+<div class="highlight"><pre><span></span><code>SNIP 2 · syntax rule P0304 of N1 is broken: N103 and N104 go together, and N104 is missing or empty · segment #7, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+</code></pre></div>
+<p>A segment that no loop holds is not checked: it is an unknown segment, and that is what it reports.</p>
+<p>When oxedi writes a file, a spec whose tables cannot keep a rule (they write one side of it and
+nothing writes the other) is refused, and a row that breaks a rule is a finding on its column, which
+<code>allow_findings=True</code> writes anyway: see
+<a href="../../python/when-write-refuses/#a-spec-that-cannot-keep-a-syntax-rule">When the writer refuses a file</a>.
+The built-in 835 dictionary declares the rules of its segments, and the 4010 edition drops those that
+name an element it removes.</p>
 <h3 id="tablesname"><code>tables.&lt;name&gt;</code><a class="headerlink" href="#tablesname" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

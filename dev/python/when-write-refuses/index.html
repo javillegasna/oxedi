@@ -950,6 +950,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-spec-that-cannot-keep-a-syntax-rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A spec that cannot keep a syntax rule
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-anyway" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2146,6 +2157,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-spec-that-cannot-keep-a-syntax-rule" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A spec that cannot keep a syntax rule
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-anyway" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2256,6 +2278,7 @@ is anything the writer cannot place. For example:</p>
 <li>A value outside its code list or its length.</li>
 <li>A row whose parent does not exist, or that comes out of order.</li>
 <li>A value holding a delimiter.</li>
+<li>A segment that breaks a syntax rule between its elements.</li>
 <li>Money that does not balance.</li>
 </ul>
 <div class="admonition note">
@@ -2267,6 +2290,27 @@ separator, component separator, segment terminator or release character instead 
 reporting it. The interchange header's values and a value holding the repetition separator
 stay findings. See <a href="../writing/#fill-in-the-envelope">Fill in the envelope</a>.</p>
 </div>
+<p>A broken syntax rule is a finding on the column of the element at fault, also when its cell is
+null. Empty <code>PER04</code> next to a filled <code>PER03</code> is a finding on the <code>PER04</code> column, with the table, row
+and column in front of the rule's text:</p>
+<details class="note">
+<summary>Details: the full message</summary>
+<div class="highlight"><pre><span></span><code>table "payments" row 0 column "payer_technical_contact_number": SNIP 2 · syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty · segment #10, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+</code></pre></div>
+</details>
+<h2 id="a-spec-that-cannot-keep-a-syntax-rule">A spec that cannot keep a syntax rule<a class="headerlink" href="#a-spec-that-cannot-keep-a-syntax-rule" title="Permanent link">&para;</a></h2>
+<p>Some tables cannot be written at all. When a spec's table writes some elements of a syntax rule
+(a pair, a conditional or a list conditional) and nothing writes the others (no column and no fixed
+code), or a required rule has none of its elements written, no row could ever keep the rule, so the
+spec is refused before any row is read. The message names the rule, the occurrence and the table,
+and what is missing. The <code>edi_835_parser</code> compatibility spec is refused this way, among other
+reasons:</p>
+<div class="highlight"><pre><span></span><code>syntax rule P1213 of BPR cannot hold in occurrence "financial_information" of loop "transaction", which table "rows_payments" writes: BPR12 has no column and no code to write
+</code></pre></div>
+<p><code>oxedi.write</code> raises an <code>oxedi.WriteError</code> with the numbered reasons. <code>oxedi.validate_stack</code> also
+gives each one's remedy: add a column for the missing element, or remove the column or code that
+writes the other side (for a required rule, add a column for one of its elements). An exclusion is
+never refused this way.</p>
 <h2 id="write-anyway">Write anyway<a class="headerlink" href="#write-anyway" title="Permanent link">&para;</a></h2>
 <p>With <code>allow_findings=True</code>, <code>write</code> returns <code>(data, findings)</code> instead of raising. Use it, for
 example, to produce invalid files for tests:</p>

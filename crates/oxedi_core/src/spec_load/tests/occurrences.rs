@@ -546,6 +546,7 @@ fn a_trigger_opens_on_an_occurrence_by_segment_and_qualifier_code() {
     let trigger = |conditions: &[(usize, &[u8])]| Trigger {
         segment: b"NM".to_vec(),
         conditions: conditions.iter().map(|&(p, v)| (p, v.to_vec())).collect(),
+        choices: Vec::new(),
     };
     let qualified = occurrence(Some(Qualifier {
         element: 1,
@@ -563,6 +564,7 @@ fn a_trigger_opens_on_an_occurrence_by_segment_and_qualifier_code() {
     let other = Trigger {
         segment: b"N1".to_vec(),
         conditions: Vec::new(),
+        choices: Vec::new(),
     };
     assert!(!bare.opens_on(&other));
 }

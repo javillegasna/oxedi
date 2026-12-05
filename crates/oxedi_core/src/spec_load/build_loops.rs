@@ -4,8 +4,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::error::SpecError;
-use super::model::{ControlModel, LoopModel};
+use super::error::{ListProblem, SpecError};
+use super::model::{ControlModel, LoopModel, TextOrList, TriggerModel};
 use crate::delimiters::{DelimiterRole, HeaderPlace, HeaderPositions};
 use crate::spec::{Control, EnvelopeField, EnvelopeFields, LoopDef, LoopId, Spec, Trigger};
 
@@ -58,15 +58,7 @@ pub(super) fn compile_loop(
     Ok(LoopDef {
         name: name.to_string(),
         parent: parent_id(name, def, ids)?,
-        trigger: Trigger {
-            segment: def.trigger.segment.as_bytes().to_vec(),
-            conditions: def
-                .trigger
-                .conditions
-                .iter()
-                .map(|(&position, value)| (position, value.as_bytes().to_vec()))
-                .collect(),
-        },
+        trigger: compile_trigger(name, &def.trigger)?,
         occurrences: Vec::new(),
         usage: def.usage,
         max: def.max,
@@ -75,6 +67,46 @@ pub(super) fn compile_loop(
         control: loop_control(name, def)?,
         children: Vec::new(),
     })
+}
+
+/// A loop's trigger: each `where` position written as one code is a
+/// condition, each written as a list of two or more codes a choice.
+fn compile_trigger(name: &str, model: &TriggerModel) -> Result<Trigger, SpecError> {
+    let mut trigger = Trigger {
+        segment: model.segment.as_bytes().to_vec(),
+        conditions: Vec::new(),
+        choices: Vec::new(),
+    };
+    for (&position, value) in &model.conditions {
+        let codes = sorted_once(value).map_err(|problem| SpecError::BadList {
+            loop_name: name.to_string(),
+            key: format!("trigger.where.{position}"),
+            problem,
+        })?;
+        match <[String; 1]>::try_from(codes) {
+            Ok([code]) => trigger.conditions.push((position, code.into_bytes())),
+            Err(codes) => trigger.choices.push((position, codes)),
+        }
+    }
+    Ok(trigger)
+}
+
+/// The texts of `value` sorted by bytes, refused when there are none or one
+/// is written twice.
+fn sorted_once(value: &TextOrList) -> Result<Vec<String>, ListProblem> {
+    let mut texts = value.texts().to_vec();
+    texts.sort_unstable();
+    if texts.is_empty() {
+        return Err(ListProblem::Empty);
+    }
+    let repeated = texts.windows(2).find_map(|pair| match pair {
+        [first, second] if first == second => Some(first.clone()),
+        _ => None,
+    });
+    match repeated {
+        Some(value) => Err(ListProblem::Repeated { value }),
+        None => Ok(texts),
+    }
 }
 
 fn parent_id(

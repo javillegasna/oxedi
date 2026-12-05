@@ -47,6 +47,15 @@ pub enum SpecError {
         /// `occurrences.<name>.segment`, `end`, or `segments.""` for the section.
         key: String,
     },
+    /// A list a loop writes is empty or holds a value twice.
+    BadList {
+        /// The loop.
+        loop_name: String,
+        /// Where the list sits, as written: `trigger.where.<position>`.
+        key: String,
+        /// What is wrong with the list.
+        problem: ListProblem,
+    },
     /// A loop's `end` is the segment that opens it.
     EndIsTrigger {
         /// The loop.
@@ -233,6 +242,18 @@ pub enum SpecError {
     },
 }
 
+/// What is wrong with a list a spec writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListProblem {
+    /// The list holds nothing.
+    Empty,
+    /// The list holds `value` more than once.
+    Repeated {
+        /// The value written twice.
+        value: String,
+    },
+}
+
 impl std::error::Error for SpecError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         // Every variant that holds an inner error prints it in full, so the
@@ -244,6 +265,7 @@ impl std::error::Error for SpecError {
             | SpecError::Cycle { .. }
             | SpecError::NoLoops { .. }
             | SpecError::EmptySegmentId { .. }
+            | SpecError::BadList { .. }
             | SpecError::EndIsTrigger { .. }
             | SpecError::Format { .. }
             | SpecError::BadElementDef { .. }

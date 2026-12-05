@@ -33,7 +33,8 @@ impl PackageHeader {
     /// reader takes its own number and every lower one.
     /// Format 2 lets `version` leave out `values`. Format 3 lets an envelope
     /// loop's `control` state `fields`. Format 4 lets a segment hold `syntax` rules.
-    pub const FORMAT: u32 = 4;
+    /// Format 5 lets a trigger's `where` list several codes.
+    pub const FORMAT: u32 = 5;
 }
 
 /// The two keys a package file holds; the spec is kept as a value.

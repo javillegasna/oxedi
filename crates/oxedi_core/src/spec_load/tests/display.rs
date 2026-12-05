@@ -386,3 +386,43 @@ fn unknown_column_display() {
     );
     assert!(std::error::Error::source(&error).is_none());
 }
+
+/// The error of a loop `a` whose trigger writes `value` at element 1.
+fn trigger_list_error(value: &str) -> SpecError {
+    let json = format!(
+        r#"{{"name":"t","loops":{{"a":{{"trigger":{{"segment":"NM1","where":{{"1":{value}}}}}}}}}}}"#
+    );
+    Spec::from_json(&json).unwrap_err()
+}
+
+#[test]
+fn an_empty_code_list_is_refused() {
+    let err = trigger_list_error("[]");
+    assert!(
+        matches!(
+            &err,
+            SpecError::BadList {
+                problem: ListProblem::Empty,
+                ..
+            }
+        ),
+        "{err:?}"
+    );
+    assert_displays_without_source(
+        &err,
+        "loop \"a\" has an empty list at trigger.where.1: write one code as a text, or two or more as a list",
+    );
+}
+
+#[test]
+fn a_code_listed_twice_is_refused() {
+    let err = trigger_list_error(r#"["DN", "P3", "DN"]"#);
+    assert!(
+        matches!(&err, SpecError::BadList { problem: ListProblem::Repeated { value }, .. } if value == "DN"),
+        "{err:?}"
+    );
+    assert_displays_without_source(
+        &err,
+        "loop \"a\" lists \"DN\" twice at trigger.where.1: write each code once",
+    );
+}

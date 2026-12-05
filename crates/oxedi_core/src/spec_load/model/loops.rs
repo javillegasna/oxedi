@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::Deserializer;
 
 use super::declare::spec_object;
+use super::listed::TextOrList;
 use super::{positions, present};
 use crate::spec::{ControlCount, EnvelopeField, Usage};
 use crate::spec_load::ElementPosition;
@@ -34,14 +35,15 @@ spec_object! {
     TriggerModel, "a trigger object";
     /// The segment.
     segment: String, required;
-    /// The value each element must hold, by 1-based element position.
+    /// The value each element must hold, by 1-based element position: one
+    /// code as a text, or the codes any of which opens the loop as a list.
     #[serde(deserialize_with = "trigger_where")]
-    conditions as "where": BTreeMap<usize, String>, default;
+    conditions as "where": BTreeMap<usize, TextOrList>, default;
 }
 
 fn trigger_where<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<BTreeMap<usize, String>, D::Error> {
+) -> Result<BTreeMap<usize, TextOrList>, D::Error> {
     positions(deserializer, "trigger \"where\"")
 }
 

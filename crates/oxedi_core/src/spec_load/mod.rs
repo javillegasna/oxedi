@@ -65,14 +65,14 @@ pub use balance_error::BalanceError;
 pub use build::VersionError;
 pub use build_loops::ControlError;
 pub use builtin::{Builtin, UnknownVersion, Version};
-pub use error::SpecError;
+pub use error::{ListProblem, SpecError};
 pub use kit::{Kit, KitCase, KitError, KitHeader, KitOutput, KitPath};
 pub use loaded::LoadedSpec;
 pub use model::{
     BalanceModel, ColumnModel, ControlModel, ElementEntryModel, ElementModel, LoopModel,
     OccurrenceModel, QualifierModel, RepeatModel, SegmentModel, SpecModel, SummaryColumnModel,
     SummaryFieldModel, SummaryModel, SummaryRowModel, SummaryTableModel, TableModel, TermModel,
-    TriggerModel, VersionModel,
+    TextOrList, TriggerModel, VersionModel,
 };
 pub use occurrence_error::OccurrenceError;
 pub use package::{

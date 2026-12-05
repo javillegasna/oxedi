@@ -742,3 +742,29 @@ fn a_named_lineage_gives_loop_names_and_ordinals() {
     let empty = Event::Empty { segment: 0 };
     assert!(named_lineage(&spec, &empty, &open, &events).is_empty());
 }
+
+#[test]
+fn a_listed_trigger_counts_as_one_tested_position() {
+    let spec = Spec::from_json(
+        r#"{"name":"t","loops":{
+                "p":{"trigger":{"segment":"ST"}},
+                "x":{"parent":"p","trigger":{"segment":"NM1","where":{"1":["DN","P3"]}}},
+                "c":{"parent":"p","trigger":{"segment":"NM1"}}
+            }}"#,
+    )
+    .unwrap();
+    // The catch-all comes first in spec order, so only the tested count lets
+    // the listed trigger win.
+    assert_run(
+        &spec,
+        b"ST~NM1*DN~",
+        vec![opened(&spec, "x", false, 1), captured(&spec, "x", 1)],
+        vec!["p", "x"],
+    );
+    assert_run(
+        &spec,
+        b"ST~NM1*XX~",
+        vec![opened(&spec, "c", false, 1), captured(&spec, "c", 1)],
+        vec!["p", "c"],
+    );
+}

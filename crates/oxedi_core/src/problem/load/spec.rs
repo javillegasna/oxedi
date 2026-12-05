@@ -4,7 +4,7 @@ use std::fmt;
 
 use super::text::{Under, write_ambiguous, write_cycle};
 use crate::spec::Selector;
-use crate::spec_load::SpecError;
+use crate::spec_load::{ListProblem, SpecError};
 
 impl fmt::Display for SpecError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -26,6 +26,23 @@ impl fmt::Display for SpecError {
                 loop_name: None,
                 key,
             } => write!(f, "the spec has an empty segment id at {key}"),
+            SpecError::BadList {
+                loop_name,
+                key,
+                problem: ListProblem::Empty,
+            } => write!(
+                f,
+                "loop {loop_name:?} has an empty list at {key}: write one code as a text, or two \
+                 or more as a list"
+            ),
+            SpecError::BadList {
+                loop_name,
+                key,
+                problem: ListProblem::Repeated { value },
+            } => write!(
+                f,
+                "loop {loop_name:?} lists {value:?} twice at {key}: write each code once"
+            ),
             SpecError::EndIsTrigger { loop_name, segment } => write!(
                 f,
                 "loop {loop_name:?} has \"end\" {segment:?}, the same segment as its \

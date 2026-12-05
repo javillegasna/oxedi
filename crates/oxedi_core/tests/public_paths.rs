@@ -136,6 +136,7 @@ mod by_module {
     use oxedi_core::spec_load::KitPath;
     use oxedi_core::spec_load::Layer;
     use oxedi_core::spec_load::Layers;
+    use oxedi_core::spec_load::ListProblem;
     use oxedi_core::spec_load::LoadedSpec;
     use oxedi_core::spec_load::LoopModel;
     use oxedi_core::spec_load::LoopSegments;
@@ -165,6 +166,7 @@ mod by_module {
     use oxedi_core::spec_load::TableDefError;
     use oxedi_core::spec_load::TableModel;
     use oxedi_core::spec_load::TermModel;
+    use oxedi_core::spec_load::TextOrList;
     use oxedi_core::spec_load::TransactionSet;
     use oxedi_core::spec_load::TriggerModel;
     use oxedi_core::spec_load::UnknownVersion;

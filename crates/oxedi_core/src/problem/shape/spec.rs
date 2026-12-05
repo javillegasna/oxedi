@@ -4,7 +4,7 @@ use super::{FilePosition, Place, Problem, SpecPlace};
 use crate::spec::{BatchLoopError, BatchesError};
 use crate::spec_load::SpecError;
 
-problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerNotFirst, ZeroLoopMax, AmbiguousTrigger, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
+problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerNotFirst, ZeroLoopMax, AmbiguousTrigger, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
         let in_loop = |name, occurrence| Place::Spec(SpecPlace::Loop { name, occurrence });
         let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
         match this {
@@ -18,6 +18,7 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
             SpecError::Package { id, .. } => Place::Package { id },
             SpecError::Format { path, .. } => Place::Spec(SpecPlace::Path(path)),
             SpecError::UnknownParent { loop_name, .. }
+            | SpecError::BadList { loop_name, .. }
             | SpecError::EndIsTrigger { loop_name, .. }
             | SpecError::BadControl { loop_name, .. }
             | SpecError::UnmatchedTrigger { loop_name, .. }

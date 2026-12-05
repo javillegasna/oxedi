@@ -2,8 +2,10 @@
 
 #[cfg(doc)]
 use super::Spec;
+use super::elements::holds_code;
 use super::envelope_fields::EnvelopeFields;
 use super::occurrences::{OccurrenceDef, Usage};
+use crate::element::Element;
 use crate::segment::Segment;
 
 /// Index of a loop definition inside a [`Spec`]. A `LoopId` is only
@@ -30,12 +32,29 @@ pub struct Trigger {
     /// satisfies it, unlike an occurrence's qualifier, which reads a
     /// composite named without a component at its first component.
     pub conditions: Vec<(usize, Vec<u8>)>,
+    /// `(1-based element position, codes)` for each position the spec writes
+    /// as a list of two or more codes, any of which opens the loop; sorted by
+    /// position, each list sorted by bytes. A list of one code is a condition.
+    /// Read on a simple element only, as a condition is.
+    pub choices: Vec<(usize, Vec<String>)>,
 }
 
 impl Trigger {
-    /// `true` when the segment has this id and every condition holds.
+    /// `true` when the segment has this id, every condition holds and every
+    /// choice's element holds one of its codes.
     pub fn matches(&self, segment: &Segment<'_>) -> bool {
-        segment.id == self.segment.as_slice() && segment.holds(&self.conditions)
+        segment.id == self.segment.as_slice()
+            && segment.holds(&self.conditions)
+            && self.choices.iter().all(|(position, codes)| {
+                (segment.element(*position).and_then(Element::simple))
+                    .is_some_and(|value| holds_code(codes, value))
+            })
+    }
+
+    /// How many element positions the trigger tests: a condition or a choice
+    /// counts one each. Among siblings that match, the one testing most wins.
+    pub fn tested(&self) -> usize {
+        self.conditions.len() + self.choices.len()
     }
 }
 

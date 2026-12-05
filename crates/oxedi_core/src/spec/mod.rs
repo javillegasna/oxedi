@@ -251,7 +251,7 @@ impl Spec {
     }
 
     /// The child of `parent` that `segment` triggers, preferring the trigger
-    /// with the most conditions; ties go to spec order.
+    /// that tests the most positions; ties go to spec order.
     pub fn matching_child(&self, parent: Option<LoopId>, segment: &Segment<'_>) -> Option<LoopId> {
         self.best_match(self.children(parent).iter().copied(), segment)
     }
@@ -268,6 +268,6 @@ impl Spec {
     ) -> Option<LoopId> {
         candidates
             .filter(|&id| self.loops[id.0].trigger.matches(segment))
-            .min_by_key(|&id| Reverse(self.loops[id.0].trigger.conditions.len()))
+            .min_by_key(|&id| Reverse(self.loops[id.0].trigger.tested()))
     }
 }

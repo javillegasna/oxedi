@@ -18,12 +18,16 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   broken rule. Writing reads the file back, so a row that breaks a rule is a finding on the column of
   the element at fault, also when its cell is null. The 4010 edition drops the rules of `N4` and
   `NM1` that name an element it removes.
+- A loop's trigger can list several codes at one element (`"where": {"1": ["DN", "P3"]}`): any of
+  them opens the loop. A single code stays a text. Package format 5 carries the lists.
 
 ### Changed
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required
   rule's elements (a rule whose elements have no column and no code to write), is now refused for
   writing, with a remedy that says which columns to add or remove.
 - The built-in dictionary packages declare format 4.
+- Rust: `Trigger` has a public `choices` field and `TriggerModel.conditions` holds `TextOrList`
+  values; `TextOrList`, `ListProblem` and `SpecError::BadList` are new.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
 - The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
   and a supplement that holds, each with its reason, what the map does not (element names, scales,

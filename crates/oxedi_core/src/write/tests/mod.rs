@@ -26,6 +26,7 @@ fn bare(segment: &[u8]) -> Selector {
     Selector::Trigger(Trigger {
         segment: segment.to_vec(),
         conditions: Vec::new(),
+        choices: Vec::new(),
     })
 }
 

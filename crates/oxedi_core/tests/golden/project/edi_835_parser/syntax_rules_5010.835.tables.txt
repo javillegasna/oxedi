@@ -62,3 +62,6 @@ row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64
 row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | date: date32 | qualifier: binary
 0 | 20 | 0 | 0 | 0 | 0 | 2024-01-05 | 472
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

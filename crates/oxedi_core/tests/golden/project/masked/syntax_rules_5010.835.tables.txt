@@ -18,3 +18,6 @@ row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fisca
 row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: decimal128(38, 2) | charge_amount: decimal128(38, 2) | line_item_control_number: binary | original_units: decimal128(38, 2) | payment_amount: decimal128(38, 2) | procedure_code: binary | procedure_qualifier: binary | service_date: date32 | units_paid: decimal128(38, 2)
 0 | 19 | 0 | 0 | ∅ | 100.00 | ∅ | ∅ | 60.00 | 99213 | HC | 2024-01-01 | 1.00
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

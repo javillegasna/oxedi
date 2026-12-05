@@ -9,7 +9,10 @@ use crate::vocabulary::Pick;
 fn tables_are_read_in_name_order_with_their_sources() {
     let spec = Spec::from_json(TABLED).unwrap();
     let names: Vec<&str> = spec.tables().iter().map(|t| t.name.as_str()).collect();
-    assert_eq!(names, vec!["adjustments", "bodies", "heads", "lines"]);
+    assert_eq!(
+        names,
+        vec!["adjustments", "bodies", "heads", "lines", "edges"]
+    );
     let id = |name: &str| spec.loop_id(name).unwrap();
     let heads = spec.table("heads").unwrap();
     assert_eq!(heads.reference, "head");
@@ -822,4 +825,23 @@ fn require_table_returns_the_table_or_the_error() {
     let error = spec.require_table("nope").unwrap_err();
     assert_eq!(error.name, "nope");
     assert_eq!(error.tables, spec.table_names());
+}
+
+#[test]
+fn every_spec_ends_with_the_edges_table() {
+    let spec = Spec::builtin_835();
+    let (last, declared) = spec.tables().split_last().unwrap();
+    assert_eq!(last.name, EDGES_TABLE);
+    assert_eq!(last.kind, TableKind::Edges);
+    let names: Vec<&str> = declared.iter().map(|t| t.name.as_str()).collect();
+    let mut sorted = names.clone();
+    sorted.sort_unstable();
+    assert_eq!(names.len(), 5);
+    assert_eq!(names, sorted);
+    assert!(declared.iter().all(|t| t.kind == TableKind::Declared));
+
+    let id = PackageId::parse("oxedi/guide/005010/837/X222A1").unwrap();
+    let claims = Builtin::get(&id).unwrap().loaded().unwrap().spec;
+    let names: Vec<&str> = claims.tables().iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(names, [EDGES_TABLE]);
 }

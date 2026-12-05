@@ -17,6 +17,7 @@ pub use report::{
     CannotWrite, Capability, Invalid, Member, NoPatientData, Reasons, Text, Valid, Validation,
 };
 
+use crate::spec::TableKind;
 use crate::spec_load::{LoadedSpec, Package, SpecError, Stack, Step};
 use crate::write::WritePlan;
 
@@ -61,10 +62,16 @@ fn load(top: &str, pool: &[&str]) -> Result<Valid, Box<Invalid>> {
     })
 }
 
-// Whether the spec has tables and the write plan builds, the plan's own
-// refusals being the reasons.
+// Whether the spec declares tables and the write plan builds, the plan's own
+// refusals being the reasons. The automatic `edges` table every spec lists
+// is no table to write on its own.
 fn write_capability(loaded: &LoadedSpec) -> Capability<CannotWrite> {
-    if loaded.spec.tables().is_empty() {
+    let edges_only = loaded
+        .spec
+        .tables()
+        .iter()
+        .all(|table| table.kind == TableKind::Edges);
+    if edges_only {
         return Capability::Cannot(CannotWrite::NoTables);
     }
     match WritePlan::new(&loaded.spec) {

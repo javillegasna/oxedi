@@ -100,7 +100,7 @@ fn removing_a_summarized_table_names_the_summary() {
     assert_eq!(
         err.to_string(),
         "applying patch: summary \"payee\": row.table names the table \"payments\", which the \
-         spec does not define; its tables are: adjustments, claims, provider_adjustments, services"
+         spec does not define; its tables are: adjustments, claims, provider_adjustments, services, edges"
     );
 }
 
@@ -148,7 +148,7 @@ fn every_reason_a_summary_is_rejected_is_displayed_in_full() {
         (
             r#"{"s":{"count":{"table":"head"}}}"#,
             "summary \"s\": count.table names the table \"head\", which the spec does not \
-             define; its tables are: heads",
+             define; its tables are: heads, edges",
         ),
         (
             r#"{"s":{"distinct":{"table":"heads","column":"code"}}}"#,
@@ -247,7 +247,7 @@ fn a_default_table_the_spec_does_not_define_is_rejected() {
     assert_eq!(
         err.to_string(),
         "applying patch: default_table names the table \"nope\", which the spec does not \
-         define; its tables are: heads"
+         define; its tables are: heads, edges"
     );
     let spec = patched(&base, r#"{"default_table":"heads"}"#).unwrap();
     assert_eq!(spec.default_table(), Some("heads"));

@@ -72,6 +72,7 @@ pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 
+pub(crate) use edges::edges_table;
 pub(crate) use elements::{holds_code, rejects_code};
 pub(crate) use id_map::IdMap;
 pub(crate) use occurrence_index::OccurrenceIndex;
@@ -201,7 +202,7 @@ impl Spec {
             .any(|table| table.phi.iter().any(Option::is_some))
     }
 
-    /// Every table, in name order.
+    /// The declared tables in name order, then the `edges` table.
     pub fn tables(&self) -> &[TableDef] {
         &self.tables
     }

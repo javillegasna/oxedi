@@ -40,3 +40,6 @@ row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: de
 2 | 41 | 0 | 1 | ∅ | 700.00 | c51588a65f7c7d74 | 5.00 | 450.00 | 97110 | HC | 2023-10-18 | 4.00
 3 | 52 | 0 | 2 | ∅ | 150.00 | ∅ | ∅ | 150.00 | 99212 | HC | 2023-11-12 | 1.00
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

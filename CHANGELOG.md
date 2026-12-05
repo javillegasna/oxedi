@@ -10,6 +10,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- Every spec lists an `edges` table, after its declared tables, and `edges` is reserved as a table
+  name and as a `ref`.
 - A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
   five X12 kinds. They are read, checked for form, checked against a file and written back.
   Package format 4 carries them.

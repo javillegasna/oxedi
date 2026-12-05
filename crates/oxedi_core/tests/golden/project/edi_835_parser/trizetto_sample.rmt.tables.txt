@@ -61,3 +61,6 @@ row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64
 ## rows_service_dates (rows: 0)
 row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | date: date32 | qualifier: binary
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

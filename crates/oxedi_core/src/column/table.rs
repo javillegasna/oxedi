@@ -170,16 +170,16 @@ impl fmt::Display for Table {
     }
 }
 
-/// Tables ordered by name.
+/// Tables in the order their maker gives them: a reading lists them in its
+/// spec's order. Two lists of the same tables in another order differ.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tables {
     tables: Vec<Table>,
 }
 
 impl Tables {
-    /// Collects tables, ordering them by name.
-    pub fn new(mut tables: Vec<Table>) -> Tables {
-        tables.sort_by(|a, b| a.name.cmp(&b.name));
+    /// Collects tables in the order given.
+    pub fn new(tables: Vec<Table>) -> Tables {
         Tables { tables }
     }
 
@@ -194,7 +194,7 @@ impl Tables {
         Some(self.tables.remove(at))
     }
 
-    /// Every table, ordered by name.
+    /// Every table, in order.
     pub fn iter(&self) -> std::slice::Iter<'_, Table> {
         self.tables.iter()
     }

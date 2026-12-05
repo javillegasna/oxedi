@@ -7,6 +7,9 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+### Added
+- `oxedi_schema` lists the `edges` table.
+
 ### Changed
 - `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it
   as an 835 before: a file whose first GS08 is none of the versions of the spec it is checked

@@ -86,9 +86,8 @@ impl EdgeKind {
 
 /// The definition of the `edges` table: it anchors on no loop and declares no
 /// column, since its rows come from the loop instances themselves and its
-/// columns are [`EdgeColumn::ALL`].
-// TODO: the compiler appends this table to the tables of every spec.
-#[cfg_attr(not(test), expect(dead_code))]
+/// columns are [`EdgeColumn::ALL`]. The compiler appends it to the tables of
+/// every spec.
 pub(crate) fn edges_table() -> TableDef {
     TableDef {
         name: EDGES_TABLE.to_string(),

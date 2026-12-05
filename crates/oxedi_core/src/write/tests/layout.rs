@@ -20,7 +20,7 @@ forced: [[true, false, false, false], [true, false, false], [true], \
 [true, false, false, false, false, false, false, false], [true, false, false, false, false], \
 [false], [false], [false, false, false, false, false, false]], \
 group_columns: [[], [], [11], [], [], [], [], []], \
-capacity: [6, 1, 1, 6, 1] }";
+capacity: [6, 1, 1, 6, 1, 1] }";
 
 #[test]
 fn the_layout_of_the_built_ins_is_unchanged() {

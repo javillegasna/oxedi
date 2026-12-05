@@ -70,3 +70,6 @@ row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64
 0 | 22 | 0 | 0 | 0 | 0 | 2023-11-24 | 472
 1 | 26 | 0 | 0 | 0 | 1 | 2023-11-24 | 472
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

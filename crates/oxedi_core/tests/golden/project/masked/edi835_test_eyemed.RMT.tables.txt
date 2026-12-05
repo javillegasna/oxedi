@@ -615,3 +615,6 @@ row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: de
 412 | 1199 | 0 | 81 | 55.00 | 200.00 | ∅ | ∅ | 55.00 | V2781 | HC | ∅ | ∅
 413 | 1202 | 0 | 81 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

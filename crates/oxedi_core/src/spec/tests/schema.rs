@@ -1,9 +1,9 @@
 //! The schema of a spec's tables, known without a file.
 
-use crate::spec::edges::edges_table;
 use crate::spec::test_support::{builtin, patched, spec};
 use crate::spec::{
-    ColumnSchema, EdgeKind, Spec, require_column, spec_schema, table_columns, table_schema,
+    ColumnSchema, EdgeKind, Spec, edges_table, require_column, spec_schema, table_columns,
+    table_schema,
 };
 use crate::spec_load::Version;
 use crate::value::ColumnType;
@@ -79,7 +79,7 @@ fn the_tables_come_in_spec_order_with_their_columns() {
     let spec = spec();
     let schema = spec_schema(&spec);
     let names: Vec<&str> = schema.iter().map(|table| table.name.as_str()).collect();
-    assert_eq!(names, ["adjustments", "claims", "heads", "lines"]);
+    assert_eq!(names, ["adjustments", "claims", "heads", "lines", "edges"]);
     for (table, def) in schema.iter().zip(spec.tables()) {
         let pairs: Vec<(String, ColumnType)> = table
             .columns

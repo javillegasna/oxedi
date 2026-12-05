@@ -338,7 +338,7 @@ fn a_table_renders_its_title_header_and_rows() {
     let empty = Table::new("adjustments", [("n".to_string(), ColumnType::Date32)]);
     assert_eq!(empty.render_row(0), None);
     assert_eq!(
-        Tables::new(vec![claims, empty]).to_string(),
+        Tables::new(vec![empty, claims]).to_string(),
         "## adjustments (rows: 0)\nn: date32\n\n\
          ## claims (rows: 2)\nid: binary | charge: decimal128(38, 2)\nA1 | -12.50\n∅ | ∅\n\n"
     );
@@ -360,12 +360,14 @@ fn taking_rows_leaves_an_empty_table_with_the_same_columns() {
 }
 
 #[test]
-fn tables_are_ordered_by_name() {
+fn tables_keep_the_order_given() {
     let tables = Tables::new(vec![Table::new("services", []), Table::new("claims", [])]);
     let names: Vec<&str> = tables.iter().map(Table::name).collect();
-    assert_eq!(names, vec!["claims", "services"]);
+    assert_eq!(names, vec!["services", "claims"]);
     assert_eq!(tables.get("services").map(Table::name), Some("services"));
     assert_eq!(tables.len(), 2);
+    let sorted = Tables::new(vec![Table::new("claims", []), Table::new("services", [])]);
+    assert_ne!(tables, sorted);
 }
 
 proptest! {
@@ -434,5 +436,5 @@ fn removing_a_table_moves_it_out_and_keeps_the_others_in_order() {
     );
     assert_eq!(tables.remove("payments"), None);
     let names: Vec<&str> = tables.iter().map(Table::name).collect();
-    assert_eq!(names, vec!["claims", "services"]);
+    assert_eq!(names, vec!["services", "claims"]);
 }

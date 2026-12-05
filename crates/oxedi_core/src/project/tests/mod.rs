@@ -549,7 +549,10 @@ fn the_spec_tables_give_the_columns_and_their_types() {
         ]
     );
     let names: Vec<&str> = tables.iter().map(Table::name).collect();
-    assert_eq!(names, vec!["adjustments", "claims", "heads", "lines"]);
+    assert_eq!(
+        names,
+        vec!["adjustments", "claims", "heads", "lines", "edges"]
+    );
 }
 
 /// An `R` value written the way X12 writes it, with two decimals.

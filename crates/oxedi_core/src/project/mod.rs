@@ -225,7 +225,7 @@ impl<'s> Projector<'s> {
     }
 
     /// Moves every appended row of the kept tables out, leaving them empty,
-    /// and returns those tables only. Rows still
+    /// and returns those tables only, in the spec's order. Rows still
     /// being collected stay, and keep their numbers. A text column holds at
     /// most `i32::MAX` bytes until it is drained; draining per transaction
     /// stays far below that (see the module notes for what happens past it).

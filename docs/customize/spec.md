@@ -393,8 +393,9 @@ file back, so a written level that breaks either is a finding on its column.
 `repeat`, both required: `from` (position of the first group's first element) and `step`
 (elements per group). Both are at least 1.
 
-The names `row` and `segment` are reserved for columns and for `ref`. The rows of a table are
-built by `oxedi_core::project`.
+The names `row` and `segment` are reserved for columns and for `ref`. The name `edges` is
+reserved as a table name and as a `ref`: every spec lists the automatic `edges` table after the
+tables it declares. The rows of a table are built by `oxedi_core::project`.
 
 ### `tables.<name>.columns.<name>`
 

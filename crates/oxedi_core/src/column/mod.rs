@@ -6,7 +6,8 @@
 //! (one more than the rows, starting at 0) into one byte buffer, and the
 //! fixed-width types keep one slot per row, zero for a null row. A
 //! [`Table`] is a named list of columns that always have the same length,
-//! and [`Tables`] is a list of tables ordered by name.
+//! and [`Tables`] is a list of tables in the order its maker gives them (a
+//! reading: its spec's order).
 //!
 //! The module is split by responsibility: `table` holds the tables and the
 //! row appends. This file holds the column types, the bitmap, the cells and

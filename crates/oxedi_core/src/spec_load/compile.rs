@@ -9,11 +9,12 @@ use super::table_error::{AnchorChains, TableDefError};
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
 use crate::spec::{
-    EDGES_TABLE, LoopId, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec, TableDef, TableKind,
+    EDGES_TABLE, LoopId, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec, TableDef, TableKind, edges_table,
 };
 
-/// Compiles the `tables` section against the loops of `spec`, then links
-/// every table to the tables above it.
+/// Compiles the `tables` section against the loops of `spec`, links every
+/// table to the tables above it, then appends the automatic `edges` table,
+/// which links no table and anchors on no loop.
 pub(super) fn compile_tables(
     spec: &Spec,
     defs: &BTreeMap<String, TableModel>,
@@ -23,6 +24,7 @@ pub(super) fn compile_tables(
         .map(|(name, def)| compile_table(spec, name, def))
         .collect::<Result<Vec<_>, _>>()?;
     link_tables(spec, &mut tables)?;
+    tables.push(edges_table());
     Ok(tables)
 }
 

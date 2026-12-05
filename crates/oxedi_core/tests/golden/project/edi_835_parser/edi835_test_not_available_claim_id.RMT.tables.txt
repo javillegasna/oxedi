@@ -301,3 +301,6 @@ row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64
 24 | 249 | 0 | 0 | 17 | 24 | 2024-04-20 | 472
 25 | 253 | 0 | 0 | 17 | 25 | 2024-04-20 | 472
 
+## edges (rows: 0)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+

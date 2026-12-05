@@ -45,7 +45,7 @@ fn draining_after_each_transaction_adds_up_to_one_run_over_the_document() {
         drained.push(processor.take_tables());
 
         assert_eq!(incremental, diagnostics, "{name}");
-        assert_eq!(whole.len(), 5, "{name}");
+        assert_eq!(whole.len(), 6, "{name}");
         for table in &whole {
             let pieces: Vec<String> = drained
                 .iter()

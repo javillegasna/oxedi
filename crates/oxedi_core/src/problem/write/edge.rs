@@ -57,7 +57,8 @@ impl fmt::Display for EdgeFault {
             } => write!(
                 f,
                 "column {:?} names {loop_name:?}#{ordinal}, but table {table:?} has no row whose \
-                 {ROW_COLUMN:?} is {ordinal}: give that row, or drop the edge",
+                 {ROW_COLUMN:?} is {ordinal}: give that row, drop the edge, or leave the edges \
+                 table out",
                 EdgeColumn::ParentOrdinal.name()
             ),
         }

@@ -325,3 +325,23 @@ fn a_parent_row_dropped_under_its_child_rows_is_refused() {
     };
     assert_eq!(write(&spec, &dropped, &envelope()), Err(edge(9, fault)));
 }
+
+#[test]
+fn a_payment_dropped_with_its_rows_writes_with_the_edges_whole() {
+    let (spec, tables) = read();
+    let of_payment_one = |table: &Table, row| {
+        let column = if table.name() == "payments" {
+            "row"
+        } else {
+            "payment"
+        };
+        int(table, column, row) == Some(1)
+    };
+    let dropped = without_rows(&tables, of_payment_one);
+    assert_eq!(dropped.get(EDGES_TABLE).map(Table::len), Some(14));
+    let written = write_with_findings(&spec, &dropped, &envelope());
+    assert!(written.is_ok());
+    let mut without = dropped.clone();
+    assert!(without.remove(EDGES_TABLE).is_some());
+    assert_eq!(write_with_findings(&spec, &without, &envelope()), written);
+}

@@ -328,8 +328,9 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
 #[test]
 fn two_rows_with_one_row_number_are_a_finding() {
     let (spec, tables) = emedny();
-    // Claim 2 is gone, so the edges as read, which name it as a parent,
-    // are left out.
+    // The read edges name claim 2, which the renumbering removes, as the
+    // parent of its service: with them the writer would refuse the edges
+    // before it reports the finding this test is about, so they are left out.
     let mut twice = set(&tables, "claims", "row", 1, Cell::Int64(1));
     assert!(twice.remove(EDGES_TABLE).is_some());
     let found = findings(write(&spec, &twice, &envelope()));

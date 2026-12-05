@@ -1,7 +1,9 @@
 //! The parent a read `edges` table gives an instance, and the edges kept
-//! for the rows the tables hold.
+//! for the rows the tables hold and for the loops no table holds above them.
 
 use crate::column::{Cell, Table, Tables};
+use crate::document::Document;
+use crate::process::Processor;
 use crate::spec::{EDGES_TABLE, EdgeColumn, ROW_COLUMN, Spec};
 use crate::value::ColumnType;
 use crate::write::data::bind;
@@ -67,4 +69,27 @@ fn an_edge_whose_child_row_is_not_given_is_left_out() {
     assert_eq!(lineage.parent(id("2110"), 1), Some((id("2100"), 1, 2)));
     assert_eq!(lineage.parent(id("2100"), 1), Some((id("2000"), 1, 0)));
     assert_eq!(lineage.parent(id("2110"), 2), None);
+}
+
+#[test]
+fn a_loop_no_table_holds_keeps_the_edge_its_children_climb_through() {
+    let spec = Spec::builtin_835();
+    let bytes = include_bytes!("../../../tests/fixtures/balanced_5010_sample.txt");
+    let Ok(document) = Document::parse(bytes) else {
+        panic!("the sample has an ISA");
+    };
+    let (tables, _) = Processor::run(&spec, &document, None);
+    let id = |name| spec.loop_id(name).expect("the 835 defines it");
+    let Ok((_, Some(lineage))) = bind(&spec, &tables) else {
+        panic!("the edges as read are kept");
+    };
+    assert_eq!(
+        lineage.parent(id("2000"), 1),
+        Some((id("transaction"), 1, 4))
+    );
+    assert_eq!(
+        lineage.parent(id("group"), 1),
+        Some((id("interchange"), 1, 0))
+    );
+    assert_eq!(lineage.parent(id("1000A"), 1), None);
 }

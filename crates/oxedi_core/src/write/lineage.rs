@@ -39,17 +39,19 @@ impl Lineage {
 
     /// Keeps the edges whose child row the tables hold and leaves the others
     /// out, so a caller may write some rows of a reading with its edges
-    /// whole. A kept edge whose parent's loop anchors a table with no row of
-    /// the parent's ordinal is refused, the first in row order. A loop no
-    /// table holds has no rows: an edge from it is left out, an edge to it
-    /// is kept.
+    /// whole. A loop no table holds has no rows to check: the edge of one of
+    /// its instances is kept when a kept edge names that instance as its
+    /// parent, so the chain from a row reaches the rows above it, and left
+    /// out otherwise. A kept edge whose parent's loop anchors a table with
+    /// no row of the parent's ordinal is refused, the first in row order.
     pub(super) fn given_rows(
         mut self,
         spec: &Spec,
         data: &[Data<'_>],
     ) -> Result<Lineage, WriteError> {
         let mut rows = Rows::new(data);
-        (self.links).retain(|link| matches!(rows.find(spec, link.child), Some((_, true))));
+        let mut keep = self.kept(spec, &mut rows).into_iter();
+        (self.links).retain(|_| keep.next() == Some(true));
         let missing = (self.links.iter())
             .filter_map(|link| match rows.find(spec, link.parent)? {
                 (table, false) => Some((*link, table)),
@@ -67,6 +69,38 @@ impl Lineage {
                 table: table.to_owned(),
             },
         })
+    }
+
+    /// Per link, whether it is kept: a child whose row a table holds keeps
+    /// its edge; a child in a loop no table holds keeps it when a kept edge
+    /// names the child as its parent. The second kind is decided from the
+    /// first by a worklist that climbs each kept edge to its parent's edge
+    /// once, so every link is visited at most once.
+    fn kept(&self, spec: &Spec, rows: &mut Rows<'_, '_>) -> Vec<bool> {
+        let held: Vec<Option<bool>> = (self.links.iter())
+            .map(|link| rows.find(spec, link.child).map(|(_, held)| held))
+            .collect();
+        let mut kept: Vec<bool> = held.iter().map(|held| *held == Some(true)).collect();
+        let mut climb: Vec<usize> = (kept.iter().enumerate())
+            .filter_map(|(at, &kept)| kept.then_some(at))
+            .collect();
+        while let Some(at) = climb.pop() {
+            let parent = self.links.get(at).map(|link| link.parent);
+            let above = parent.and_then(|parent| {
+                (self.links)
+                    .binary_search_by_key(&parent, |link| link.child)
+                    .ok()
+            });
+            if let Some(above) = above
+                && held.get(above) == Some(&None)
+                && let Some(slot) = kept.get_mut(above)
+                && !*slot
+            {
+                *slot = true;
+                climb.push(above);
+            }
+        }
+        kept
     }
 
     /// The parent of instance `ordinal` of the loop whose first copy is

@@ -155,7 +155,7 @@ fn edge_errors_display_their_full_text() {
                     table: "claims".into(),
                 },
             ),
-            "row index 9: column \"parent_ordinal\" names \"2100\"#7, but table \"claims\" has no row whose \"row\" is 7: give that row, or drop the edge",
+            "row index 9: column \"parent_ordinal\" names \"2100\"#7, but table \"claims\" has no row whose \"row\" is 7: give that row, drop the edge, or leave the edges table out",
         ),
     ];
     for (text, expected) in cases {

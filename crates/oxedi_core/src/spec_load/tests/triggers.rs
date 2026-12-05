@@ -272,6 +272,29 @@ fn either_listed_code_opens_the_loop_and_another_does_not() {
 }
 
 #[test]
+fn a_listed_position_the_segment_lacks_or_holds_as_a_composite_does_not_open_the_loop() {
+    let spec = Spec::from_json(&under_p(
+        r#""a":{"parent":"p","trigger":{"segment":"NM1","where":{"1":["DN","P3"]}}}"#,
+    ))
+    .unwrap();
+    let p = spec.loop_id("p");
+    let segments = segs(b"NM1~NM1*DN:X~");
+    assert_eq!(spec.matching_child(p, &segments[0]), None);
+    assert_eq!(spec.matching_child(p, &segments[1]), None);
+}
+
+#[test]
+fn a_list_item_that_is_not_a_text_is_refused_at_its_path() {
+    let json = under_p(r#""a":{"parent":"p","trigger":{"segment":"NM1","where":{"1":["DN",5]}}}"#);
+    let err = Spec::from_json(&json).unwrap_err();
+    let SpecError::Format { path, source } = &err else {
+        panic!("{err:?}");
+    };
+    assert!(path.ends_with("trigger.where.1[1]"), "{path}");
+    assert!(source.to_string().contains("expected a string"), "{source}");
+}
+
+#[test]
 fn a_list_of_one_code_compiles_as_the_text() {
     let trigger = |value: &str| {
         let json = under_p(&format!(
@@ -284,4 +307,35 @@ fn a_list_of_one_code_compiles_as_the_text() {
     assert_eq!(listed, trigger(r#""DN""#));
     assert!(listed.choices.is_empty(), "{listed:?}");
     assert_eq!(listed.conditions, vec![(1, b"DN".to_vec())]);
+}
+
+#[test]
+fn a_listed_trigger_reads_as_its_json() {
+    let listed = Trigger {
+        segment: b"NM1".to_vec(),
+        conditions: Vec::new(),
+        choices: vec![(1, vec!["DN".to_string(), "P3".to_string()])],
+    };
+    assert_eq!(
+        Selector::trigger(&listed).to_string(),
+        "\"NM1\" where {1: [\"DN\", \"P3\"]}"
+    );
+    let mixed = Trigger {
+        segment: b"NM1".to_vec(),
+        conditions: vec![(1, b"PR".to_vec()), (3, b"X".to_vec())],
+        choices: vec![(2, vec!["DN".to_string(), "P3".to_string()])],
+    };
+    assert_eq!(
+        Selector::trigger(&mixed).to_string(),
+        "\"NM1\" where {1: \"PR\", 2: [\"DN\", \"P3\"], 3: \"X\"}"
+    );
+    let single = Trigger {
+        segment: b"N1".to_vec(),
+        conditions: vec![(1, b"PR".to_vec())],
+        choices: Vec::new(),
+    };
+    assert_eq!(
+        Selector::trigger(&single).to_string(),
+        "\"N1\" where {1: \"PR\"}"
+    );
 }

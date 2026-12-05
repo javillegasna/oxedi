@@ -10,9 +10,9 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
+use oxedi_core::column::{Cell, Table, Tables};
 use oxedi_core::write::{Envelope, WriteError, write, write_with_findings};
-use oxedi_core::column::{Cell, Table};
-use oxedi_core::{column::Tables, document::Document, process::Processor, spec::Spec};
+use oxedi_core::{document::Document, process::Processor, spec::Spec};
 use sha2::{Digest, Sha256};
 
 /// The files that read without a diagnostic.

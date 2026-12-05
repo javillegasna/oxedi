@@ -74,6 +74,29 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('"oxedi/guide/005010/998/X999A1" is not a generated package', result.stderr)
 
+    def test_a_write_that_fails_names_the_path_and_what_to_do(self):
+        blocked = self.folder / "out"
+        blocked.write_text("a file, not a folder")
+        result = run(blocked)
+        self.assertEqual(result.returncode, 2)
+        self.assertRegex(result.stderr, r"^error: out .*dictionary/005010\.json · it cannot be written \(.*\) · give a writable folder\n$")
+
+    def test_two_maps_giving_one_package_are_both_named(self):
+        result = run(self.folder / "out", "--map", "qualified.xml")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(
+            "package oxedi/transaction-set/005010/998 · the maps qualified.xml and qualified.xml both give it: "
+            "they share a release, a transaction set and a guide · give one map per transaction set and guide in a run",
+            result.stderr,
+        )
+
+    def test_a_supplement_with_a_wrong_kind_of_value_is_refused(self):
+        path = self.folder / "supplement.json"
+        path.write_text(json.dumps({"package": GUIDE_ID, "reason": "no map holds it", "patch": [1]}))
+        result = run(self.folder / "out", "--supplement", str(path))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('supplement.json · "patch" is not an object · give the merge patch as an object', result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

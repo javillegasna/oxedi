@@ -33,12 +33,12 @@ and imports nothing from pyx12, and a map it cannot hold in the model is a `MapE
 file, the node path, the problem and the fix. `tests/packages.sh` runs its tests on small
 invented maps; `.github/scripts/lint.sh` runs it with the other tool tests.
 
-`python3 -m tools.packages --maps DIR --map FILE ... --out DIR` is the command: it writes the
+`python3 -B -m tools.packages --maps DIR --map FILE ... --out DIR` (run from the repository root) is the command: it writes the
 dictionary of the maps' release and each map's transaction set and guide under `--out`, prints one
 line per finding and their count (findings do not fail it; an error exits 2). What no map holds (a
 guide's `version` and `balancing`, a dictionary element's `scale`) comes from a `--supplement`
 file, `{"package": id, "reason": text, "patch": {...}}`, an RFC 7386 patch of that package's `spec`
-that must say why. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
+that must say why. A supplemented package is deterministic but is written with plain JSON layout for now, not in the built-in layout. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
 of the pyx12 installed in `.venv`, which it finds without importing pyx12.
 
 ## sandbox

@@ -28,11 +28,13 @@ class DropReason(Enum):
 
 @dataclass(frozen=True, slots=True)
 class Located:
-    """A segment place with where it is: the map file and the xids of its loops."""
+    """A segment place with where it is: the map file and the xids of its loops. `envelope` says
+    the place is in an explicit loop, whose segments belong to the envelope package."""
 
     file: str
     loop: tuple[str, ...]
     place: SegmentPlace
+    envelope: bool = False
 
     @property
     def label(self) -> str:

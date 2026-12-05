@@ -3,13 +3,15 @@ union of its places over every map; what a map states per place and a package st
 taken as the model's rules say, and what is not carried over is a finding. Code lists are not
 written: a map's codes narrow the standard, which is the guide's work."""
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain
 
 from .findings import Finding, FindingKind
 from .maps.dataele import DataElement, check
 from .maps.errors import MapError
-from .maps.model import ElementPlace, LoopKind, LoopNode, TransactionMap
+from .maps.model import ElementPlace, TransactionMap
+from .maps.places import places as walk, pos
 from .maps.syntax import Located, SegmentSyntax, syntax_of
 from .model import AUTHOR, Composite, Dictionary, DictionaryPackage, Header, PackageId, Segment, Simple
 from .names import snake, unique
@@ -31,17 +33,6 @@ def _release(maps: Sequence[TransactionMap]) -> str:
                 "give the maps of one release",
             )
     return first.release
-
-
-def _segments(loop: LoopNode, file: str, trail: tuple[str, ...] = ()) -> Iterator[Located]:
-    """The segment places under `loop`, each with its map file and loop path. The segments of an
-    explicit loop (ISA, GS, ST and their trailers) belong to the envelope package, so they are
-    not read."""
-    here = (*trail, loop.xid)
-    if loop.kind is not LoopKind.EXPLICIT:
-        yield from (Located(file, here, place) for place in loop.segments)
-    for child in loop.loops:
-        yield from _segments(child, file, here)
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,7 +79,7 @@ class _Reader:
 
     def _parts(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> tuple[Simple, ...]:
         groups = _by_position([_Seen(one.located, part) for one in seen for part in one.place.parts])
-        parts = [self._simple(group, (*where, f"{group[0].place.position:02d}")) for group in groups]
+        parts = [self._simple(group, (*where, pos(group[0].place.position))) for group in groups]
         names = unique([part.name for part in parts])
         return tuple(Simple(p.position, name, p.type, p.min, p.max) for p, name in zip(parts, names))
 
@@ -113,7 +104,7 @@ class _Reader:
     def elements(self, segment_id: str, places: Sequence[Located]) -> tuple[Simple | Composite, ...]:
         """The elements of a segment over its places, by position, each name once."""
         groups = _by_position([_Seen(located, e) for located in places for e in located.place.elements])
-        built = [self.element(group, (segment_id, f"{group[0].place.position:02d}")) for group in groups]
+        built = [self.element(group, (segment_id, pos(group[0].place.position))) for group in groups]
         return _renamed([element for element in built if element is not None])
 
     def segment(self, segment_id: str, places: Sequence[Located]) -> Segment | None:
@@ -170,6 +161,15 @@ def _rename(element: Simple | Composite, name: str) -> Simple | Composite:
     return Composite(element.position, name, element.parts)
 
 
+def _by_segment(maps: Sequence[TransactionMap]) -> dict[str, list[Located]]:
+    """The places of every map by segment id; the envelope's places are not the dictionary's."""
+    places: dict[str, list[Located]] = {}
+    for located in chain.from_iterable(walk(model) for model in maps):
+        if not located.envelope:
+            places.setdefault(located.place.segment, []).append(located)
+    return places
+
+
 def dictionary(
     maps: Sequence[TransactionMap],
     data_elements: Mapping[str, DataElement],
@@ -180,10 +180,7 @@ def dictionary(
     release = _release(ordered)
     for model in ordered:
         check(model, data_elements)
-    places: dict[str, list[Located]] = {}
-    for model in ordered:
-        for located in _segments(model.root, model.source):
-            places.setdefault(located.place.segment, []).append(located)
+    places = _by_segment(ordered)
     reader = _Reader(data_elements)
     built = [reader.segment(segment_id, places[segment_id]) for segment_id in sorted(places)]
     header = Header(

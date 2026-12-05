@@ -2,7 +2,7 @@ use std::error::Error;
 
 use crate::copy::DelimitersError;
 use crate::packages::PackagesError;
-use oxedi_core::api::{Builtin, ColumnType, Document, MaskError, UnknownTable};
+use oxedi_core::api::{Builtin, ColumnType, Document, MaskError, OtherTransaction, UnknownTable};
 
 use super::ReadError;
 
@@ -234,6 +234,31 @@ fn internal() {
     );
 }
 
+fn other_transaction_error() -> ReadError {
+    ReadError::OtherTransaction {
+        file: "a.837".to_owned(),
+        source: Box::new(OtherTransaction {
+            segment: 2,
+            at: "ST01".to_owned(),
+            found: "837".to_owned(),
+            codes: ["835".to_owned()].into(),
+            version_at: "GS08".to_owned(),
+            versions: ["005010X221A1".to_owned()].into(),
+        }),
+    }
+}
+
+#[test]
+fn other_transaction() {
+    assert_eq!(
+        text(other_transaction_error()),
+        "read_835: \"a.837\": segment #2 ST01 holds \"837\", not a code the spec reads there \
+         (\"835\"), and the file declares no version the spec covers at GS08 (\"005010X221A1\"): \
+         it is another transaction set or guide than the spec reads; read it with a spec of its \
+         own, or leave it out of the paths"
+    );
+}
+
 #[test]
 fn no_read_error_has_a_source() {
     let mask = ReadError::Mask {
@@ -264,6 +289,7 @@ fn no_read_error_has_a_source() {
         value: "VARCHAR \"?\"".to_owned(),
     });
     for error in [
+        other_transaction_error(),
         delimiters,
         ReadError::EmptyPathList,
         mask,

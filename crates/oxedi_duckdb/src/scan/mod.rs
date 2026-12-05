@@ -13,7 +13,8 @@ use std::sync::Arc;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
-    ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, read, read_tables,
+    ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, UnknownVersion, builtin, check_transaction,
+    read, read_tables,
 };
 
 use crate::builtins::{Builtins, SpecSchema};
@@ -70,6 +71,16 @@ pub enum BoundSpec {
 }
 
 impl BoundSpec {
+    /// The spec the columns were bound with: the default built-in for
+    /// `Declared`, else the one given. Every file must be of its transaction
+    /// set.
+    pub fn columns_spec(&self) -> Result<&Spec, UnknownVersion> {
+        match self {
+            BoundSpec::Declared { bound } => builtin(*bound).map(|known| known.spec.as_ref()),
+            BoundSpec::Given(spec) => Ok(spec),
+        }
+    }
+
     /// The choice a read makes over the file's segments.
     pub fn choice(&self) -> SpecChoice<Arc<Spec>> {
         match self {
@@ -181,7 +192,15 @@ fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, Read
         mask: bound.mask.as_ref(),
     };
     match read(bytes, options) {
-        Ok(reading) => diagnostics::of_diagnostics(&reading.diagnostics),
+        Ok(reading) => {
+            of_bound_transaction(
+                &bound.spec,
+                chosen_builtin(&reading.spec),
+                file,
+                &reading.document,
+            )?;
+            diagnostics::of_diagnostics(&reading.diagnostics)
+        }
         Err(source) => unparsable(bound, file, bytes, source),
     }
 }
@@ -194,6 +213,7 @@ fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError>
         Err(source) => return unparsable(bound, file, bytes, source),
     };
     let chosen = bound.spec.choice().choose(document.segments());
+    of_bound_transaction(&bound.spec, chosen_builtin(&chosen), file, &document)?;
     if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
         (&chosen, &bound.spec)
     {
@@ -243,6 +263,45 @@ fn schema_of<'b>(
         .ok_or_else(|| ReadError::Internal {
             message: format!("{file:?}: no schema for version {}", builtin.version.text()),
         })
+}
+
+/// The built-in a file chose, when the read chose one.
+fn chosen_builtin<G>(chosen: &ChosenSpec<G>) -> Option<&'static Builtin> {
+    match chosen {
+        ChosenSpec::Builtin(builtin) => Some(builtin),
+        ChosenSpec::Given(_) => None,
+    }
+}
+
+/// Refuses a file of another transaction set than the one the columns were
+/// bound with, whatever version it declares or the call names. With no
+/// version named, a file that chose a built-in of the bound transaction set
+/// (an 835 at 4010) is checked against that built-in, as a read of it alone
+/// is, so a wrong header code under its own version stays a diagnostic.
+fn of_bound_transaction(
+    spec: &BoundSpec,
+    chosen: Option<&'static Builtin>,
+    file: &str,
+    document: &Document<'_>,
+) -> Result<(), ReadError> {
+    let own = match (spec, chosen) {
+        (BoundSpec::Declared { bound }, Some(declared))
+            if declared.transaction.as_str() == bound.transaction =>
+        {
+            Some(declared.spec.as_ref())
+        }
+        _ => None,
+    };
+    let checked = match own {
+        Some(spec) => spec,
+        None => spec.columns_spec().map_err(|error| ReadError::Internal {
+            message: format!("{file:?}: the bound built-in is not in the registry: {error}"),
+        })?,
+    };
+    check_transaction(checked, document).map_err(|source| ReadError::OtherTransaction {
+        file: file.to_owned(),
+        source: Box::new(source),
+    })
 }
 
 /// Refuses the built-in a file declared when it does not project the bound

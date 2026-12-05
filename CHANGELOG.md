@@ -25,6 +25,18 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   writing, with a remedy that says which columns to add or remove.
 - The built-in dictionary packages declare format 4.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
+- The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
+  and a supplement that holds, each with its reason, what the map does not (element names, scales,
+  REF04, the version element, balancing and the PLB05 to PLB13 reason codes). `CUR04` to `CUR21`
+  and the unused `TS3` positions are now checked when a file carries them, and `CUR`'s syntax rules
+  apply on reading and writing. An element the guide requires at one place is now required there:
+  `PER03`/`PER04` of the payer's web site and the claim contact, `N103`/`N104` of the payee,
+  `NM108`/`NM109` of the insured, service provider, crossover carrier and corrected priority payer
+  names, and `NM103` of the last two. A file that lacks one gets a new diagnostic.
+- The built-in 4010 composes over these packages, so a 4010 file gets the same requirements
+  (`N103`/`N104` of the payee, `NM108`/`NM109` of the insured, service provider, crossover carrier
+  and corrected priority payer names, `NM103` of the last two) and the `CUR04` to `CUR21` checks
+  and `CUR` syntax rules; the two `PER` places and the `TS3` positions stay as the 4010 defines them.
 
 ## [0.7.0] - 2026-12-04
 

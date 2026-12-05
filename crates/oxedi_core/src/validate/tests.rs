@@ -59,7 +59,7 @@ fn the_4010_stack_says_yes_and_lists_its_changes() {
     assert_eq!(valid.members().count(), 8);
     let last = Some(valid.top.id.as_str());
     assert_eq!(last, Some("oxedi/guide/004010/835/X091A1"));
-    assert_eq!(valid.changes.len(), 82);
+    assert_eq!(valid.changes.len(), 83);
     assert!(
         valid.change_lines()[0].ends_with("(package \"oxedi/envelope/004010\")"),
         "{}",
@@ -69,7 +69,7 @@ fn the_4010_stack_says_yes_and_lists_its_changes() {
     assert!(
         text.starts_with("yes: stack \"oxedi/guide/004010/835/X091A1\" loads as spec \"835\"\n")
     );
-    assert!(text.contains("\nchanges (82):\n1. "), "{text}");
+    assert!(text.contains("\nchanges (83):\n1. "), "{text}");
 }
 
 #[test]

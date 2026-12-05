@@ -13,7 +13,6 @@ use oxedi_core::{column::Tables, document::Document, process::Processor, spec::S
 /// The files that read without a diagnostic.
 const CLEAN: &[&str] = &[
     "edi835_test_davisvision.RMT",
-    "edi835_test_eyemed.RMT",
     "edi835_test_united.rmt",
     "edi835_test_versant.RMT",
     "emedny_sample.txt",

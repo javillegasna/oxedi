@@ -16,7 +16,6 @@ from conftest import parse_named, read
 # 4010, synthetic and anonymized real.
 CLEAN = [
     "edi835_test_davisvision.RMT",
-    "edi835_test_eyemed.RMT",
     "edi835_test_united.rmt",
     "edi835_test_versant.RMT",
     "emedny_sample.txt",
@@ -28,8 +27,9 @@ CLEAN = [
 ]
 
 # The files with findings: unbalanced synthetic fixtures, the two excerpts
-# whose payment no longer adds up to the claims they keep, and the fixtures
-# whose rows break a rule though they balance.
+# whose payment no longer adds up to the claims they keep, the fixtures
+# whose rows break a rule though they balance, and the sample with a
+# rendering provider name that lacks the identifier the guide requires.
 REFUSED = [
     "multi_claim_sample.txt",
     "trizetto_sample.rmt",
@@ -39,6 +39,7 @@ REFUSED = [
     "masked_findings_4010_sample.txt",
     "payer_technical_contact_4010_sample.txt",
     "syntax_rules_5010.835",
+    "edi835_test_eyemed.RMT",
 ]
 
 # The excerpts: only their payment's balance fails, so every other cell

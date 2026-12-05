@@ -298,16 +298,16 @@ const DICTIONARY_CHANGES: &[(&str, &str)] = &[
     ("segments.RDM", "removed"),
     ("segments.SVC.elements.1.composite.8", "removed"),
     ("segments.SVC.elements.6.composite.8", "removed"),
-    ("segments.TS3.elements.6", "added"),
-    ("segments.TS3.elements.7", "added"),
-    ("segments.TS3.elements.8", "added"),
-    ("segments.TS3.elements.9", "added"),
-    ("segments.TS3.elements.10", "added"),
-    ("segments.TS3.elements.11", "added"),
-    ("segments.TS3.elements.12", "added"),
-    ("segments.TS3.elements.14", "added"),
-    ("segments.TS3.elements.16", "added"),
-    ("segments.TS3.elements.19", "added"),
+    ("segments.TS3.elements.6.name", "changed"),
+    ("segments.TS3.elements.7.name", "changed"),
+    ("segments.TS3.elements.8.name", "changed"),
+    ("segments.TS3.elements.9.name", "changed"),
+    ("segments.TS3.elements.10.name", "changed"),
+    ("segments.TS3.elements.11.name", "changed"),
+    ("segments.TS3.elements.12.name", "changed"),
+    ("segments.TS3.elements.14.name", "changed"),
+    ("segments.TS3.elements.16.name", "changed"),
+    ("segments.TS3.elements.19.name", "changed"),
 ];
 
 const GUIDE_CHANGES: &[(&str, &str)] = &[
@@ -362,8 +362,8 @@ const GUIDE_CHANGES: &[(&str, &str)] = &[
         "widened",
     ),
     (
-        "loops.1000B.occurrences.payee_identification.elements.3",
-        "added",
+        "loops.1000B.occurrences.payee_identification.elements.3.codes",
+        "narrowed",
     ),
     (
         "loops.1000B.occurrences.remittance_delivery_method",
@@ -379,6 +379,10 @@ const GUIDE_CHANGES: &[(&str, &str)] = &[
     ),
     (
         "loops.2100.occurrences.claim_contact_information.elements.3",
+        "removed",
+    ),
+    (
+        "loops.2100.occurrences.claim_contact_information.elements.4",
         "removed",
     ),
     (
@@ -498,8 +502,8 @@ fn the_4010_editions_list_their_changes() {
     assert_eq!(listed, expected);
     assert_eq!(
         expected.len(),
-        82,
-        "the three editions list 82 changes in all"
+        83,
+        "the three editions list 83 changes in all"
     );
     let isa = composed
         .changes

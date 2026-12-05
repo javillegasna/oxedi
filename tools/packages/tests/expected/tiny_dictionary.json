@@ -1,0 +1,23 @@
+{
+  "package": {
+    "format": 4,
+    "id": "oxedi/dictionary/005010",
+    "layers": ["dictionary"],
+    "bases": ["oxedi/envelope/005010"]
+  },
+  "spec": {
+  "segments": {
+    "N1": { "elements": {
+      "1": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "name", "type": "AN", "min": 1, "max": 60}
+    }, "syntax": ["R0102"] },
+    "SVC": { "elements": {
+      "1": {"name": "composite_medical_procedure", "type": "AN", "composite": {
+        "1": {"name": "qualifier", "type": "ID", "min": 2, "max": 2},
+        "2": {"name": "procedure_code", "type": "AN", "min": 1, "max": 48}
+      }},
+      "2": {"name": "charge", "type": "R", "min": 1, "max": 18}
+    } }
+  }
+}
+}

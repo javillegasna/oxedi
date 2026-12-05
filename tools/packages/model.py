@@ -1,0 +1,123 @@
+"""The typed model of a package: its id, its header and the dictionary it holds, plus the
+findings a generator reports about what it could not carry over."""
+
+import re
+from dataclasses import dataclass
+from enum import Enum
+
+_AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
+_RELEASE = re.compile(r"[0-9]{6}")
+_TRANSACTION_SET = re.compile(r"[0-9]{3}")
+_GUIDE = re.compile(r"[A-Z][A-Z0-9]{0,15}")
+
+
+class PackageError(Exception):
+    """A package cannot be built: where it failed, what failed and what to do."""
+
+    def __init__(self, where: str, problem: str, remedy: str) -> None:
+        super().__init__(where, problem, remedy)
+        self.where = where
+        self.problem = problem
+        self.remedy = remedy
+
+    def __str__(self) -> str:
+        return f"{self.where} · {self.problem} · {self.remedy}"
+
+
+def _check(part: str, value: str, grammar: re.Pattern[str]) -> None:
+    if not grammar.fullmatch(value):
+        raise PackageError(
+            f"package id {part}", f'"{value}" does not match {grammar.pattern}', "write it as the id grammar says"
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PackageId:
+    """`<author>/<layer>/<release>[/<transaction set>[/<guide>]]`; a guide needs its
+    transaction set."""
+
+    author: str
+    layer: str
+    release: str
+    transaction_set: str | None
+    guide: str | None
+
+    def __post_init__(self) -> None:
+        _check("author", self.author, _AUTHOR)
+        _check("layer", self.layer, _AUTHOR)
+        _check("release", self.release, _RELEASE)
+        if self.transaction_set is not None:
+            _check("transaction set", self.transaction_set, _TRANSACTION_SET)
+        if self.guide is not None:
+            _check("guide", self.guide, _GUIDE)
+            if self.transaction_set is None:
+                raise PackageError(
+                    "package id guide", f'"{self.guide}" has no transaction set', "write the transaction set first"
+                )
+
+    def __str__(self) -> str:
+        parts = (self.author, self.layer, self.release, self.transaction_set, self.guide)
+        return "/".join(part for part in parts if part is not None)
+
+
+@dataclass(frozen=True, slots=True)
+class Header:
+    format: int
+    id: PackageId
+    layers: tuple[str, ...]
+    bases: tuple[PackageId, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Simple:
+    """An element with a type and lengths. `position` is the element's 1-based position."""
+
+    position: int
+    name: str
+    type: str
+    min: int
+    max: int
+
+
+@dataclass(frozen=True, slots=True)
+class Composite:
+    """An element made of components; `parts` is never empty (a composite with no components is
+    not written)."""
+
+    position: int
+    name: str
+    parts: tuple[Simple, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Segment:
+    id: str
+    elements: tuple[Simple | Composite, ...]
+    syntax: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Dictionary:
+    segments: tuple[Segment, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class DictionaryPackage:
+    header: Header
+    spec: Dictionary
+
+
+class FindingKind(Enum):
+    DROPPED_RULE = "dropped syntax rule"
+    UNSTATED_RULE = "syntax rule not stated at every place"
+    CONFLICTING_DATA_ELEMENTS = "conflicting data elements"
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """What a generator did not carry over as the maps state it. `where` is the segment, then the
+    element or rule."""
+
+    kind: FindingKind
+    where: tuple[str, ...]
+    detail: str

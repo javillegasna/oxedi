@@ -98,6 +98,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - A 4010 claim's patient name now needs its last and first name (`NM103` and `NM104` of `NM1*QC`),
   as the 4010 guide states: a file that lacks one gets a diagnostic, and writing refuses an empty
   one.
+- The browser viewer's WebAssembly module is 235 KB gzipped, down from 273 KB.
 
 ## [0.7.0] - 2026-12-04
 

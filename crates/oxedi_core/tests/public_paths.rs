@@ -89,6 +89,7 @@ mod by_module {
     use oxedi_core::spec::EnvelopeField;
     use oxedi_core::spec::EnvelopeFields;
     use oxedi_core::spec::Hierarchy;
+    use oxedi_core::spec::LOOP_COLUMN;
     use oxedi_core::spec::LoopDef;
     use oxedi_core::spec::LoopId;
     use oxedi_core::spec::NamedTerm;

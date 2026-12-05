@@ -5,7 +5,7 @@ use super::column_occurrence::by_occurrence;
 use super::error::SpecError;
 use super::table_error::{AnchorPositions, TableDefError};
 use crate::message::render_key;
-use crate::spec::{ColumnSource, LoopId, OccurrenceDef, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec};
+use crate::spec::{AUTOMATIC_COLUMNS, ColumnSource, LoopId, OccurrenceDef, Repeat, Spec};
 use crate::vocabulary::Pick;
 
 /// One refusal of a column's keys: the error when `raw`, written for column
@@ -26,7 +26,7 @@ fn empty_name(column: &str, _: &ColumnModel) -> Option<TableDefError> {
 }
 
 fn reserved_name(column: &str, _: &ColumnModel) -> Option<TableDefError> {
-    [ROW_COLUMN, SEGMENT_COLUMN]
+    AUTOMATIC_COLUMNS
         .contains(&column)
         .then(|| TableDefError::ReservedName {
             name: column.to_string(),

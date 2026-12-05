@@ -4,6 +4,7 @@
 //! (`syntax.rs`) and elements no column reads (`unread.rs`).
 
 use super::*;
+use crate::column::Table;
 use crate::engine::InstanceId;
 use crate::engine::LoopEngine;
 use crate::tokenizer::Tokenizer;
@@ -386,6 +387,24 @@ fn a_row_is_the_ordinal_of_its_loop_instance_across_copies() {
             );
         }
     }
+}
+
+#[test]
+fn a_table_on_two_loop_names_names_each_rows_loop() {
+    let spec = crate::spec::test_support::two_names();
+    let (tables, diagnostics) = project(&spec, "ST~PA~QA~PA~SE~");
+    assert_eq!(rendered(&diagnostics), Vec::<String>::new());
+    assert_eq!(
+        rows(&tables, "parties"),
+        [
+            "row | loop | segment",
+            "1 | p | 1",
+            "1 | q | 2",
+            "2 | p | 3"
+        ]
+    );
+    let parties = tables.get("parties").unwrap();
+    assert_eq!(parties.column("loop").unwrap().kind(), ColumnType::Binary);
 }
 
 #[test]

@@ -38,9 +38,9 @@ row: int64 | segment: int64 | authorization_information_qualifier: binary | rece
 1 | 0 | 00 | SUNRISECLINIC   | ACMEPAYER       | 2024-01-10 | 09:00:00
 
 ## rows_organizations (rows: 2)
-row: int64 | segment: int64 | interchange: int64 | payment: int64 | address: binary | address_segment: int64 | city: binary | identification_code: binary | location_segment: int64 | name: binary | state: binary | type: binary | zip_code: binary
-1 | 7 | 1 | 1 | 100 MAIN ST | 8 | SPRINGFIELD | ∅ | 9 | ACME HEALTH PLAN | IL | PR | 62701
-1 | 12 | 1 | 1 | ∅ | ∅ | ∅ | 1234567893 | ∅ | SUNRISE CLINIC | ∅ | PE | ∅
+row: int64 | loop: binary | segment: int64 | interchange: int64 | payment: int64 | address: binary | address_segment: int64 | city: binary | identification_code: binary | location_segment: int64 | name: binary | state: binary | type: binary | zip_code: binary
+1 | 1000A | 7 | 1 | 1 | 100 MAIN ST | 8 | SPRINGFIELD | ∅ | 9 | ACME HEALTH PLAN | IL | PR | 62701
+1 | 1000B | 12 | 1 | 1 | ∅ | ∅ | ∅ | 1234567893 | ∅ | SUNRISE CLINIC | ∅ | PE | ∅
 
 ## rows_payments (rows: 1)
 row: int64 | segment: int64 | interchange: int64 | amount_paid: decimal128(38, 2) | bpr_segment: int64 | payee_segment: int64 | payer_segment: int64 | payment_method: binary | routing_number: binary | transaction_date: date32

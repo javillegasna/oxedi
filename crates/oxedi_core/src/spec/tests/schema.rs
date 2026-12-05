@@ -1,6 +1,6 @@
 //! The schema of a spec's tables, known without a file.
 
-use crate::spec::test_support::{builtin, patched, spec};
+use crate::spec::test_support::{builtin, patched, spec, two_names, two_parents_with};
 use crate::spec::{
     ColumnSchema, EdgeKind, Spec, edges_table, require_column, spec_schema, table_columns,
     table_schema,
@@ -119,6 +119,41 @@ fn two_columns() -> Vec<(String, ColumnType)> {
         ("row".to_owned(), INDEX),
         ("claim_id".to_owned(), ColumnType::Binary),
     ]
+}
+
+#[test]
+fn a_table_on_loops_of_several_names_has_a_loop_column_after_row() {
+    let spec = two_names();
+    let parties = spec.table("parties").unwrap();
+    assert!(spec.anchors_several_names(parties));
+    let names: Vec<String> = table_schema(&spec, parties)
+        .columns
+        .into_iter()
+        .map(|column| column.name)
+        .collect();
+    assert_eq!(names, ["row", "loop", "segment"]);
+}
+
+#[test]
+fn copies_of_one_loop_name_and_a_segment_anchor_have_no_loop_column() {
+    let copies = two_parents_with(r#","tables":{"claims":{"loops":["claim"]}}"#);
+    assert!(!copies.anchors_several_names(copies.table("claims").unwrap()));
+    let segment = spec();
+    assert!(!segment.anchors_several_names(segment.table("adjustments").unwrap()));
+}
+
+#[test]
+fn the_835_tables_have_no_loop_column() {
+    for spec in [Spec::builtin_835(), Spec::builtin_835_4010()] {
+        for table in spec_schema(&spec) {
+            assert!(
+                table.columns.iter().all(|column| column.name != "loop"),
+                "{} {}",
+                spec.name(),
+                table.name
+            );
+        }
+    }
 }
 
 #[test]

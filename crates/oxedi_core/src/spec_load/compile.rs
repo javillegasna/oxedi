@@ -9,7 +9,7 @@ use super::table_error::{AnchorChains, TableDefError};
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
 use crate::spec::{
-    EDGES_TABLE, LoopId, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec, TableDef, TableKind, edges_table,
+    AUTOMATIC_COLUMNS, EDGES_TABLE, LoopId, Repeat, Spec, TableDef, TableKind, edges_table,
 };
 
 /// Compiles the `tables` section against the loops of `spec`, links every
@@ -156,7 +156,7 @@ fn resolve_reference(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     if reference.is_empty() {
         return Err(build.fail(TableDefError::EmptyName { what: "ref" }));
     }
-    if reference == ROW_COLUMN || reference == SEGMENT_COLUMN {
+    if AUTOMATIC_COLUMNS.contains(&reference.as_str()) {
         return Err(build.fail(TableDefError::ReservedName { name: reference }));
     }
     if reference == EDGES_TABLE {

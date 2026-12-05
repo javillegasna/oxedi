@@ -183,6 +183,14 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             },
         ),
         (
+            r#"{"t":{"loops":["A"],"ref":"loop"}}"#,
+            "t",
+            None,
+            TableDefError::ReservedName {
+                name: "loop".into(),
+            },
+        ),
+        (
             r#"{"edges":{"loops":["A"]}}"#,
             "edges",
             None,
@@ -269,6 +277,14 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             "t",
             Some("row"),
             TableDefError::ReservedName { name: "row".into() },
+        ),
+        (
+            r#"{"t":{"loops":["A"],"columns":{"loop":{"segment":"AA","element":1}}}}"#,
+            "t",
+            Some("loop"),
+            TableDefError::ReservedName {
+                name: "loop".into(),
+            },
         ),
         (
             r#"{"a":{"loops":["A"],"ref":"head"},"b":{"loops":["B"],"columns":{"head":{"segment":"BB","element":1}}}}"#,

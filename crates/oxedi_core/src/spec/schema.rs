@@ -5,7 +5,8 @@
 use std::fmt;
 
 use super::{
-    ColumnSource, EdgeColumn, ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, TableKind, UnknownColumn,
+    ColumnSource, EdgeColumn, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, TableKind,
+    UnknownColumn,
 };
 use crate::value::{ColumnType, ElementType};
 
@@ -86,7 +87,9 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
 }
 
 /// The schema of one table of `spec`: for a declared table, the row number,
-/// the anchor segment's index, a reference per table above (outermost first,
+/// the anchor loop's name when the table is anchored on loops of several
+/// names ([`Spec::anchors_several_names`]), the anchor segment's index, a
+/// reference per table above (outermost first,
 /// each naming that table as its parent), then the declared columns in name
 /// order; for the `edges` table, the columns of [`EdgeColumn::ALL`].
 pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
@@ -115,10 +118,11 @@ fn plain(name: &str, kind: ColumnType) -> ColumnSchema {
 /// The columns of a declared table, in the order [`table_schema`] gives.
 fn declared_columns(spec: &Spec, table: &TableDef) -> Vec<ColumnSchema> {
     let index_column = ColumnType::Int64 { scale: 0 };
-    let mut columns = vec![
-        plain(ROW_COLUMN, index_column),
-        plain(SEGMENT_COLUMN, index_column),
-    ];
+    let mut columns = vec![plain(ROW_COLUMN, index_column)];
+    if spec.anchors_several_names(table) {
+        columns.push(plain(LOOP_COLUMN, ColumnType::Binary));
+    }
+    columns.push(plain(SEGMENT_COLUMN, index_column));
     for &above in &table.ancestors {
         if let Some(def) = spec.tables().get(above) {
             columns.push(ColumnSchema {

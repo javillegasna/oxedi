@@ -131,14 +131,14 @@ impl Table {
     }
 
     /// Appends one row as [`Table::push_row`] does, except that column `at`
-    /// (0-based) takes `value`, checked as `Table::push_coded` checks it,
+    /// (0-based) takes `value`, checked as [`Table::push_coded`] checks it,
     /// and `cells` holds one cell per other column, in order: a row of cells
     /// with one coded value, without a search of the coded column's texts.
     /// Either every value is appended or, on error, none is.
     // Kept out of line: only a table on loops of several names takes this
     // path, and inlined it would weigh on every caller of `push_row` beside it.
     #[inline(never)]
-    pub fn push_row_with(
+    pub(crate) fn push_row_with(
         &mut self,
         cells: &[Cell<'_>],
         at: usize,

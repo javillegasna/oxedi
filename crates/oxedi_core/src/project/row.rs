@@ -2,14 +2,15 @@
 //! state, and the opening and closing of a row when an anchor loop opens and
 //! closes.
 
-use crate::column::{Cell, Table};
+use crate::column::{Cell, Coded, Table};
 use crate::engine::Instance;
-use crate::spec::{Relation, Watcher};
+use crate::spec::{LoopId, Relation, Watcher};
 use crate::vocabulary::Pick;
 
 use super::Projector;
 use super::carry::Carried;
-use super::fill::append;
+use super::edges::loop_code;
+use super::fill::{Push, append};
 
 /// A column value of a row being collected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +49,9 @@ pub(super) struct Row {
     /// The row's `row`, 1-based: the ordinal of its anchor loop instance, or
     /// for a table anchored on a segment its count among the table's rows.
     pub(super) ordinal: usize,
+    /// The row's anchor loop, for a table anchored on loops of several names;
+    /// `None` for a row no loop instance opened.
+    pub(super) anchor: Option<LoopId>,
     pub(super) segment: usize,
     pub(super) parents: Vec<Option<usize>>,
     pub(super) cells: Vec<Slot>,
@@ -63,6 +67,9 @@ pub(super) struct TableState {
     /// Rows a table anchored on a segment has taken since the stream began:
     /// the `row` of its last row, since such a table numbers its rows from 1.
     pub(super) taken: usize,
+    /// Whether the table is anchored on loops of several names, so its rows
+    /// carry their anchor loop's name after `row`.
+    pub(super) loop_column: bool,
     /// `true` while an instance of an anchor loop is open (tables without
     /// `segment` only).
     pub(super) open: bool,
@@ -136,6 +143,16 @@ impl<'a> Destination<'a> {
 }
 
 impl TableState {
+    /// How `row`'s cells go into the table: with its anchor loop's code when
+    /// the table has a `loop` column (null when no instance opened the row).
+    pub(super) fn push(&self, row: &Row) -> Push {
+        if self.loop_column {
+            Push::WithLoop(row.anchor.map_or(Coded::Null, loop_code))
+        } else {
+            Push::Cells
+        }
+    }
+
     /// Where `watcher`'s column takes its value in this table: `None` when
     /// the table does not collect, when the column reads into the open row
     /// and none is open, or when the first match is picked and has come.
@@ -185,6 +202,7 @@ impl Projector<'_> {
             carried.copy_into(&mut row);
         }
         row.ordinal = instance.ordinal_in_stream;
+        row.anchor = Some(id);
         state.row = row;
         state.open = true;
     }
@@ -202,7 +220,8 @@ impl Projector<'_> {
                     self.tables[index].row = row;
                 }
                 let state = &mut self.tables[index];
-                let dropped = append(&mut state.table, &state.row, &mut self.cells);
+                let push = state.push(&state.row);
+                let dropped = append(&mut state.table, &state.row, push, &mut self.cells);
                 let segment = state.row.segment;
                 self.report_dropped(dropped, index, segment);
             }

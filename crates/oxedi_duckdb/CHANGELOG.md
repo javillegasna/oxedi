@@ -12,6 +12,8 @@ and the extension has its own version.
 - `read_835(…, table_name := 'edges')` reads one row per loop instance with the instance it sits
   in, each named by its loop and its 1-based ordinal among the instances of that loop name in the
   file.
+- A table anchored on loops of several names, in a spec from `packages`, has a `loop` column after
+  `row` with each row's loop name, since ordinals count each name apart.
 
 ### Changed
 - **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the

@@ -57,7 +57,7 @@ mod version;
 
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
 pub use edges::{EDGES_TABLE, EdgeColumn, EdgeKind};
-pub use elements::{ElementDef, Hierarchy, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
+pub use elements::{ElementDef, Hierarchy, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
 pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
 pub use occurrence_index::OccurrenceId;
@@ -73,7 +73,7 @@ pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 
 pub(crate) use edges::edges_table;
-pub(crate) use elements::{holds_code, rejects_code};
+pub(crate) use elements::{AUTOMATIC_COLUMNS, holds_code, rejects_code};
 pub(crate) use id_map::IdMap;
 pub(crate) use occurrence_index::OccurrenceIndex;
 pub(crate) use occurrences::element_def;
@@ -138,6 +138,15 @@ impl Spec {
         (first.0..self.loops.len())
             .map(LoopId)
             .take_while(move |&copy| self.first_copy(copy) == first)
+    }
+
+    /// Whether `table` gets its rows from the instances of loops of several
+    /// names: a table without a segment whose anchors are not all copies of
+    /// one name. Its rows then carry a [`LOOP_COLUMN`].
+    pub fn anchors_several_names(&self, table: &TableDef) -> bool {
+        let mut firsts = table.loops.iter().map(|&id| self.first_copy(id));
+        let first = firsts.next();
+        table.segment.is_none() && firsts.any(|copy| Some(copy) != first)
     }
 
     /// The loop behind an id.

@@ -72,7 +72,17 @@ pub struct Hierarchy {
 /// own, counts its rows from 1 across the file.
 pub const ROW_COLUMN: &str = "row";
 
+/// Name of the automatic column of a table anchored on loops of several
+/// names, after `row`: the name of the row's anchor loop. Ordinals count
+/// each loop name apart, so `row` and this name together tell the rows of
+/// such a table apart.
+pub const LOOP_COLUMN: &str = "loop";
+
 /// Name of the automatic column that holds the index of a row's anchor
 /// segment: the segment that opened the anchor loop instance, or the
 /// anchored segment itself.
 pub const SEGMENT_COLUMN: &str = "segment";
+
+/// The names of the automatic columns, which no declared column or
+/// reference may take.
+pub(crate) const AUTOMATIC_COLUMNS: [&str; 3] = [ROW_COLUMN, LOOP_COLUMN, SEGMENT_COLUMN];

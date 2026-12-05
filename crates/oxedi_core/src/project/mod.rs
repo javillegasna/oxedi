@@ -14,6 +14,9 @@
 //! one per element group when the segment repeats a group. Every row also
 //! carries its number, the index of its anchor segment and, for each table
 //! above it, the number of that table's open row (null when none is open).
+//! A table anchored on loops of several names also carries, after its
+//! number, the name of the row's anchor loop, coded by loop id: ordinals
+//! count each name apart, so the number alone does not tell its rows apart.
 //! A row's number is the ordinal of its anchor loop instance, the engine's
 //! 1-based count of the instances of its loop name over the whole stream;
 //! a table anchored on a segment, which has no instance of its own, counts
@@ -94,19 +97,17 @@ mod row;
 #[cfg(test)]
 mod tests;
 
-use crate::column::{Cell, Table, Tables};
+use crate::column::{Cell, Tables};
 use crate::delimiters::Delimiters;
 use crate::diagnostic::{Diagnostic, locate};
 use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::{
-    LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, TableKind, UnknownTable, table_columns,
-};
+use crate::spec::{LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, TableKind, UnknownTable};
 
 use carry::{Carried, carried};
 use check::Checked;
-use edges::{OpenInstances, edges_table};
+use edges::{OpenInstances, declared_table, edges_table, loop_names};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -153,6 +154,7 @@ impl<'s> Projector<'s> {
                 checks.insert_with(id, || SegmentCheck::new(spec, id, def));
             }
         }
+        let loops = loop_names(spec);
         let mut tables = Vec::with_capacity(spec.tables().len());
         for (index, def) in spec.tables().iter().enumerate() {
             let carried = if def.segment.is_none() {
@@ -161,11 +163,12 @@ impl<'s> Projector<'s> {
                 Vec::new()
             };
             let table = match def.kind {
-                TableKind::Edges => edges_table(spec, &def.name),
-                TableKind::Declared => Table::new(def.name.clone(), table_columns(spec, def)),
+                TableKind::Edges => edges_table(&def.name, &loops),
+                TableKind::Declared => declared_table(spec, def, &loops),
             };
             tables.push(TableState {
                 taken: 0,
+                loop_column: spec.anchors_several_names(def),
                 open: false,
                 row: Row::default(),
                 carried,

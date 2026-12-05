@@ -17,7 +17,7 @@ from conftest import (
     delimiters_for,
     read,
 )
-from test_write import CLEAN, envelope, pyx12_findings
+from test_write import ROUND_TRIP, own_diagnostics, pyx12_findings, write_kept
 
 STUB = Path(oxedi.__file__).parent / "_core.pyi"
 KEY = b"oxedi-test-key-0"
@@ -186,19 +186,17 @@ def test_no_masked_patient_value_survives_in_cells_or_diagnostics():
         )
 
 
-@pytest.mark.parametrize("name", CLEAN)
-def test_masked_tables_write_back_without_findings(name):
-    result = masked(name)
-    data = oxedi.write(result.tables, envelope())
-    again = oxedi.parse(data)
-    assert again.diagnostics == []
+@pytest.mark.parametrize("name", ROUND_TRIP)
+def test_masked_tables_write_back_with_only_the_files_own_findings(name):
+    again = oxedi.parse(write_kept(name, masked(name).tables))
+    assert own_diagnostics(name, again.diagnostics)
 
 
 @requires_pyx12
-@pytest.mark.parametrize("name", CLEAN)
+@pytest.mark.parametrize("name", ROUND_TRIP)
 def test_pyx12_finds_nothing_new_in_the_masked_written_file(name):
-    original = pyx12_findings(oxedi.write(oxedi.parse(read(name), delimiters=delimiters_for(name)).tables, envelope()))
-    written = pyx12_findings(oxedi.write(masked(name).tables, envelope()))
+    original = pyx12_findings(write_kept(name, oxedi.parse(read(name), delimiters=delimiters_for(name)).tables))
+    written = pyx12_findings(write_kept(name, masked(name).tables))
     assert not (written - original)
 
 

@@ -1,0 +1,161 @@
+import json
+import pathlib
+import tempfile
+import unittest
+
+from tools.packages.emit import package_value
+from tools.packages.model import Header, PackageError, PackageId
+from tools.packages.render import GUIDE, render
+from tools.packages.supplement import Supplement, apply, read_supplements
+from tools.packages.tests.test_emit import tiny_guide
+
+GUIDE_ID = "oxedi/guide/005010/835/X221A1"
+HEADER = Header(
+    2,
+    PackageId("oxedi", "guide", "005010", "835", "X221A1"),
+    ("guide",),
+    (PackageId("oxedi", "transaction-set", "005010", "835", None),),
+)
+WHERE = "supplement s.json"
+BALANCING = {
+    "transaction_balance": {
+        "sum": [{"occurrence": "provider_adjustment", "elements": [4], "sign": "-"}],
+        "per": "transaction",
+        "target": [{"occurrence": "financial_information", "elements": [2]}],
+    }
+}
+
+
+def entry(patch, number=1):
+    return Supplement(number, GUIDE_ID, "no map holds it", patch)
+
+
+def refusal(call):
+    with unittest.TestCase().assertRaises(PackageError) as raised:
+        call()
+    return str(raised.exception)
+
+
+class SupplementTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = pathlib.Path(folder.name) / "s.json"
+        self.value = package_value(HEADER, tiny_guide())
+
+    def read(self, entries):
+        self.path.write_text(json.dumps(entries))
+        return read_supplements(self.path)
+
+    def refused(self, content):
+        """The refusal of a supplement file holding `content`, bytes as they are and any other value
+        as JSON, its path written s.json."""
+        self.path.write_bytes(content if isinstance(content, bytes) else json.dumps(content).encode())
+        return refusal(lambda: read_supplements(self.path)).replace(str(self.path), "s.json")
+
+    def test_a_supplemented_package_is_written_in_the_built_in_layout(self):
+        patch = {"balancing": BALANCING, "version": {"segment": "GS", "element": 8}}
+        lines = render(apply(self.value, entry(patch), WHERE), GUIDE).splitlines()
+        spec = lines.index('  "spec": {')
+        self.assertEqual(lines[spec + 1 : spec + 3], ['  "version": {"segment": "GS", "element": 8},', '  "loops": {'])
+        self.assertEqual(
+            lines[-14:],
+            [
+                "  },",
+                '  "balancing": {',
+                '    "transaction_balance": {',
+                '      "per": "transaction",',
+                '      "target": [',
+                '        {"occurrence": "financial_information", "elements": [2]}',
+                "      ],",
+                '      "sum": [',
+                '        {"occurrence": "provider_adjustment", "elements": [4], "sign": "-"}',
+                "      ]",
+                "    }",
+                "  }",
+                "}",
+                "}",
+            ],
+        )
+
+    def test_a_patch_key_that_changes_nothing_is_refused(self):
+        held = refusal(lambda: apply(self.value, entry({"loops": {"1000A": {"usage": "required"}}}), WHERE))
+        self.assertEqual(
+            held,
+            f'supplement s.json · entry 1 for {GUIDE_ID}: "loops/1000A/usage" changes nothing, the package '
+            'already holds "required" · remove it from the patch, or the entry when nothing is left',
+        )
+        absent = refusal(lambda: apply(self.value, entry({"loops": {"1000A": {"repeat": None}}}), WHERE))
+        self.assertEqual(
+            absent,
+            f'supplement s.json · entry 1 for {GUIDE_ID}: "loops/1000A/repeat" changes nothing, the package '
+            'holds no "repeat" · remove it from the patch, or the entry when nothing is left',
+        )
+
+    def test_an_empty_object_changes_nothing_and_is_refused(self):
+        self.assertEqual(
+            refusal(lambda: apply(self.value, entry({"loops": {"1000A": {}}}), WHERE)),
+            f'supplement s.json · entry 1 for {GUIDE_ID}: "loops/1000A" changes nothing, it is an empty object '
+            "· remove it from the patch, or the entry when nothing is left",
+        )
+        empty = {"package": GUIDE_ID, "reason": "no map holds it", "patch": {}}
+        self.assertEqual(
+            self.refused([empty]),
+            'supplement s.json · entry 1 holds a "patch" that is not an object with a key '
+            "· give the merge patch as an object with at least one key",
+        )
+
+    def test_an_entry_that_repeats_an_earlier_one_is_refused_without_blaming_the_maps(self):
+        version = entry({"version": {"segment": "GS", "element": 8}})
+        again = Supplement(2, GUIDE_ID, "again", version.patch)
+        message = refusal(lambda: apply(apply(self.value, version, WHERE), again, WHERE))
+        self.assertIn('entry 2 for oxedi/guide/005010/835/X221A1: "version/segment" changes nothing, the package already holds "GS"', message)
+
+    def test_a_null_that_removes_a_key_and_a_new_value_are_merged(self):
+        patch = {"loops": {"1000A": {"max": None, "usage": "situational"}}}
+        loop = apply(self.value, entry(patch), WHERE)["spec"]["loops"]["1000A"]
+        self.assertEqual((loop["usage"], "max" in loop), ("situational", False))
+
+    def test_entries_apply_in_order_and_each_needs_a_reason(self):
+        first = {"package": GUIDE_ID, "reason": "no map holds it", "patch": {"version": {"segment": "GS", "element": 8}}}
+        second = {**first, "patch": {"version": {"segment": "ST", "element": 3}}}
+        value = self.value
+        for supplement in self.read([first, second]):
+            value = apply(value, supplement, WHERE)
+        self.assertEqual(value["spec"]["version"], {"segment": "ST", "element": 3})
+        self.assertEqual(
+            self.refused([first, {**second, "reason": "  "}]),
+            'supplement s.json · entry 2 gives no reason · say in "reason" why no map holds what the patch writes',
+        )
+
+    def test_an_empty_supplement_is_refused(self):
+        self.assertEqual(
+            self.refused([]),
+            'supplement s.json · it holds no entry · give at least one {"package", "reason", "patch"}',
+        )
+
+    def test_a_supplement_that_is_not_a_list_is_refused(self):
+        self.assertEqual(
+            self.refused({"package": GUIDE_ID}),
+            'supplement s.json · it is not a list of entries · give a JSON list of {"package", "reason", "patch"}',
+        )
+
+    def test_a_supplement_that_cannot_be_read_is_refused_with_the_file_as_given(self):
+        give = 'give a JSON list of {"package", "reason", "patch"}'
+        self.assertEqual(self.refused(b"\xff\xfe[]"), f"supplement s.json · it is not UTF-8 text (invalid start byte at byte 0) · {give}")
+        self.assertRegex(self.refused(b"[{"), r'^supplement s\.json · it is not JSON \(.+\) · give a JSON list of \{"package", "reason", "patch"\}$')
+        missing = self.path.parent / "missing.json"
+        self.assertEqual(
+            refusal(lambda: read_supplements(missing)),
+            f"supplement {missing} · it cannot be read (No such file or directory) · {give}",
+        )
+
+    def test_an_entry_with_other_keys_is_refused(self):
+        self.assertEqual(
+            self.refused([{"package": GUIDE_ID}]),
+            'supplement s.json · the keys of entry 1 are not "package", "reason" and "patch" · write exactly those three keys',
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

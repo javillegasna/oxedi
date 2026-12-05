@@ -317,6 +317,14 @@ fn a_syntax_rule_without_source_names_what_to_add_and_what_to_remove() {
             "AA04 and AA05 have no column and no code to write",
             "add columns for AA04 and AA05, or remove the column or code that writes AA03",
         ),
+        (
+            SyntaxKind::Paired,
+            &[3, 4, 5],
+            &[5],
+            "P030405",
+            "AA05 has no column and no code to write",
+            "add a column for AA05, or remove the columns or codes that write AA03 and AA04",
+        ),
     ];
     for (kind, positions, without_source, rule, unkept, remedy) in cases {
         let refusal = Refusal::SyntaxRuleWithoutSource {

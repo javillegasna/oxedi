@@ -1,5 +1,5 @@
 # Complexity ratchet, dependency leaks and profiling. Included by the root Makefile.
-.PHONY: complexity complexity-update deps-check profile profile-py
+.PHONY: complexity complexity-update deps-check packages profile profile-py
 
 ##@ Code quality
 
@@ -16,6 +16,14 @@ complexity-update: ## rewrite .github/complexity-baseline.txt after a refactor o
 deps-check: ## fail if a published crate has an unlisted normal dependency or the wheel an unconditional Requires-Dist
 	python3 tools/deps/deps.py crates
 	@if ls $(WHEELS)/*.whl >/dev/null 2>&1; then python3 tools/deps/deps.py wheel; else echo "deps-check: no wheel in $(WHEELS), wheel check skipped (make dist builds one)"; fi
+
+# The maps folder is the `map` folder of the pyx12 installed in the venv, found from the package
+# spec without importing pyx12.
+PYX12_MAPS = $(shell $(PYTHON) -I -c 'import importlib.util as u; print(u.find_spec("pyx12").submodule_search_locations[0])')/map
+
+packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ...' OUT=dir [SUPPLEMENTS='file ...']
+	@test -n "$(MAPS)" -a -n "$(OUT)" || { echo "usage: make packages MAPS='<map files of pyx12's map folder>' OUT=<folder> [SUPPLEMENTS='<files>']"; exit 1; }
+	python3 -B -m tools.packages --maps "$(PYX12_MAPS)" $(foreach m,$(MAPS),--map '$(m)') --out '$(OUT)' $(foreach s,$(SUPPLEMENTS),--supplement '$(s)')
 
 ##@ Profiling
 # Unix only. Outputs: see CONTRIBUTING.md (Profiling).

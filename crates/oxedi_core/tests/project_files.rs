@@ -271,6 +271,13 @@ fn assert_arrow_buffers(at: &str, rows: usize, data: &ColumnData) {
         Column::Date32(values) | Column::Time32(values) => {
             assert_eq!(values.len(), rows, "{at}")
         }
+        Column::Coded { codes, texts } => {
+            assert_eq!(codes.len(), rows, "{at}");
+            assert!(
+                codes.iter().all(|&code| (code as usize) < texts.len()),
+                "{at}"
+            );
+        }
     }
 }
 

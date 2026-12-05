@@ -41,9 +41,9 @@ impl std::error::Error for RowError {
 /// Named columns of equal length.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Table {
-    name: String,
-    columns: Vec<(String, ColumnData)>,
-    rows: usize,
+    pub(super) name: String,
+    pub(super) columns: Vec<(String, ColumnData)>,
+    pub(super) rows: usize,
 }
 
 impl Table {
@@ -57,6 +57,22 @@ impl Table {
             columns: columns
                 .into_iter()
                 .map(|(name, kind)| (name, ColumnData::new(kind)))
+                .collect(),
+            rows: 0,
+        }
+    }
+
+    /// An empty table with the columns of `columns`, in order: each keeps its
+    /// type and, for a coded column, its texts, but none of its rows.
+    pub fn with_columns(
+        name: impl Into<String>,
+        columns: impl IntoIterator<Item = (String, ColumnData)>,
+    ) -> Table {
+        Table {
+            name: name.into(),
+            columns: columns
+                .into_iter()
+                .map(|(name, data)| (name, data.emptied()))
                 .collect(),
             rows: 0,
         }
@@ -145,7 +161,7 @@ impl Table {
             .columns
             .iter_mut()
             .map(|(name, data)| {
-                let empty = ColumnData::new(data.kind());
+                let empty = data.emptied();
                 (name.clone(), std::mem::replace(data, empty))
             })
             .collect();

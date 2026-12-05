@@ -248,5 +248,6 @@ fn kind_name(column: &Column) -> &'static str {
         Column::Decimal128 { .. } => "decimal128",
         Column::Date32(_) => "date32",
         Column::Time32(_) => "time32",
+        Column::Coded { .. } => "coded",
     }
 }

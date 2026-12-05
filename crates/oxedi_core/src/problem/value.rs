@@ -96,6 +96,10 @@ impl fmt::Display for CellError {
                 "a binary column holds at most {} bytes; this value would bring it to {bytes}",
                 i32::MAX
             ),
+            CellError::NotListed { texts, value } => write!(
+                f,
+                "a coded binary column holds only the {texts} texts it lists, and {value} is none of them; give one of its texts, or build the table with a binary column"
+            ),
         }
     }
 }

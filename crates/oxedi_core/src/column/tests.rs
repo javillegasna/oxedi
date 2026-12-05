@@ -232,6 +232,14 @@ fn cell_errors_display_the_column_and_the_cell() {
         CellError::BinaryOverflow { bytes: 2147483650 }.to_string(),
         "a binary column holds at most 2147483647 bytes; this value would bring it to 2147483650"
     );
+    assert_eq!(
+        CellError::NotListed {
+            texts: 2,
+            value: "\"2200\"".into()
+        }
+        .to_string(),
+        "a coded binary column holds only the 2 texts it lists, and \"2200\" is none of them; give one of its texts, or build the table with a binary column"
+    );
 }
 
 #[test]
@@ -437,4 +445,108 @@ fn removing_a_table_moves_it_out_and_keeps_the_others_in_order() {
     assert_eq!(tables.remove("payments"), None);
     let names: Vec<&str> = tables.iter().map(Table::name).collect();
     assert_eq!(names, vec!["services", "claims"]);
+}
+
+/// A table of a coded column over `head` and `claim`, and an integer column.
+fn coded_table() -> Table {
+    let texts: std::sync::Arc<[Box<[u8]>]> = [&b"head"[..], b"claim"]
+        .into_iter()
+        .map(Box::from)
+        .collect();
+    Table::with_columns(
+        "t",
+        [
+            ("loop".to_string(), ColumnData::coded(texts)),
+            (
+                "n".to_string(),
+                ColumnData::new(ColumnType::Int64 { scale: 0 }),
+            ),
+        ],
+    )
+}
+
+#[test]
+fn a_coded_column_reads_its_texts_as_binary_and_keeps_them_when_drained() {
+    let mut table = coded_table();
+    table
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    table.push_coded(&[Coded::Null, Coded::Int64(8)]).unwrap();
+    table
+        .push_row(&[Cell::Binary(b"head"), Cell::Null])
+        .unwrap();
+    let loops = table.column("loop").unwrap();
+    assert_eq!(loops.kind(), ColumnType::Binary);
+    assert_eq!(
+        (0..3).map(|row| loops.get(row)).collect::<Vec<_>>(),
+        [
+            Some(Cell::Binary(b"claim")),
+            Some(Cell::Null),
+            Some(Cell::Binary(b"head"))
+        ]
+    );
+    let drained = table.take_rows();
+    assert_eq!(drained.len(), 3);
+    table
+        .push_coded(&[Coded::Code(0), Coded::Int64(9)])
+        .unwrap();
+    assert_eq!(table.render_row(0).as_deref(), Some("head | 9"));
+}
+
+#[test]
+fn a_coded_row_that_does_not_fit_appends_nothing() {
+    let mut table = coded_table();
+    let refused = table
+        .push_coded(&[Coded::Code(2), Coded::Int64(1)])
+        .unwrap_err();
+    assert_eq!(
+        refused.to_string(),
+        "table \"t\" column \"loop\": a coded binary column holds only the 2 texts it lists, and code 2 is none of them; give one of its texts, or build the table with a binary column"
+    );
+    assert!(
+        table
+            .push_coded(&[Coded::Int64(1), Coded::Int64(1)])
+            .is_err()
+    );
+    assert!(table.push_coded(&[Coded::Code(0)]).is_err());
+    let unlisted = table
+        .push_row(&[Cell::Binary(b"2200"), Cell::Null])
+        .unwrap_err();
+    assert!(matches!(
+        unlisted,
+        RowError::Cell {
+            source: CellError::NotListed { texts: 2, .. },
+            ..
+        }
+    ));
+    assert!(table.is_empty());
+    assert!(table.columns().iter().all(|(_, data)| data.is_empty()));
+}
+
+#[test]
+fn a_coded_column_equals_a_binary_column_with_the_same_rows() {
+    let mut coded = coded_table();
+    coded
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    coded.push_coded(&[Coded::Null, Coded::Int64(8)]).unwrap();
+    let mut binary = Table::new(
+        "t",
+        [
+            ("loop".to_string(), ColumnType::Binary),
+            ("n".to_string(), ColumnType::Int64 { scale: 0 }),
+        ],
+    );
+    binary
+        .push_row(&[Cell::Binary(b"claim"), Cell::Int64(7)])
+        .unwrap();
+    binary.push_row(&[Cell::Null, Cell::Int64(8)]).unwrap();
+    assert_eq!(coded, binary);
+    binary
+        .push_row(&[Cell::Binary(b"head"), Cell::Int64(9)])
+        .unwrap();
+    coded
+        .push_coded(&[Coded::Code(1), Coded::Int64(9)])
+        .unwrap();
+    assert_ne!(coded, binary, "row 2 holds claim, not head");
 }

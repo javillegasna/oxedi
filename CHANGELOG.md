@@ -9,6 +9,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+### Added
+- A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
+  five X12 kinds. They are read, checked for form and written back; a file is not yet checked
+  against them. Package format 4 carries them.
+
 ## [0.7.0] - 2026-12-04
 
 This release breaks the Python API in a few places and changes the format of a custom spec once;

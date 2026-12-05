@@ -271,7 +271,8 @@ balancing rules refer to them by name.
 
 ### `segments.<id>.elements.<position>`
 
-The only key of a segment is `elements`. An element or a component takes these keys:
+A segment takes two keys: `elements` and [`syntax`](#segmentsidsyntax). An element or a
+component takes these keys:
 
 | Key | Required | Meaning | Rust |
 |-----|----------|---------|------|
@@ -284,6 +285,40 @@ The only key of a segment is `elements`. An element or a component takes these k
 | `composite` | no | Components by position, with these same keys. Only on `AN`, and not nested. | `ElementDef::composite` |
 
 The element checks of `project` and the writer's formatting read these.
+
+### `segments.<id>.syntax`
+
+A list of syntax rules between the segment's elements, each a string in X12 notation: one letter
+for the kind, then each element position as two digits (`P0304` is kind `P` over elements 3 and 4).
+An element is present when it holds a non-empty value.
+
+| Letter | Kind | The rule |
+|---|---|---|
+| `P` | paired | If any of the elements is present, all are. |
+| `R` | required | At least one of the elements is present. |
+| `E` | exclusion | At most one of the elements is present. |
+| `C` | conditional | If the first element is present, every other is. |
+| `L` | list conditional | If the first element is present, at least one of the others is. |
+
+A rule names at least two positions, from `01` to `99`, none twice. Each position is an element the
+segment defines in `elements`, and the same rule is not listed twice; a rule that breaks one of
+these is refused with the segment and the rule in the error. In a stack the check runs after each
+package, so the error names the package that left the rule invalid: an edition that removes an
+element also drops the rules that name it.
+
+```python
+import json
+import oxedi
+
+spec = oxedi.Spec.builtin().patch({"segments": {"N1": {"syntax": ["R0102", "P0304"]}}})
+print(json.loads(spec.to_json())["segments"]["N1"]["syntax"])
+```
+
+```text
+['R0102', 'P0304']
+```
+
+oxedi reads the rules and writes them back. It does not yet check a file against them.
 
 ### `tables.<name>`
 

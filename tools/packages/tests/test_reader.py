@@ -43,6 +43,9 @@ class ReaderTest(unittest.TestCase):
         composite = detail[1].elements[0]
         self.assertEqual(composite.data_element, "C003")
         self.assertEqual([(p.position, p.name) for p in composite.parts], [(1, "Qualifier"), (2, "Code")])
+        unused = detail[1].elements[1]
+        self.assertEqual((unused.composite, unused.parts, composite.composite), (True, (), True))
+        self.assertEqual((sender.elements[1].codes, sender.elements[1].external_codes), ((), "places"))
 
     def read_broken(self, name, old, new):
         """The error read from small.xml with `old` replaced by `new`, written as `name`."""

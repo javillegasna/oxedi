@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data_elements>
+  <data_ele ele_num="98" data_type="ID" min_len="2" max_len="3" name="Entity Code"/>
+  <data_ele ele_num="93" data_type="AN" min_len="1" max_len="60" name="Entity Name"/>
+  <data_ele ele_num="66" data_type="ID" min_len="1" max_len="2" name="Qualifier"/>
+  <data_ele ele_num="235" data_type="ID" min_len="2" max_len="2" name="Product Qualifier"/>
+  <data_ele ele_num="234" data_type="AN" min_len="1" max_len="48" name="Product Code"/>
+  <data_ele ele_num="480" data_type="AN" min_len="1" max_len="12" name="Version"/>
+  <data_ele ele_num="143" data_type="ID" min_len="3" max_len="3" name="Set Id"/>
+  <data_ele ele_num="98" data_type="ID" min_len="2" max_len="3" name="Entity Code"/>
+</data_elements>

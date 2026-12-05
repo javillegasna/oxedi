@@ -25,7 +25,8 @@
             <element xid="N101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
               <valid_codes><code>AA</code><code>BB</code></valid_codes></element>
             <element xid="N103"><data_ele>66</data_ele><name>Qualifier</name><usage>N</usage><seq>03</seq></element>
-            <element xid="N102"><data_ele>93</data_ele><name>Name</name><usage>S</usage><seq>02</seq></element>
+            <element xid="N102"><data_ele>93</data_ele><name>Name</name><usage>S</usage><seq>02</seq>
+              <valid_codes external="places"/></element>
           </segment>
         </loop>
       </loop>
@@ -43,6 +44,7 @@
               <element xid="SVC01-01"><data_ele>235</data_ele><name>Qualifier</name><usage>R</usage><seq>01</seq></element>
               <element xid="SVC01-02"><data_ele>234</data_ele><name>Code</name><usage>R</usage><seq>02</seq></element>
             </composite>
+            <composite xid="SVC02"><data_ele>C001</data_ele><name>Unused</name><usage>N</usage><seq>02</seq></composite>
           </segment>
         </loop>
       </loop>

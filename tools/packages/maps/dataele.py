@@ -10,7 +10,8 @@ from types import MappingProxyType
 
 from .errors import MapError
 from .model import ElementPlace, TransactionMap
-from .places import places, ref
+from .places import places
+from .refs import ref
 from .reader import Where, children, number_of, parse_xml
 from .syntax import Located
 

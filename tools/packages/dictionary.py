@@ -5,13 +5,13 @@ written: a map's codes narrow the standard, which is the guide's work."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from itertools import chain
 
 from .findings import Finding, FindingKind
 from .maps.dataele import DataElement, check
 from .maps.errors import MapError
 from .maps.model import ElementPlace, TransactionMap
-from .maps.places import places as walk, pos
+from .maps.places import group_by, own_places
+from .maps.refs import pos
 from .maps.syntax import Located, SegmentSyntax, syntax_of
 from .model import AUTHOR, Composite, Dictionary, DictionaryPackage, Header, PackageId, Segment, Simple
 from .names import snake, unique
@@ -161,15 +161,6 @@ def _rename(element: Simple | Composite, name: str) -> Simple | Composite:
     return Composite(element.position, name, element.parts)
 
 
-def _by_segment(maps: Sequence[TransactionMap]) -> dict[str, list[Located]]:
-    """The places of every map by segment id; the envelope's places are not the dictionary's."""
-    places: dict[str, list[Located]] = {}
-    for located in chain.from_iterable(walk(model) for model in maps):
-        if not located.envelope:
-            places.setdefault(located.place.segment, []).append(located)
-    return places
-
-
 def dictionary(
     maps: Sequence[TransactionMap],
     data_elements: Mapping[str, DataElement],
@@ -180,7 +171,7 @@ def dictionary(
     release = _release(ordered)
     for model in ordered:
         check(model, data_elements)
-    places = _by_segment(ordered)
+    places = group_by(own_places(ordered), lambda located: located.place.segment)
     reader = _Reader(data_elements)
     built = [reader.segment(segment_id, places[segment_id]) for segment_id in sorted(places)]
     header = Header(

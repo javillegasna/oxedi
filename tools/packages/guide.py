@@ -17,14 +17,14 @@ are written without a qualifier and reported, as the core refuses such a loop.""
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
-from typing import TypeVar
 
 from .findings import Finding, FindingKind
 from .loops import Loops, NamedPlace, WrittenLoop, loops
 from .maps.model import ElementPlace, SegmentPlace, TransactionMap, Usage
-from .maps.places import pos, ref
+from .maps.places import group_by
+from .maps.refs import pos, ref
 from .model import (
     AUTHOR,
     TRANSACTION,
@@ -44,7 +44,6 @@ from .model import (
 )
 
 FORMAT = 2
-_Place = TypeVar("_Place")
 # The types the core holds as numbers, on which it refuses a list of codes.
 _NUMERIC = re.compile(r"N[0-9]|R")
 # The walk keeps only the loops and places a map uses, so every usage it gives is one of these.
@@ -177,14 +176,6 @@ def _externals(elements: Sequence[ElementPlace], segment: str, above: _Path = ()
         yield from _externals(element.parts, segment, path)
 
 
-def _by_segment(places: Iterable[_Place], segment: Callable[[_Place], str]) -> dict[str, list[_Place]]:
-    """The places of each segment, the segments in the order the map first holds them."""
-    found: dict[str, list[_Place]] = {}
-    for place in places:
-        found.setdefault(segment(place), []).append(place)
-    return found
-
-
 def _every_place(walked: Loops) -> Iterator[SegmentPlace]:
     yield from walked.envelope
     yield from (named.place for named in walked.transaction)
@@ -290,7 +281,7 @@ class _Occurrences:
     def of(self, places: Sequence[NamedPlace], path: tuple[str, ...]) -> tuple[GuideOccurrence, ...]:
         """The occurrences of one loop; `path` is the loop's map path, for a finding."""
         qualifiers: dict[str, Qualifier] = {}
-        for segment, group in _by_segment(places, lambda named: named.place.segment).items():
+        for segment, group in group_by(places, lambda named: named.place.segment).items():
             if len(group) > 1:
                 qualifiers |= self._qualifiers(segment, group, path)
         return tuple(self._occurrence(named, qualifiers.get(named.name)) for named in places)
@@ -319,7 +310,7 @@ def guide(
     own findings are the transaction-set package's, so they are not reported again."""
     walked = loops(model)
     narrower = _Segments(dictionary, code_sets)
-    by_segment = _by_segment(_every_place(walked), lambda place: place.segment)
+    by_segment = group_by(_every_place(walked), lambda place: place.segment)
     built = [narrower.segment(segment, places) for segment, places in by_segment.items()]
     segments = tuple(narrowed for narrowed in built if narrowed.elements)
     occurrences = _Occurrences(narrower, segments)

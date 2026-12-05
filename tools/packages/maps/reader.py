@@ -21,6 +21,7 @@ from .model import (
     Unbounded,
     Usage,
 )
+from .refs import ref
 
 _LOOP_TAGS = frozenset({"name", "usage", "pos", "repeat", "segment", "loop"})
 _SEGMENT_TAGS = frozenset(
@@ -277,6 +278,6 @@ def _only_code(top: LoopNode, segment: str, seq: int, where: Where) -> str:
     if codes and len(codes[0]) == 1:
         return codes[0][0]
     raise where.fail(
-        f"{segment}{seq:02d} does not hold exactly one valid code",
-        f"give {segment}{seq:02d} of the map one <code>: it names the transaction",
+        f"{ref(segment, seq)} does not hold exactly one valid code",
+        f"give {ref(segment, seq)} of the map one <code>: it names the transaction",
     )

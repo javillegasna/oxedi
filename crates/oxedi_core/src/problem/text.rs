@@ -1,9 +1,31 @@
 //! The pieces the texts of the problems are written from: a count and its
 //! noun (`Counted`), a trigger's conditions (`Conditions`), a list of names
-//! (`render_names`) and the longest code list a text spells out
+//! (`render_names`), the phrases of a delimiter's role and a header place
+//! (`role_phrase`, `place_phrase`) and the longest code list a text spells out
 //! (`MAX_LISTED_CODES`).
 
 use std::fmt;
+
+use crate::delimiters::{DelimiterRole, HeaderPlace};
+
+/// What a delimiter is called in a message, by its role.
+pub(crate) const fn role_phrase(role: DelimiterRole) -> &'static str {
+    match role {
+        DelimiterRole::Element => "element separator",
+        DelimiterRole::Component => "component separator",
+        DelimiterRole::Segment => "segment terminator",
+        DelimiterRole::Repetition => "repetition separator",
+        DelimiterRole::Release => "release character",
+    }
+}
+
+/// What a place of the interchange header holds, as a message names it.
+pub(crate) const fn place_phrase(place: HeaderPlace) -> &'static str {
+    match place {
+        HeaderPlace::Delimiter(role) => role_phrase(role),
+        HeaderPlace::Version => "interchange version",
+    }
+}
 
 /// The longest code list a message spells out; a longer list gives its count.
 pub(crate) const MAX_LISTED_CODES: usize = 5;

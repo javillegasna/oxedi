@@ -228,7 +228,7 @@ fn diagnostic(diagnostic: &Diagnostic) -> Result<DiagnosticView, String> {
     } = diagnostic.record();
     let (
         Place::File {
-            segment,
+            at,
             element,
             component,
             path,
@@ -243,7 +243,7 @@ fn diagnostic(diagnostic: &Diagnostic) -> Result<DiagnosticView, String> {
     Ok(DiagnosticView {
         text,
         level: level.to_string(),
-        segment,
+        segment: at.segment(),
         element,
         component,
         path: path

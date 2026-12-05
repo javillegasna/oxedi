@@ -22,7 +22,7 @@ mod header;
 mod role;
 mod syntax;
 
-pub use role::{DelimiterLength, DelimiterRole};
+pub use role::{DelimiterLength, DelimiterRole, HeaderPlace};
 
 pub(crate) use header::{HeaderPositions, ISA_ID, version_carries_repetition};
 pub(crate) use syntax::Syntax;

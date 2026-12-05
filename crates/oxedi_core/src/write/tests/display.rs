@@ -1,7 +1,7 @@
 //! The full text of every finding, origin and write error.
 
 use super::{at, bare};
-use crate::delimiters::IsaError;
+use crate::delimiters::{DelimiterRole, IsaError};
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::document::DocumentError;
 use crate::spec::{EnvelopeField, Selector};
@@ -43,7 +43,7 @@ fn findings_display_their_full_text() {
                 place: at(b"CLP", 1),
                 value: b"A:B".to_vec(),
                 delimiter: b':',
-                role: "component separator",
+                role: DelimiterRole::Component,
             },
             "table \"claims\" row 3 column \"claim_id\" writes CLP01 with \"A:B\", which holds the component separator \":\"; a value cannot hold the interchange's delimiters",
         ),
@@ -201,15 +201,15 @@ fn write_errors_display_their_full_text() {
         ),
         (
             WriteError::SameDelimiter {
-                first: "element separator",
-                second: "repetition separator",
+                first: DelimiterRole::Element,
+                second: DelimiterRole::Repetition,
                 byte: b'^',
             },
             "the element separator and the repetition separator are both \"^\"; each delimiter needs its own byte",
         ),
         (
             WriteError::DelimiterNotAllowed {
-                role: "component separator",
+                role: DelimiterRole::Component,
                 byte: b' ',
             },
             "the component separator \" \" is a letter, a digit or white space, which values hold",

@@ -34,8 +34,8 @@ pub use crate::conformance::{
     CaseFault, CaseReport, Difference, KitReport, Line, Outcome, run_kit,
 };
 pub use crate::spec::{
-    BatchLoopError, ColumnSource, Control, LoopDef, LoopId, ROW_COLUMN, Repeat, Spec, TableDef,
-    UnknownColumn, UnknownTable, require_column, spec_schema, table_columns,
+    BatchLoopError, BatchesError, ColumnSource, Control, LoopDef, LoopId, ROW_COLUMN, Repeat, Spec,
+    TableDef, UnknownColumn, UnknownTable, require_column, spec_schema, table_columns,
 };
 pub use crate::spec_load::{
     Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,
@@ -67,7 +67,7 @@ pub use crate::value::{
 pub use crate::write::{Envelope, Finding, ValueOrigin, WriteError, write, write_with_findings};
 
 // What a problem says: its shape and its record.
-pub use crate::problem::{Detail, Place, Problem, ProblemRecord, SpecPlace};
+pub use crate::problem::{Detail, FilePosition, Place, Problem, ProblemRecord, SpecPlace};
 
 #[cfg(test)]
 mod tests;

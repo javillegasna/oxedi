@@ -5,7 +5,7 @@ use std::fmt;
 use super::text::render_names;
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
-use crate::spec::{BatchLoopError, UnknownColumn, UnknownTable};
+use crate::spec::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 use crate::summary::SummaryError;
 use crate::vocabulary::{DateMode, words_text};
 
@@ -44,6 +44,15 @@ impl fmt::Display for BatchLoopError {
                 "the spec has no envelope loop (a loop whose end segment checks it) to cut \
                  batches at; name a loop",
             ),
+        }
+    }
+}
+
+impl fmt::Display for BatchesError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BatchesError::Delimiters(error) => write!(f, "{error}"),
+            BatchesError::Loop(error) => write!(f, "{error}"),
         }
     }
 }

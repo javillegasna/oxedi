@@ -263,8 +263,8 @@ The layers raise typed values (the rule, the place, the offending value) and nev
 `CaseFault`) the trait `Problem`:
 
 - `kind` is the variant's name, a stable word.
-- `place` is a `Place`: a file position, a spec entry (`SpecPlace`), a cell, an envelope field,
-  a package, a kit, or nowhere.
+- `place` is a `Place`: a file position (`FilePosition`: a segment or the end of the stream), a
+  spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere.
 - `detail` is a `Detail`: a diagnostic's level, rule, datum, origin and code; a finding's
   value origin and read-back diagnostic.
 - `record()` gives a `ProblemRecord`.
@@ -598,7 +598,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | PHI / mask / phi seed | Patient-data columns flagged in the spec (`Phi`); a keyed digest replaces them; the seed column keys the date shift. User docs say "patient data". | `vocabulary/` (`Phi`), `mask/`, `spec_load/phi.rs`, `project/mask.rs` |
 | write plan | Where each written loop instance and element value comes from; built from the columns' places at the start of each write. | `write/plan.rs`, `write/build.rs` |
 | problem | What every error, diagnostic, finding or refusal is: a `kind`, a `place` and a text, and for some families a `detail`, read as one `ProblemRecord` (`Problem`). | `problem/shape/` |
-| problem place | Where a problem points (`Place`): a file position, a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere. | `problem/shape/` |
+| problem place | Where a problem points (`Place`): a file position (`FilePosition`), a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere. | `problem/shape/` |
 | problem record | A problem's kind, place, text and detail together (`ProblemRecord`); what a binding reads. | `problem/shape/` |
 | refusal | Why a **spec** cannot be written (`Refusal`, collected in `PlanError`). | `write/refusal.rs` |
 | finding | Something wrong in the **tables or the written file** (`Finding`); strict writing turns findings into `WriteError::Findings`. | `write/finding.rs` |

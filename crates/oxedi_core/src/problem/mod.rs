@@ -26,4 +26,4 @@ mod validate;
 mod value;
 mod write;
 
-pub use shape::{Detail, Place, Problem, ProblemRecord, SpecPlace};
+pub use shape::{Detail, FilePosition, Place, Problem, ProblemRecord, SpecPlace};

@@ -1,16 +1,13 @@
 //! `stream`: the tables of a file in batches, one per closed loop instance.
 //!
-//! The stream owns a copy of the input and walks it with the tokenizer, so
+//! The stream owns a copy of the input and walks it segment by segment, so
 //! no document index is built; after each instance of the chosen loop closes
 //! it moves the rows appended so far out of the projector. What it holds at
 //! any time is the input, the open loops and the rows of one batch.
 
 use std::sync::{Mutex, TryLockError};
 
-use oxedi_core::api::{
-    Batch, BatchBy, BatchLoopError, Batches, DelimiterChoice, Delimiters, Mask, SpecChoice,
-    Tokenizer,
-};
+use oxedi_core::api::{Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, SpecChoice};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyList;
@@ -25,27 +22,30 @@ use crate::parse::{DELIMITERS_FROM_HEADER, DelimitersArg, SPEC_FROM_FILE, SpecAr
 use crate::spec::HeldSpec;
 use crate::tables::PyTables;
 
-/// What the walk borrows from: the spec, the input and its delimiters.
+/// What the walk borrows from: the spec choice, the input and the mask.
 struct Source {
-    spec: HeldSpec,
+    spec: SpecChoice<HeldSpec>,
     bytes: Vec<u8>,
-    delimiters: Delimiters,
     mask: Option<Mask>,
 }
+
+/// The batches of a source, reading a given spec where the source holds it.
+type HeldBatches<'a> = Batches<'a, HeldSpec>;
 
 self_cell!(
     struct Walk {
         owner: Source,
         #[covariant]
-        dependent: Batches,
+        dependent: HeldBatches,
     }
 );
 
 /// The next batch of the walk and the spec that projected it, `None` once
 /// the stream is over and nothing is left.
 fn step(walk: &mut Walk) -> Option<(Batch, HeldSpec)> {
-    walk.with_dependent_mut(|source, batches| {
-        batches.next().map(|batch| (batch, source.spec.clone()))
+    walk.with_dependent_mut(|_, batches| {
+        let spec = HeldSpec::from(batches.spec().clone());
+        batches.next().map(|batch| (batch, spec))
     })
 }
 
@@ -154,34 +154,34 @@ pub fn stream(
     let by = by.or(BatchBy::InnermostEnvelope, BatchBy::Loop);
     let spec = spec.or(SpecChoice::Declared, |given| SpecChoice::Given(given.inner));
     if let SpecChoice::Given(given) = &spec {
-        by.resolve(given).map_err(loop_error)?;
+        by.resolve(given)
+            .map_err(|error| start_error(BatchesError::Loop(error)))?;
     }
     let delimiters = delimiters.or(DelimiterChoice::FromHeader, |given| {
         DelimiterChoice::Given(given.inner)
     });
-    let tokenizer = delimiters
-        .tokenizer(&bytes)
-        .map_err(|err| ParseError::new_err(err.to_string()))?;
-    let delimiters = *tokenizer.delimiters();
     let source = Source {
-        spec: HeldSpec::from(spec.choose(tokenizer)),
+        spec,
         bytes,
-        delimiters,
         mask: mask.map(|mask| mask.get().inner.clone()),
     };
     let walk = py.detach(|| {
         Walk::try_new(source, |source| {
-            let segments = Tokenizer::with_delimiters(&source.bytes, source.delimiters);
-            Batches::new(&source.spec, segments, &by, source.mask.as_ref())
+            let spec = source.spec.as_ref();
+            Batches::new(&source.bytes, spec, delimiters, &by, source.mask.as_ref())
         })
     });
-    let walk = walk.map_err(loop_error)?;
+    let walk = walk.map_err(start_error)?;
     Ok(PyStream {
         walk: Mutex::new(walk),
     })
 }
 
-/// A loop that `stream` cannot cut at, as a `ValueError`.
-fn loop_error(error: BatchLoopError) -> PyErr {
-    PyValueError::new_err(format!("stream {error}"))
+/// Why `stream` cannot start: no delimiters as a `ParseError`, a loop it
+/// cannot cut at as a `ValueError`.
+fn start_error(error: BatchesError) -> PyErr {
+    match error {
+        BatchesError::Delimiters(error) => ParseError::new_err(error.to_string()),
+        BatchesError::Loop(error) => PyValueError::new_err(format!("stream {error}")),
+    }
 }

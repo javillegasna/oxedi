@@ -1,10 +1,14 @@
 //! The batches of a stream, cut where an instance of a loop closes.
 
+use std::ops::Deref;
+use std::sync::Arc;
+
+use super::choice::{ChosenSpec, DelimiterChoice, SpecChoice};
 use crate::column::Tables;
 use crate::diagnostic::Diagnostic;
 use crate::mask::Mask;
 use crate::process::Processor;
-use crate::spec::{BatchLoopError, LoopId, Spec};
+use crate::spec::{BatchLoopError, BatchesError, LoopId, Spec};
 use crate::tokenizer::Tokenizer;
 
 /// The loop whose closing ends a batch.
@@ -73,34 +77,60 @@ impl Batch {
 
 /// Reads a stream and yields a batch each time an instance of the chosen loop
 /// closes, and one more at the end when it holds a row or a diagnostic.
+/// `G` is the type that holds a given spec.
 #[derive(Debug)]
-pub struct Batches<'a> {
+pub struct Batches<'a, G = Arc<Spec>> {
+    spec: ChosenSpec<&'a G>,
     segments: Tokenizer<'a>,
     processor: Processor<'a>,
     by: LoopId,
     done: bool,
 }
 
-impl<'a> Batches<'a> {
-    /// Batches of `segments` read with `spec`, cut as `by` says.
+impl<'a, G: Deref<Target = Spec>> Batches<'a, G> {
+    /// Batches of `bytes`, read with the chosen spec and delimiters and cut as
+    /// `by` says. The delimiters are found first, then the spec is chosen (a
+    /// declared one from the file's header), then `by` is resolved in it.
     pub fn new(
-        spec: &'a Spec,
-        segments: Tokenizer<'a>,
+        bytes: &'a [u8],
+        spec: SpecChoice<&'a G>,
+        delimiters: DelimiterChoice,
         by: &BatchBy,
         mask: Option<&'a Mask>,
-    ) -> Result<Self, BatchLoopError> {
-        let by = by.resolve(spec)?;
-        let processor = Processor::new(spec, segments.delimiters()).with_mask(mask);
+    ) -> Result<Self, BatchesError> {
+        let header = delimiters
+            .tokenizer(bytes)
+            .map_err(BatchesError::Delimiters)?;
+        let delimiters = *header.delimiters();
+        // Choosing a declared spec reads the header segments, so the batches
+        // walk a fresh tokenizer from the first byte.
+        let spec = spec.choose(header);
+        let chosen = spec_of(&spec);
+        let by = by.resolve(chosen).map_err(BatchesError::Loop)?;
         Ok(Self {
-            segments,
-            processor,
+            spec,
+            segments: Tokenizer::with_delimiters(bytes, delimiters),
+            processor: Processor::new(chosen, &delimiters).with_mask(mask),
             by,
             done: false,
         })
     }
+
+    /// The spec the batches are read with.
+    pub fn spec(&self) -> &ChosenSpec<&'a G> {
+        &self.spec
+    }
 }
 
-impl Iterator for Batches<'_> {
+/// The spec a choice settled on, for as long as the given one lives.
+fn spec_of<'a, G: Deref<Target = Spec>>(chosen: &ChosenSpec<&'a G>) -> &'a Spec {
+    match *chosen {
+        ChosenSpec::Builtin(builtin) => &builtin.spec,
+        ChosenSpec::Given(given) => given,
+    }
+}
+
+impl<G> Iterator for Batches<'_, G> {
     type Item = Batch;
 
     fn next(&mut self) -> Option<Batch> {

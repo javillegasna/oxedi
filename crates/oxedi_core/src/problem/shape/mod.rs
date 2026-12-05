@@ -56,6 +56,8 @@ mod summary;
 mod tests;
 mod write_error;
 
+pub(in crate::problem) use diagnostic::file_position;
+
 /// A problem a layer raises: it has a text (`Display`), a kind, a place and,
 /// for some families, a detail.
 pub trait Problem: fmt::Display {
@@ -87,8 +89,8 @@ pub trait Problem: fmt::Display {
 pub enum Place<'a> {
     /// A position in a file.
     File {
-        /// 0-based segment index; `None` at the end of the stream.
-        segment: Option<usize>,
+        /// The segment, or the end of the stream.
+        at: FilePosition,
         /// 1-based element position, when the problem is about one.
         element: Option<usize>,
         /// 1-based component position, when the problem is about one.
@@ -126,6 +128,26 @@ pub enum Place<'a> {
     },
     /// The problem names no place.
     Nowhere,
+}
+
+/// Where in a file a problem points: a segment, or past the last one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilePosition {
+    /// The segment at this 0-based index.
+    Segment(usize),
+    /// The end of the stream, after the last segment.
+    EndOfStream,
+}
+
+impl FilePosition {
+    /// The 0-based segment index, for a column that holds none at the end of
+    /// the stream.
+    pub fn segment(self) -> Option<usize> {
+        match self {
+            FilePosition::Segment(index) => Some(index),
+            FilePosition::EndOfStream => None,
+        }
+    }
 }
 
 /// An entry of a spec a problem points at.

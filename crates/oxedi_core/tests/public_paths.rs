@@ -25,6 +25,7 @@ mod by_module {
     use oxedi_core::delimiters::DelimiterLength;
     use oxedi_core::delimiters::DelimiterRole;
     use oxedi_core::delimiters::Delimiters;
+    use oxedi_core::delimiters::HeaderPlace;
     use oxedi_core::delimiters::IsaError;
     use oxedi_core::diagnostic::Diagnostic;
     use oxedi_core::diagnostic::LoopPath;
@@ -61,6 +62,7 @@ mod by_module {
     use oxedi_core::mask::MaskError;
     use oxedi_core::message::ElementRef;
     use oxedi_core::problem::Detail;
+    use oxedi_core::problem::FilePosition;
     use oxedi_core::problem::Place;
     use oxedi_core::problem::Problem;
     use oxedi_core::problem::ProblemRecord;
@@ -71,6 +73,7 @@ mod by_module {
     use oxedi_core::segment::Segment;
     use oxedi_core::segment::SegmentWriteError;
     use oxedi_core::spec::BatchLoopError;
+    use oxedi_core::spec::BatchesError;
     use oxedi_core::spec::ColumnSchema;
     use oxedi_core::spec::ColumnSource;
     use oxedi_core::spec::Control;
@@ -247,6 +250,7 @@ mod api_door {
     use oxedi_core::api::BatchBy;
     use oxedi_core::api::BatchLoopError;
     use oxedi_core::api::Batches;
+    use oxedi_core::api::BatchesError;
     use oxedi_core::api::Builtin;
     use oxedi_core::api::Capability;
     use oxedi_core::api::CaseFault;
@@ -275,6 +279,7 @@ mod api_door {
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
     use oxedi_core::api::EnvelopeValueError;
+    use oxedi_core::api::FilePosition;
     use oxedi_core::api::Finding;
     use oxedi_core::api::FloatForDecimal;
     use oxedi_core::api::GroupCode;

@@ -1,6 +1,7 @@
 //! What keeps tables from becoming a valid file: the findings about their
 //! data, where each value came from, and the errors that stop a write.
 
+use crate::delimiters::DelimiterRole;
 use crate::diagnostic::Diagnostic;
 use crate::document::DocumentError;
 use crate::message::ElementRef;
@@ -52,8 +53,8 @@ pub enum Finding {
         value: Vec<u8>,
         /// The delimiter byte it holds.
         delimiter: u8,
-        /// What the delimiter separates, e.g. `element separator`.
-        role: &'static str,
+        /// What the delimiter does in the file.
+        role: DelimiterRole,
     },
     /// A row's reference to the table above it is null or names no row of
     /// that table, so the row has no place in the file.
@@ -159,17 +160,17 @@ pub enum WriteError {
     },
     /// Two delimiters are the same byte.
     SameDelimiter {
-        /// The first delimiter's role, e.g. `element separator`.
-        first: &'static str,
+        /// The first delimiter's role.
+        first: DelimiterRole,
         /// The second delimiter's role.
-        second: &'static str,
+        second: DelimiterRole,
         /// The byte both use.
         byte: u8,
     },
     /// A delimiter is a letter, a digit or white space, which values hold.
     DelimiterNotAllowed {
         /// The delimiter's role.
-        role: &'static str,
+        role: DelimiterRole,
         /// The byte.
         byte: u8,
     },

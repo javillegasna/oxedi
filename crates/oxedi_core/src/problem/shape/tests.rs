@@ -1,6 +1,6 @@
 use super::*;
 use crate::conformance::CaseFault;
-use crate::delimiters::IsaError;
+use crate::delimiters::{DelimiterRole, IsaError};
 use crate::diagnostic::{Diagnostic, PARSER_ORIGIN};
 use crate::document::{DocumentError, SizeError};
 use crate::mask::MaskError;
@@ -24,6 +24,32 @@ fn unknown_segment() -> Diagnostic {
     )
 }
 
+#[test]
+fn the_end_of_the_stream_has_no_segment_number() {
+    let d = Diagnostic::new(
+        Rule::UnknownSegment {
+            segment_id: b"XX".to_vec(),
+        },
+        None,
+        Some(1),
+        None,
+        vec![],
+        b"XX".to_vec(),
+    );
+    assert_eq!(
+        d.place(),
+        Place::File {
+            at: FilePosition::EndOfStream,
+            element: Some(1),
+            component: None,
+            path: &[],
+        }
+    );
+    let text = d.to_string();
+    assert!(text.contains(" · end of stream, element 1 · "), "{text}");
+    assert!(!text.contains("segment #"), "{text}");
+}
+
 fn cell() -> ValueOrigin {
     ValueOrigin::Cell {
         table: "claims".into(),
@@ -38,7 +64,7 @@ fn delimiter(origin: ValueOrigin) -> Finding {
         place: ElementRef::simple(b"CLP".to_vec(), 1),
         value: b"A:B".to_vec(),
         delimiter: b':',
-        role: "component separator",
+        role: DelimiterRole::Component,
     }
 }
 
@@ -62,7 +88,7 @@ fn a_diagnostic_record_holds_its_rule_and_place() {
         ProblemRecord {
             kind: "UnknownSegment",
             place: Place::File {
-                segment: Some(3),
+                at: FilePosition::Segment(3),
                 element: None,
                 component: Some(2),
                 path: &[],
@@ -139,8 +165,8 @@ fn a_write_error_gives_its_findings() {
         [delimiter(cell())]
     );
     let other = WriteError::SameDelimiter {
-        first: "element separator",
-        second: "repetition separator",
+        first: DelimiterRole::Element,
+        second: DelimiterRole::Repetition,
         byte: b'^',
     };
     assert!(other.findings().is_empty());
@@ -257,7 +283,7 @@ fn document_error_places() {
         (
             "Isa",
             Place::File {
-                segment: Some(0),
+                at: FilePosition::Segment(0),
                 element: None,
                 component: None,
                 path: &[]
@@ -291,12 +317,12 @@ fn write_error_kinds() {
             found: crate::value::ColumnType::Time32,
         },
         WriteError::SameDelimiter {
-            first: "a",
-            second: "b",
+            first: DelimiterRole::Element,
+            second: DelimiterRole::Component,
             byte: b'*',
         },
         WriteError::DelimiterNotAllowed {
-            role: "a",
+            role: DelimiterRole::Segment,
             byte: b'*',
         },
         WriteError::NoRepetition {
@@ -766,8 +792,23 @@ fn a_batch_loop_error_names_its_kind_and_place() {
 }
 
 #[test]
+fn a_batches_error_names_its_kind_and_place() {
+    use crate::spec::{BatchLoopError, BatchesError};
+    let header = BatchesError::Delimiters(not_isa());
+    assert_eq!(
+        (header.kind(), header.place()),
+        ("Delimiters", DocumentError::Isa(not_isa()).place())
+    );
+    let by = BatchesError::Loop(BatchLoopError::NoEnvelope);
+    assert_eq!(
+        (by.kind(), by.place()),
+        ("Loop", Place::Spec(SpecPlace::Whole))
+    );
+}
+
+#[test]
 fn a_checked_value_error_names_no_place() {
-    use crate::delimiters::{DelimiterLength, DelimiterRole};
+    use crate::delimiters::DelimiterLength;
     use crate::diagnostic::UnknownLevel;
     use crate::document::{SegmentIndex, SegmentOutOfRange};
     use crate::value::{ColumnType, FloatForDecimal};

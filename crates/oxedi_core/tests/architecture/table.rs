@@ -133,7 +133,10 @@ pub const TABLE: &[Row] = &[
         ],
     ),
     row("segment", &["delimiters", "element", "frame"]),
-    row("spec", &["element", "segment", "value", "vocabulary"]),
+    row(
+        "spec",
+        &["delimiters", "element", "segment", "value", "vocabulary"],
+    ),
     row(
         "spec_load",
         &[

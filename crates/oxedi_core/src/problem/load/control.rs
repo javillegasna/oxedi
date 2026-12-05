@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use crate::problem::text::place_phrase;
 use crate::spec_load::{ControlError, VersionError};
 
 impl fmt::Display for ControlError {
@@ -23,8 +24,9 @@ impl fmt::Display for ControlError {
                 segment,
             } => write!(
                 f,
-                "\"fields\" puts {:?} on element {element} of the top loop's trigger {segment:?}, the place of the {place}, which the syntax layer owns; move the field to another element",
-                field.word()
+                "\"fields\" puts {:?} on element {element} of the top loop's trigger {segment:?}, the place of the {}, which the syntax layer owns; move the field to another element",
+                field.word(),
+                place_phrase(*place)
             ),
             ControlError::FieldNotOnTrigger {
                 element,

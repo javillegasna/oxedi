@@ -83,7 +83,7 @@ pub fn of_diagnostics(diagnostics: &[Diagnostic]) -> Result<Table, ReadError> {
     for diagnostic in diagnostics {
         let (
             Place::File {
-                segment,
+                at,
                 element,
                 component,
                 path,
@@ -110,7 +110,7 @@ pub fn of_diagnostics(diagnostics: &[Diagnostic]) -> Result<Table, ReadError> {
                 Cell::Int64(i64::from(level.number())),
                 Cell::Binary(diagnostic.kind().as_bytes()),
                 Cell::Binary(rule.to_string().as_bytes()),
-                position(segment),
+                position(at.segment()),
                 position(element),
                 position(component),
                 Cell::Binary(LoopPath(path).to_string().as_bytes()),

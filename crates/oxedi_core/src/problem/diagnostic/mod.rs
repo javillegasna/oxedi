@@ -8,6 +8,7 @@ use std::fmt;
 
 use crate::diagnostic::{Diagnostic, SnipLevel};
 use crate::message::Quoted;
+use crate::problem::shape::file_position;
 use text::{Location, Within};
 
 mod rule;
@@ -22,7 +23,7 @@ impl fmt::Display for SnipLevel {
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let location = Location {
-            segment: self.segment,
+            at: file_position(self),
             element: self.element,
             component: self.component,
         };

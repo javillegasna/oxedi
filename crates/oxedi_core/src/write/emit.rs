@@ -22,7 +22,7 @@ use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource, WritePlan}
 use super::render::Part;
 use super::trace::{Src, Traces};
 use super::walk::Context;
-use crate::delimiters::Syntax;
+use crate::delimiters::{DelimiterRole, Syntax};
 use crate::message::ElementRef;
 
 /// The writer's state while it walks the loops.
@@ -37,7 +37,7 @@ pub(super) struct Emitter<'a> {
     /// which is written without a release byte.
     pub(super) syntax: Syntax,
     /// Every delimiter byte the file uses, with its role.
-    pub(super) delimiters: Vec<(u8, &'static str)>,
+    pub(super) delimiters: Vec<(u8, DelimiterRole)>,
     pub(super) out: Vec<u8>,
     pub(super) traces: Traces,
     pub(super) findings: Vec<Finding>,

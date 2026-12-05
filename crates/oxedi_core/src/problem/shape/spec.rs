@@ -1,7 +1,7 @@
 //! The shape of a spec error.
 
-use super::{Place, Problem, SpecPlace};
-use crate::spec::BatchLoopError;
+use super::{FilePosition, Place, Problem, SpecPlace};
+use crate::spec::{BatchLoopError, BatchesError};
 use crate::spec_load::SpecError;
 
 problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, EndIsTrigger, Format, BadElementDef, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerNotFirst, ZeroLoopMax, AmbiguousTrigger, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
@@ -63,3 +63,13 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
 });
 
 problem!(BatchLoopError [Unknown, NoEnvelope] _this => Place::Spec(SpecPlace::Whole));
+
+problem!(BatchesError [Delimiters, Loop] this => match this {
+    BatchesError::Delimiters(_) => Place::File {
+        at: FilePosition::Segment(0),
+        element: None,
+        component: None,
+        path: &[],
+    },
+    BatchesError::Loop(error) => error.place(),
+});

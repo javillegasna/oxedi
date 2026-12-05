@@ -37,6 +37,14 @@ pub enum ChosenSpec<G = Arc<Spec>> {
 }
 
 impl<G> SpecChoice<G> {
+    /// The same choice, borrowing a given spec.
+    pub fn as_ref(&self) -> SpecChoice<&G> {
+        match self {
+            SpecChoice::Declared => SpecChoice::Declared,
+            SpecChoice::Given(given) => SpecChoice::Given(given),
+        }
+    }
+
     /// Settles the choice over the file's `segments`. Only `Declared` reads
     /// them (for the version the file declares).
     pub fn choose<'s>(self, segments: impl IntoIterator<Item = Segment<'s>>) -> ChosenSpec<G> {

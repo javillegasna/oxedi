@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::SpecError;
 use super::model::{ControlModel, LoopModel};
-use crate::delimiters::HeaderPositions;
+use crate::delimiters::{DelimiterRole, HeaderPlace, HeaderPositions};
 use crate::spec::{Control, EnvelopeField, EnvelopeFields, LoopDef, LoopId, Spec, Trigger};
 
 /// A check of a loop's own keys: the error when the loop breaks it.
@@ -139,8 +139,8 @@ pub enum ControlError {
     FieldOnHeaderPlace {
         /// The 1-based element, the place's.
         element: usize,
-        /// What the place holds, e.g. `repetition separator`.
-        place: &'static str,
+        /// What the place holds.
+        place: HeaderPlace,
         /// The field the spec puts there.
         field: EnvelopeField,
         /// The trigger segment.
@@ -228,10 +228,16 @@ pub(super) fn check_control_fields(spec: &Spec) -> Result<(), SpecError> {
 }
 
 // The places of the interchange header the syntax layer owns, by element.
-const HEADER_PLACES: [(usize, &str); 3] = [
-    (HeaderPositions::ISA.repetition, "repetition separator"),
-    (HeaderPositions::ISA.version, "interchange version"),
-    (HeaderPositions::ISA.component, "component separator"),
+const HEADER_PLACES: [(usize, HeaderPlace); 3] = [
+    (
+        HeaderPositions::ISA.repetition,
+        HeaderPlace::Delimiter(DelimiterRole::Repetition),
+    ),
+    (HeaderPositions::ISA.version, HeaderPlace::Version),
+    (
+        HeaderPositions::ISA.component,
+        HeaderPlace::Delimiter(DelimiterRole::Component),
+    ),
 ];
 
 // What is wrong with `field` on `element` of `def`'s trigger, if anything.

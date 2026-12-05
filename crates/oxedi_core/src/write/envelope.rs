@@ -12,7 +12,7 @@
 
 use std::borrow::Cow;
 
-use crate::delimiters::{Delimiters, HeaderPositions};
+use crate::delimiters::{DelimiterRole, Delimiters, HeaderPositions};
 use crate::spec::{
     ElementDef, ElementRule, EnvelopeField, EnvelopeFields, LoopDef, OccurrenceDef, Spec,
 };
@@ -153,13 +153,6 @@ const HEADER_DELIMITERS: [(usize, Field); 2] = [
     (HeaderPositions::ISA.component, Field::Component),
 ];
 
-/// The role of each delimiter, as messages name it.
-pub(super) const ELEMENT: &str = "element separator";
-pub(super) const COMPONENT: &str = "component separator";
-pub(super) const SEGMENT: &str = "segment terminator";
-pub(super) const REPETITION: &str = "repetition separator";
-pub(super) const RELEASE: &str = "release character";
-
 /// One value of an envelope trigger.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct EnvelopeValue {
@@ -179,12 +172,12 @@ pub(super) struct EnvelopeValue {
 pub(super) fn delimiters(
     envelope: &Envelope,
     carrying: Option<&[u8]>,
-) -> Result<Vec<(u8, &'static str)>, WriteError> {
+) -> Result<Vec<(u8, DelimiterRole)>, WriteError> {
     let given = &envelope.delimiters;
     let mut all = vec![
-        (given.element, ELEMENT),
-        (given.component, COMPONENT),
-        (given.segment, SEGMENT),
+        (given.element, DelimiterRole::Element),
+        (given.component, DelimiterRole::Component),
+        (given.segment, DelimiterRole::Segment),
     ];
     if let Some(version) = carrying {
         let Some(byte) = given.repetition else {
@@ -192,10 +185,10 @@ pub(super) fn delimiters(
                 version: version.to_vec(),
             });
         };
-        all.push((byte, REPETITION));
+        all.push((byte, DelimiterRole::Repetition));
     }
     if let Some(byte) = given.release {
-        all.push((byte, RELEASE));
+        all.push((byte, DelimiterRole::Release));
     }
     for (i, &(byte, role)) in all.iter().enumerate() {
         if byte.is_ascii_alphanumeric() || byte.is_ascii_whitespace() {

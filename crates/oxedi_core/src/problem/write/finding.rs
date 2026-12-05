@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::delimiters::{HeaderPositions, ISA_ID};
 use crate::message::Quoted;
-use crate::problem::text::Counted;
+use crate::problem::text::{Counted, role_phrase};
 use crate::write::{Finding, ValueOrigin, WriteError};
 
 use super::wording::{Numbered, ReadBackOrigin, Reference};
@@ -33,9 +33,10 @@ impl fmt::Display for Finding {
                 role,
             } => write!(
                 f,
-                "{origin} writes {place} with {}, which holds the {role} {}; a value cannot \
+                "{origin} writes {place} with {}, which holds the {} {}; a value cannot \
                  hold the interchange's delimiters",
                 Quoted(value),
+                role_phrase(*role),
                 Quoted(&[*delimiter])
             ),
             Finding::MissingParent {
@@ -123,12 +124,15 @@ impl fmt::Display for WriteError {
                 byte,
             } => write!(
                 f,
-                "the {first} and the {second} are both {}; each delimiter needs its own byte",
+                "the {} and the {} are both {}; each delimiter needs its own byte",
+                role_phrase(*first),
+                role_phrase(*second),
                 Quoted(&[*byte])
             ),
             WriteError::DelimiterNotAllowed { role, byte } => write!(
                 f,
-                "the {role} {} is a letter, a digit or white space, which values hold",
+                "the {} {} is a letter, a digit or white space, which values hold",
+                role_phrase(*role),
                 Quoted(&[*byte])
             ),
             WriteError::NoRepetition { version } => write!(

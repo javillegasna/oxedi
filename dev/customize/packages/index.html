@@ -2450,7 +2450,7 @@ on the layer:</p>
 <li>guide: uppercase ASCII letters and digits, starting with a letter, at most 16 (<code>X221A1</code>).</li>
 </ul>
 <p>The text must be exactly that: no other spelling is read. A stack's spec name is its top package's
-transaction set, or its release when the id names none, so every built-in stack is named <code>835</code>.</p>
+transaction set, or its release when the id names none, so the 835 stacks are named <code>835</code> and the 837P stack <code>837</code>.</p>
 <p>These are the shipped packages:</p>
 <table>
 <thead>
@@ -2501,13 +2501,28 @@ transaction set, or its release when the id names none, so every built-in stack 
 <td>transaction-set, guide</td>
 <td><code>oxedi/views/005010/835/X221A1</code>, <code>oxedi/dictionary/004010</code></td>
 </tr>
+<tr>
+<td><code>oxedi/transaction-set/005010/837</code></td>
+<td>transaction-set</td>
+<td><code>oxedi/dictionary/005010</code></td>
+</tr>
+<tr>
+<td><code>oxedi/guide/005010/837/X222A1</code></td>
+<td>guide</td>
+<td><code>oxedi/transaction-set/005010/837</code></td>
+</tr>
 </tbody>
 </table>
 <p>The 5010 spec is the stack topped by <code>oxedi/views/005010/835/X221A1</code>, and the 4010 spec the stack
-topped by <code>oxedi/guide/004010/835/X091A1</code>. The edi_835_parser compatibility tables are the patch
+topped by <code>oxedi/guide/004010/835/X091A1</code>. The 837P is the stack topped by
+<code>oxedi/guide/005010/837/X222A1</code>, on the same 5010 envelope and dictionary as the 835. It has no
+views package, so it has no tables yet. These two packages are generated from pyx12's 837P map and a
+supplement of two entries, each with its reason: the element that selects the guide, which no map
+declares, and the removal of the 4010 code list the map keeps for ISA11. The 5010 dictionary is
+generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
 package <code>edi-835-parser/patch/005010/835/X221A1</code>, built on the 5010 views.
-<code>oxedi.Spec.builtin_packages()</code> returns the eight texts: the 5010 first, then the three 4010
-packages.</p>
+<code>oxedi.Spec.builtin_packages()</code> returns the ten texts: the 835's five 5010 packages first, then the three 4010
+packages, then the two of the 837P.</p>
 <h2 id="the-layers">The layers<a class="headerlink" href="#the-layers" title="Permanent link">&para;</a></h2>
 <p>A layer is one level of a vocabulary. The layers come in this order, and each builds on the ones
 before it:</p>
@@ -2573,7 +2588,7 @@ them owns.</p>
 <td>transaction-set</td>
 </tr>
 <tr>
-<td><code>loops.&lt;loop&gt;.usage</code>, <code>.max</code></td>
+<td><code>loops.&lt;loop&gt;.usage</code>, <code>.max</code>, <code>.under</code></td>
 <td>guide</td>
 </tr>
 <tr>
@@ -2614,6 +2629,11 @@ them owns.</p>
   defines the element, and a guide may make it stricter for every occurrence of the segment
   without naming one. <code>elements</code> of an occurrence makes it stricter in that occurrence only
   (<a href="../spec/#loopsnameoccurrencesname">the occurrence's <code>elements</code></a>).</li>
+<li><code>under</code>, written by a guide, gives a loop with a parent list its own <code>usage</code> and <code>max</code> under one
+  parent, keyed by the parent's name: <code>"under": {"2000C": {"usage": "required", "max": 1}}</code>. Each
+  is the loop's plain <code>usage</code> and <code>max</code> where <code>under</code> leaves it out, and those apply under every
+  other parent. A key that is not one of the loop's parents, <code>under</code> on a loop with one parent or
+  none, and a <code>max</code> of 0 are refused.</li>
 <li>An empty object (<code>{}</code>) or <code>null</code> (a deletion) needs the layers of every key beneath it: a guide
   cannot add an empty segment, loop, element or occurrence, nor remove one.</li>
 <li>A key the format does not have is left to the spec's own strict read, which refuses it as an
@@ -2698,6 +2718,8 @@ refused.</p>
   smaller <code>max</code> for a loop or an occurrence;</li>
 <li><code>required</code> where the base had <code>situational</code> (an occurrence's element entry without <code>usage</code>
   counts as situational);</li>
+<li>for each parent <code>under</code> names, before or after, the <code>usage</code> and <code>max</code> its copy gets (the entry's,
+  or else the loop's own) judged as a loop's: a new entry that loosens the copy is a widening;</li>
 <li>a qualifier's codes inside the base's.</li>
 </ul>
 <p>A segment's <code>syntax</code> list is a list of rules, and a package that changes it writes the whole list:
@@ -2776,20 +2798,24 @@ line shows it:</p>
 </code></pre></div>
 <h2 id="the-format-number">The format number<a class="headerlink" href="#the-format-number" title="Permanent link">&para;</a></h2>
 <ul>
-<li>This version of oxedi reads format 4, its newest. A reader reads its own number and every lower
+<li>This version of oxedi reads format 5, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's <code>version</code> leave out <code>values</code>; packages that write <code>values</code> read in
   both. Format 3 lets an envelope loop's <code>control</code> state <code>fields</code>.
   Format 4 lets a segment state <code>syntax</code>, its <a href="../spec/#segmentsidsyntax">syntax rules</a>; the built-in
-  dictionary packages declare format 4.</li>
+  dictionary packages declare format 4. Format 5 lets a trigger's <code>where</code> list several codes at one
+  element, a loop's <code>parent</code> list several loops, and a guide give such a loop its <code>usage</code> and <code>max</code>
+  per parent with <code>under</code>.</li>
+<li>A package states the lowest format that reads it: the shipped dictionaries declare 4, the 837P
+  packages 5, and the 835's other packages the lower number their keys need.</li>
 <li>A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: <code>package format 5 is newer than 4, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 4</code>.</li>
+  shows up as unknown. The error names both numbers: <code>package format 6 is newer than 5, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 5</code>.</li>
 <li>When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes <code>syntax</code> under format 1 still loads here.</li>
 <li>A kit manifest has its own format number, under the same rule.</li>
-<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 4 as this
+<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 5 as this
   one does, and a new key comes only as an optional key under a higher number.</li>
 </ul>
 <h2 id="check-a-stack-and-run-its-kit">Check a stack and run its kit<a class="headerlink" href="#check-a-stack-and-run-its-kit" title="Permanent link">&para;</a></h2>

@@ -4434,8 +4434,10 @@ core's message when the stack does not load.</p>
 
     <div class="doc doc-contents ">
 
-        <p>The package texts the library ships: the 5010 stack, then the 4010
-editions. They are the pool of <code>Spec.from_packages</code> and <code>validate_stack</code>.</p>
+        <p>The package texts the library ships: the 835 5010 stack, then the 4010
+editions, then the 837P's transaction set and guide over the 5010
+envelope and dictionary. They are the pool of <code>Spec.from_packages</code> and
+<code>validate_stack</code>.</p>
 
 
     </div>
@@ -4524,7 +4526,8 @@ Needs pyarrow.</p>
 
     <div class="doc doc-contents ">
 
-        <p>The loop names, in spec order.</p>
+        <p>The loop names, in spec order, each once: the copies of a loop under
+several parents are contiguous and share its name.</p>
 
 
     </div>
@@ -4588,8 +4591,9 @@ element of a repeated group, which has no single element.</p>
     <div class="doc doc-contents ">
 
         <p>The id of the segment that opens loop <code>name</code>, such as <code>b"CLP"</code>, without
-the element conditions the trigger may add. Raises <code>KeyError</code> for a loop
-the spec does not declare.</p>
+the element conditions the trigger may add; the copies of a loop under
+several parents share it, so the first is read. Raises <code>KeyError</code> for a
+loop the spec does not declare.</p>
 
 
     </div>

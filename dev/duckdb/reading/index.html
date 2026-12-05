@@ -2317,7 +2317,7 @@ row number together. <a href="../../recipes/lakehouse/">A Parquet lakehouse</a> 
 <tr>
 <td><code>ignore_errors</code></td>
 <td><code>false</code></td>
-<td>report a file that is not an X12 interchange as a <code>diagnostics</code> row and go on</td>
+<td>report a file that is not an X12 interchange as a <code>diagnostics</code> row and go on. A file of another transaction set still fails the query</td>
 </tr>
 <tr>
 <td><code>mask_key</code></td>
@@ -2336,6 +2336,13 @@ row number together. <a href="../../recipes/lakehouse/">A Parquet lakehouse</a> 
 </tr>
 </tbody>
 </table>
+<p><code>read_835</code> refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
+the file, the segment and the codes: its first <code>GS08</code> declares no version of the spec it is checked
+against and its <code>ST01</code> holds a code outside that spec's. Without <code>version</code>, the spec is the 835
+built-in the file's <code>GS08</code> chooses, or the default 835 when it chooses none, as for an 837P. A
+wrong <code>ST01</code> under the spec's own <code>GS08</code> is a diagnostic. The refusal fails the query, also with
+<code>ignore_errors := true</code> and for the <code>diagnostics</code> table: read a folder that mixes transaction sets
+with a glob that matches only the 835s.</p>
 <div class="admonition note">
 <p class="admonition-title">Forwarding a macro parameter</p>
 <p>Inside a macro with a literal path, forward the parameter with <code>=</code>, as in

@@ -2738,8 +2738,8 @@ components are 1-based. The code names differ from the JSON in three places: a t
 <tr>
 <td><code>parent</code></td>
 <td>no</td>
-<td>Name of the enclosing loop; none for a top-level loop.</td>
-<td><code>LoopDef::parent</code></td>
+<td>Name of the enclosing loop, or a list of loops (<code>["2000B", "2000C"]</code>); none for a top-level loop. A list is read as one copy of the loop, and of every loop under it, under each parent, all under the same name; a list may not be empty, repeat a loop or name one that does not exist, and the copies of a spec may not pass 4,096 loops, nor a weight of 65,536, where each copy weighs one plus one for each occurrence, element entry and code it lists. The paragraph after the <code>trigger</code> table says how it reads.</td>
+<td><code>LoopDef::parent</code>, <code>spec_load/build_copies.rs</code></td>
 </tr>
 <tr>
 <td><code>trigger</code></td>
@@ -2764,6 +2764,12 @@ components are 1-based. The code names differ from the JSON in three places: a t
 <td>no</td>
 <td>Most instances under one parent instance; at least 1.</td>
 <td><code>LoopDef::max</code>, <code>check/occurrences.rs</code></td>
+</tr>
+<tr>
+<td><code>under</code></td>
+<td>no</td>
+<td>For a loop whose <code>parent</code> lists several loops, its own <code>usage</code> and <code>max</code> under some of them, by parent name: <code>{"&lt;parent&gt;": {"usage": "required", "max": 1}}</code>. Each defaults to the loop's own.</td>
+<td><code>UnderModel</code>, <code>spec_load/build_loops.rs</code></td>
 </tr>
 <tr>
 <td><code>end</code></td>
@@ -2797,10 +2803,18 @@ components are 1-based. The code names differ from the JSON in three places: a t
 <tr>
 <td><code>where</code></td>
 <td>no</td>
-<td>Conditions on the segment's elements: <code>{"&lt;position&gt;": "&lt;value&gt;"}</code>. All must hold.</td>
+<td>Conditions on the segment's elements: <code>{"&lt;position&gt;": "&lt;value&gt;"}</code>, or a list of values at a position: <code>{"1": ["DN", "P3"]}</code>, any of which holds. All positions must hold. Sibling loops that select at one position of the same segment may not share a code unless their lists are equal. An occurrence the trigger opens on has a qualifier that holds exactly the trigger's codes.</td>
 </tr>
 </tbody>
 </table>
+<p>A loop under several parents is compiled to one copy per parent, each copy under its parent's
+copies, so the compiled spec stays a tree. Every copy keeps the loop's name: reading opens the copy
+under the innermost open parent that holds the loop, instances are numbered across all copies
+(<code>2300#3</code> is the third <code>2300</code> of the file, whichever parent holds it), and a table, a balancing rule or a batch that names the
+loop reads every copy. A guide sets a copy's <code>usage</code> and <code>max</code> with <code>under</code>, keyed by the parent.
+Tables on a listed parent that itself sits under another parent, together with tables on the loop
+and below it, are refused when the spec loads for now. Writing a table anchored on such a loop, or a
+column that reads it under several parents at once, is refused with the loop and its parents.</p>
 <p><code>control</code>, four required keys and one optional (this is how <code>ST</code>/<code>SE</code>, <code>GS</code>/<code>GE</code> and <code>ISA</code>/<code>IEA</code> are checked):</p>
 <table>
 <thead>

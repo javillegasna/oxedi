@@ -2241,6 +2241,11 @@ start with an <code>ISA</code> segment. Anything else parses, and its problems c
 </div>
 <p><code>parse</code>, <code>parse_file</code> and <code>stream</code> read the version the file declares and use the matching
 built-in spec. To choose another one or extend it, see <a href="../../customize/spec/">the spec</a>.</p>
+<p>A file whose first <code>GS08</code> is <code>005010X222A1</code> reads with the built-in 837 professional claim: its
+own loops and diagnostics, and no tables yet (<code>result.tables</code> is empty). A file of another
+transaction set than the spec reads is refused with <code>oxedi.ParseError</code> when its first <code>GS08</code>
+declares no version the spec covers and its <code>ST01</code> holds a code outside the spec's; a wrong <code>ST01</code>
+under the spec's own <code>GS08</code> is a diagnostic. <code>stream</code> and <code>parse_document</code> do not make that check.</p>
 <p>To share a file's tables without the patient's name, ids and dates, pass <code>mask=</code> to any of them.
 See <a href="../without-patient-data/">Sharing data without patient information</a>.</p>
 <h2 id="use-the-tables">Use the tables<a class="headerlink" href="#use-the-tables" title="Permanent link">&para;</a></h2>

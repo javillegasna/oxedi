@@ -3608,7 +3608,10 @@ structure checker and the projector, and returns the document, the
 tables and every diagnostic. With <code>SpecAuto.FROM_FILE</code>, the built-in spec
 of the version the file declares is used, else the default one; with
 <code>DelimitersAuto.FROM_HEADER</code>, the delimiters are the ones the <abbr title="Interchange control header segment">ISA</abbr> states.
-With <code>mask</code>, the patient data of the tables and diagnostics is hidden.</p>
+With <code>mask</code>, the patient data of the tables and diagnostics is hidden.
+A file that declares none of the spec's versions and whose transaction
+header holds a code the spec does not read there (an 837 read with an 835
+spec) raises <code>ParseError</code>.</p>
 
 
     </div>
@@ -3661,7 +3664,9 @@ With <code>mask</code>, the patient data of the tables and diagnostics is hidden
 validators. Returns the document, the built-in spec of the version the file
 declares (the default one when it declares none) and the bytes before the
 first segment's text (byte order mark and whitespace before the <abbr title="Interchange control header segment">ISA</abbr>). Input
-without an <abbr title="Interchange control header segment">ISA</abbr> raises <code>ParseError</code>, as <code>parse</code> does.</p>
+without an <abbr title="Interchange control header segment">ISA</abbr> raises <code>ParseError</code>, as <code>parse</code> does. It does not check the
+transaction set: an 837 whose version no built-in declares gives the
+default 835.</p>
 
 
     </div>
@@ -3718,9 +3723,10 @@ input is read; the spec the file chooses checks it once the header is read.</p>
 
         <p>Hides the patient data of a parse: the columns the spec flags as
 patient data are replaced by keyed tokens or shifted dates, and the
-diagnostics that quote them are masked the same way. The same key always
-gives the same token, so rows still join on it; without the key the
-originals cannot be recovered.</p>
+diagnostics that quote them are masked the same way. With a spec that
+flags no column (one with no tables), every value a diagnostic quotes is
+masked as a token. The same key always gives the same token, so rows still
+join on it; without the key the originals cannot be recovered.</p>
 
 
 

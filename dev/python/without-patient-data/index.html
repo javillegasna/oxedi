@@ -2335,6 +2335,9 @@ so it also hides the value of a diagnostic about the payer, the payee or a provi
 about a <code>DTM*405</code> date or a payer <code>REF02</code>. Amounts a diagnostic quotes stay as they are.
 A <code>LengthOutOfRange</code> diagnostic still states the length of the original value. With
 <code>dates=oxedi.DateMode.SHIFT</code>, a date inside a diagnostic is reduced to its year.</p>
+<p>A spec that flags no column, such as the 837P built-in, which has no tables yet, says nothing
+about where patient data sits. With a mask, every value its diagnostics quote is then masked
+as a token, codes and amounts included. Only the control numbers and counts of the envelope and the segment ids still print as written, as they do for an 835.</p>
 <h2 id="choose-what-happens-to-dates">Choose what happens to dates<a class="headerlink" href="#choose-what-happens-to-dates" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

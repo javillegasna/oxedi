@@ -1184,6 +1184,9 @@ def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FRO
     of the version the file declares is used, else the default one; with
     `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
     With `mask`, the patient data of the tables and diagnostics is hidden.
+    A file that declares none of the spec's versions and whose transaction
+    header holds a code the spec does not read there (an 837 read with an 835
+    spec) raises `ParseError`.
     """
 
 def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, builtins.int]:
@@ -1192,7 +1195,9 @@ def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, buil
     validators. Returns the document, the built-in spec of the version the file
     declares (the default one when it declares none) and the bytes before the
     first segment's text (byte order mark and whitespace before the ISA). Input
-    without an ISA raises `ParseError`, as `parse` does.
+    without an ISA raises `ParseError`, as `parse` does. It does not check the
+    transaction set: an 837 whose version no built-in declares gives the
+    default 835.
     """
 
 def run_kit(manifest: builtins.str, stack: Valid, files: typing.Mapping[builtins.str, builtins.bytes]) -> KitReport:

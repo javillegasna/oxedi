@@ -226,6 +226,18 @@ fn an_837p_file_uses_the_837p_spec_and_shows_no_table() {
 }
 
 #[test]
+fn an_837_file_no_built_in_declares_is_refused_by_the_default_835() {
+    let institutional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~\
+        GS*HC*SENDER*RECEIVER*20260101*1200*1*X*005010X223A2~ST*837*0001*005010X223A2~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    assert_eq!(
+        view(institutional).expect_err("refused"),
+        "segment #2 ST01 holds \"837\", not a code the spec reads there (\"835\"), and the file \
+         declares no version the spec covers at GS08 (\"005010X221A1\"): it is another transaction \
+         set or guide than the spec reads; read it with a spec of its own"
+    );
+}
+
+#[test]
 fn a_null_cell_is_none_and_a_value_is_its_text() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../oxedi_core/tests/fixtures/balanced_5010_sample.txt");

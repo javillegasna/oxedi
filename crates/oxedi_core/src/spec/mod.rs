@@ -27,7 +27,7 @@
 //! `syntax` the rules on which elements of a segment are present; `rule` what an element
 //! allows where a segment is read or written;
 //! `version` the version a compiled spec declares and the choice of a spec by
-//! it; `test_support` (test builds only) the small specs and helpers the tests
+//! it; `transaction` the refusal of a file of another transaction set; `test_support` (test builds only) the small specs and helpers the tests
 //! of the spec, of its loading, of the projector, of the engine and of the
 //! tree share.
 
@@ -49,6 +49,7 @@ mod tables;
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
+mod transaction;
 mod unknown;
 mod version;
 
@@ -64,6 +65,7 @@ pub use schema::{
 pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
 pub use tables::{ColumnSource, Repeat, Summary, TableDef};
+pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 

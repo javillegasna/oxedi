@@ -20,7 +20,7 @@ pub use batches::{Batch, BatchBy, Batches};
 pub use choice::{ChosenSpec, DelimiterChoice, SpecChoice};
 pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
-pub use read::{ReadOptions, Reading, read, read_tables, read_tree};
+pub use read::{ReadOptions, Reading, check_transaction, read, read_tables, read_tree};
 
 // The errors of the checked values a binding passes in.
 pub use crate::delimiters::{DelimiterLength, DelimiterRole};
@@ -34,8 +34,9 @@ pub use crate::conformance::{
     CaseFault, CaseReport, Difference, KitReport, Line, Outcome, run_kit,
 };
 pub use crate::spec::{
-    BatchLoopError, BatchesError, ColumnSource, Control, LoopDef, LoopId, ROW_COLUMN, Repeat, Spec,
-    TableDef, UnknownColumn, UnknownTable, require_column, spec_schema, table_columns,
+    BatchLoopError, BatchesError, ColumnSource, Control, LoopDef, LoopId, OtherTransaction,
+    ROW_COLUMN, Repeat, Spec, TableDef, UnknownColumn, UnknownTable, require_column, spec_schema,
+    table_columns,
 };
 pub use crate::spec_load::{
     Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,

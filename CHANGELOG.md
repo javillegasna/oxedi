@@ -42,6 +42,16 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `result.tables` is empty, a table asked for by name raises `KeyError`, and the viewer shows no
   table. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
   `Spec.builtin` still names the 835.
+- A file of another transaction set or guide than the spec reads is refused when both of its marks
+  disagree with the spec: its GS08 is none of the versions the spec declares, and its `ST01` (any
+  element of the transaction header the spec gives codes) holds a code outside the spec's. Then
+  `oxedi.parse` and `oxedi.parse_file` raise `ParseError` naming the segment, the code, the spec's
+  codes and versions, and the viewer shows that error. So an 837 read with `spec=Spec.builtin(...)`,
+  or an 837 whose GS08 no built-in declares (read with the default 835), is refused instead of read
+  as an 835. A wrong `ST01` under the spec's own GS08 is read with a diagnostic, as before, and a
+  spec that declares no version or gives the header no codes refuses nothing. `oxedi.stream` and
+  `oxedi.parse_document` do not check. Rust: `api::check_transaction` and `OtherTransaction` are
+  new.
 
 ### Changed
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010

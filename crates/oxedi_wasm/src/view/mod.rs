@@ -4,7 +4,7 @@
 
 use oxedi_core::api::{Cell, DateMode, Diagnostic, Document, LoopTree, Mask, NodeId, Spec, Tables};
 use oxedi_core::api::{Detail, Place, Problem, ProblemRecord};
-use oxedi_core::api::{ReadOptions, read_tree};
+use oxedi_core::api::{ReadOptions, check_transaction, read_tree};
 use serde::Serialize;
 use std::sync::Arc;
 
@@ -136,6 +136,7 @@ fn view_with(bytes: &[u8], mask: Option<&Mask>) -> Result<View, String> {
     let (reading, tree) = read_tree(bytes, options).map_err(|err| err.to_string())?;
     let spec = reading.spec.spec();
     let document = &reading.document;
+    check_transaction(spec, document).map_err(|err| err.to_string())?;
     let delimiters = document.delimiters();
     let text = |byte: u8| char::from(byte).to_string();
     Ok(View {

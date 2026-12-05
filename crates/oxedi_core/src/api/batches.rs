@@ -46,7 +46,7 @@ impl BatchBy {
 }
 
 /// The deepest loop with a control, the first in spec order on a tie.
-fn innermost_envelope(spec: &Spec) -> Option<LoopId> {
+pub(super) fn innermost_envelope(spec: &Spec) -> Option<LoopId> {
     let depth = |mut parent: Option<LoopId>| {
         let mut depth = 0;
         while let Some(up) = parent {

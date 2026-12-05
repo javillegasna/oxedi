@@ -62,6 +62,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   as before.
 - A dictionary segment may declare its `hierarchy`: which element is a hierarchical level's id and
   which its parent pointer (package format 6).
+- The built-in 005010 dictionary declares the HL segment's hierarchy, so an 837P file's hierarchical
+  ids and parent pointers are checked.
 - Two SNIP 2 diagnostics check hierarchical levels: `HierarchyIdOutOfSequence` and
   `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
 

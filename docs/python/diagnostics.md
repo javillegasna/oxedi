@@ -108,6 +108,19 @@ The bytes include the line break before the segment, which belongs to it.
     | `BalanceMismatch` | The amounts of a balancing rule do not add up in one loop. |
     | `External` | A finding of another validator, such as pyx12. |
 
+## Hierarchy faults in an 837P file
+
+oxedi and [pyx12](pyx12.md) both report a hierarchical (`HL`) id that does not count up and a
+parent pointer that names no valid parent, and they differ on three points:
+
+- pyx12 accepts as the parent the previous level or one of that level's ancestors, even a sibling
+  of the new level; oxedi asks for the level that encloses the level in the file's order.
+- pyx12 reports a parent pointer on a top level as an element marked not used (`I10`); oxedi
+  reports it as `HierarchyParentMismatch`.
+- pyx12 compares a pointer with its own count of levels; oxedi compares it with the id written on
+  the level it names. After one id out of sequence, pyx12 therefore also reports the pointers to
+  that level.
+
 ## Report another validator's findings
 
 An adapter to another validator turns each finding into a `Diagnostic`, so the finding sits in

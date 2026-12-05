@@ -149,7 +149,7 @@ fn event_streams_match_the_golden_files() {
 #[test]
 fn event_streams_of_the_837p_fixtures_match_the_golden_files() {
     let dir = golden_dir().join("837p");
-    let outputs: Vec<_> = (common::fixtures_837p().into_iter())
+    let mut outputs: Vec<_> = (common::fixtures_837p_all().into_iter())
         .map(|(name, bytes, delims)| {
             let spec = common::builtin_837p(name, &bytes, delims);
             (
@@ -158,6 +158,18 @@ fn event_streams_of_the_837p_fixtures_match_the_golden_files() {
             )
         })
         .collect();
+    // A faulty fixture's diagnostics sit beside its events; the 837P suite reads them back.
+    outputs.extend(
+        common::fixtures_837p_faults()
+            .into_iter()
+            .map(|(name, bytes, delims)| {
+                let spec = common::builtin_837p(name, &bytes, delims);
+                (
+                    dir.join(format!("{name}.diagnostics.txt")),
+                    common::diagnostics_text(spec, &bytes, delims),
+                )
+            }),
+    );
     let failures = common::compare_goldens(&dir, &outputs, &[]);
     assert!(failures.is_empty(), "{failures:#?}");
 }

@@ -70,22 +70,29 @@ fn broken_837p() -> Vec<u8> {
         .into_bytes()
 }
 
-#[test]
-fn a_spec_that_flags_no_place_masks_every_datum() {
-    let bytes = broken_837p();
+/// The diagnostics of `bytes` read with the built-in spec it names, masked
+/// and plain, in the same order; that spec flags no place.
+fn masked_and_plain(bytes: &[u8]) -> (Vec<Diagnostic>, Vec<Diagnostic>) {
     let mask = mask();
     let options = ReadOptions {
         mask: Some(&mask),
         ..ReadOptions::<Arc<Spec>>::default()
     };
-    let reading = read(&bytes[..], options).unwrap();
+    let reading = read(bytes, options).unwrap();
     assert!(!reading.spec.spec().masks_anything());
-    let plain = read(&bytes[..], ReadOptions::<Arc<Spec>>::default()).unwrap();
-    let written: Vec<&[u8]> = plain.diagnostics.iter().map(|d| &d.datum[..]).collect();
+    let plain = read(bytes, ReadOptions::<Arc<Spec>>::default()).unwrap();
+    assert_eq!(reading.diagnostics.len(), plain.diagnostics.len());
+    (reading.diagnostics, plain.diagnostics)
+}
+
+#[test]
+fn a_spec_that_flags_no_place_masks_every_datum() {
+    let bytes = broken_837p();
+    let (masked, plain) = masked_and_plain(&bytes);
+    let written: Vec<&[u8]> = plain.iter().map(|d| &d.datum[..]).collect();
     let long_name = format!("TESTPERSON{}", "Z".repeat(60));
     assert_eq!(written, [b"MBR000001", long_name.as_bytes()]);
-    assert_eq!(reading.diagnostics.len(), plain.diagnostics.len());
-    for diagnostic in &reading.diagnostics {
+    for diagnostic in &masked {
         let datum = &diagnostic.datum;
         let held = datum.is_empty() || bytes.windows(datum.len()).any(|w| w == &datum[..]);
         assert!(!held, "{diagnostic}");
@@ -94,6 +101,40 @@ fn a_spec_that_flags_no_place_masks_every_datum() {
             "{diagnostic}"
         );
     }
+}
+
+#[test]
+fn a_spec_that_flags_no_place_masks_every_hierarchical_id_and_pointer() {
+    let bytes = include_bytes!("../../../tests/fixtures/837p/hierarchy_faults.837");
+    let (masked, plain) = masked_and_plain(bytes);
+    // Transaction 0006 writes the non-numeric id `A` on its fourth level.
+    let level_a = |d: &&Diagnostic| d.rule.kind() == "HierarchyIdOutOfSequence" && d.datum == b"A";
+    assert_eq!(plain.iter().filter(level_a).count(), 1);
+    for (masked, written) in masked.iter().zip(&plain) {
+        assert!(masked.rule.kind().starts_with("Hierarchy"), "{masked}");
+        assert_ne!(masked.datum, written.datum, "{masked}");
+        let text = masked.to_string();
+        let quoted = format!("\"{}\"", String::from_utf8_lossy(&written.datum));
+        assert!(!text.contains(&quoted), "{text}");
+        assert!(!text.contains("\"A\""), "{text}");
+    }
+    // A parent fault names the enclosing level by its loop, its ordinal in
+    // the stream and its trigger's index, never by the id written on it: the
+    // levels named in transactions 0003 and 0004 carry the ids 1 and 2.
+    let named: Vec<String> = (masked.iter())
+        .filter(|d| d.rule.kind() == "HierarchyParentMismatch")
+        .filter_map(|d| Some(d.rule.to_string().split_once(" under ")?.1.to_string()))
+        .collect();
+    let or_move = ", or move the level under the one it names";
+    assert_eq!(
+        named,
+        [
+            "loop 2000A#1 opened at segment #7: write that level's id".to_string(),
+            format!("loop 2000B#4 opened at segment #81: write that level's id{or_move}"),
+            format!("loop 2000A#3 opened at segment #110: write that level's id{or_move}"),
+            format!("loop 2000B#7 opened at segment #161: write that level's id{or_move}"),
+        ]
+    );
 }
 
 #[test]

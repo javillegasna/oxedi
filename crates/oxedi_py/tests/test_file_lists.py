@@ -8,6 +8,7 @@ from conftest import (
     CORE_TESTS,
     FIXTURES,
     FIXTURES_837P,
+    FIXTURES_837P_FAULTS,
     PYX12_GOLDEN,
     REGENERATE,
     SAMPLES,
@@ -37,8 +38,8 @@ def test_every_837p_fixture_is_in_its_list():
     """The 837P files sit in a folder of their own, the only one under fixtures."""
     fixtures = CORE_TESTS / "fixtures"
     on_disk = _files_in(fixtures / "837p")
-    missing = sorted(on_disk - set(FIXTURES_837P))
-    stale = sorted(set(FIXTURES_837P) - on_disk)
+    missing = sorted(on_disk - set(FIXTURES_837P + FIXTURES_837P_FAULTS))
+    stale = sorted(set(FIXTURES_837P + FIXTURES_837P_FAULTS) - on_disk)
     assert not missing and not stale, (
         f"tests/fixtures/837p: files missing from FIXTURES_837P in conftest.py: {missing}; "
         f"listed but not on disk: {stale}"

@@ -48,12 +48,14 @@ and 999. The plan:
   reshape.
 - Patient data columns are flagged from the guide, and masking refuses a spec with no flagged
   column, so a generated spec never seems to hide data it does not.
-- A check that hierarchical (HL) parent pointers agree with the nesting.
 - Proven first on the 835 (the generated spec must match today's), then the 277, the 271 and
   the 837P.
 
 ## Available now
 
+- **Hierarchical (HL) ids and parent pointers are checked against the nesting.** A spec declares
+  which elements are a level's id and parent; the 837P does. See
+  [Diagnostics](python/diagnostics.md).
 - **Read an 837P**: a file declaring `005010X222A1` reads with its own built-in, generated from
   pyx12's map, into loops and diagnostics. Tables come next. See
   [Reading](python/reading.md).

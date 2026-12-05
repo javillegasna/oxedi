@@ -44,6 +44,8 @@ FIXTURES_837P = [
     "two_transactions.837",
     "two_billing_providers.837",
 ]
+# The 837P files that break a rule on purpose.
+FIXTURES_837P_FAULTS = ["hierarchy_faults.837"]
 SAMPLES = [
     "edi835_test_davisvision.RMT",
     "edi835_test_eyemed.RMT",

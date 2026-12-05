@@ -26,7 +26,7 @@ fn a_package_reads_its_header_and_keeps_its_spec() {
 
 #[test]
 fn every_format_up_to_the_readers_reads() {
-    assert_eq!(PackageHeader::FORMAT, 3);
+    assert_eq!(PackageHeader::FORMAT, 4);
     for n in 1..=PackageHeader::FORMAT {
         let header = HEADER.replace("\"format\":1", &format!("\"format\":{n}"));
         assert!(Package::from_json(&package_text(&header, "{}")).is_ok());
@@ -35,20 +35,20 @@ fn every_format_up_to_the_readers_reads() {
 
 #[test]
 fn a_newer_format_is_refused_naming_both_before_its_keys() {
-    let header = r#"{"format":4,"id":"test/envelope/005010","layers":["envelope"],"bases":[],"hierarchy":{}}"#;
+    let header = r#"{"format":5,"id":"test/envelope/005010","layers":["envelope"],"bases":[],"hierarchy":{}}"#;
     let err = read_err(&package_text(header, "{}"));
     assert!(matches!(
         err,
         SpecError::BadHeader {
             reason: HeaderError::FormatTooNew {
-                found: 4,
-                reader: 3
+                found: 5,
+                reader: 4
             }
         }
     ));
     assert_eq!(
         err.to_string(),
-        "the package header is invalid: package format 4 is newer than 3, the newest format this reader takes; read the package with a newer oxedi, or write it in format 3"
+        "the package header is invalid: package format 5 is newer than 4, the newest format this reader takes; read the package with a newer oxedi, or write it in format 4"
     );
 }
 

@@ -101,10 +101,40 @@ def arrow(tables):
     return out
 
 
-def assert_same(before, after):
+# The loops the 835's tables are anchored on.
+TABLE_LOOPS = {b"transaction", b"2100", b"2110"}
+
+
+def held_edges(tables):
+    """The edges whose child and parent loops both anchor a table, in order."""
+    return [
+        edge
+        for edge in pyarrow.table(tables["edges"]).to_pylist()
+        if edge["child_loop"] in TABLE_LOOPS and edge["parent_loop"] in TABLE_LOOPS
+    ]
+
+
+def claim_transactions(tables):
+    """Each claim's ordinal with its transaction's, found by climbing the edges."""
+    edges = pyarrow.table(tables["edges"]).to_pylist()
+    parent = {
+        (edge["child_loop"], edge["child_ordinal"]): (edge["parent_loop"], edge["parent_ordinal"])
+        for edge in edges
+    }
+    found = []
+    for edge in (edge for edge in edges if edge["child_loop"] == b"2100"):
+        at = (edge["child_loop"], edge["child_ordinal"])
+        while at[0] != b"transaction":
+            at = parent[at]
+        found.append((edge["child_ordinal"], at[1]))
+    return found
+
+
+def assert_same(before, after, apart=frozenset()):
+    """Every table but those named in ``apart`` is equal before and after."""
     first, second = arrow(before), arrow(after)
     assert first.keys() == second.keys()
-    for name in first:
+    for name in first.keys() - apart:
         assert first[name].equals(second[name]), name
 
 
@@ -159,11 +189,19 @@ def test_a_file_with_findings_is_refused_and_written_only_when_allowed(name):
     data, findings = oxedi.write(tables, envelope(), allow_findings=True)
     assert [str(f) for f in findings] == [str(f) for f in refused]
     again = oxedi.parse(data)
-    assert {table: len(again.tables[table]) for table in again.tables.keys()} == {
-        table: len(tables[table]) for table in tables.keys()
+    declared = [table for table in tables.keys() if table != "edges"]
+    assert {table: len(again.tables[table]) for table in declared} == {
+        table: len(tables[table]) for table in declared
     }
+    # The writer rebuilds the loop instances no table holds (such as 2000)
+    # from the rows, and a file with findings may nest its claims under more
+    # of them than the writer writes, so only the edges between two loops
+    # that tables hold must come back as they were read, and each claim must
+    # come back in its transaction through the instances between them.
+    assert held_edges(again.tables) == held_edges(tables)
+    assert claim_transactions(again.tables) == claim_transactions(tables)
     if name in EXCERPTS:
-        assert_same(tables, again.tables)
+        assert_same(tables, again.tables, apart={"edges"})
         assert [(f.kind, f.diagnostic.kind) for f in findings] == [
             ("ReadBack", "BalanceMismatch")
         ] * len(findings)

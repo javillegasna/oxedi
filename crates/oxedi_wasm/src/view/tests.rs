@@ -227,7 +227,11 @@ fn an_837p_file_uses_the_837p_spec_and_shows_only_the_edges_table() {
         panic!("{:?}", view.tables);
     };
     assert_eq!(edges.name, "edges");
-    assert_eq!(edges.rows, 0);
+    let loops: Vec<&Option<String>> = edges.columns[0].values.iter().collect();
+    assert_eq!(
+        loops,
+        [&Some("group".to_string()), &Some("transaction".to_string())]
+    );
 }
 
 #[test]

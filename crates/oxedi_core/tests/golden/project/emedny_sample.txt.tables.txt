@@ -31,6 +31,24 @@ row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: de
 8 | 58 | 0 | 2 | ∅ | 2.75 | ∅ | ∅ | 0.00 | V2700 | HC | 2010-01-01 | 0.00
 9 | 62 | 0 | 2 | ∅ | 20.00 | ∅ | ∅ | 0.00 | S0580 | HC | 2010-01-01 | 0.00
 
-## edges (rows: 0)
+## edges (rows: 18)
 child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+group | 1 | interchange | 1 | nesting
+transaction | 1 | group | 1 | nesting
+1000A | 1 | transaction | 1 | nesting
+1000B | 1 | transaction | 1 | nesting
+2000 | 1 | transaction | 1 | nesting
+2100 | 1 | 2000 | 1 | nesting
+2110 | 1 | 2100 | 1 | nesting
+2110 | 2 | 2100 | 1 | nesting
+2110 | 3 | 2100 | 1 | nesting
+2110 | 4 | 2100 | 1 | nesting
+2100 | 2 | 2000 | 1 | nesting
+2110 | 5 | 2100 | 2 | nesting
+2110 | 6 | 2100 | 2 | nesting
+2100 | 3 | 2000 | 1 | nesting
+2110 | 7 | 2100 | 3 | nesting
+2110 | 8 | 2100 | 3 | nesting
+2110 | 9 | 2100 | 3 | nesting
+2110 | 10 | 2100 | 3 | nesting
 

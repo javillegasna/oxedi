@@ -109,6 +109,24 @@ row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64
 8 | 59 | 0 | 0 | 2 | 8 | 2010-01-01 | 472
 9 | 63 | 0 | 0 | 2 | 9 | 2010-01-01 | 472
 
-## edges (rows: 0)
+## edges (rows: 18)
 child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+group | 1 | interchange | 1 | nesting
+transaction | 1 | group | 1 | nesting
+1000A | 1 | transaction | 1 | nesting
+1000B | 1 | transaction | 1 | nesting
+2000 | 1 | transaction | 1 | nesting
+2100 | 1 | 2000 | 1 | nesting
+2110 | 1 | 2100 | 1 | nesting
+2110 | 2 | 2100 | 1 | nesting
+2110 | 3 | 2100 | 1 | nesting
+2110 | 4 | 2100 | 1 | nesting
+2100 | 2 | 2000 | 1 | nesting
+2110 | 5 | 2100 | 2 | nesting
+2110 | 6 | 2100 | 2 | nesting
+2100 | 3 | 2000 | 1 | nesting
+2110 | 7 | 2100 | 3 | nesting
+2110 | 8 | 2100 | 3 | nesting
+2110 | 9 | 2100 | 3 | nesting
+2110 | 10 | 2100 | 3 | nesting
 

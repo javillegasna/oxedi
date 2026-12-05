@@ -12,6 +12,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ### Added
 - Every spec lists an `edges` table, after its declared tables, and `edges` is reserved as a table
   name and as a `ref`.
+- The `edges` table holds one row per loop instance with the instance it sits in: `child_loop`,
+  `child_ordinal`, `parent_loop`, `parent_ordinal` and `kind` (today always `nesting`); ordinals
+  count each loop name from 1 across the file; an interchange, which sits in nothing, has no row.
 - A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
   five X12 kinds. They are read, checked for form, checked against a file and written back.
   Package format 4 carries them.

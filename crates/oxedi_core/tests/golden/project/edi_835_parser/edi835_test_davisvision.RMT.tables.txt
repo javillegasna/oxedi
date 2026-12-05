@@ -70,6 +70,14 @@ row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64
 0 | 22 | 0 | 0 | 0 | 0 | 2023-11-24 | 472
 1 | 26 | 0 | 0 | 0 | 1 | 2023-11-24 | 472
 
-## edges (rows: 0)
+## edges (rows: 8)
 child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+group | 1 | interchange | 1 | nesting
+transaction | 1 | group | 1 | nesting
+1000A | 1 | transaction | 1 | nesting
+1000B | 1 | transaction | 1 | nesting
+2000 | 1 | transaction | 1 | nesting
+2100 | 1 | 2000 | 1 | nesting
+2110 | 1 | 2100 | 1 | nesting
+2110 | 2 | 2100 | 1 | nesting
 

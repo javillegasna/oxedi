@@ -9,6 +9,9 @@ and the extension has its own version.
 
 ### Added
 - `oxedi_schema` lists the `edges` table.
+- `read_835(…, table_name := 'edges')` reads one row per loop instance with the instance it sits
+  in, each named by its loop and its 1-based ordinal among the instances of that loop name in the
+  file.
 
 ### Changed
 - `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it

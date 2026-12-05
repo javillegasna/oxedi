@@ -20,6 +20,16 @@
 //! number their rows, so the parent references of the kept ones do not
 //! change, but read no column and store no row.
 //!
+//! The `edges` table gets one row each time an instance opens inside
+//! another: the instance and the one it opens in, each named by its loop and
+//! its ordinal among the instances of its loop name (the engine's count,
+//! which runs over the whole stream), and the kind of the link. The
+//! projector keeps a stack of the open instances, pushed when one opens and
+//! popped when it closes, so the parent is the top of the stack when an
+//! instance opens: one push, one look and one row per instance, in the same
+//! pass as every other table. An instance at the root opens in nothing and
+//! has no row.
+//!
 //! Every captured segment the spec defines is checked element by element as
 //! it arrives: required elements, types, lengths, codes and composite
 //! shapes, then the segment's syntax rules on which elements are present (an
@@ -66,8 +76,8 @@
 //! `carry` the values read from loops above a table's anchor; `mask` the
 //! masking of rows and datums; `quote` the rewrite of another validator's
 //! message so it no longer quotes flagged values; `row` the row and slot
-//! state and the opening and closing of a row; `edges` the `edges` table and
-//! its coded columns.
+//! state and the opening and closing of a row; `edges` the stack of open
+//! instances and the rows of the `edges` table.
 //! This file holds the projector and its event dispatch.
 
 mod carry;
@@ -93,7 +103,7 @@ use crate::spec::{
 
 use carry::{Carried, carried};
 use check::Checked;
-use edges::edges_table;
+use edges::{OpenInstances, edges_table};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -121,6 +131,10 @@ pub struct Projector<'s> {
     mask: Option<&'s Mask>,
     /// The positions flagged columns read, for masking diagnostic datums.
     datums: Option<mask::DatumMask<'s>>,
+    /// The loop instances open at this point of the stream, outermost first.
+    open: OpenInstances,
+    /// The index of the `edges` table in [`Spec::tables`], when the spec has one.
+    edges: Option<usize>,
 }
 
 impl<'s> Projector<'s> {
@@ -158,6 +172,10 @@ impl<'s> Projector<'s> {
                 table,
             });
         }
+        let edges = spec
+            .tables()
+            .iter()
+            .position(|def| def.kind == TableKind::Edges);
         Self {
             spec,
             separator: delimiters.component,
@@ -171,6 +189,8 @@ impl<'s> Projector<'s> {
             diagnostics: Vec::new(),
             mask: None,
             datums: None,
+            open: OpenInstances::default(),
+            edges,
         }
     }
 
@@ -226,6 +246,7 @@ impl<'s> Projector<'s> {
             state.next = 0;
             state.carried.iter_mut().for_each(Carried::clear);
         }
+        self.open.clear();
         if let Some(datums) = &self.datums {
             datums.apply(&mut self.diagnostics, None);
         }
@@ -266,7 +287,7 @@ impl<'s> Projector<'s> {
                 instance,
                 segment: trigger,
                 ..
-            } => self.opened(instance.loop_id, trigger),
+            } => self.opened(instance, trigger),
             Event::Captured {
                 instance,
                 occurrence,
@@ -277,7 +298,7 @@ impl<'s> Projector<'s> {
                     self.captured(instance.loop_id, segment, occurrence);
                 }
             }
-            Event::LoopClosed { instance } => self.closed(instance.loop_id),
+            Event::LoopClosed { instance } => self.closed(instance),
             Event::Unmatched { .. } | Event::Empty { .. } => {}
         }
     }

@@ -148,6 +148,16 @@ impl<'s> Projector<'s> {
         }
     }
 
+    /// Reports the row `error` refused, which its table did not store; the
+    /// diagnostic sits on segment `segment` (0-based index).
+    pub(super) fn report_row_dropped(&mut self, error: RowError, segment: usize) {
+        let (table, column) = match error {
+            RowError::Cell { table, column, .. } => (table, Some(column)),
+            RowError::Arity { table, .. } => (table, None),
+        };
+        self.push_diagnostic(Rule::RowDropped { table, column }, segment, None, None, &[]);
+    }
+
     pub(super) fn report(
         &mut self,
         rule: Rule,

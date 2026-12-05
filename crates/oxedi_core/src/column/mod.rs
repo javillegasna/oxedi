@@ -24,7 +24,7 @@ use crate::value::{ColumnType, date_display, decimal_display, time_display};
 mod coded;
 mod table;
 
-pub use coded::Coded;
+pub(crate) use coded::Coded;
 pub use table::{RowError, Table, Tables};
 
 /// One validity bit per row, least significant bit first; a set bit means

@@ -111,7 +111,7 @@ impl Table {
     /// column order, without the per-cell checks of [`Table::push_row`]: a
     /// code is checked against its column's list, an integer against its
     /// column's type. Either every value is appended or, on error, none is.
-    pub fn push_coded(&mut self, values: &[Coded]) -> Result<(), RowError> {
+    pub(crate) fn push_coded(&mut self, values: &[Coded]) -> Result<(), RowError> {
         if values.len() != self.columns.len() {
             return Err(RowError::Arity {
                 table: self.name.clone(),

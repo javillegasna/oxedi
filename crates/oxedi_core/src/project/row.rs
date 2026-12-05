@@ -3,7 +3,7 @@
 //! closes.
 
 use crate::column::{Cell, Table};
-use crate::spec::LoopId;
+use crate::engine::Instance;
 use crate::spec::{Relation, Watcher};
 use crate::vocabulary::Pick;
 
@@ -151,7 +151,9 @@ impl TableState {
 }
 
 impl Projector<'_> {
-    pub(super) fn opened(&mut self, id: LoopId, trigger: usize) {
+    pub(super) fn opened(&mut self, instance: Instance, trigger: usize) {
+        self.edge_opened(&instance, trigger);
+        let id = instance.loop_id;
         self.reset_carried(id);
         let Some(index) = self.spec.reads().anchored(id) else {
             return;
@@ -186,8 +188,9 @@ impl Projector<'_> {
         state.open = true;
     }
 
-    pub(super) fn closed(&mut self, id: LoopId) {
-        if let Some(index) = self.spec.reads().anchored(id) {
+    pub(super) fn closed(&mut self, instance: Instance) {
+        self.open.pop();
+        if let Some(index) = self.spec.reads().anchored(instance.loop_id) {
             let state = &mut self.tables[index];
             let append_row = state.open && state.kept;
             state.open = false;

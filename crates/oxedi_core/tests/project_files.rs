@@ -11,7 +11,7 @@ use oxedi_core::{
     element::Element,
     process::Processor,
     segment::Segment,
-    spec::{LoopId, Spec},
+    spec::{LoopId, Spec, TableKind},
     spec_load::Version,
     tokenizer::Tokenizer,
     tree::LoopTree,
@@ -172,7 +172,11 @@ fn assert_rows_point_at_their_anchors(
         None
     };
     let (tables, _) = common::process(spec, bytes, delims, None);
-    for def in spec.tables() {
+    for def in spec
+        .tables()
+        .iter()
+        .filter(|def| def.kind == TableKind::Declared)
+    {
         let table = tables.get(&def.name).unwrap();
         for row in 0..table.len() {
             assert_eq!(

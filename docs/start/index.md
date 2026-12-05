@@ -58,7 +58,7 @@ print(result.tables)
 ```
 
 ```text
-Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows, edges: 0 rows)
+Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows, edges: 14 rows)
 ```
 
 Open the claims in Polars:

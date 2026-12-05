@@ -1,9 +1,11 @@
 """The transaction-set package of a map: its loops, each with its parent, the segment it opens on
 and its occurrences. A loop opens on its first used place, narrowed by the first element of that
 place that lists codes when it lists exactly one; a place listing several cannot narrow it, which
-matters when a sibling loop opens on the same segment."""
+matters when a sibling loop opens on the same segment. Siblings whose triggers one segment can
+meet both are reported."""
 
 from collections.abc import Sequence
+from itertools import combinations
 
 from .findings import Finding, FindingKind
 from .loops import NamedPlace, WrittenLoop, loops
@@ -70,6 +72,47 @@ def _loop(loop: WrittenLoop, siblings: Sequence[str], findings: list[Finding]) -
     return Loop(loop.node.xid, loop.parent, Trigger(opener.segment, where), occurrences)
 
 
+def _excludes(first: Trigger, second: Trigger) -> bool:
+    """Whether no segment meets both triggers: they ask different codes at one position."""
+    asked = dict(second.where)
+    return any(position in asked and asked[position] != code for position, code in first.where)
+
+
+def _condition(trigger: Trigger) -> str:
+    asked = [f"{trigger.segment}{position:02d} {code}" for position, code in trigger.where]
+    return " and ".join(asked) or f"any {trigger.segment}"
+
+
+def _overlapping(written: Sequence[Loop], several: frozenset[str]) -> list[tuple[Loop, Loop]]:
+    """The pairs of siblings opening on one segment that one segment can open both of. A loop
+    whose trigger lists several codes is left out: its own finding names its siblings."""
+    siblings: dict[tuple[str, str], list[Loop]] = {}
+    for loop in written:
+        if loop.name not in several:
+            siblings.setdefault((loop.parent, loop.trigger.segment), []).append(loop)
+    pairs = (pair for group in siblings.values() for pair in combinations(group, 2))
+    return [(first, second) for first, second in pairs if not _excludes(first.trigger, second.trigger)]
+
+
+def _lists_several(loop: WrittenLoop) -> bool:
+    identity = _identity(_opener(loop))
+    return identity is not None and len(identity[1]) > 1
+
+
+def _overlap_findings(walked: Sequence[WrittenLoop], written: Sequence[Loop]) -> list[Finding]:
+    several = frozenset(loop.node.xid for loop in walked if _lists_several(loop))
+    paths = {loop.node.xid: loop.path for loop in walked}
+    return [
+        Finding(
+            FindingKind.TRIGGERS_OVERLAP,
+            paths[second.name],
+            f"{first.name} opens on {_condition(first.trigger)} and {second.name} on {_condition(second.trigger)} "
+            f"under {second.parent}; one {second.trigger.segment} can open either",
+        )
+        for first, second in _overlapping(written, several)
+    ]
+
+
 def transaction_set(model: TransactionMap) -> tuple[TransactionSetPackage, tuple[Finding, ...]]:
     """The package of `model`; raises `PackageError` for a loop with no used segment to open on."""
     walked = loops(model)
@@ -85,4 +128,4 @@ def transaction_set(model: TransactionMap) -> tuple[TransactionSetPackage, tuple
         (PackageId(AUTHOR, "dictionary", model.release, None, None),),
     )
     package = TransactionSetPackage(header, TransactionSet(_occurrences(walked.transaction), written))
-    return package, tuple(findings)
+    return package, (*findings, *_overlap_findings(walked.loops, written))

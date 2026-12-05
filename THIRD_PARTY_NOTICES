@@ -43,8 +43,7 @@ Used in: the package files under crates/oxedi_core/specs/oxedi/
 (element usage, lengths and code lists derived from its 835 transaction maps,
 dataele.xml and codes.xml), and every package that tools/packages generates from
 its maps. The maps themselves are read from the installed package by
-crates/oxedi_core/scripts/spec_vs_pyx12.py and tools/packages and are not copied
-into the repository.
+tools/packages and are not copied into the repository.
 
 BSD 3-Clause License
 

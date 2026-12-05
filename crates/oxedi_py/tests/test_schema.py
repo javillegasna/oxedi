@@ -6,7 +6,7 @@ import pytest
 import oxedi
 from conftest import ALL_FILES, parse_named
 from oxedi import Spec
-from test_write import CLEAN, envelope
+from test_write import ROUND_TRIP, write_kept
 
 PARENT = b"oxedi.parent"
 
@@ -95,7 +95,7 @@ def test_a_missing_pyarrow_is_named(monkeypatch):
     assert isinstance(info.value.__cause__, ImportError)
 
 
-@pytest.mark.parametrize("name", CLEAN)
+@pytest.mark.parametrize("name", ROUND_TRIP)
 def test_tables_cast_to_the_schema_write_like_the_parsed_tables(name):
     tables = parse_named(name).tables
     schemas = tables.spec.schema()
@@ -105,6 +105,4 @@ def test_tables_cast_to_the_schema_write_like_the_parsed_tables(name):
     }
     for table, frame in cast.items():
         assert frame.schema.equals(schemas[table], check_metadata=True), table
-    assert oxedi.write(cast, envelope(), spec=tables.spec) == oxedi.write(
-        tables, envelope()
-    )
+    assert write_kept(name, cast, spec=tables.spec) == write_kept(name, tables)

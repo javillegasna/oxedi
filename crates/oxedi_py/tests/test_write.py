@@ -46,6 +46,13 @@ REFUSED = [
 # writes back as it was read.
 EXCERPTS = {"edi835_test_file.RMT", "edi835_test_not_available_claim_id.RMT"}
 
+# The real payer file whose rendering provider name lacks the NM108 and NM109
+# the guide requires: strict writing refuses it, so it is written with exactly
+# those findings allowed, and its every cell and pyx12's view of it are then
+# checked as a clean file's are. Each name maps to its (rule, element) pairs.
+KEPT = {"edi835_test_eyemed.RMT": [("RequiredElementMissing", 8), ("RequiredElementMissing", 9)]}
+ROUND_TRIP = CLEAN + list(KEPT)
+
 # What the writer leaves out, so pyx12 cannot find it in the written file:
 # the transaction set header's implementation convention reference.
 UNWRITTEN = {"ST03"}
@@ -66,6 +73,23 @@ def envelope(**changes):
     return oxedi.Envelope(**fields)
 
 
+def write_kept(name, tables, **options):
+    """The file ``tables`` write to: strictly for a clean file; for a kept one,
+    with its own findings allowed, after checking they are exactly those."""
+    if name not in KEPT:
+        return oxedi.write(tables, envelope(), **options)
+    data, findings = oxedi.write(tables, envelope(), allow_findings=True, **options)
+    assert [(f.kind, f.diagnostic.kind, f.diagnostic.element) for f in findings] == [
+        ("ReadBack", *kept) for kept in KEPT[name]
+    ]
+    return data
+
+
+def own_diagnostics(name, diagnostics):
+    """Whether ``diagnostics`` are exactly the file's own: none for a clean file."""
+    return [(d.kind, d.element) for d in diagnostics] == KEPT.get(name, [])
+
+
 def arrow(tables):
     """Every table as a pyarrow table, without the anchor segment's index
     (the written file holds fewer segments)."""
@@ -83,12 +107,11 @@ def assert_same(before, after):
         assert first[name].equals(second[name]), name
 
 
-@pytest.mark.parametrize("name", CLEAN)
+@pytest.mark.parametrize("name", ROUND_TRIP)
 def test_the_tables_of_a_parse_write_back_to_the_same_tables(name):
     result = parse_named(name)
-    data = oxedi.write(result.tables, envelope())
-    again = oxedi.parse(data)
-    assert again.diagnostics == []
+    again = oxedi.parse(write_kept(name, result.tables))
+    assert own_diagnostics(name, again.diagnostics)
     assert_same(result.tables, again.tables)
 
 
@@ -104,11 +127,11 @@ def pyx12_findings(data):
 
 
 @requires_pyx12
-@pytest.mark.parametrize("name", CLEAN)
+@pytest.mark.parametrize("name", ROUND_TRIP)
 def test_pyx12_finds_in_the_written_file_exactly_what_it_finds_in_the_original(name):
     """The original's own findings are pinned by the goldens under golden/pyx12/."""
     original = pyx12_findings(read(name))
-    written = pyx12_findings(oxedi.write(parse_named(name).tables, envelope()))
+    written = pyx12_findings(write_kept(name, parse_named(name).tables))
     element = re.compile(r"\(([A-Z0-9]{2,3}\d{2})\)")
 
     def named(finding):

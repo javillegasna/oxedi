@@ -124,6 +124,10 @@ impl fmt::Display for RowError {
                 f,
                 "table {table:?} has {expected} columns; the row has {found} cells"
             ),
+            RowError::NoColumnAt { table, at, columns } => write!(
+                f,
+                "table {table:?} has {columns} columns; no column is at 0-based position {at}"
+            ),
             RowError::Cell {
                 table,
                 column,

@@ -153,7 +153,7 @@ impl<'s> Projector<'s> {
     pub(super) fn report_row_dropped(&mut self, error: RowError, segment: usize) {
         let (table, column) = match error {
             RowError::Cell { table, column, .. } => (table, Some(column)),
-            RowError::Arity { table, .. } => (table, None),
+            RowError::Arity { table, .. } | RowError::NoColumnAt { table, .. } => (table, None),
         };
         self.push_diagnostic(Rule::RowDropped { table, column }, segment, None, None, &[]);
     }

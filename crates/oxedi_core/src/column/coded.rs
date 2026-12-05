@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use super::table::{check_cells, push_cells};
 use super::{Bitmap, Cell, CellError, Column, ColumnData, RowError, Table};
 
 /// One value of a row appended with [`Table::push_coded`].
@@ -112,13 +113,7 @@ impl Table {
     /// code is checked against its column's list, an integer against its
     /// column's type. Either every value is appended or, on error, none is.
     pub(crate) fn push_coded(&mut self, values: &[Coded]) -> Result<(), RowError> {
-        if values.len() != self.columns.len() {
-            return Err(RowError::Arity {
-                table: self.name.clone(),
-                expected: self.columns.len(),
-                found: values.len(),
-            });
-        }
+        self.check_arity(values.len())?;
         let refused = self
             .columns
             .iter()
@@ -130,6 +125,50 @@ impl Table {
         self.make_room();
         for ((_, data), &value) in self.columns.iter_mut().zip(values) {
             data.push_fitting(value);
+        }
+        self.rows += 1;
+        Ok(())
+    }
+
+    /// Appends one row as [`Table::push_row`] does, except that column `at`
+    /// (0-based) takes `value`, checked as `Table::push_coded` checks it,
+    /// and `cells` holds one cell per other column, in order: a row of cells
+    /// with one coded value, without a search of the coded column's texts.
+    /// Either every value is appended or, on error, none is.
+    // Kept out of line: only a table on loops of several names takes this
+    // path, and inlined it would weigh on every caller of `push_row` beside it.
+    #[inline(never)]
+    pub fn push_row_with(
+        &mut self,
+        cells: &[Cell<'_>],
+        at: usize,
+        value: Coded,
+    ) -> Result<(), RowError> {
+        self.make_room();
+        self.check_arity(cells.len().saturating_add(1))?;
+        let split = self.columns.split_at_checked(at);
+        let Some((before, ((column, data), after))) =
+            split.and_then(|(before, rest)| Some((before, rest.split_first()?)))
+        else {
+            return Err(RowError::NoColumnAt {
+                table: self.name.clone(),
+                at,
+                columns: self.columns.len(),
+            });
+        };
+        if !data.fits(value) {
+            return Err(self.refusal(column, data, value));
+        }
+        // The arity check leaves one cell per column but `at`, so `at` is at
+        // most the number of cells.
+        let (cells_before, cells_after) = cells.split_at_checked(at).unwrap_or((cells, &[]));
+        check_cells(&self.name, before, cells_before)?;
+        check_cells(&self.name, after, cells_after)?;
+        let (before, rest) = self.columns.split_at_mut(at);
+        push_cells(before, cells_before);
+        if let Some(((_, data), after)) = rest.split_first_mut() {
+            data.push_fitting(value);
+            push_cells(after, cells_after);
         }
         self.rows += 1;
         Ok(())

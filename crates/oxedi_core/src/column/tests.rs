@@ -524,6 +524,39 @@ fn a_coded_row_that_does_not_fit_appends_nothing() {
 }
 
 #[test]
+fn a_row_of_cells_with_one_coded_value_is_appended_whole_or_not_at_all() {
+    let mut table = coded_table();
+    table
+        .push_row_with(&[Cell::Int64(7)], 0, Coded::Code(1))
+        .unwrap();
+    assert_eq!(table.render_row(0).as_deref(), Some("claim | 7"));
+    let unlisted = table
+        .push_row_with(&[Cell::Int64(8)], 0, Coded::Code(2))
+        .unwrap_err();
+    assert!(matches!(
+        unlisted,
+        RowError::Cell {
+            source: CellError::NotListed { texts: 2, .. },
+            ..
+        }
+    ));
+    let mistyped = table
+        .push_row_with(&[Cell::Binary(b"x")], 0, Coded::Code(0))
+        .unwrap_err();
+    assert!(matches!(mistyped, RowError::Cell { ref column, .. } if column == "n"));
+    let past = table
+        .push_row_with(&[Cell::Null], 2, Coded::Null)
+        .unwrap_err();
+    assert_eq!(
+        past.to_string(),
+        "table \"t\" has 2 columns; no column is at 0-based position 2"
+    );
+    assert!(std::error::Error::source(&past).is_none());
+    assert_eq!(table.len(), 1);
+    assert!(table.columns().iter().all(|(_, data)| data.len() == 1));
+}
+
+#[test]
 fn a_coded_column_equals_a_binary_column_with_the_same_rows() {
     let mut coded = coded_table();
     coded

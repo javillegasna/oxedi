@@ -17,6 +17,15 @@ pub enum RowError {
         /// Cells in the row.
         found: usize,
     },
+    /// A value was given for a column position the table does not have.
+    NoColumnAt {
+        /// The table.
+        table: String,
+        /// The 0-based column position given.
+        at: usize,
+        /// Columns in the table.
+        columns: usize,
+    },
     /// One cell does not fit its column.
     Cell {
         /// The table.
@@ -33,7 +42,7 @@ impl std::error::Error for RowError {
         match self {
             // `Cell` prints the cell error in full, so the chain stops here
             // instead of printing it a second time.
-            RowError::Arity { .. } | RowError::Cell { .. } => None,
+            RowError::Arity { .. } | RowError::NoColumnAt { .. } | RowError::Cell { .. } => None,
         }
     }
 }
@@ -129,25 +138,24 @@ impl Table {
     /// cell is appended or, on error, none is.
     pub fn push_row(&mut self, cells: &[Cell<'_>]) -> Result<(), RowError> {
         self.make_room();
-        if cells.len() != self.columns.len() {
-            return Err(RowError::Arity {
-                table: self.name.clone(),
-                expected: self.columns.len(),
-                found: cells.len(),
-            });
-        }
-        for ((column, data), &cell) in self.columns.iter().zip(cells) {
-            data.check(cell).map_err(|source| RowError::Cell {
-                table: self.name.clone(),
-                column: column.clone(),
-                source,
-            })?;
-        }
-        for ((_, data), &cell) in self.columns.iter_mut().zip(cells) {
-            data.push_checked(cell);
-        }
+        self.check_arity(cells.len())?;
+        check_cells(&self.name, &self.columns, cells)?;
+        push_cells(&mut self.columns, cells);
         self.rows += 1;
         Ok(())
+    }
+
+    /// A [`RowError::Arity`] unless a row of `found` values has one per column.
+    #[inline]
+    pub(super) fn check_arity(&self, found: usize) -> Result<(), RowError> {
+        if found == self.columns.len() {
+            return Ok(());
+        }
+        Err(RowError::Arity {
+            table: self.name.clone(),
+            expected: self.columns.len(),
+            found,
+        })
     }
 
     /// The header line: every column as `name: type`, separated by ` | `.
@@ -209,6 +217,33 @@ impl Table {
                 data.reserve(room);
             }
         }
+    }
+}
+
+/// Checks that each cell of `cells` fits its column of `columns`, in order;
+/// the first that does not is the error, naming the column of `table`.
+#[inline]
+pub(super) fn check_cells(
+    table: &str,
+    columns: &[(String, ColumnData)],
+    cells: &[Cell<'_>],
+) -> Result<(), RowError> {
+    for ((column, data), &cell) in columns.iter().zip(cells) {
+        data.check(cell).map_err(|source| RowError::Cell {
+            table: table.to_owned(),
+            column: column.clone(),
+            source,
+        })?;
+    }
+    Ok(())
+}
+
+/// Appends each cell of `cells`, which [`check_cells`] accepted, to its
+/// column of `columns`.
+#[inline]
+pub(super) fn push_cells(columns: &mut [(String, ColumnData)], cells: &[Cell<'_>]) {
+    for ((_, data), &cell) in columns.iter_mut().zip(cells) {
+        data.push_checked(cell);
     }
 }
 

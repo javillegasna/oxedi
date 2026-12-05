@@ -1,6 +1,6 @@
 //! Unit tests of the projector, with the helpers the topic files share: masking (`mask.rs`),
-//! the tables' schema (`schema.rs`), column sources (`source.rs`) and elements no column
-//! reads (`unread.rs`).
+//! the tables' schema (`schema.rs`), column sources (`source.rs`), syntax rules
+//! (`syntax.rs`) and elements no column reads (`unread.rs`).
 
 use super::*;
 use crate::engine::InstanceId;
@@ -16,6 +16,7 @@ pub(super) use crate::delimiters::test_support::plain as delimiters;
 mod mask;
 mod schema;
 mod source;
+mod syntax;
 mod unread;
 
 /// Runs the engine and a projector over `input`, `finish` included.

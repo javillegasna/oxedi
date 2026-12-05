@@ -25,7 +25,7 @@ fn flags(projector: &Projector<'_>, id: &[u8]) -> Vec<Flags> {
     projector
         .checks
         .get(id)
-        .unwrap()
+        .elements
         .iter()
         .map(|plan| {
             let components: Vec<_> = plan

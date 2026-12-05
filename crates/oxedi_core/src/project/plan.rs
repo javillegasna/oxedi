@@ -1,7 +1,7 @@
-//! The element checks each projector builds once from the spec's segment
-//! definitions, with the read marks of the spec's index.
+//! The element checks and syntax rule tests each projector builds once from
+//! the spec's segment definitions, with the read marks of the spec's index.
 
-use crate::spec::{ElementDef, IdMap, Spec};
+use crate::spec::{ElementDef, IdMap, SegmentDef, Spec, SyntaxRule, SyntaxTest};
 use crate::value::ColumnType;
 
 /// One value the check visits: a simple element, or one declared component.
@@ -63,20 +63,58 @@ impl<'s> ElementCheck<'s> {
     }
 }
 
-/// The element checks of every segment id.
+/// One syntax rule of a segment, with its masks worked out once.
+#[derive(Debug, Clone)]
+pub(super) struct RuleCheck<'s> {
+    pub(super) rule: &'s SyntaxRule,
+    pub(super) test: SyntaxTest,
+}
+
+/// What checking one segment id needs: its defined elements, by position,
+/// and its syntax rules, empty for a segment that has none.
+#[derive(Debug, Clone, Default)]
+pub(super) struct SegmentCheck<'s> {
+    pub(super) elements: Vec<ElementCheck<'s>>,
+    pub(super) rules: Vec<RuleCheck<'s>>,
+}
+
+impl<'s> SegmentCheck<'s> {
+    /// The checks of segment `id`, defined by `def`.
+    pub(super) fn new(spec: &Spec, id: &[u8], def: &'s SegmentDef) -> Self {
+        Self {
+            elements: def
+                .elements
+                .iter()
+                .map(|(&position, element)| ElementCheck::new(spec, id, position, element))
+                .collect(),
+            rules: def
+                .syntax
+                .iter()
+                .map(|rule| RuleCheck {
+                    rule,
+                    test: rule.test(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The checks of every segment id.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Checks<'s> {
-    by_id: IdMap<Vec<ElementCheck<'s>>>,
+    by_id: IdMap<SegmentCheck<'s>>,
+    /// The checks of a segment the spec does not define: none.
+    undefined: SegmentCheck<'s>,
 }
 
 impl<'s> Checks<'s> {
-    /// The defined elements of segment `id` to check, by position.
-    pub(super) fn get(&self, id: &[u8]) -> Option<&[ElementCheck<'s>]> {
-        self.by_id.get(id).map(Vec::as_slice)
+    /// The checks of segment `id`; none when the spec does not define it.
+    pub(super) fn get(&self, id: &[u8]) -> &SegmentCheck<'s> {
+        self.by_id.get(id).unwrap_or(&self.undefined)
     }
 
-    /// Sets the element checks of segment `id`.
-    pub(super) fn insert(&mut self, id: &[u8], elements: Vec<ElementCheck<'s>>) {
-        *self.by_id.entry_or_insert_with(id, Vec::new) = elements;
+    /// Sets the checks of segment `id`.
+    pub(super) fn insert(&mut self, id: &[u8], check: SegmentCheck<'s>) {
+        *self.by_id.entry_or_insert_with(id, SegmentCheck::default) = check;
     }
 }

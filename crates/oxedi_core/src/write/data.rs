@@ -54,12 +54,14 @@ impl<'t> Data<'t> {
         }
     }
 
-    /// The row number of a row: its row number column, or its position
-    /// when that is null or absent.
+    /// The row number of a row: its row number column, or its 1-based
+    /// position when that is null or absent, as reading numbers its rows.
     pub(super) fn key(&self, row: usize) -> i64 {
         match self.row.and_then(|data| data.get(row)) {
             Some(Cell::Int64(value)) => value,
-            _ => i64::try_from(row).unwrap_or(i64::MAX),
+            // A position past i64::MAX needs a table of 2^63 rows, which no
+            // memory holds; the saturation only keeps the function total.
+            _ => i64::try_from(row).map_or(i64::MAX, |at| at.saturating_add(1)),
         }
     }
 }

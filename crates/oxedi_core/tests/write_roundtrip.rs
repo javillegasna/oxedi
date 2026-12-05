@@ -11,6 +11,7 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use oxedi_core::write::{Envelope, WriteError, write, write_with_findings};
+use oxedi_core::column::{Cell, Table};
 use oxedi_core::{column::Tables, document::Document, process::Processor, spec::Spec};
 use sha2::{Digest, Sha256};
 
@@ -141,6 +142,51 @@ fn clean_files_write_back_to_the_same_tables() {
         let rows: usize = tables.iter().map(|table| table.len()).sum();
         println!("{name}: {rows} rows, {} bytes written", written.len());
     }
+}
+
+#[test]
+fn rows_without_their_row_column_take_their_position_from_1() {
+    let (five, four) = common::builtins();
+    let bytes = common::load_fixture("balanced_5010_sample.txt");
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).expect("an ISA");
+    let (spec, tables, _) = common::run_builtin(&five, &four, &bytes, delims, None);
+    let services = tables.get("services").expect("the sample has services");
+    assert!(services.len() > 1, "the sample has several services");
+    let mut rebuilt = Table::with_columns(
+        "services",
+        services
+            .columns()
+            .iter()
+            .filter(|(name, _)| name != "row")
+            .map(|(name, data)| (name.clone(), data.clone())),
+    );
+    for row in 0..services.len() {
+        let cells: Vec<Cell> = services
+            .columns()
+            .iter()
+            .filter(|(name, _)| name != "row")
+            .map(|(_, data)| data.get(row).expect("a cell per row"))
+            .collect();
+        rebuilt.push_row(&cells).expect("the copied row fits");
+    }
+    let without_row = Tables::new(
+        tables
+            .iter()
+            .filter(|table| table.name() != "edges")
+            .map(|table| {
+                if table.name() == "services" {
+                    rebuilt.clone()
+                } else {
+                    table.clone()
+                }
+            })
+            .collect(),
+    );
+    let written = write(spec, &tables, &envelope()).expect("the tables as read are written");
+    assert_eq!(
+        write(spec, &without_row, &envelope()).expect("the tables without services.row"),
+        written
+    );
 }
 
 #[test]

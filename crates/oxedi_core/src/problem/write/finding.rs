@@ -9,7 +9,7 @@ use crate::problem::text::{Counted, RowIndex, RowValue, role_phrase};
 use crate::spec::EDGES_TABLE;
 use crate::write::{Finding, ValueOrigin, WriteError};
 
-use super::edge::EdgeColumns;
+use super::edge::{AtRow, EdgeColumns};
 use super::wording::{Numbered, ReadBackOrigin, Reference};
 
 impl fmt::Display for ValueOrigin {
@@ -169,8 +169,9 @@ impl fmt::Display for WriteError {
             ),
             WriteError::Edge { row, fault } => write!(
                 f,
-                "the first fault in row order: table {EDGES_TABLE:?} {}: {fault}",
-                RowIndex(*row)
+                "the edges table is refused at the first fault, in row order, of the first check \
+                 that fails (its cells, the rows it names, the reference columns): {}",
+                AtRow(*row, fault)
             ),
         }
     }

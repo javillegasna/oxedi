@@ -192,8 +192,10 @@ pub enum WriteError {
         /// The first column of [`EdgeColumn::ALL`] it lacks.
         column: EdgeColumn,
     },
-    /// A row of the `edges` table given with the tables cannot be used; the
-    /// first such row, in row order.
+    /// A row of the `edges` table given with the tables cannot be used. The
+    /// checks run in order (each edge's cells, the rows the edges name, the
+    /// reference columns the edges reach), and the first that fails reports
+    /// its first faulty row, in row order.
     Edge {
         /// The row's 0-based position in the given `edges` table.
         row: usize,
@@ -258,6 +260,20 @@ pub enum EdgeFault {
         ordinal: i64,
         /// The table that holds the instances of that loop.
         table: String,
+    },
+    /// The edges put a row's instance under another instance than its
+    /// reference column names: the fault of the row's own edge.
+    Contradicts {
+        /// The table of the row.
+        table: String,
+        /// The row's 0-based position in that table.
+        table_row: usize,
+        /// The reference column, named after the ancestor table it refers to.
+        column: String,
+        /// The 1-based ordinal the column holds.
+        value: i64,
+        /// The 1-based ordinal of the instance the edges reach.
+        edges: i64,
     },
 }
 

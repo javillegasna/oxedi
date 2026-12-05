@@ -50,6 +50,6 @@ fn fault_column(fault: &EdgeFault) -> Option<EdgeColumn> {
         EdgeFault::NoSuchRow { .. } => Some(EdgeColumn::ParentOrdinal),
         EdgeFault::UnknownKind { .. } => Some(EdgeColumn::Kind),
         EdgeFault::NotAParent { .. } => Some(EdgeColumn::ParentLoop),
-        EdgeFault::DuplicateChild { .. } => None,
+        EdgeFault::DuplicateChild { .. } | EdgeFault::Contradicts { .. } => None,
     }
 }

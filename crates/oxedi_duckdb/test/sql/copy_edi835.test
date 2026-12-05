@@ -360,7 +360,7 @@ COPY (
     )
 ) TO '__TEST_DIR__/copy_bad_edges.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
-edi835: the first fault in row order: table "edges" row index 0: column "kind" is "sibling"; the only kind is "nesting": write "nesting"
+edi835: the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns): table "edges" row index 0: column "kind" is "sibling"; the only kind is "nesting": write "nesting"
 
 # A table left out has no rows: without its provider adjustments the payment no longer balances.
 

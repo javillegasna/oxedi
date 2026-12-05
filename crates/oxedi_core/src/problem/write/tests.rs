@@ -73,7 +73,7 @@ fn edge_errors_display_their_full_text() {
     use crate::spec::EdgeColumn;
     use crate::write::{EdgeFault, WriteError};
     let edge = |row, fault| WriteError::Edge { row, fault }.to_string();
-    let first = "the first fault in row order: table \"edges\"";
+    let first = "the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns):";
     let cases = [
         (
             edge(
@@ -82,7 +82,7 @@ fn edge_errors_display_their_full_text() {
                     column: EdgeColumn::ParentOrdinal,
                 },
             ),
-            "row index 5: column \"parent_ordinal\" is null; an edge names its child and its parent: fill it, or drop the row",
+            "table \"edges\" row index 5: column \"parent_ordinal\" is null; an edge names its child and its parent: fill it, or drop the row",
         ),
         (
             edge(
@@ -92,7 +92,7 @@ fn edge_errors_display_their_full_text() {
                     value: 0,
                 },
             ),
-            "row index 6: column \"child_ordinal\" is 0; ordinals count from 1: write the instance's ordinal",
+            "table \"edges\" row index 6: column \"child_ordinal\" is 0; ordinals count from 1: write the instance's ordinal",
         ),
         (
             edge(
@@ -102,7 +102,7 @@ fn edge_errors_display_their_full_text() {
                     name: b"2999".to_vec(),
                 },
             ),
-            "row index 6: column \"child_loop\" names loop \"2999\", which the spec does not define: name one of its loops",
+            "table \"edges\" row index 6: column \"child_loop\" names loop \"2999\", which the spec does not define: name one of its loops",
         ),
         (
             edge(
@@ -111,7 +111,7 @@ fn edge_errors_display_their_full_text() {
                     value: b"sibling".to_vec(),
                 },
             ),
-            "row index 0: column \"kind\" is \"sibling\"; the only kind is \"nesting\": write \"nesting\"",
+            "table \"edges\" row index 0: column \"kind\" is \"sibling\"; the only kind is \"nesting\": write \"nesting\"",
         ),
         (
             edge(
@@ -122,7 +122,7 @@ fn edge_errors_display_their_full_text() {
                     parents: vec!["2100".into()],
                 },
             ),
-            "row index 6: loop \"2110\" does not sit in loop \"transaction\" in the spec, only in \"2100\": name the instance it sits in",
+            "table \"edges\" row index 6: loop \"2110\" does not sit in loop \"transaction\" in the spec, only in \"2100\": name the instance it sits in",
         ),
         (
             edge(
@@ -133,7 +133,7 @@ fn edge_errors_display_their_full_text() {
                     parents: Vec::new(),
                 },
             ),
-            "row index 0: loop \"interchange\" does not sit in loop \"group\" in the spec, which puts it in no loop: drop the row",
+            "table \"edges\" row index 0: loop \"interchange\" does not sit in loop \"group\" in the spec, which puts it in no loop: drop the row",
         ),
         (
             edge(
@@ -144,7 +144,7 @@ fn edge_errors_display_their_full_text() {
                     first: 6,
                 },
             ),
-            "row index 14: instance \"2110\"#1 already has its parent in row index 6; an instance has one parent: drop one of the rows",
+            "table \"edges\" row index 14: instance \"2110\"#1 already has its parent in row index 6; an instance has one parent: drop one of the rows",
         ),
         (
             edge(
@@ -155,7 +155,20 @@ fn edge_errors_display_their_full_text() {
                     table: "claims".into(),
                 },
             ),
-            "row index 9: column \"parent_ordinal\" names \"2100\"#7, but table \"claims\" has no row whose \"row\" is 7: give that row, drop the edge, or leave the edges table out",
+            "table \"edges\" row index 9: column \"parent_ordinal\" names \"2100\"#7, but table \"claims\" has no row whose \"row\" is 7: give that row, drop the edge, or leave the edges table out",
+        ),
+        (
+            edge(
+                9,
+                EdgeFault::Contradicts {
+                    table: "services".into(),
+                    table_row: 2,
+                    column: "claim".into(),
+                    value: 2,
+                    edges: 1,
+                },
+            ),
+            "the edges from table \"edges\" row index 9 lead table \"services\" row index 2 to \"claim\" 1, but its column \"claim\" is 2: make them agree, or leave the column empty to take the edges' value",
         ),
     ];
     for (text, expected) in cases {
@@ -171,7 +184,7 @@ fn edge_errors_display_their_full_text() {
     assert_eq!(
         long,
         format!(
-            "{first} row index 3: column \"parent_loop\" names loop \"{}\"..., which the spec does not define: name one of its loops",
+            "{first} table \"edges\" row index 3: column \"parent_loop\" names loop \"{}\"..., which the spec does not define: name one of its loops",
             "x".repeat(32)
         )
     );

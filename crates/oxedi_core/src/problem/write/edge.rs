@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::column::cut_quoted;
 use crate::problem::text::{RowIndex, render_names};
-use crate::spec::{EdgeColumn, EdgeKind, ROW_COLUMN};
+use crate::spec::{EDGES_TABLE, EdgeColumn, EdgeKind, ROW_COLUMN};
 use crate::write::EdgeFault;
 
 impl fmt::Display for EdgeFault {
@@ -61,6 +61,45 @@ impl fmt::Display for EdgeFault {
                  table out",
                 EdgeColumn::ParentOrdinal.name()
             ),
+            EdgeFault::Contradicts {
+                table,
+                table_row,
+                column,
+                value,
+                edges,
+            } => write!(
+                f,
+                "lead table {table:?} {} to {column:?} {edges}, but its column {column:?} is \
+                 {value}: make them agree, or leave the column empty to take the edges' value",
+                RowIndex(*table_row)
+            ),
+        }
+    }
+}
+
+/// A fault with the `edges` row it is about. A contradiction is the fault of
+/// a chain of edges that starts at the row (`the edges from table "edges"
+/// row index 9 lead …`); the others follow the row and a colon.
+pub(super) struct AtRow<'a>(pub(super) usize, pub(super) &'a EdgeFault);
+
+impl fmt::Display for AtRow<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self(row, fault) = *self;
+        match fault {
+            EdgeFault::Contradicts { .. } => write!(
+                f,
+                "the edges from table {EDGES_TABLE:?} {} {fault}",
+                RowIndex(row)
+            ),
+            EdgeFault::Null { .. }
+            | EdgeFault::NotAnOrdinal { .. }
+            | EdgeFault::UnknownLoop { .. }
+            | EdgeFault::UnknownKind { .. }
+            | EdgeFault::NotAParent { .. }
+            | EdgeFault::DuplicateChild { .. }
+            | EdgeFault::NoSuchRow { .. } => {
+                write!(f, "table {EDGES_TABLE:?} {}: {fault}", RowIndex(row))
+            }
         }
     }
 }

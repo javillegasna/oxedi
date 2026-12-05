@@ -558,8 +558,9 @@ def test_a_malformed_edges_table_is_refused_with_its_first_fault():
         oxedi.write(frames, envelope())
     assert info.value.findings == []
     assert str(info.value) == (
-        'the first fault in row order: table "edges" row index 0: column "kind" is "sibling"; '
-        'the only kind is "nesting": write "nesting"'
+        "the edges table is refused at the first fault, in row order, of the first check that "
+        'fails (its cells, the rows it names, the reference columns): table "edges" row index 0: '
+        'column "kind" is "sibling"; the only kind is "nesting": write "nesting"'
     )
 
 

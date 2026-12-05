@@ -25,14 +25,12 @@ BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
 BUILTIN_5010_835 = ("dictionary/005010.json", "transaction-set/005010/835.json", "guide/005010/835/X221A1.json")
 
 
-def generate(out: pathlib.Path, maps: list[str], envelope: pathlib.Path | None = None) -> list[str]:
-    """Run the tool over pyx12's maps, leaving out what `envelope` states when it is given; its
-    finding lines (the last line, the count, is dropped)."""
-    command = [sys.executable, "-B", "-m", "tools.packages", "--maps", str(MAPS), "--out", str(out)]
+def generate(out: pathlib.Path, maps: list[str], options: tuple[str, ...] = ()) -> list[str]:
+    """Run the tool over pyx12's maps with the further command-line `options`; its finding lines
+    (the last line, the count, is dropped)."""
+    command = [sys.executable, "-B", "-m", "tools.packages", "--maps", str(MAPS), "--out", str(out), *options]
     for name in maps:
         command += ["--map", name]
-    if envelope is not None:
-        command += ["--envelope", str(envelope)]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stderr
     return run.stdout.splitlines()[:-1]
@@ -91,7 +89,7 @@ def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
 def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
     # The claim loop 2300 sits under the subscriber and the patient in the map, so it is written
     # once with both as its parents, and the loops that open on several codes list them.
-    lines = generate(tmp_path, [MAP_837P], BUILTIN_DIR / "envelope/005010.json")
+    lines = generate(tmp_path, [MAP_837P], ("--envelope", str(BUILTIN_DIR / "envelope/005010.json")))
     assert finding_kinds(lines) == {
         "composite without components": 6,
         "dropped syntax rule": 3,

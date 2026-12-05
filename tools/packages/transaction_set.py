@@ -2,8 +2,10 @@
 and its occurrences. A loop opens on its first used place, narrowed by the first element of that
 place that lists codes: by its code when it lists one; by the list when it lists several, a
 sibling opens on the same segment under one of its parents and none lists a code of it at that
-position; else by nothing: a list with no sibling to tell apart would refuse a segment the map
-allows, and one a sibling's code overlaps is refused by the core. Siblings whose triggers one segment can meet both are reported."""
+position; else by nothing. A trigger only tells siblings apart: with no sibling, the guide's codes
+on the element report a wrong code while the loop still opens and the structure holds, where a
+list would leave that segment opening nothing. A list a sibling's code overlaps is refused by the
+core. Siblings whose triggers one segment can meet both are reported."""
 
 from collections.abc import Iterator, Mapping, Sequence
 from itertools import combinations

@@ -681,3 +681,49 @@ fn a_patch_merges_entries_by_occurrence_and_position() {
         [("2".to_string(), vec!["C".to_string()])]
     );
 }
+
+/// A spec whose loop `a` opens on `NM1` where element 1 is "DN" or "P3", and
+/// whose occurrence `x` holds `NM1` with the qualifier codes `codes`.
+fn listed_trigger(codes: &str) -> Result<Spec, SpecError> {
+    Spec::from_json(&format!(
+        r#"{{"name":"t",
+            "loops":{{"a":{{"trigger":{{"segment":"NM1","where":{{"1":["DN","P3"]}}}},"occurrences":{{
+                "x":{{"segment":"NM1","pos":1,"qualifier":{{"element":1,"codes":{codes}}}}}
+            }}}}}},
+            "segments":{{"NM1":{{"elements":{{"1":{{"name":"entity","type":"ID"}}}}}}}}
+        }}"#
+    ))
+}
+
+#[test]
+fn a_listed_trigger_opens_on_the_occurrence_its_codes_qualify() {
+    let spec = listed_trigger(r#"["DN","P3"]"#).unwrap();
+    let a = spec.get(spec.loop_id("a").unwrap());
+    assert_eq!(a.trigger_occurrence(), Some(0));
+}
+
+#[test]
+fn a_qualifier_wider_than_the_list_is_refused() {
+    let err = listed_trigger(r#"["82","DN","P3"]"#).unwrap_err();
+    assert!(
+        matches!(&err, SpecError::TriggerQualifierWider { code, .. } if code == "82"),
+        "{err:?}"
+    );
+    assert_eq!(
+        err.to_string(),
+        "loop \"a\" opens on \"NM1\" where {1: [\"DN\", \"P3\"]}, and its occurrence \"x\" also accepts code \"82\": a segment with that code would match the occurrence without opening the loop"
+    );
+}
+
+#[test]
+fn a_qualifier_narrower_than_the_list_is_refused() {
+    let err = listed_trigger(r#"["DN"]"#).unwrap_err();
+    assert!(
+        matches!(&err, SpecError::TriggerQualifierNarrower { code, .. } if code == "P3"),
+        "{err:?}"
+    );
+    assert_eq!(
+        err.to_string(),
+        "loop \"a\" opens on \"NM1\" where {1: [\"DN\", \"P3\"]}, but its occurrence \"x\" does not accept code \"P3\": a segment with that code would open the loop and match none of its occurrences; add the code to the occurrence's qualifier"
+    );
+}

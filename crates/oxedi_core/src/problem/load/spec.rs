@@ -118,6 +118,17 @@ impl fmt::Display for SpecError {
                  accepts code {code:?}: a segment with that code would match the occurrence \
                  without opening the loop"
             ),
+            SpecError::TriggerQualifierNarrower {
+                loop_name,
+                occurrence,
+                trigger,
+                code,
+            } => write!(
+                f,
+                "loop {loop_name:?} opens on {trigger}, but its occurrence {occurrence:?} does \
+                 not accept code {code:?}: a segment with that code would open the loop and \
+                 match none of its occurrences; add the code to the occurrence's qualifier"
+            ),
             SpecError::TriggerNotFirst {
                 loop_name,
                 occurrence,

@@ -178,6 +178,20 @@ pub enum SpecError {
         /// The first code the trigger does not select.
         code: String,
     },
+    /// The qualifier of the occurrence a loop's trigger opens on leaves out a
+    /// code the trigger selects: a segment with that code would open the loop
+    /// and match none of its occurrences.
+    TriggerQualifierNarrower {
+        /// The loop.
+        loop_name: String,
+        /// The trigger's occurrence.
+        occurrence: String,
+        /// The trigger, e.g. `"NM1" where {1: ["DN", "P3"]}`. Boxed so the
+        /// error stays small to return.
+        trigger: Box<Selector>,
+        /// The first code the qualifier does not accept.
+        code: String,
+    },
     /// Another occurrence of a loop has a position at or before the
     /// occurrence its trigger opens on, which must come first.
     TriggerNotFirst {
@@ -297,6 +311,7 @@ impl std::error::Error for SpecError {
             | SpecError::BadBalance { .. }
             | SpecError::UnmatchedTrigger { .. }
             | SpecError::TriggerQualifierWider { .. }
+            | SpecError::TriggerQualifierNarrower { .. }
             | SpecError::TriggerNotFirst { .. }
             | SpecError::ZeroLoopMax { .. }
             | SpecError::AmbiguousTrigger { .. }

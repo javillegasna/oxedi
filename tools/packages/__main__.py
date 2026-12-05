@@ -23,9 +23,9 @@ from .maps.codes import read_code_sets
 from .maps.dataele import read_data_elements
 from .maps.errors import MapError
 from .maps.reader import read_map
-from .model import Dictionary, Guide, Header, PackageError, TransactionSet
+from .model import Dictionary, Guide, Header, Json, PackageError, TransactionSet
 from .render import layout_of, render
-from .supplement import Json, apply, read_supplements
+from .supplement import apply, read_supplements
 from .transaction_set import transaction_set
 
 ERROR = 2

@@ -420,6 +420,8 @@ const GUIDE_CHANGES: &[(&str, &str)] = &[
         "widened",
     ),
     ("loops.2100.occurrences.other_subscriber_name", "removed"),
+    ("loops.2100.occurrences.patient_name.elements.3", "added"),
+    ("loops.2100.occurrences.patient_name.elements.4", "added"),
     (
         "loops.2100.occurrences.rendering_provider_identification.qualifier.codes",
         "narrowed",
@@ -502,8 +504,8 @@ fn the_4010_editions_list_their_changes() {
     assert_eq!(listed, expected);
     assert_eq!(
         expected.len(),
-        83,
-        "the three editions list 83 changes in all"
+        85,
+        "the three editions list 85 changes in all"
     );
     let isa = composed
         .changes

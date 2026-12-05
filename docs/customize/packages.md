@@ -290,13 +290,14 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 - This version of oxedi reads format 6, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
-  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax); the built-in
-  dictionary packages declare format 4. Format 5 lets a trigger's `where` list several codes at one
-  element, a loop's `parent` list several loops, and a guide give such a loop its `usage` and `max`
-  per parent with `under`. Format 6 lets a segment declare its
-  [`hierarchy`](spec.md#segmentsidhierarchy).
-- A package states the lowest format that reads it: the shipped dictionaries declare 4, the 837P
-  packages 5, and the 835's other packages the lower number their keys need.
+  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax). Format 5
+  lets a trigger's `where` list several codes at one element, a loop's `parent` list several loops,
+  and a guide give such a loop its `usage` and `max` per parent with `under`. Format 6 lets a
+  segment declare its [`hierarchy`](spec.md#segmentsidhierarchy).
+- A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
+  declares 6 (its `HL` segment declares `hierarchy`), the 4010 dictionary 4, the 837P transaction
+  set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
+  views, the 4010 envelope and the 835's 4010 guide 1.
 - A package with a higher number is refused before any other key is read, so a newer key never
   shows up as unknown. The error names both numbers: `package format 7 is newer than 6, the newest
   format this reader takes; read the package with a newer oxedi, or write it in format 6`.

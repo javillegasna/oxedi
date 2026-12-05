@@ -76,7 +76,10 @@ def _element(element: Simple | Composite, path: _Path) -> dict[str, Json]:
 def _segment(segment: Segment, path: _Path) -> dict[str, Json]:
     at = path.child(segment.id, "elements")
     syntax: dict[str, Json] = {"syntax": list(segment.syntax)} if segment.syntax else {}
-    return {"elements": _keyed(((str(e.position), _element(e, at)) for e in segment.elements), at), **syntax}
+    hierarchy: dict[str, Json] = (
+        {"hierarchy": {"id": segment.hierarchy.id, "parent": segment.hierarchy.parent}} if segment.hierarchy else {}
+    )
+    return {"elements": _keyed(((str(e.position), _element(e, at)) for e in segment.elements), at), **syntax, **hierarchy}
 
 
 def _dictionary(spec: Dictionary, path: _Path) -> dict[str, Json]:

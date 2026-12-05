@@ -13,12 +13,14 @@ from tools.packages.maps.model import (
     Usage,
 )
 from tools.packages.findings import Finding, FindingKind
-from tools.packages.model import Composite, PackageError, Simple
+from tools.packages.model import Composite, Hierarchy, PackageError, Simple
 
 DATA = {
     "98": DataElement("98", "Entity Code", "ID", 2, 3),
     "93": DataElement("93", "Name", "AN", 1, 60),
     "66": DataElement("66", "Qualifier", "ID", 1, 2),
+    "628": DataElement("628", "Hierarchical ID Number", "AN", 1, 12),
+    "734": DataElement("734", "Hierarchical Parent ID Number", "AN", 1, 12),
 }
 
 
@@ -90,6 +92,27 @@ class DictionaryTest(unittest.TestCase):
                 ),
             ),
         )
+
+    def test_a_segment_with_the_hierarchical_id_and_parent_declares_its_hierarchy(self):
+        level = segment(100, [element(1, "628"), element(2, "734")], name="LV")
+        package, findings = dictionary([transaction("a.xml", [level])], DATA)
+        self.assertEqual(package.spec.segments[0].hierarchy, Hierarchy(1, 2))
+        self.assertEqual(package.header.format, 6)
+        self.assertEqual(findings, ())
+
+    def test_a_segment_with_one_of_them_declares_none(self):
+        level = segment(100, [element(1, "628"), element(2, "93")], name="LV")
+        package, _ = dictionary([transaction("a.xml", [level])], DATA)
+        self.assertIsNone(package.spec.segments[0].hierarchy)
+        self.assertEqual(package.header.format, 4)
+
+    def test_a_number_at_two_positions_declares_no_hierarchy_with_a_finding(self):
+        level = segment(100, [element(1, "628"), element(2, "734"), element(3, "628")], name="LV")
+        package, findings = dictionary([transaction("a.xml", [level])], DATA)
+        self.assertIsNone(package.spec.segments[0].hierarchy)
+        self.assertEqual(package.header.format, 4)
+        detail = "data element 628 sits at LV01, LV03, so the segment declares no hierarchy, at: a.xml · 1000A/LV"
+        self.assertEqual(findings, (Finding(FindingKind.HIERARCHY_AT_SEVERAL_POSITIONS, ("LV",), detail),))
 
     def test_the_order_of_the_maps_does_not_change_the_package(self):
         first = transaction("a.xml", [segment(100, [element(1, "98")], name="N1")])

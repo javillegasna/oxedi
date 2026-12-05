@@ -71,7 +71,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required
   rule's elements (a rule whose elements have no column and no code to write), is now refused for
   writing, with a remedy that says which columns to add or remove.
-- The built-in dictionary packages declare format 4.
+- The built-in dictionary packages declare format 4 (004010) and format 6 (005010).
 - Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
   hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList`,
   `SpecError::TooManyCopies`, `SpecError::CopiesTooLarge` and `Refusal::LoopUnderSeveralParents` are

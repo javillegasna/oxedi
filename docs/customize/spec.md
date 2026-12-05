@@ -384,7 +384,7 @@ file back, so a written level that breaks either is a finding on its column.
 | Key | Required | Meaning | Rust |
 |-----|----------|---------|------|
 | `loops` | yes | The anchors: one row per instance of each listed loop. In a table without `segment`, no anchor may sit inside another, and a loop anchors only one such table. | `TableDef::loops` |
-| `ref` | no | The name of the column that tables below this one use to refer to a row of it. Defaults to the table's name; unique among tables. | `TableDef::reference` |
+| `ref` | no | The name of the column that tables below this one use to refer to a row of it: it holds that row's `row`, the 1-based ordinal of its loop instance. Defaults to the table's name; unique among tables. | `TableDef::reference` |
 | `segment` | no | One row per occurrence of this segment in an anchor, instead of per loop instance. | `TableDef::segment` |
 | `repeat` | no | One row per element group of `segment`; needs `segment`. | `Repeat` |
 | `columns` | no | The declared columns, by name. | `ColumnSource`, `spec_load/columns.rs` |

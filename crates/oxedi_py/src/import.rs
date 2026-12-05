@@ -115,7 +115,7 @@ fn rows(
         for ((column, kind), array) in columns.iter().zip(arrays) {
             let cell = cell(array.as_ref(), row, *kind).map_err(|reason| {
                 format!(
-                    "table {name:?} column {column:?} row index {}: {reason}",
+                    "table {name:?} column {column:?} row {}: {reason}",
                     offset + row
                 )
             })?;

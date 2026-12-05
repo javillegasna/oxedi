@@ -394,7 +394,7 @@ impl fmt::Display for ReadError {
                  a VARCHAR must be valid UTF-8; found b\"{}\"; \
                  pass binary := true to read text columns as BLOB",
                 match row {
-                    Some(row) => format!("\"row\" {row}"),
+                    Some(row) => format!("row {row}"),
                     None => format!("row index {index}"),
                 },
                 bytes.escape_ascii()

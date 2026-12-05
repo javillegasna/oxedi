@@ -128,7 +128,9 @@ pub struct TableDef {
     /// The nearest table above this one, as an index into [`Spec::tables`].
     pub parent: Option<usize>,
     /// Every table above this one, outermost first; the last is `parent`.
-    /// Each one gets an automatic column named after its `reference`.
+    /// Each one gets an automatic column named after its `reference`, which
+    /// holds the `row` of that table's open row: the ordinal of the open
+    /// instance of its anchor loop.
     pub ancestors: Vec<usize>,
     /// Whether the spec declares the table or it is the automatic `edges`.
     pub kind: TableKind,

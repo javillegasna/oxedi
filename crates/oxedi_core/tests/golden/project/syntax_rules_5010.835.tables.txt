@@ -1,22 +1,22 @@
 ## adjustments (rows: 2)
 row: int64 | segment: int64 | payment: int64 | claim: int64 | service: int64 | amount: decimal128(38, 2) | group_code: binary | quantity: decimal128(38, 2) | reason_code: binary
-0 | 21 | 0 | 0 | 0 | 40.00 | PR | ∅ | 1
-1 | 21 | 0 | 0 | 0 | ∅ | PR | ∅ | 2
+1 | 21 | 1 | 1 | 1 | 40.00 | PR | ∅ | 1
+2 | 21 | 1 | 1 | 1 | ∅ | PR | ∅ | 2
 
 ## claims (rows: 1)
 row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) | claim_id: binary | claim_status: binary | coverage_amount: decimal128(38, 2) | discharge_fraction: decimal128(38, 4) | drg_code: binary | drg_weight: decimal128(38, 4) | facility_type: binary | filing_indicator: binary | frequency_code: binary | group_number: binary | header_number: int64 | patient_first_name: binary | patient_id: binary | patient_id_qualifier: binary | patient_last_name: binary | patient_responsibility: decimal128(38, 2) | payer_control_number: binary | payment_amount: decimal128(38, 2) | rendering_provider_entity_type: binary | rendering_provider_id: binary | rendering_provider_id_qualifier: binary | rendering_provider_name: binary | statement_from: date32 | statement_to: date32
-0 | 15 | 0 | 100.00 | CLM1001 | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | JANE | MBR0001 | MI | DOE | 40.00 | PCN1001 | 60.00 | 1 | 1234567893 | XX | SMITH | 2024-01-05 | ∅
+1 | 15 | 1 | 100.00 | CLM1001 | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | JANE | MBR0001 | MI | DOE | 40.00 | PCN1001 | 60.00 | 1 | 1234567893 | XX | SMITH | 2024-01-05 | ∅
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-0 | 2 | C | I | ∅ | ∅ | 1234567893 | XX | SUNRISE CLINIC | ∅ | ∅ | 100 MAIN ST | SPRINGFIELD | ∅ | XV | 1512345678 | ACME HEALTH PLAN | IL | EDI SUPPORT | 8005559876 | TE | 62701 | 2024-01-12 |  | CHK | 2024-01-10 | RECV0001 | 60.00 | CHK100234
+1 | 2 | C | I | ∅ | ∅ | 1234567893 | XX | SUNRISE CLINIC | ∅ | ∅ | 100 MAIN ST | SPRINGFIELD | ∅ | XV | 1512345678 | ACME HEALTH PLAN | IL | EDI SUPPORT | 8005559876 | TE | 62701 | 2024-01-12 |  | CHK | 2024-01-10 | RECV0001 | 60.00 | CHK100234
 
 ## provider_adjustments (rows: 0)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary
 
 ## services (rows: 1)
 row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: decimal128(38, 2) | charge_amount: decimal128(38, 2) | line_item_control_number: binary | original_units: decimal128(38, 2) | payment_amount: decimal128(38, 2) | procedure_code: binary | procedure_qualifier: binary | service_date: date32 | units_paid: decimal128(38, 2)
-0 | 19 | 0 | 0 | ∅ | 100.00 | ∅ | ∅ | 60.00 | 99213 | HC | 2024-01-05 | 1.00
+1 | 19 | 1 | 1 | ∅ | 100.00 | ∅ | ∅ | 60.00 | 99213 | HC | 2024-01-05 | 1.00
 
 ## edges (rows: 7)
 child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary

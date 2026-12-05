@@ -199,5 +199,5 @@ def test_a_sum_that_overflows_names_the_table_row_and_amount():
     assert str(info.value) == (
         'Result.summary("sum_payments"): summary "sum_payments": the sum of "total_payment_amount" in the '
         'table "payments" '
-        f"overflows a 128-bit decimal at row index 1 (amount {nines}.00)"
+        f"overflows a 128-bit decimal at row 1 (amount {nines}.00)"
     )

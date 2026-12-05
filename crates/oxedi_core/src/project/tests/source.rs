@@ -56,9 +56,9 @@ fn a_column_reads_the_occurrence_it_names_with_its_pick() {
         rows(&tables, "claims"),
         vec![
             "row | segment | id | line_ref_last | payer_first | payer_last | payer_second | payer_second_at | ref_last | ref_second",
-            "0 | 4 | C1 | LR2 | ACME | BETA | BETA | 3 | R3 | R2",
-            "1 | 12 | C2 | ∅ | ACME | BETA | BETA | 3 | ∅ | ∅",
-            "2 | 16 | C3 | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅",
+            "1 | 4 | C1 | LR2 | ACME | BETA | BETA | 3 | R3 | R2",
+            "2 | 12 | C2 | ∅ | ACME | BETA | BETA | 3 | ∅ | ∅",
+            "3 | 16 | C3 | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅",
         ],
         "the payer columns read the head instance above each claim; the other NM never counts as a name"
     );
@@ -72,9 +72,9 @@ fn a_column_reads_a_loop_above_the_anchor_as_it_stood_when_the_row_opened() {
         rows(&tables, "lines"),
         vec![
             "row | segment | claim | claim_id | claim_ref | code | head_name",
-            "0 | 8 | 0 | C1 | R3 | L1 | BETA",
-            "1 | 11 | 0 | C1 | R3 | L2 | BETA",
-            "2 | 13 | 1 | C2 | ∅ | L3 | BETA",
+            "1 | 8 | 1 | C1 | R3 | L1 | BETA",
+            "2 | 11 | 1 | C1 | R3 | L2 | BETA",
+            "3 | 13 | 2 | C2 | ∅ | L3 | BETA",
         ]
     );
 }
@@ -87,8 +87,8 @@ fn a_value_read_above_the_anchor_starts_over_with_each_instance_of_its_loop() {
         rows(&tables, "lines"),
         vec![
             "row | segment | claim | claim_id | claim_ref | code | head_name",
-            "0 | 3 | 0 | C1 | R1 | L1 | ∅",
-            "1 | 5 | 1 | C2 | ∅ | L2 | ∅",
+            "1 | 3 | 1 | C1 | R1 | L1 | ∅",
+            "2 | 5 | 2 | C2 | ∅ | L2 | ∅",
         ],
         "C2 has no RF before its line, and an RF of the line is not the claim's"
     );
@@ -132,16 +132,16 @@ fn a_where_column_skips_a_composite_at_its_condition() {
         rows(&tables, "lines"),
         vec![
             "row | segment | claim | claim_id | claim_ref | code | head_name",
-            "0 | 3 | 0 | C1 | ∅ | L1 | ∅",
-            "1 | 8 | 1 | C2 | ∅ | L2 | DELTA",
+            "1 | 3 | 1 | C1 | ∅ | L1 | ∅",
+            "2 | 8 | 2 | C2 | ∅ | L2 | DELTA",
         ],
         "a composite at the condition's element is no where value"
     );
     assert_eq!(
         rows(&tables, "claims")[1..],
         [
-            "0 | 2 | C1 | ∅ | GAMMA | GAMMA | ∅ | ∅ | ∅ | ∅",
-            "1 | 7 | C2 | ∅ | DELTA | DELTA | ∅ | ∅ | ∅ | ∅",
+            "1 | 2 | C1 | ∅ | GAMMA | GAMMA | ∅ | ∅ | ∅ | ∅",
+            "2 | 7 | C2 | ∅ | DELTA | DELTA | ∅ | ∅ | ∅ | ∅",
         ],
         "the composite takes the name occurrence, so payer_first reads it, but holds no where value"
     );

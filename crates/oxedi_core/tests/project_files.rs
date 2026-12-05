@@ -115,9 +115,10 @@ fn row_counts_follow_the_segments_of_each_file() {
 }
 
 /// Every row's `segment` is captured by an instance of an anchor loop (its
-/// trigger, for a table without `segment`), and every row index of a table
-/// above points at the row of the instance that encloses that one, or is
-/// null when no instance of it does.
+/// trigger, for a table without `segment`), its `row` is that instance's
+/// ordinal (its 1-based position, for a table on a segment), and every
+/// reference to a table above holds the `row` of the instance that encloses
+/// that one, or is null when no instance of it does.
 #[test]
 fn every_row_points_at_its_anchor_and_at_the_rows_that_enclose_it() {
     let spec = Spec::builtin_835();
@@ -173,6 +174,14 @@ fn assert_rows_point_at_their_anchors(
     };
     let (tables, _) = common::process(spec, bytes, delims, None);
     assert_edges_follow_the_tree(spec, name, &tables, nodes);
+    // Per table, the position of each row by its `row`, built once.
+    let positions: BTreeMap<&str, BTreeMap<usize, usize>> = tables
+        .iter()
+        .map(|table| {
+            let rows = (0..table.len()).filter_map(|at| Some((index_at(table, "row", at)?, at)));
+            (table.name(), rows.collect())
+        })
+        .collect();
     for def in spec
         .tables()
         .iter()
@@ -180,15 +189,14 @@ fn assert_rows_point_at_their_anchors(
     {
         let table = tables.get(&def.name).unwrap();
         for row in 0..table.len() {
-            assert_eq!(
-                index_at(table, "row", row),
-                Some(row),
-                "{name}: {}",
-                def.name
-            );
             let at = index_at(table, "segment", row).unwrap();
             let node = owner[at].unwrap_or_else(|| panic!("{name}: segment #{at} is not captured"));
             let anchor = enclosing(node, &def.loops).unwrap();
+            let number = match def.segment {
+                None => nodes[anchor].ordinal,
+                Some(_) => Some(row + 1),
+            };
+            assert_eq!(index_at(table, "row", row), number, "{name}: {}", def.name);
             // An implicitly opened anchor captures no segment of its own: the
             // row's segment is the trigger of the descendant that needed it,
             // which the anchor records as `opened_by` and a descendant owns.
@@ -212,12 +220,10 @@ fn assert_rows_point_at_their_anchors(
                 let expected = enclosing(node, &parent.loops).and_then(|n| nodes[n].opened_by);
                 let found = index_at(table, &parent.reference, row).map(|r| {
                     let parent_rows = tables.get(&parent.name).unwrap();
-                    assert!(
-                        r < parent_rows.len(),
-                        "{name}: {} row {row} out of range",
-                        def.name
-                    );
-                    index_at(parent_rows, "segment", r).unwrap()
+                    let position = positions[parent.name.as_str()].get(&r);
+                    let position = position
+                        .unwrap_or_else(|| panic!("{name}: {} row {row}: no row {r}", def.name));
+                    index_at(parent_rows, "segment", *position).unwrap()
                 });
                 assert_eq!(
                     found, expected,

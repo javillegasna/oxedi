@@ -321,18 +321,18 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
     // services of the claims before, the last of them at row index 6.
     assert_eq!(
         found[0],
-        "table \"services\" row index 0 (column \"claim\" = 2) is written after row index 6; the rows of one parent must be together and in their parents' order"
+        "table \"services\" row index 0 (column \"claim\" = 3) is written after row index 6; the rows of one parent must be together and in their parents' order"
     );
 }
 
 #[test]
 fn two_rows_with_one_row_number_are_a_finding() {
     let (spec, tables) = emedny();
-    let twice = set(&tables, "claims", "row", 1, Cell::Int64(0));
+    let twice = set(&tables, "claims", "row", 1, Cell::Int64(1));
     let found = findings(write(&spec, &twice, &envelope()));
     assert_eq!(
         found[0],
-        "table \"claims\" row index 1 carries \"row\" 0, which row index 0 already carries; references to it are ambiguous"
+        "table \"claims\" row index 1 carries \"row\" 1, which row index 0 already carries; references to it are ambiguous"
     );
 }
 
@@ -646,7 +646,7 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
     assert_eq!(
         found,
         vec![
-            "table \"services\" row index 0 column \"payment\" is 5, but the row it belongs to by column \"claim\", row index 0 of table \"claims\", has \"payment\" 0"
+            "table \"services\" row index 0 column \"payment\" is 5, but the row it belongs to by column \"claim\", row index 0 of table \"claims\", has \"payment\" 1"
         ]
     );
     // An adjustment of a service under claim 0 that names claim 1.
@@ -672,31 +672,31 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
 #[test]
 fn two_payments_write_two_transactions_with_their_own_counts() {
     let (spec, tables) = emedny();
-    let row_of = |at: usize| Cell::Int64(i64::try_from(at).unwrap());
-    // A second payment, and the last claim (row 2) with its rows moved to it.
+    let row_of = |at: usize| Cell::Int64(i64::try_from(at + 1).unwrap());
+    // A second payment, and the last claim (`row` 3) with its rows moved to it.
     let two = rebuild(&tables, "payments", Some(&[0, 0]), |name, at, cell| {
         if name == "row" { row_of(at) } else { cell }
     });
     let claim_of = |tables: &Tables, table: &str, row: usize| {
-        tables.get(table).unwrap().column("claim").unwrap().get(row) == Some(Cell::Int64(2))
+        tables.get(table).unwrap().column("claim").unwrap().get(row) == Some(Cell::Int64(3))
     };
     let moved = rebuild(&two, "claims", None, |name, at, cell| {
         if name == "payment" && at == 2 {
-            Cell::Int64(1)
+            Cell::Int64(2)
         } else {
             cell
         }
     });
     let moved = rebuild(&moved, "services", None, |name, at, cell| {
         if name == "payment" && claim_of(&tables, "services", at) {
-            Cell::Int64(1)
+            Cell::Int64(2)
         } else {
             cell
         }
     });
     let moved = rebuild(&moved, "adjustments", None, |name, at, cell| {
         if name == "payment" && claim_of(&tables, "adjustments", at) {
-            Cell::Int64(1)
+            Cell::Int64(2)
         } else {
             cell
         }
@@ -719,7 +719,7 @@ fn two_payments_write_two_transactions_with_their_own_counts() {
             .map(|(name, _)| match name.as_str() {
                 "row" => row_of(at),
                 "segment" => Cell::Int64(1),
-                "payment" => Cell::Int64(0),
+                "payment" => Cell::Int64(1),
                 "provider_id" => Cell::Binary(b"P1"),
                 "fiscal_period_date" => Cell::Date32(19_723),
                 "reason_code" => Cell::Binary(&reason[..]),

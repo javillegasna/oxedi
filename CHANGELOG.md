@@ -73,8 +73,12 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
 
 ### Changed
-- Findings and errors name a position in a table as `row index N` and a value of the `row` column
-  as `"row" N`.
+- **Breaking:** a table's `row` is the 1-based ordinal of its loop instance in the file (a table on a
+  segment numbers its rows from 1), and the reference columns (`payment`, `claim`, `service`) hold that
+  `row` of the row above; both counted from 0 before. Joins of a reference to the parent's `row` work
+  as before. Code that selects a row by its number (`pl.col("row") == 0`) adds 1; code that uses `row`
+  or a reference as a position in the table looks the row up by its `row` value instead. Findings and
+  errors name a position in a table as `row index N` and a value of the column as `"row" N`.
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
   spec built on it, the 835 included, also defines the 837P's segments.
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

@@ -1,37 +1,37 @@
 ## adjustments (rows: 5)
 row: int64 | segment: int64 | payment: int64 | claim: int64 | service: int64 | amount: decimal128(38, 2) | group_code: binary | quantity: decimal128(38, 2) | reason_code: binary
-0 | 22 | 0 | 0 | 0 | 20.00 | PR | ∅ | 2
-1 | 23 | 0 | 0 | 0 | 50.00 | CO | ∅ | 45
-2 | 32 | 0 | 1 | 1 | 100.00 | CO | ∅ | 45
-3 | 34 | 0 | 2 | ∅ | -60.00 | CO | ∅ | 45
-4 | 39 | 0 | 3 | ∅ | 30.00 | CO | ∅ | 45
+1 | 22 | 1 | 1 | 1 | 20.00 | PR | ∅ | 2
+2 | 23 | 1 | 1 | 1 | 50.00 | CO | ∅ | 45
+3 | 32 | 1 | 2 | 2 | 100.00 | CO | ∅ | 45
+4 | 34 | 1 | 3 | ∅ | -60.00 | CO | ∅ | 45
+5 | 39 | 1 | 4 | ∅ | 30.00 | CO | ∅ | 45
 
 ## claims (rows: 4)
 row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) | claim_id: binary | claim_status: binary | coverage_amount: decimal128(38, 2) | discharge_fraction: decimal128(38, 4) | drg_code: binary | drg_weight: decimal128(38, 4) | facility_type: binary | filing_indicator: binary | frequency_code: binary | group_number: binary | header_number: int64 | patient_first_name: binary | patient_id: binary | patient_id_qualifier: binary | patient_last_name: binary | patient_responsibility: decimal128(38, 2) | payer_control_number: binary | payment_amount: decimal128(38, 2) | rendering_provider_entity_type: binary | rendering_provider_id: binary | rendering_provider_id_qualifier: binary | rendering_provider_name: binary | statement_from: date32 | statement_to: date32
-0 | 16 | 0 | 250.00 | 490c7ad030eb4761 | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | 6e95441a1bb8a57a | 12a287889160406d | MI | 7c56838c1a083ece | 20.00 | 14e45f8a66f5ead4 | 180.00 | ∅ | ∅ | ∅ | ∅ | 2024-01-01 | 2024-01-01
-1 | 24 | 0 | 400.00 | 9072166429b61d7a | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | d1d95736d789f42a | f49e4c15060e124d | MI | 9044876550a7984d | 0.00 | 1cc154fa2fe2c6f7 | 300.00 | ∅ | ∅ | ∅ | ∅ | 2023-01-01 | 2023-01-01
-2 | 33 | 0 | -300.00 | bd67df6f068fb8e6 | 22 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | f35de3ea49248589 | 5d99ba293d167709 | MI | 356401ba18658c60 | 0.00 | 871647d9918399c5 | -240.00 | ∅ | ∅ | ∅ | ∅ | 2023-01-01 | 2023-01-01
-3 | 38 | 0 | 300.00 | bd67df6f068fb8e6 | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | f35de3ea49248589 | 5d99ba293d167709 | MI | 356401ba18658c60 | 0.00 | 60e4c48a17212bf8 | 270.00 | ∅ | ∅ | ∅ | ∅ | 2023-01-01 | 2023-01-01
+1 | 16 | 1 | 250.00 | 490c7ad030eb4761 | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | 6e95441a1bb8a57a | 12a287889160406d | MI | 7c56838c1a083ece | 20.00 | 14e45f8a66f5ead4 | 180.00 | ∅ | ∅ | ∅ | ∅ | 2024-01-01 | 2024-01-01
+2 | 24 | 1 | 400.00 | 9072166429b61d7a | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | d1d95736d789f42a | f49e4c15060e124d | MI | 9044876550a7984d | 0.00 | 1cc154fa2fe2c6f7 | 300.00 | ∅ | ∅ | ∅ | ∅ | 2023-01-01 | 2023-01-01
+3 | 33 | 1 | -300.00 | bd67df6f068fb8e6 | 22 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | f35de3ea49248589 | 5d99ba293d167709 | MI | 356401ba18658c60 | 0.00 | 871647d9918399c5 | -240.00 | ∅ | ∅ | ∅ | ∅ | 2023-01-01 | 2023-01-01
+4 | 38 | 1 | 300.00 | bd67df6f068fb8e6 | 1 | ∅ | ∅ | ∅ | ∅ | 11 | 12 | 1 | ∅ | 1 | f35de3ea49248589 | 5d99ba293d167709 | MI | 356401ba18658c60 | 0.00 | 60e4c48a17212bf8 | 270.00 | ∅ | ∅ | ∅ | ∅ | 2023-01-01 | 2023-01-01
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-0 | 2 | C | I | 25 CEDAR LN | RIVERTON | 1765432103 | XX | MAPLE RIDGE MEDICAL GROUP | OR | 97002 | 400 HARBOR BLVD | RIVERTON | ∅ | ∅ | 1987654321 | BRIGHTWAY HEALTH PLAN | OR | ∅ | ∅ | ∅ | 97001 | 2024-03-18 | CCP | ACH | 2024-03-15 | MAPLERIDGE01 | 444.50 | EFT0318A77
+1 | 2 | C | I | 25 CEDAR LN | RIVERTON | 1765432103 | XX | MAPLE RIDGE MEDICAL GROUP | OR | 97002 | 400 HARBOR BLVD | RIVERTON | ∅ | ∅ | 1987654321 | BRIGHTWAY HEALTH PLAN | OR | ∅ | ∅ | ∅ | 97001 | 2024-03-18 | CCP | ACH | 2024-03-15 | MAPLERIDGE01 | 444.50 | EFT0318A77
 
 ## provider_adjustments (rows: 8)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary
-0 | 44 | 0 | -7.25 | 2024-12-31 | 1765432103 | L6 | 9072166429b61d7a
-1 | 44 | 0 | 35.00 | 2024-12-31 | 1765432103 | WO | 403658d924a9e71a
-2 | 44 | 0 | 12.50 | 2024-12-31 | 1765432103 | FB | d9c88ba3c14c9ed6
-3 | 44 | 0 | -4.00 | 2024-12-31 | 1765432103 | CS | e14ac0dadd415803
-4 | 44 | 0 | 8.00 | 2024-12-31 | 1765432103 | 72 | d145fd44abe468a4
-5 | 44 | 0 | 3.00 | 2024-12-31 | 1765432103 | J1 | 7836cdc136a19925
-6 | 45 | 0 | -1.75 | 2024-12-31 | 1765432103 | CS | 9d8a9417fa528cf4
-7 | 45 | 0 | 20.00 | 2024-12-31 | 1765432103 | WO | 951b28d1907c08a3
+1 | 44 | 1 | -7.25 | 2024-12-31 | 1765432103 | L6 | 9072166429b61d7a
+2 | 44 | 1 | 35.00 | 2024-12-31 | 1765432103 | WO | 403658d924a9e71a
+3 | 44 | 1 | 12.50 | 2024-12-31 | 1765432103 | FB | d9c88ba3c14c9ed6
+4 | 44 | 1 | -4.00 | 2024-12-31 | 1765432103 | CS | e14ac0dadd415803
+5 | 44 | 1 | 8.00 | 2024-12-31 | 1765432103 | 72 | d145fd44abe468a4
+6 | 44 | 1 | 3.00 | 2024-12-31 | 1765432103 | J1 | 7836cdc136a19925
+7 | 45 | 1 | -1.75 | 2024-12-31 | 1765432103 | CS | 9d8a9417fa528cf4
+8 | 45 | 1 | 20.00 | 2024-12-31 | 1765432103 | WO | 951b28d1907c08a3
 
 ## services (rows: 2)
 row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: decimal128(38, 2) | charge_amount: decimal128(38, 2) | line_item_control_number: binary | original_units: decimal128(38, 2) | payment_amount: decimal128(38, 2) | procedure_code: binary | procedure_qualifier: binary | service_date: date32 | units_paid: decimal128(38, 2)
-0 | 20 | 0 | 0 | ∅ | 250.00 | ∅ | ∅ | 180.00 | 99214 | HC | 2024-01-01 | 1.00
-1 | 30 | 0 | 1 | ∅ | 400.00 | ∅ | ∅ | 300.00 | 99215 | HC | 2023-01-01 | 1.00
+1 | 20 | 1 | 1 | ∅ | 250.00 | ∅ | ∅ | 180.00 | 99214 | HC | 2024-01-01 | 1.00
+2 | 30 | 1 | 2 | ∅ | 400.00 | ∅ | ∅ | 300.00 | 99215 | HC | 2023-01-01 | 1.00
 
 ## edges (rows: 11)
 child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary

@@ -281,10 +281,11 @@ fn r_with_a_custom_scale_raises_the_same_diagnostics_read_or_unread() {
         TR~";
     let diagnostics = parity(TYPED_SPEC, input);
     let found = kinds(&diagnostics);
-    // Row 3: three short values and 1.2345, which scale 3 does not parse.
+    // The third RS: three short values and 1.2345, which scale 3 does not parse.
     assert!(found.contains(&("LengthOutOfRange", Some(1), None)));
     assert!(found.contains(&("TypeMismatch", Some(2), None)));
-    // Row 4: four long values; row 5: four type mismatches (too many decimals).
+    // The fourth RS: four long values; the fifth: four type mismatches (too
+    // many decimals).
     assert_eq!(
         found
             .iter()

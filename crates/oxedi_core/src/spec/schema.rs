@@ -61,8 +61,8 @@ pub struct ColumnSchema {
     pub name: String,
     /// The type of its values.
     pub kind: ColumnType,
-    /// For a reference column, the table whose `row` it holds; `None`
-    /// for every other column.
+    /// For a reference column, the table whose `row`, the ancestor
+    /// instance's ordinal, it holds; `None` for every other column.
     pub parent: Option<String>,
 }
 

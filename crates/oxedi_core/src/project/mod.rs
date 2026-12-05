@@ -14,10 +14,13 @@
 //! one per element group when the segment repeats a group. Every row also
 //! carries its number, the index of its anchor segment and, for each table
 //! above it, the number of that table's open row (null when none is open).
-//! Row numbers count from 0 across the whole stream, so they keep their
-//! meaning when the tables are drained part way. A projector made with
+//! A row's number is the ordinal of its anchor loop instance, the engine's
+//! 1-based count of the instances of its loop name over the whole stream;
+//! a table anchored on a segment, which has no instance of its own, counts
+//! its rows from 1 across the stream. Either way a number keeps its meaning
+//! when the tables are drained part way. A projector made with
 //! [`Projector::with_tables`] fills only some tables: the others still
-//! number their rows, so the parent references of the kept ones do not
+//! number their open rows, so the parent references of the kept ones do not
 //! change, but read no column and store no row.
 //!
 //! The `edges` table gets one row each time an instance opens inside
@@ -162,7 +165,7 @@ impl<'s> Projector<'s> {
                 TableKind::Declared => Table::new(def.name.clone(), table_columns(spec, def)),
             };
             tables.push(TableState {
-                next: 0,
+                taken: 0,
                 open: false,
                 row: Row::default(),
                 carried,
@@ -237,13 +240,13 @@ impl<'s> Projector<'s> {
 
     /// Consumes the events `LoopEngine::finish` returned, which close every
     /// loop still open, appending the rows they were collecting. The projector
-    /// is then back at the root and its row numbers restart at 0, so the
+    /// is then back at the root and its row numbers start over, so the
     /// tables should be taken before it is fed a new stream.
     pub fn finish(&mut self, events: &[Event]) -> &[Diagnostic] {
         self.diagnostics.clear();
         self.handle(None, events, &[]);
         for state in &mut self.tables {
-            state.next = 0;
+            state.taken = 0;
             state.carried.iter_mut().for_each(Carried::clear);
         }
         self.open.clear();

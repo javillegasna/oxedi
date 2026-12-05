@@ -84,20 +84,20 @@ fn columns_fill_from_the_first_matching_segment_and_rows_close_with_their_loop()
     assert_eq!(rendered(&diagnostics), Vec::<String>::new());
     assert_eq!(
         rows(&tables, "heads"),
-        vec!["row | segment | batch | payer", "0 | 0 | B1 | ACME"]
+        vec!["row | segment | batch | payer", "1 | 0 | B1 | ACME"]
     );
     assert_eq!(
         rows(&tables, "claims"),
         vec![
             "row | segment | head | charge | claim_id | code | first_line_at | from | procedure | reference | units",
-            "0 | 3 | 0 | 12.50 | C1 | 99213 | 8 | 2024-01-05 | HC:99213 | X1 | 3",
+            "1 | 3 | 1 | 12.50 | C1 | 99213 | 8 | 2024-01-05 | HC:99213 | X1 | 3",
         ]
     );
     assert_eq!(
         rows(&tables, "lines"),
         vec![
             "row | segment | head | claim | code | date | time",
-            "0 | 8 | 0 | 0 | L1 | 2024-01-07 | 12:30:00",
+            "1 | 8 | 1 | 1 | L1 | 2024-01-07 | 12:30:00",
         ]
     );
 }
@@ -138,8 +138,8 @@ fn a_text_value_past_the_column_limit_is_reported_and_its_cell_is_null() {
         rows(&tables, "heads"),
         vec![
             "row | segment | batch | payer",
-            "0 | 0 | ABCD | ∅",
-            "1 | 2 | ∅ | ∅"
+            "1 | 0 | ABCD | ∅",
+            "2 | 2 | ∅ | ∅"
         ],
         "the row is kept, with the cell null"
     );
@@ -172,8 +172,8 @@ fn a_text_value_past_the_limit_in_a_segment_row_is_reported() {
     assert_eq!(
         rows(&tables, "adjustments")[1..],
         [
-            "0 | 2 | 0 | 0 | ∅ | 1.00 | CO | X",
-            "1 | 3 | 0 | 0 | ∅ | 2.00 | ∅ | Y"
+            "1 | 2 | 1 | 1 | ∅ | 1.00 | CO | X",
+            "2 | 3 | 1 | 1 | ∅ | 2.00 | ∅ | Y"
         ]
     );
     assert_eq!(
@@ -202,7 +202,7 @@ fn segment_ids_of_any_length_are_checked_and_read() {
     let (tables, diagnostics) = project(&spec, "A~LONGSEGMENT*12~\0A*x~Z~A~LONGSEGMENT*q~Z~");
     assert_eq!(
         rows(&tables, "heads"),
-        vec!["row | segment | m | n", "0 | 0 | x | 12", "1 | 4 | ∅ | ∅"]
+        vec!["row | segment | m | n", "1 | 0 | x | 12", "2 | 4 | ∅ | ∅"]
     );
     assert_eq!(
         rendered(&diagnostics),
@@ -218,9 +218,9 @@ fn a_column_no_segment_matches_is_null() {
     let (tables, _) = project(&spec, "HD*B1~CL*C1*1~TR~");
     assert_eq!(
         rows(&tables, "claims")[1],
-        "0 | 1 | 0 | 1.00 | C1 | ∅ | ∅ | ∅ | ∅ | ∅ | ∅"
+        "1 | 1 | 1 | 1.00 | C1 | ∅ | ∅ | ∅ | ∅ | ∅ | ∅"
     );
-    assert_eq!(rows(&tables, "heads")[1], "0 | 0 | B1 | ∅");
+    assert_eq!(rows(&tables, "heads")[1], "1 | 0 | B1 | ∅");
 }
 
 #[test]
@@ -231,13 +231,13 @@ fn a_text_cell_is_empty_when_its_element_is_written_empty_and_null_when_absent()
     let (tables, _) = project(&spec, "HD*B1~CL**1**HC:~RF*Q*~TR~");
     assert_eq!(
         rows(&tables, "claims")[1],
-        "0 | 1 | 0 | 1.00 |  |  | ∅ | ∅ | HC: |  | ∅"
+        "1 | 1 | 1 | 1.00 |  |  | ∅ | ∅ | HC: |  | ∅"
     );
     // The segments stop before CL04-2 and RF02, and CL has no CL05: null.
     let (tables, _) = project(&spec, "HD*B1~CL*C1*1**HC~RF*Q~TR~");
     assert_eq!(
         rows(&tables, "claims")[1],
-        "0 | 1 | 0 | 1.00 | C1 | ∅ | ∅ | ∅ | HC | ∅ | ∅"
+        "1 | 1 | 1 | 1.00 | C1 | ∅ | ∅ | ∅ | HC | ∅ | ∅"
     );
     let table = tables.get("claims").unwrap();
     let (_, code) = &table.columns()[5];
@@ -259,19 +259,19 @@ fn every_row_names_the_open_row_of_each_table_above_it() {
         rows(&tables, "lines"),
         vec![
             "row | segment | head | claim | code | date | time",
-            "0 | 3 | 0 | 0 | L1 | ∅ | ∅",
-            "1 | 5 | 0 | 0 | L2 | ∅ | ∅",
-            "2 | 7 | 0 | 1 | L3 | ∅ | ∅",
+            "1 | 3 | 1 | 1 | L1 | ∅ | ∅",
+            "2 | 5 | 1 | 1 | L2 | ∅ | ∅",
+            "3 | 7 | 1 | 2 | L3 | ∅ | ∅",
         ]
     );
     assert_eq!(
         rows(&tables, "adjustments"),
         vec![
             "row | segment | head | claim | line | amount | group | reason",
-            "0 | 2 | 0 | 0 | ∅ | 10.00 | CO | 45",
-            "1 | 4 | 0 | 0 | 0 | 2.00 | PR | 1",
-            "2 | 8 | 0 | 1 | 2 | 4.00 | OA | 3",
-            "3 | 8 | 0 | 1 | 2 | 6.00 | OA | 5",
+            "1 | 2 | 1 | 1 | ∅ | 10.00 | CO | 45",
+            "2 | 4 | 1 | 1 | 1 | 2.00 | PR | 1",
+            "3 | 8 | 1 | 2 | 3 | 4.00 | OA | 3",
+            "4 | 8 | 1 | 2 | 3 | 6.00 | OA | 5",
         ]
     );
 }
@@ -284,7 +284,7 @@ fn a_repeated_group_without_its_first_element_gives_no_row() {
         rows(&tables, "adjustments"),
         vec![
             "row | segment | head | claim | line | amount | group | reason",
-            "0 | 2 | 0 | 0 | ∅ | 10.00 | CO | 45",
+            "1 | 2 | 1 | 1 | ∅ | 10.00 | CO | 45",
         ]
     );
 }
@@ -313,14 +313,14 @@ fn row_numbers_keep_counting_across_drains() {
     assert_eq!(
         lines,
         vec![
-            vec!["0 | 2 | 0 | 0 | L1 | ∅ | ∅".to_string()],
-            vec!["1 | 4 | 0 | 1 | L2 | ∅ | ∅".to_string()],
+            vec!["1 | 2 | 1 | 1 | L1 | ∅ | ∅".to_string()],
+            vec!["2 | 4 | 1 | 2 | L2 | ∅ | ∅".to_string()],
             vec![],
         ]
     );
     assert_eq!(
         rows(&drains[1], "heads").split_off(1),
-        vec!["0 | 0 | B1 | ∅"],
+        vec!["1 | 0 | B1 | ∅"],
         "the end segment closes the head right after the last claim"
     );
     assert!(drains[2].iter().all(Table::is_empty));
@@ -349,9 +349,58 @@ fn a_second_stream_starts_its_row_numbers_and_parents_over() {
         rows(&second, "lines"),
         vec![
             "row | segment | head | claim | code | date | time",
-            "0 | 2 | 0 | 0 | L9 | ∅ | ∅",
+            "1 | 2 | 1 | 1 | L9 | ∅ | ∅",
         ]
     );
+}
+
+/// The cells of column `name` of table `table`, rendered.
+fn column(tables: &Tables, table: &str, name: &str) -> Vec<String> {
+    let column = tables.get(table).unwrap().column(name).unwrap();
+    (0..column.len())
+        .map(|row| column.render(row).unwrap())
+        .collect()
+}
+
+#[test]
+fn a_row_is_the_ordinal_of_its_loop_instance_across_copies() {
+    let spec = crate::spec::test_support::two_parents_with(
+        r#","tables":{"claims":{"loops":["claim"],"ref":"claim"},"lines":{"loops":["line"]}}"#,
+    );
+    let (tables, _) = project(&spec, "ST~AA~BB~CM~LN~CC~CM~LN~LN~BB~CM~SE~");
+    assert_eq!(column(&tables, "claims", "row"), ["1", "2", "3"]);
+    assert_eq!(column(&tables, "lines", "row"), ["1", "2", "3"]);
+    assert_eq!(column(&tables, "lines", "claim"), ["1", "2", "2"]);
+    let edges = tables.get("edges").unwrap();
+    let child_of = |table: &str, row: &str| {
+        (0..edges.len()).any(|edge| {
+            let cell = |name| edges.column(name).unwrap().render(edge).unwrap();
+            cell("child_loop") == table && cell("child_ordinal") == row
+        })
+    };
+    for (table, anchor) in [("claims", "claim"), ("lines", "line")] {
+        for row in column(&tables, table, "row") {
+            assert!(
+                child_of(anchor, &row),
+                "{table} row {row} is the ordinal of an edge"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_implicit_opening_numbers_its_row_as_the_engine_counts_it() {
+    let spec = spec();
+    let input = "HD*B1~CL*C1*1~LN*L1~TR~HD*B2~LN*L2~TR~";
+    let mut engine = LoopEngine::new(&spec);
+    let implicit = Tokenizer::with_delimiters(input.as_bytes(), delimiters())
+        .flat_map(|segment| engine.feed(&segment).to_vec())
+        .filter(|event| matches!(event, Event::LoopOpened { implicit: true, .. }))
+        .count();
+    assert_eq!(implicit, 1, "the second claim opens without its trigger");
+    let (tables, _) = project(&spec, input);
+    assert_eq!(column(&tables, "claims", "row"), ["1", "2"]);
+    assert_eq!(column(&tables, "lines", "claim"), ["1", "2"]);
 }
 
 #[test]

@@ -317,7 +317,7 @@ impl fmt::Display for CopyError {
                 reason,
             } => write!(
                 f,
-                "{FORMAT}: table {table:?} column {column:?} row index {row}: {reason}"
+                "{FORMAT}: table {table:?} column {column:?} row {row}: {reason}"
             ),
             CopyError::Row(error) => write!(f, "{FORMAT}: {error}"),
             CopyError::Write(error) => write!(f, "{FORMAT}: {error}"),

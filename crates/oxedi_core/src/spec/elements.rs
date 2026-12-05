@@ -66,8 +66,10 @@ pub struct Hierarchy {
     pub parent: usize,
 }
 
-/// Name of the automatic column that numbers a table's rows from 0, across
-/// the whole stream.
+/// Name of the automatic column that numbers a table's rows: the ordinal of
+/// the row's anchor loop instance, 1-based per loop name across the file and
+/// its copies; a table anchored on a segment, which has no instance of its
+/// own, counts its rows from 1 across the file.
 pub const ROW_COLUMN: &str = "row";
 
 /// Name of the automatic column that holds the index of a row's anchor

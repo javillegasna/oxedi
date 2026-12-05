@@ -14,7 +14,14 @@ and the extension has its own version.
   file.
 
 ### Changed
-- Errors name a position in a table as `row index N` and a value of the `row` column as `"row" N`.
+- **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the
+  file (a table on a segment numbers its rows from 1), and the reference columns (`payment`, `claim`,
+  `service`) hold that `row` of the row above; both counted from 0 before. Joins of a reference to
+  the parent's `row` work as before. A query that selects a row by its number (`WHERE "row" = 0`)
+  adds 1; one that uses `row` or a reference as a position looks the row up by its `row` value
+  instead; for `COPY ... (FORMAT edi835)`, the rows below a table given without its `row` column
+  refer to its rows from 1. Errors name a position in a table as `row index N` and a value of the
+  column as `"row" N`.
 - `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it
   as an 835 before: a file whose first GS08 is none of the versions of the spec it is checked
   against, and whose `ST01` holds a code outside that spec's, is an error naming the file, the

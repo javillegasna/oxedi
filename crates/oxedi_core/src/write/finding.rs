@@ -39,7 +39,9 @@ pub enum ValueOrigin {
 }
 
 /// One reason the tables do not make a valid file. Rows are 0-based
-/// positions in the table as given.
+/// positions in the table as given; a reference or a row number is a value
+/// of a `row` column, which reading fills with the 1-based ordinal of the
+/// row's loop instance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Finding {
     /// A value holds one of the interchange's delimiters, so written as it
@@ -65,7 +67,8 @@ pub enum Finding {
         row: usize,
         /// The reference column.
         column: String,
-        /// The reference; `None` when null.
+        /// The reference, the `row` of the parent row it names (1-based as
+        /// read); `None` when null.
         value: Option<i64>,
         /// The table the reference points into.
         parent: String,
@@ -97,7 +100,7 @@ pub enum Finding {
         table: String,
         /// The second row.
         row: usize,
-        /// The row number both carry.
+        /// The row number both carry, a `row` value (1-based as read).
         value: i64,
         /// The first row that carries it.
         first: usize,

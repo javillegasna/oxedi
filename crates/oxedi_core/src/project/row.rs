@@ -45,6 +45,8 @@ impl Slot {
 /// A row being collected.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Row {
+    /// The row's `row`, 1-based: the ordinal of its anchor loop instance, or
+    /// for a table anchored on a segment its count among the table's rows.
     pub(super) ordinal: usize,
     pub(super) segment: usize,
     pub(super) parents: Vec<Option<usize>>,
@@ -58,8 +60,9 @@ pub(super) struct Row {
 /// What the projector keeps for one table.
 #[derive(Debug, Clone)]
 pub(super) struct TableState {
-    /// Number of the next row.
-    pub(super) next: usize,
+    /// Rows a table anchored on a segment has taken since the stream began:
+    /// the `row` of its last row, since such a table numbers its rows from 1.
+    pub(super) taken: usize,
     /// `true` while an instance of an anchor loop is open (tables without
     /// `segment` only).
     pub(super) open: bool,
@@ -67,9 +70,9 @@ pub(super) struct TableState {
     /// The values of the columns that read a loop above the anchor, kept
     /// from the enclosing instance of that loop until a row opens.
     pub(super) carried: Vec<Carried>,
-    /// `false` for a table left out of the projection: its rows are still
-    /// numbered, so the tables below it keep their parent references, but
-    /// no column is read and no row is stored.
+    /// `false` for a table left out of the projection: its open row still
+    /// holds the instance's ordinal, so the tables below it keep their parent
+    /// references, but no column is read and no row is stored.
     pub(super) kept: bool,
     /// Whether the open row's columns are read: a kept table, or one left
     /// out whose seed column the rows below it shift their dates by.
@@ -161,8 +164,7 @@ impl Projector<'_> {
         let state = &mut self.tables[index];
         if !state.collect {
             // Only the number is needed, for the rows below that refer to it.
-            state.row.ordinal = state.next;
-            state.next = state.next.saturating_add(1);
+            state.row.ordinal = instance.ordinal_in_stream;
             state.open = true;
             return;
         }
@@ -182,8 +184,7 @@ impl Projector<'_> {
         for carried in &state.carried {
             carried.copy_into(&mut row);
         }
-        row.ordinal = state.next;
-        state.next = state.next.saturating_add(1);
+        row.ordinal = instance.ordinal_in_stream;
         state.row = row;
         state.open = true;
     }
@@ -208,7 +209,8 @@ impl Projector<'_> {
         }
     }
 
-    /// The number of the row `table` is collecting, if an instance is open.
+    /// The `row` of the row `table` is collecting, the ordinal of its open
+    /// instance, if one is open.
     pub(super) fn open_row(&self, table: usize) -> Option<usize> {
         let state = &self.tables[table];
         state.open.then_some(state.row.ordinal)

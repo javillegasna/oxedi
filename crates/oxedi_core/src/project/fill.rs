@@ -129,8 +129,8 @@ impl<'s> Projector<'s> {
             self.mask_row(index, &mut row);
         }
         let state = &mut self.tables[index];
-        row.ordinal = state.next;
-        state.next = state.next.saturating_add(1);
+        state.taken = state.taken.saturating_add(1);
+        row.ordinal = state.taken;
         let dropped = append(&mut state.table, &row, &mut self.cells);
         state.row = row;
         self.report_dropped(dropped, index, segment.index);

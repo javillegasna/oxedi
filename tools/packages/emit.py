@@ -1,10 +1,23 @@
-"""Writes a dictionary package in the layout of the built-in packages: one segment per block,
-one element per line, a composite's components one per line under it."""
+"""Writes a package in the layout of the built-in packages. A dictionary: one segment per block,
+one element per line, a composite's components one per line under it. A transaction set: one
+loop per block, its parent and trigger first, then one occurrence per line."""
 
 import json
 from collections.abc import Iterator, Sequence
 
-from .model import Composite, Dictionary, Header, PackageId, Segment, Simple
+from .model import (
+    TRANSACTION,
+    Composite,
+    Dictionary,
+    Header,
+    Loop,
+    Occurrence,
+    PackageId,
+    Segment,
+    Simple,
+    TransactionSet,
+    Trigger,
+)
 
 _QUOTE = json.dumps
 
@@ -55,9 +68,42 @@ def _segment_lines(segment: Segment) -> Iterator[str]:
     yield f"    }}{syntax} }}"
 
 
-def emit(header: Header, spec: Dictionary) -> str:
-    """The package text, ending in one newline; segments by id and elements by position, so the
+def _dictionary_lines(spec: Dictionary) -> Iterator[str]:
+    yield '  "segments": {'
+    yield from _join([list(_segment_lines(segment)) for segment in sorted(spec.segments, key=lambda s: s.id)])
+    yield "  }"
+
+
+def _trigger(trigger: Trigger) -> str:
+    conditions = ", ".join(f"{_key(position)}: {_QUOTE(value)}" for position, value in trigger.where)
+    where = f', "where": {{{conditions}}}' if trigger.where else ""
+    return f'      "trigger": {{ "segment": {_QUOTE(trigger.segment)}{where} }},'
+
+
+def _loop_block(name: str, head: Sequence[str], occurrences: Sequence[Occurrence]) -> list[str]:
+    lines = [[f'        {_QUOTE(o.name)}: {{"segment": {_QUOTE(o.segment)}, "pos": {o.pos}}}'] for o in occurrences]
+    return [f"    {_QUOTE(name)}: {{", *head, '      "occurrences": {', *_join(lines), "      }", "    }"]
+
+
+def _loop_head(loop: Loop) -> list[str]:
+    return [f'      "parent": {_QUOTE(loop.parent)},', _trigger(loop.trigger)]
+
+
+def _transaction_set_lines(spec: TransactionSet) -> Iterator[str]:
+    """The loops in the order the spec holds them, the transaction loop first when it adds
+    occurrences."""
+    blocks = [_loop_block(TRANSACTION, [], spec.transaction)] if spec.transaction else []
+    blocks += [_loop_block(loop.name, _loop_head(loop), loop.occurrences) for loop in spec.loops]
+    yield '  "loops": {'
+    yield from _join(blocks)
+    yield "  }"
+
+
+def emit(header: Header, spec: Dictionary | TransactionSet) -> str:
+    """The package text, ending in one newline. A dictionary's segments are written by id and
+    their elements by position, a transaction set's loops and occurrences in map order, so the
     same package gives the same bytes."""
+    body = _dictionary_lines(spec) if isinstance(spec, Dictionary) else _transaction_set_lines(spec)
     lines = [
         "{",
         '  "package": {',
@@ -67,9 +113,8 @@ def emit(header: Header, spec: Dictionary) -> str:
         f'    "bases": {_ids(header.bases)}',
         "  },",
         '  "spec": {',
-        '  "segments": {',
+        *body,
+        "}",
+        "}",
     ]
-    segments = sorted(spec.segments, key=lambda s: s.id)
-    lines += _join([list(_segment_lines(segment)) for segment in segments])
-    lines += ["  }", "}", "}"]
     return "\n".join(lines) + "\n"

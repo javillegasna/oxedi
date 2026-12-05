@@ -1,6 +1,6 @@
 {
   "package": {
-    "format": 1,
+    "format": 4,
     "id": "oxedi/dictionary/005010",
     "layers": ["dictionary"],
     "bases": ["oxedi/envelope/005010"]
@@ -29,7 +29,7 @@
       "19": {"name": "dfi_identification_number_3", "type": "AN", "min": 3, "max": 12},
       "20": {"name": "account_number_qualifier_3", "type": "ID", "min": 1, "max": 3},
       "21": {"name": "account_number_3", "type": "AN", "min": 1, "max": 35}
-    } },
+    }, "syntax": ["P0607", "C0809", "P1213", "C1415", "P1819", "C2021"] },
     "TRN": { "elements": {
       "1": {"name": "trace_type_code", "type": "ID", "min": 1, "max": 2},
       "2": {"name": "check_or_eft_trace_number", "type": "AN", "min": 1, "max": 50},
@@ -53,7 +53,7 @@
         "5": {"name": "reference_identification_qualifier_3", "type": "ID", "min": 2, "max": 3},
         "6": {"name": "reference_identification_3", "type": "AN", "min": 1, "max": 50}
       }}
-    } },
+    }, "syntax": ["R0203"] },
     "DTM": { "elements": {
       "1": {"name": "date_time_qualifier", "type": "ID", "min": 3, "max": 3},
       "2": {"name": "date", "type": "DT", "min": 8, "max": 8},
@@ -61,7 +61,7 @@
       "4": {"name": "time_code", "type": "ID", "min": 2, "max": 2},
       "5": {"name": "date_time_period_format_qualifier", "type": "ID", "min": 2, "max": 3},
       "6": {"name": "date_time_period", "type": "AN", "min": 1, "max": 35}
-    } },
+    }, "syntax": ["R020305", "C0403", "P0506"] },
     "N1": { "elements": {
       "1": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
       "2": {"name": "name", "type": "AN", "min": 1, "max": 60},
@@ -69,7 +69,7 @@
       "4": {"name": "identification_code", "type": "AN", "min": 2, "max": 80},
       "5": {"name": "entity_relationship_code", "type": "ID", "min": 2, "max": 2},
       "6": {"name": "entity_identifier_code_2", "type": "ID", "min": 2, "max": 3}
-    } },
+    }, "syntax": ["R0203", "P0304"] },
     "N3": { "elements": {
       "1": {"name": "address_information", "type": "AN", "min": 1, "max": 55},
       "2": {"name": "address_information_2", "type": "AN", "min": 1, "max": 55}
@@ -82,7 +82,7 @@
       "5": {"name": "location_qualifier", "type": "ID", "min": 1, "max": 2},
       "6": {"name": "location_identifier", "type": "AN", "min": 1, "max": 30},
       "7": {"name": "country_subdivision_code", "type": "ID", "min": 1, "max": 3}
-    } },
+    }, "syntax": ["E0207", "C0605", "C0704"] },
     "PER": { "elements": {
       "1": {"name": "contact_function_code", "type": "ID", "min": 2, "max": 2},
       "2": {"name": "name", "type": "AN", "min": 1, "max": 60},
@@ -93,7 +93,7 @@
       "7": {"name": "communication_number_qualifier_3", "type": "ID", "min": 2, "max": 2},
       "8": {"name": "communication_number_3", "type": "AN", "min": 1, "max": 256},
       "9": {"name": "contact_inquiry_reference", "type": "AN", "min": 1, "max": 20}
-    } },
+    }, "syntax": ["P0304", "P0506", "P0708"] },
     "RDM": { "elements": {
       "1": {"name": "report_transmission_code", "type": "ID", "min": 1, "max": 2},
       "2": {"name": "name", "type": "AN", "min": 1, "max": 60},
@@ -175,7 +175,7 @@
       "17": {"name": "adjustment_reason_code_6", "type": "ID", "min": 1, "max": 5},
       "18": {"name": "adjustment_amount_6", "type": "R", "min": 1, "max": 18},
       "19": {"name": "adjustment_quantity_6", "type": "R", "min": 1, "max": 15}
-    } },
+    }, "syntax": ["L050607", "C0605", "C0705", "L080910", "C0908", "C1008", "L111213", "C1211", "C1311", "L141516", "C1514", "C1614", "L171819", "C1817", "C1917"] },
     "NM1": { "elements": {
       "1": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
       "2": {"name": "entity_type_qualifier", "type": "ID", "min": 1, "max": 1},
@@ -189,7 +189,7 @@
       "10": {"name": "entity_relationship_code", "type": "ID", "min": 2, "max": 2},
       "11": {"name": "entity_identifier_code_2", "type": "ID", "min": 2, "max": 3},
       "12": {"name": "name_last_or_organization_name_2", "type": "AN", "min": 1, "max": 60}
-    } },
+    }, "syntax": ["P0809", "C1110", "C1203"] },
     "MIA": { "elements": {
       "1": {"name": "covered_days_or_visits_count", "type": "R", "min": 1, "max": 15},
       "2": {"name": "pps_operating_outlier_amount", "type": "R", "min": 1, "max": 18},
@@ -236,7 +236,7 @@
       "1": {"name": "quantity_qualifier", "type": "ID", "min": 2, "max": 2},
       "2": {"name": "quantity", "type": "R", "min": 1, "max": 15},
       "4": {"name": "free_form_information", "type": "AN", "min": 1, "max": 30}
-    } },
+    }, "syntax": ["E0204", "R0204"] },
     "SVC": { "elements": {
       "1": {"name": "composite_medical_procedure", "type": "AN", "composite": {
         "1": {"name": "product_or_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
@@ -267,7 +267,7 @@
     "LQ": { "elements": {
       "1": {"name": "code_list_qualifier_code", "type": "ID", "min": 1, "max": 3},
       "2": {"name": "industry_code", "type": "AN", "min": 1, "max": 30}
-    } },
+    }, "syntax": ["C0102"] },
     "PLB": { "elements": {
       "1": {"name": "provider_identifier", "type": "AN", "min": 1, "max": 50},
       "2": {"name": "fiscal_period_date", "type": "DT", "min": 8, "max": 8},
@@ -301,7 +301,7 @@
         "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50}
       }},
       "14": {"name": "provider_adjustment_amount_6", "type": "R", "min": 1, "max": 18}
-    } }
+    }, "syntax": ["P0506", "P0708", "P0910", "P1112", "P1314"] }
   }
 }
 }

@@ -87,6 +87,7 @@ mod by_module {
     use oxedi_core::spec::LoopId;
     use oxedi_core::spec::NamedTerm;
     use oxedi_core::spec::OccurrenceId;
+    use oxedi_core::spec::PositionSet;
     use oxedi_core::spec::ROW_COLUMN;
     use oxedi_core::spec::Repeat;
     use oxedi_core::spec::SEGMENT_COLUMN;
@@ -98,6 +99,7 @@ mod by_module {
     use oxedi_core::spec::Summary;
     use oxedi_core::spec::SyntaxKind;
     use oxedi_core::spec::SyntaxRule;
+    use oxedi_core::spec::SyntaxTest;
     use oxedi_core::spec::TableDef;
     use oxedi_core::spec::TableSchema;
     use oxedi_core::spec::Terms;

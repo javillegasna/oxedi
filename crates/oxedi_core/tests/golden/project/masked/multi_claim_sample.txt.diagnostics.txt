@@ -4,6 +4,7 @@ SNIP 2 · required element BPR16 (check_issue_or_eft_effective_date) is missing 
 SNIP 2 · element BPR17 (business_function_code) has length 8; the spec allows 1 to 3 · segment #3, element 17 · at interchange#1/group#1/transaction#1 · datum "20190316"
 SNIP 2 · element N103 (identification_code_qualifier) is not the one code the spec lists for it in occurrence "payer_identification" ("XV") · segment #7, element 3 · at interchange#1/group#1/transaction#1/1000A#1 · datum "XX"
 SNIP 2 · element PER03 (communication_number_qualifier) has length 10; the spec allows 2 to 2 · segment #10, element 3 · at interchange#1/group#1/transaction#1/1000A#1 · datum "8002144844"
+SNIP 2 · syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty · segment #10, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
 SNIP 1 · segment "N3" is not part of the structure: no open loop holds it and it opens no loop · segment #19 · at interchange#1/group#1/transaction#1/2000#1/2100#1 · datum "N3"
 SNIP 1 · segment "N4" is not part of the structure: no open loop holds it and it opens no loop · segment #20 · at interchange#1/group#1/transaction#1/2000#1/2100#1 · datum "N4"
 SNIP 2 · element DTM01 (date_time_qualifier) has length 2; the spec allows 3 to 3 · segment #24, element 1 · at interchange#1/group#1/transaction#1/2000#1/2100#1 · datum "50"

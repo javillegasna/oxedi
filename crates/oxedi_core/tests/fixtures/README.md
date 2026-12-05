@@ -136,3 +136,18 @@ It has 61 segments. The one diagnostic is PER01 `BL`, which the 4010 list of tha
 leaves out. The reader still fills the three payer technical contact columns of `payments` from
 that `PER`, and the writer writes them back there, so the written file reads back with the same
 diagnostic (a strict write refuses it with that one finding).
+
+## The syntax rules of the 835
+
+One synthetic 5010 file that is valid but for one broken syntax rule of each kind. **Never edit
+it.** Every name and number is invented.
+
+| File | Version | Diagnostics |
+|------|---------|-------------|
+| `syntax_rules_5010.835` | 00501 / 005010X221A1 | 6 |
+
+The rules it breaks: `P0304` of `N1*PR` (`N103` without `N104`), `R0203` of `REF*TJ` (neither `REF02`
+nor `REF03`), `E0207` of `N4` (`N402` and `N407` together), `C1110` of `NM1*QC` (`NM111` without
+`NM110`) and `L050607` of `CAS` (`CAS05` without `CAS06` or `CAS07`). The sixth diagnostic is the
+guide's own required `REF02` of that `REF*TJ`. `pyx12` finds three of the five rules (`P0304`, `E0207`, `L050607`)
+and reports the other two as its own findings: the mandatory `REF02` and `NM111` Not Used.

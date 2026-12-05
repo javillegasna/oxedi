@@ -1,0 +1,64 @@
+## rows (rows: 1)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | allowed_units: binary | billed_units: binary | charge_amount: decimal128(38, 2) | code: binary | modifier: binary | paid_amount: decimal128(38, 2) | qualifier: binary | service_date_segment: int64 | service_period_end_segment: int64 | service_period_start_segment: int64
+0 | 19 | 0 | 0 | 0 | 1 | ∅ | 100.00 | 99213 | ∅ | 60.00 | HC | 20 | ∅ | ∅
+
+## rows_adjustment_groups (rows: 2)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | amount: decimal128(38, 2) | code: binary | group: binary | quantity: decimal128(38, 2)
+0 | 21 | 0 | 0 | 0 | 0 | 40.00 | 1 | PR | ∅
+1 | 21 | 0 | 0 | 0 | 0 | ∅ | 2 | PR | ∅
+
+## rows_adjustments (rows: 1)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | amount: decimal128(38, 2) | code: binary | group: binary
+0 | 21 | 0 | 0 | 0 | 0 | 40.00 | 1 | PR
+
+## rows_claim_adjustments (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | amount: decimal128(38, 2) | code: binary | group: binary | quantity: decimal128(38, 2)
+
+## rows_claim_amounts (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | amount: decimal128(38, 2) | qualifier: binary
+
+## rows_claim_dates (rows: 1)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | date: date32 | qualifier: binary
+0 | 18 | 0 | 0 | 0 | 2024-01-05 | 232
+
+## rows_claim_entities (rows: 2)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | entity: binary | first_name: binary | identification_code: binary | identification_code_qualifier: binary | last_name: binary | type: binary
+0 | 16 | 0 | 0 | 0 | QC | JANE | MBR0001 | MI | DOE | 1
+1 | 17 | 0 | 0 | 0 | 82 | JOHN | 1234567893 | XX | SMITH | 1
+
+## rows_claim_references (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | qualifier: binary | value: binary
+
+## rows_claims (rows: 1)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | charge_amount: decimal128(38, 2) | claim_type: binary | icn: binary | marker: binary | paid_amount: decimal128(38, 2) | patient_segment: int64 | rendering_provider_segment: int64 | statement_period_end_segment: int64 | statement_period_start_segment: int64 | status: binary
+0 | 15 | 0 | 0 | 100.00 | 12 | PCN1001 | CLM1001 | 60.00 | 16 | 17 | ∅ | 18 | 1
+
+## rows_interchanges (rows: 1)
+row: int64 | segment: int64 | authorization_information_qualifier: binary | receiver: binary | sender: binary | transmission_date: date32 | transmission_time: time32 (seconds)
+0 | 0 | 00 | SUNRISECLINIC   | ACMEPAYER       | 2024-01-10 | 09:00:00
+
+## rows_organizations (rows: 2)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | address: binary | address_segment: int64 | city: binary | identification_code: binary | location_segment: int64 | name: binary | state: binary | type: binary | zip_code: binary
+0 | 7 | 0 | 0 | 100 MAIN ST | 8 | SPRINGFIELD | ∅ | 9 | ACME HEALTH PLAN | IL | PR | 62701
+1 | 12 | 0 | 0 | ∅ | ∅ | ∅ | 1234567893 | ∅ | SUNRISE CLINIC | ∅ | PE | ∅
+
+## rows_payments (rows: 1)
+row: int64 | segment: int64 | interchange: int64 | amount_paid: decimal128(38, 2) | bpr_segment: int64 | payee_segment: int64 | payer_segment: int64 | payment_method: binary | routing_number: binary | transaction_date: date32
+0 | 2 | 0 | 60.00 | 3 | 12 | 7 | CHK |  | 2024-01-12
+
+## rows_provider_adjustments (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary
+
+## rows_references (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | qual: binary | value: binary
+
+## rows_remarks (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | code: binary | qual: binary
+
+## rows_service_amounts (rows: 0)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | amount: decimal128(38, 2) | qualifier: binary
+
+## rows_service_dates (rows: 1)
+row: int64 | segment: int64 | interchange: int64 | payment: int64 | claim: int64 | service: int64 | date: date32 | qualifier: binary
+0 | 20 | 0 | 0 | 0 | 0 | 2024-01-05 | 472
+

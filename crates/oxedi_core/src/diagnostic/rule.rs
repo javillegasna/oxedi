@@ -1,6 +1,6 @@
 //! The rules a diagnostic reports, their SNIP levels and variant names.
 
-use crate::spec::{Selector, Terms};
+use crate::spec::{Selector, SyntaxKind, Terms};
 use crate::value::{ElementType, LengthRange};
 
 use super::SnipLevel;
@@ -251,6 +251,21 @@ pub enum Rule {
         /// Indexes of every segment whose values were read, in stream order.
         segments: Vec<usize>,
     },
+    /// The present and absent elements of a segment break one of its syntax
+    /// rules. One diagnostic per rule; no value is quoted.
+    SyntaxRuleBroken {
+        /// The segment id.
+        segment_id: Vec<u8>,
+        /// What the rule requires.
+        kind: SyntaxKind,
+        /// 1-based element positions of the rule, in the order the spec
+        /// writes them; for `C` and `L` the first is the condition.
+        positions: Vec<usize>,
+        /// 1-based positions to name as the fault: the absent ones a `P` or
+        /// `C` rule needs, the present ones of an `E` rule; empty for `R`
+        /// and `L`.
+        at_fault: Vec<usize>,
+    },
     /// A finding reported by a validator outside this crate, carried as that
     /// validator states it.
     External {
@@ -287,7 +302,8 @@ impl Rule {
             | Rule::LoopOverMax { .. }
             | Rule::OutOfOrder { .. }
             | Rule::UnknownOccurrence { .. }
-            | Rule::RequiredLoopMissing { .. } => SnipLevel::L2,
+            | Rule::RequiredLoopMissing { .. }
+            | Rule::SyntaxRuleBroken { .. } => SnipLevel::L2,
             Rule::BalanceMismatch { .. } => SnipLevel::L3,
             Rule::External { level, .. } => *level,
         }
@@ -304,7 +320,8 @@ impl Rule {
             | Rule::LengthOutOfRange { segment_id, .. }
             | Rule::CompositeShape { segment_id, .. }
             | Rule::CodeNotInList { segment_id, .. }
-            | Rule::UnknownOccurrence { segment_id, .. } => Some(segment_id),
+            | Rule::UnknownOccurrence { segment_id, .. }
+            | Rule::SyntaxRuleBroken { segment_id, .. } => Some(segment_id),
             _ => None,
         }
     }
@@ -333,6 +350,7 @@ impl Rule {
             Rule::UnknownOccurrence { .. } => "UnknownOccurrence",
             Rule::RequiredLoopMissing { .. } => "RequiredLoopMissing",
             Rule::BalanceMismatch { .. } => "BalanceMismatch",
+            Rule::SyntaxRuleBroken { .. } => "SyntaxRuleBroken",
             Rule::External { .. } => "External",
         }
     }

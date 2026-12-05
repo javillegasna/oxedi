@@ -27,8 +27,9 @@ CLEAN = [
     "edge_cases_4010_sample.txt",
 ]
 
-# The files with findings: unbalanced synthetic fixtures and the two excerpts
-# whose payment no longer adds up to the claims they keep.
+# The files with findings: unbalanced synthetic fixtures, the two excerpts
+# whose payment no longer adds up to the claims they keep, and the fixtures
+# whose rows break a rule though they balance.
 REFUSED = [
     "multi_claim_sample.txt",
     "trizetto_sample.rmt",
@@ -37,6 +38,7 @@ REFUSED = [
     "masked_findings_5010_sample.txt",
     "masked_findings_4010_sample.txt",
     "payer_technical_contact_4010_sample.txt",
+    "syntax_rules_5010.835",
 ]
 
 # The excerpts: only their payment's balance fails, so every other cell

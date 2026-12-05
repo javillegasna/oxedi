@@ -58,6 +58,12 @@
         "tables": "../golden/project/edi_835_parser/payer_technical_contact_4010_sample.txt.tables.txt"
       }
     },
+    "syntax_rules_5010": {
+      "input": "../fixtures/syntax_rules_5010.835",
+      "expect": {
+        "tables": "../golden/project/edi_835_parser/syntax_rules_5010.835.tables.txt"
+      }
+    },
     "trizetto_sample": {
       "input": "../fixtures/trizetto_sample.rmt",
       "expect": {

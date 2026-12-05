@@ -1,6 +1,6 @@
 {
   "package": {
-    "format": 1,
+    "format": 4,
     "id": "oxedi/dictionary/004010",
     "layers": ["dictionary"],
     "bases": ["oxedi/dictionary/005010", "oxedi/envelope/004010"]
@@ -9,7 +9,7 @@
   "segments": {
     "N4": { "elements": {
       "7": null
-    } },
+    }, "syntax": ["C0605"] },
     "RDM": null,
     "TS3": { "elements": {
       "6": {"name": "total_covered_charge_amount", "type": "R", "min": 1, "max": 18},
@@ -28,7 +28,7 @@
     } },
     "NM1": { "elements": {
       "12": null
-    } },
+    }, "syntax": ["P0809", "C1110"] },
     "SVC": { "elements": {
       "1": {"composite": {
         "8": null

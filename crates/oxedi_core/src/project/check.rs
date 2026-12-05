@@ -1,16 +1,17 @@
-//! Element checks: the values a segment's elements parse to, and the diagnostics they raise.
+//! Element checks: the values a segment's elements parse to, the syntax rules
+//! on which of them are present, and the diagnostics both raise.
 
 use std::borrow::Cow;
 
 use crate::diagnostic::Rule;
 use crate::element::Element;
 use crate::segment::Segment;
-use crate::spec::ElementRule;
+use crate::spec::{ElementRule, PositionSet, SyntaxKind};
 use crate::value::{ColumnType, Parsed};
 
 use super::Projector;
 use super::fill::leaf_text;
-use super::plan::{ElementCheck, LeafCheck};
+use super::plan::{ElementCheck, LeafCheck, RuleCheck, SegmentCheck};
 
 /// One defined element (or component) of the current segment, checked.
 #[derive(Debug, Clone, Copy)]
@@ -24,26 +25,84 @@ pub(super) struct Checked {
 }
 
 impl<'s> Projector<'s> {
-    /// Checks every element the spec defines for the segment and keeps the
-    /// parsed values of the ones a column reads.
+    /// Checks every element the spec defines for the segment, keeps the
+    /// parsed values of the ones a column reads, then tests the segment's
+    /// syntax rules on the elements the pass found present.
     pub(super) fn check(
         &mut self,
-        elements: &[ElementCheck<'_>],
+        segment_check: &SegmentCheck<'_>,
         segment: &Segment<'_>,
         joined: &mut Vec<u8>,
     ) {
         self.checked.clear();
-        for check in elements {
-            if check
-                .composite
-                .is_some_and(|declared| !self.composite_holds(check, declared, segment))
-            {
-                continue;
-            }
-            for leaf in &check.leaves {
-                self.check_leaf(check.position, leaf, segment, joined);
+        let mut present = PositionSet::default();
+        for check in &segment_check.elements {
+            if self.check_element(check, segment, joined) {
+                // Rules name positions 1 to 99 only, so a position the set
+                // cannot hold is never tested and may be left out.
+                present = present.with(check.position).unwrap_or(present);
             }
         }
+        for rule in &segment_check.rules {
+            self.test_rule(rule, present, segment);
+        }
+    }
+
+    /// Checks one element and returns whether it is present: a simple
+    /// element when its text is not empty, a composite when any of its
+    /// components is not empty. The components of an empty composite are
+    /// not checked.
+    fn check_element(
+        &mut self,
+        check: &ElementCheck<'_>,
+        segment: &Segment<'_>,
+        joined: &mut Vec<u8>,
+    ) -> bool {
+        let composite = check
+            .composite
+            .map(|declared| self.composite_holds(check, declared, segment));
+        if composite == Some(false) {
+            return false;
+        }
+        let mut written = false;
+        for leaf in &check.leaves {
+            written |= self.check_leaf(check.position, leaf, segment, joined);
+        }
+        composite.unwrap_or(written)
+    }
+
+    /// Reports `rule` when the elements `present` break it, at the first
+    /// position at fault; for a rule whose fault is the whole list, at its
+    /// first position (`R`) or its first one after the condition (`L`).
+    fn test_rule(&mut self, rule: &RuleCheck<'_>, present: PositionSet, segment: &Segment<'_>) {
+        if !rule.test.broken_by(present) {
+            return;
+        }
+        let positions = &rule.rule.positions;
+        let at_fault = rule.rule.at_fault(present);
+        let listed = match rule.rule.kind {
+            SyntaxKind::ListConditional => positions.get(1),
+            SyntaxKind::Paired
+            | SyntaxKind::Required
+            | SyntaxKind::Exclusion
+            | SyntaxKind::Conditional => positions.first(),
+        };
+        // A loaded spec refuses a rule with fewer than two positions.
+        let Some(&element) = at_fault.first().or(listed) else {
+            return;
+        };
+        self.report(
+            Rule::SyntaxRuleBroken {
+                segment_id: segment.id.to_vec(),
+                kind: rule.rule.kind,
+                positions: positions.clone(),
+                at_fault,
+            },
+            segment.index,
+            element,
+            None,
+            &[],
+        );
     }
 
     /// Checks a composite as a whole: an empty one is reported when required
@@ -95,14 +154,15 @@ impl<'s> Projector<'s> {
         true
     }
 
-    /// Checks one leaf and keeps its parsed value when a column reads it.
+    /// Checks one leaf, keeps its parsed value when a column reads it and
+    /// returns whether its text is not empty.
     fn check_leaf(
         &mut self,
         position: usize,
         leaf: &LeafCheck<'_>,
         segment: &Segment<'_>,
         joined: &mut Vec<u8>,
-    ) {
+    ) -> bool {
         let text = leaf_text(segment, position, leaf.component, self.separator, joined);
         let rule = ElementRule::at(leaf.def, self.occurrence, position, leaf.component);
         let value = self.check_value(segment, position, leaf.component, rule, text, leaf.read);
@@ -114,6 +174,7 @@ impl<'s> Projector<'s> {
                 value,
             });
         }
+        !text.is_empty()
     }
 
     /// Checks one value against its definition, reports what fails, and

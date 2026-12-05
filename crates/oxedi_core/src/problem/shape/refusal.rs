@@ -3,7 +3,7 @@
 use super::{Place, Problem, SpecPlace};
 use crate::write::Refusal;
 
-problem!(Refusal [RequiredLoopWithoutSource, RequiredOccurrenceWithoutSource, RequiredElementWithoutSource, AmbiguousSource, PickNotContiguous, WrittenByAnotherTable, DuplicateSource, EnvelopeColumn, EnvelopeWithoutOccurrence, AnchoredByAnotherTable, SeveralAnchorLoops, RepeatWithoutInstances, CodeOutsideList] this => {
+problem!(Refusal [RequiredLoopWithoutSource, RequiredOccurrenceWithoutSource, RequiredElementWithoutSource, AmbiguousSource, PickNotContiguous, WrittenByAnotherTable, DuplicateSource, EnvelopeColumn, EnvelopeWithoutOccurrence, AnchoredByAnotherTable, SeveralAnchorLoops, RepeatWithoutInstances, CodeOutsideList, SyntaxRuleWithoutSource] this => {
         let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
         let in_loop = |name, occurrence| Place::Spec(SpecPlace::Loop { name, occurrence });
         match this {
@@ -19,8 +19,17 @@ problem!(Refusal [RequiredLoopWithoutSource, RequiredOccurrenceWithoutSource, Re
                 loop_name,
                 occurrence,
                 ..
+            }
+            | Refusal::SyntaxRuleWithoutSource {
+                table: None,
+                loop_name,
+                occurrence,
+                ..
             } => in_loop(loop_name, Some(occurrence)),
             Refusal::RequiredElementWithoutSource {
+                table: Some(name), ..
+            }
+            | Refusal::SyntaxRuleWithoutSource {
                 table: Some(name), ..
             } => table(name, None),
             Refusal::AmbiguousSource {

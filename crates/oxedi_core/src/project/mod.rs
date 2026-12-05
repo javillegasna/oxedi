@@ -22,14 +22,16 @@
 //!
 //! Every captured segment the spec defines is checked element by element as
 //! it arrives: required elements, types, lengths, codes and composite
-//! shapes. Each value is checked against one element rule: the element's
-//! definition, whose code list the occurrence the segment takes in its loop
-//! replaces when that occurrence lists its own (a segment that matches no
-//! occurrence takes the definition's). An
-//! element defined without components is read as one text, with any
-//! component separator it contains kept in place; components are read only
-//! where the definition declares them. A column reads the value the check
-//! already parsed, so no element is parsed twice. In a text column an
+//! shapes, then the segment's syntax rules on which elements are present (an
+//! element is present when it is non-empty, a composite when any of its
+//! components is), one diagnostic per broken rule. Each value is checked
+//! against one element rule: the element's definition, whose code list the
+//! occurrence the segment takes in its loop replaces when that occurrence
+//! lists its own (a segment that matches no occurrence takes the
+//! definition's). An element defined without components is read as one text,
+//! with any component separator it contains kept in place; components are
+//! read only where the definition declares them. A column reads the value
+//! the check already parsed, so no element is parsed twice. In a text column an
 //! element (or component) the segment does not have is null and one it has
 //! but leaves empty is the empty text. In the other columns a value that is
 //! missing, empty or does not parse as its type is null. A value whose
@@ -56,12 +58,13 @@
 //! module notes of `mask.rs` say how.
 //!
 //! The module is split by responsibility: `plan` holds the element checks
-//! built from the spec; `check` the element check and the parsed values it
-//! hands to the columns; `fill` the row filling, the diagnostic helpers and
-//! the text read of an element; `carry` the values read from loops above a
-//! table's anchor; `mask` the masking of rows and datums; `quote` the
-//! rewrite of another validator's message so it no longer quotes flagged
-//! values; `row` the row and slot state and the opening and closing of a row.
+//! and syntax rule tests built from the spec; `check` the element check, the
+//! syntax rule test and the parsed values it hands to the columns; `fill` the
+//! row filling, the diagnostic helpers and the text read of an element;
+//! `carry` the values read from loops above a table's anchor; `mask` the
+//! masking of rows and datums; `quote` the rewrite of another validator's
+//! message so it no longer quotes flagged values; `row` the row and slot
+//! state and the opening and closing of a row.
 //! This file holds the projector and its event dispatch.
 
 mod carry;
@@ -84,7 +87,7 @@ use crate::spec::{LoopId, OccurrenceDef, OccurrenceId, Spec, UnknownTable, table
 
 use carry::{Carried, carried};
 use check::Checked;
-use plan::{Checks, ElementCheck};
+use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
 /// Turns the engine's events and the segments they name into table rows and
@@ -119,12 +122,7 @@ impl<'s> Projector<'s> {
     pub fn new(spec: &'s Spec, delimiters: &Delimiters) -> Self {
         let mut checks = Checks::default();
         for (id, def) in spec.segments() {
-            let elements = def
-                .elements
-                .iter()
-                .map(|(&position, element)| ElementCheck::new(spec, id, position, element))
-                .collect();
-            checks.insert(id, elements);
+            checks.insert(id, SegmentCheck::new(spec, id, def));
         }
         let mut tables = Vec::with_capacity(spec.tables().len());
         for (index, def) in spec.tables().iter().enumerate() {
@@ -286,11 +284,7 @@ impl<'s> Projector<'s> {
         self.occurrence = found
             .map(|found| &spec.get(id).occurrences[found.index()])
             .filter(|occurrence| !occurrence.elements.is_empty());
-        self.check(
-            checks.get(segment.id).unwrap_or_default(),
-            segment,
-            &mut joined,
-        );
+        self.check(checks.get(segment.id), segment, &mut joined);
         self.fill(spec.reads().watchers(id, segment.id), segment, &mut joined);
         self.checks = checks;
         self.segment_rows(id, segment, &mut joined);

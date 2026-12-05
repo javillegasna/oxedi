@@ -318,7 +318,23 @@ print(json.loads(spec.to_json())["segments"]["N1"]["syntax"])
 ['R0102', 'P0304']
 ```
 
-oxedi reads the rules and writes them back. It does not yet check a file against them.
+oxedi checks a file against the rules when it reads it. A segment that breaks one is a SNIP 2
+`SyntaxRuleBroken` [diagnostic](../python/diagnostics.md), one per broken rule, with the elements at
+fault. The built-in 835 dictionary declares `P0304` for `N1`, so a payer `N1` with `N103` and no
+`N104` reports:
+
+```text
+SNIP 2 · syntax rule P0304 of N1 is broken: N103 and N104 go together, and N104 is missing or empty · segment #7, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+```
+
+A segment that no loop holds is not checked: it is an unknown segment, and that is what it reports.
+
+When oxedi writes a file, a spec whose tables cannot keep a rule (they write one side of it and
+nothing writes the other) is refused, and a row that breaks a rule is a finding on its column, which
+`allow_findings=True` writes anyway: see
+[When the writer refuses a file](../python/when-write-refuses.md#a-spec-that-cannot-keep-a-syntax-rule).
+The built-in 835 dictionary declares the rules of its segments, and the 4010 edition drops those that
+name an element it removes.
 
 ### `tables.<name>`
 

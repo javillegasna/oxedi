@@ -4,7 +4,7 @@ use super::{at, bare};
 use crate::delimiters::{DelimiterRole, IsaError};
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::document::DocumentError;
-use crate::spec::{EnvelopeField, Selector};
+use crate::spec::{EnvelopeField, Selector, SyntaxKind};
 use crate::spec::{UnknownColumn, UnknownTable};
 use crate::value::{ColumnType, ElementTextError};
 use crate::write::*;
@@ -296,4 +296,53 @@ fn a_where_source_reads_its_conditions() {
     let conditioned = Selector::conditioned(b"DTM", &[(1, b"232".to_vec())]);
     assert_eq!(conditioned.to_string(), "\"DTM\" where {1: \"232\"}");
     assert_eq!(Selector::conditioned(b"DTM", &[]).to_string(), "\"DTM\"");
+}
+
+#[test]
+fn a_syntax_rule_without_source_names_what_to_add_and_what_to_remove() {
+    let cases = [
+        (
+            SyntaxKind::Conditional,
+            &[4, 5][..],
+            &[5][..],
+            "C0405",
+            "AA05 has no column and no code to write",
+            "add a column for AA05, or remove the column or code that writes AA04",
+        ),
+        (
+            SyntaxKind::Paired,
+            &[3, 4, 5],
+            &[4, 5],
+            "P030405",
+            "AA04 and AA05 have no column and no code to write",
+            "add columns for AA04 and AA05, or remove the column or code that writes AA03",
+        ),
+        (
+            SyntaxKind::Paired,
+            &[3, 4, 5],
+            &[5],
+            "P030405",
+            "AA05 has no column and no code to write",
+            "add a column for AA05, or remove the columns or codes that write AA03 and AA04",
+        ),
+    ];
+    for (kind, positions, without_source, rule, unkept, remedy) in cases {
+        let refusal = Refusal::SyntaxRuleWithoutSource {
+            table: Some("t".into()),
+            loop_name: "L".into(),
+            occurrence: "x".into(),
+            segment: b"AA".to_vec(),
+            kind,
+            positions: positions.to_vec(),
+            without_source: without_source.to_vec(),
+        };
+        assert_eq!(
+            refusal.to_string(),
+            format!(
+                "syntax rule {rule} of AA cannot hold in occurrence \"x\" of loop \"L\", which \
+                 table \"t\" writes: {unkept}"
+            )
+        );
+        assert_eq!(refusal.remedy(), remedy);
+    }
 }

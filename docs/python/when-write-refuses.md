@@ -67,6 +67,7 @@ is anything the writer cannot place. For example:
 - A value outside its code list or its length.
 - A row whose parent does not exist, or that comes out of order.
 - A value holding a delimiter.
+- A segment that breaks a syntax rule between its elements.
 - Money that does not balance.
 
 !!! note "A value holding a delimiter"
@@ -77,6 +78,33 @@ is anything the writer cannot place. For example:
     separator, component separator, segment terminator or release character instead of
     reporting it. The interchange header's values and a value holding the repetition separator
     stay findings. See [Fill in the envelope](writing.md#fill-in-the-envelope).
+
+A broken syntax rule is a finding on the column of the element at fault, also when its cell is
+null. Empty `PER04` next to a filled `PER03` is a finding on the `PER04` column, with the table, row
+and column in front of the rule's text:
+
+??? note "Details: the full message"
+    ```text
+    table "payments" row 0 column "payer_technical_contact_number": SNIP 2 · syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty · segment #10, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+    ```
+
+## A spec that cannot keep a syntax rule
+
+Some tables cannot be written at all. When a spec's table writes some elements of a syntax rule
+(a pair, a conditional or a list conditional) and nothing writes the others (no column and no fixed
+code), or a required rule has none of its elements written, no row could ever keep the rule, so the
+spec is refused before any row is read. The message names the rule, the occurrence and the table,
+and what is missing. The `edi_835_parser` compatibility spec is refused this way, among other
+reasons:
+
+```text
+syntax rule P1213 of BPR cannot hold in occurrence "financial_information" of loop "transaction", which table "rows_payments" writes: BPR12 has no column and no code to write
+```
+
+`oxedi.write` raises an `oxedi.WriteError` with the numbered reasons. `oxedi.validate_stack` also
+gives each one's remedy: add a column for the missing element, or remove the column or code that
+writes the other side (for a required rule, add a column for one of its elements). An exclusion is
+never refused this way.
 
 ## Write anyway
 

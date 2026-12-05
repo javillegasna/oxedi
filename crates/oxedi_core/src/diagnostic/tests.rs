@@ -1,7 +1,7 @@
 use super::*;
 use crate::delimiters::Delimiters;
 use crate::message::Quoted;
-use crate::spec::{NamedTerm, Qualifier, Selector, Terms, Trigger};
+use crate::spec::{NamedTerm, Qualifier, Selector, SyntaxKind, Terms, Trigger};
 use crate::value::{ElementType, LengthRange};
 
 fn trigger(segment: &[u8], conditions: &[(usize, &[u8])]) -> Selector {
@@ -241,6 +241,15 @@ fn every_rule_names_its_variant() {
                 segments: Vec::new(),
             },
             "BalanceMismatch",
+        ),
+        (
+            Rule::SyntaxRuleBroken {
+                segment_id: id(),
+                kind: SyntaxKind::Required,
+                positions: vec![2, 3],
+                at_fault: Vec::new(),
+            },
+            "SyntaxRuleBroken",
         ),
     ];
     for (rule, kind) in rules {
@@ -1011,6 +1020,96 @@ fn external_displays_the_message_the_origin_and_the_code() {
         rule(None).to_string(),
         "Mandatory data element missing (reported by pyx12)"
     );
+}
+
+#[test]
+fn syntax_rule_broken_displays_the_rule_and_the_elements_at_fault() {
+    use SyntaxKind::*;
+    // (segment id, kind, positions, at fault, the sentence)
+    type Case<'a> = (&'a [u8], SyntaxKind, &'a [usize], &'a [usize], &'a str);
+    let cases: [Case; 9] = [
+        (
+            b"N1",
+            Paired,
+            &[3, 4],
+            &[4],
+            "syntax rule P0304 of N1 is broken: N103 and N104 go together, and N104 is missing or empty",
+        ),
+        (
+            b"N1",
+            Paired,
+            &[3, 4, 5],
+            &[4, 5],
+            "syntax rule P030405 of N1 is broken: N103, N104 and N105 go together, and N104 and N105 are missing or empty",
+        ),
+        (
+            b"REF",
+            Required,
+            &[2, 3],
+            &[],
+            "syntax rule R0203 of REF is broken: at least one of REF02 and REF03 must be present",
+        ),
+        (
+            b"N4",
+            Exclusion,
+            &[2, 7],
+            &[2, 7],
+            "syntax rule E0207 of N4 is broken: only one of N402 and N407 may be present, and both are",
+        ),
+        (
+            b"N4",
+            Exclusion,
+            &[2, 6, 7],
+            &[2, 6, 7],
+            "syntax rule E020607 of N4 is broken: only one of N402, N406 and N407 may be present, and N402, N406 and N407 are present",
+        ),
+        (
+            b"N4",
+            Exclusion,
+            &[2, 6, 7],
+            &[2, 7],
+            "syntax rule E020607 of N4 is broken: only one of N402, N406 and N407 may be present, and N402 and N407 are present",
+        ),
+        (
+            b"NM1",
+            Conditional,
+            &[11, 10],
+            &[10],
+            "syntax rule C1110 of NM1 is broken: NM111 is present, so NM110 must be, and it is missing or empty",
+        ),
+        (
+            b"NM1",
+            Conditional,
+            &[11, 10, 9],
+            &[10, 9],
+            "syntax rule C111009 of NM1 is broken: NM111 is present, so NM110 and NM109 must be, and they are missing or empty",
+        ),
+        (
+            b"CAS",
+            ListConditional,
+            &[5, 6, 7],
+            &[],
+            "syntax rule L050607 of CAS is broken: CAS05 is present, so at least one of CAS06 and CAS07 must be",
+        ),
+    ];
+    for (segment_id, kind, positions, at_fault, text) in cases {
+        let rule = Rule::SyntaxRuleBroken {
+            segment_id: segment_id.to_vec(),
+            kind,
+            positions: positions.to_vec(),
+            at_fault: at_fault.to_vec(),
+        };
+        assert_eq!(rule.to_string(), text);
+        assert_eq!(rule.level(), SnipLevel::L2);
+        assert_eq!(rule.segment_id(), Some(segment_id));
+        let diagnostic = Diagnostic::new(rule, Some(7), None, None, path(TRANSACTION), Vec::new());
+        assert_eq!(
+            diagnostic.to_string(),
+            format!(
+                "SNIP 2 · {text} · segment #7 · at interchange#1/group#1/transaction#1 · datum \"\""
+            )
+        );
+    }
 }
 
 #[test]

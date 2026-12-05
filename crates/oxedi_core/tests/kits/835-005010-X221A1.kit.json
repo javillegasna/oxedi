@@ -32,6 +32,13 @@
         "diagnostics": "../golden/project/masked_findings_5010_sample.txt.diagnostics.txt"
       }
     },
+    "syntax_rules_5010": {
+      "input": "../fixtures/syntax_rules_5010.835",
+      "expect": {
+        "tables": "../golden/project/syntax_rules_5010.835.tables.txt",
+        "diagnostics": "../golden/project/syntax_rules_5010.835.diagnostics.txt"
+      }
+    },
     "united_healthcare_legacy_sample": {
       "input": "../fixtures/united_healthcare_legacy_sample.txt",
       "expect": {

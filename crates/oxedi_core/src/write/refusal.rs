@@ -1,7 +1,7 @@
 //! Why a spec cannot be written: the refusals a write plan raises.
 
 use crate::message::ElementRef;
-use crate::spec::Selector;
+use crate::spec::{Selector, SyntaxKind};
 
 /// What writes the instances of a loop.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -174,6 +174,24 @@ pub enum Refusal {
         value: String,
         /// The code list that does not allow it.
         codes: Vec<String>,
+    },
+    /// A syntax rule of a written segment that the elements its columns and
+    /// codes write break, so no row can keep it.
+    SyntaxRuleWithoutSource {
+        /// The table that writes the occurrence; `None` when no table does.
+        table: Option<String>,
+        /// The loop.
+        loop_name: String,
+        /// The occurrence.
+        occurrence: String,
+        /// The segment id, e.g. `PER`.
+        segment: Vec<u8>,
+        /// The kind of the rule.
+        kind: SyntaxKind,
+        /// The rule's 1-based element positions, as the spec writes them.
+        positions: Vec<usize>,
+        /// The rule's 1-based positions that no column or code writes.
+        without_source: Vec<usize>,
     },
 }
 

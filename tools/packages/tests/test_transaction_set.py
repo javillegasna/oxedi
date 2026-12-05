@@ -4,7 +4,7 @@ import unittest
 from tools.packages.findings import Finding, FindingKind
 from tools.packages.maps.reader import read_map
 from tools.packages.model import Loop, Occurrence, PackageError, Trigger
-from tools.packages.transaction_set import transaction_set
+from tools.packages.transaction_set import _excludes, transaction_set
 
 MAPS = pathlib.Path(__file__).parent / "maps"
 
@@ -37,7 +37,7 @@ class TransactionSetTest(unittest.TestCase):
     def test_a_trigger_on_several_codes_is_reported(self):
         _, findings = generated("several_codes.xml")
         self.assertEqual(
-            findings,
+            tuple(finding for finding in findings if finding.kind is FindingKind.TRIGGER_ON_SEVERAL_CODES),
             (
                 Finding(
                     FindingKind.TRIGGER_ON_SEVERAL_CODES,
@@ -63,3 +63,29 @@ class TransactionSetTest(unittest.TestCase):
             str(raised.exception),
             "loop GS_LOOP/ST_LOOP/2000 · it holds no used segment to open on · give the loop its first segment",
         )
+
+    def test_siblings_one_segment_can_open_both_of_are_reported(self):
+        _, findings = generated("several_codes.xml")
+        self.assertEqual(
+            tuple(finding for finding in findings if finding.kind is FindingKind.TRIGGERS_OVERLAP),
+            (
+                Finding(
+                    FindingKind.TRIGGERS_OVERLAP,
+                    ("GS_LOOP", "ST_LOOP", "DETAIL", "2000", "2100C"),
+                    "2100B opens on NM101 CC and 2100C on NM102 DD under 2000; one NM1 can open either",
+                ),
+            ),
+        )
+
+    def test_triggers_exclude_each_other_only_by_different_codes_at_one_position(self):
+        cases = [
+            (((1, "CC"),), ((1, "DD"),), True),
+            (((1, "CC"),), ((1, "CC"),), False),
+            (((1, "CC"),), ((2, "DD"),), False),
+            (((1, "CC"),), (), False),
+            ((), (), False),
+        ]
+        for first, second, excluded in cases:
+            with self.subTest(first=first, second=second):
+                self.assertEqual(_excludes(Trigger("NM1", first), Trigger("NM1", second)), excluded)
+                self.assertEqual(_excludes(Trigger("NM1", second), Trigger("NM1", first)), excluded)

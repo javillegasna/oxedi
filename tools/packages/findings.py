@@ -14,6 +14,7 @@ class FindingKind(Enum):
     SEGMENT_WITHOUT_ELEMENTS = "segment without elements"
     LOOP_UNDER_TWO_PARENTS = "loop under two parents"
     TRIGGER_ON_SEVERAL_CODES = "trigger on several codes"
+    TRIGGERS_OVERLAP = "triggers one segment meets both"
 
 
 @dataclass(frozen=True, slots=True)

@@ -7,6 +7,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from .maps.model import Bounded, Repeat
+from .model import Json, PackageError, PackageId
 from .model import (
     TRANSACTION,
     Composite,
@@ -18,8 +19,6 @@ from .model import (
     Loop,
     Narrowing,
     Occurrence,
-    PackageError,
-    PackageId,
     Qualifier,
     Segment,
     SegmentNarrowing,
@@ -28,7 +27,6 @@ from .model import (
     Trigger,
 )
 from .render import layout_of, render
-from .supplement import Json
 
 
 @dataclass(frozen=True, slots=True)

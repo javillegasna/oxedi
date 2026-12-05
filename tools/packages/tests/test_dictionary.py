@@ -13,7 +13,7 @@ from tools.packages.maps.model import (
     Usage,
 )
 from tools.packages.findings import Finding, FindingKind
-from tools.packages.model import Composite, Simple
+from tools.packages.model import Composite, PackageError, Simple
 
 DATA = {
     "98": DataElement("98", "Entity Code", "ID", 2, 3),
@@ -203,3 +203,16 @@ class DictionaryTest(unittest.TestCase):
         with self.assertRaises(MapError) as raised:
             dictionary([], DATA)
         self.assertEqual(str(raised.exception), "(no map file) · dictionary · the dictionary was given no map · give the maps of one release")
+
+    def test_a_name_without_a_word_says_where_it_comes_from(self):
+        unnamed = {**DATA, "93": DataElement("93", "--", "AN", 1, 60)}
+        cases = [
+            (DATA, [composite(1, element(1, "98"), name="()")], "a.xml · 1000A/N101 · composite name"),
+            (unnamed, [element(2, "93")], "a.xml · 1000A/N102 · name of data element 93"),
+            (unnamed, [composite(1, element(2, "93"))], "a.xml · 1000A/N101-02 · name of data element 93"),
+        ]
+        for data, elements, where in cases:
+            with self.subTest(where=where), self.assertRaises(PackageError) as raised:
+                dictionary([transaction("a.xml", [segment(100, elements)])], data)
+            text = '"--" holds' if data is unnamed else '"()" holds'
+            self.assertEqual(str(raised.exception), f"{where} · {text} no ASCII letter or digit · give it letters or digits")

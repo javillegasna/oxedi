@@ -13,6 +13,7 @@ from itertools import count
 
 from .findings import Finding, FindingKind
 from .maps.model import LoopKind, LoopNode, SegmentPlace, TransactionMap, Usage
+from .maps.syntax import Located
 from .model import TRANSACTION
 from .names import snake, unique
 
@@ -48,16 +49,17 @@ class Loops:
     findings: tuple[Finding, ...]
 
 
-def _named(places: Sequence[tuple[SegmentPlace, int]]) -> tuple[NamedPlace, ...]:
-    """The used places, each with its table, named in map order."""
-    used = [(place, table) for place, table in places if place.usage is not Usage.NOT_USED]
-    names = unique([snake(place.name) for place, _ in used])
-    return tuple(NamedPlace(name, table * _TABLE + place.position, place) for name, (place, table) in zip(names, used))
+def _named(places: Sequence[tuple[Located, int]]) -> tuple[NamedPlace, ...]:
+    """The used places, each with where it is and its table, named in map order."""
+    used = [(at, table) for at, table in places if at.place.usage is not Usage.NOT_USED]
+    names = unique([snake(at.place.name, f"{at.label} · occurrence name") for at, _ in used])
+    return tuple(NamedPlace(name, table * _TABLE + at.place.position, at.place) for name, (at, table) in zip(names, used))
 
 
 @dataclass
 class _Walk:
-    transaction: list[tuple[SegmentPlace, int]] = field(default_factory=list)
+    source: str
+    transaction: list[tuple[Located, int]] = field(default_factory=list)
     loops: list[WrittenLoop] = field(default_factory=list)
     written: dict[str, tuple[str, ...]] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
@@ -71,7 +73,7 @@ class _Walk:
     def visit(self, node: LoopNode, parent: str, trail: tuple[str, ...], table: int) -> None:
         here = (*trail, node.xid)
         if node.kind is LoopKind.WRAPPER:
-            self.transaction += [(place, table) for place in node.segments]
+            self.transaction += self.located(node, here, table)
         elif node.kind is LoopKind.PLAIN:
             self.write(node, parent, here, table)
             parent = node.xid
@@ -85,11 +87,14 @@ class _Walk:
             self.findings.append(Finding(FindingKind.LOOP_UNDER_TWO_PARENTS, here, f"written once, at {first}"))
             return
         self.written[node.xid] = here
-        self.loops.append(WrittenLoop(node, parent, here, _named([(place, table) for place in node.segments])))
+        self.loops.append(WrittenLoop(node, parent, here, _named(self.located(node, here, table))))
+
+    def located(self, node: LoopNode, here: tuple[str, ...], table: int) -> list[tuple[Located, int]]:
+        return [(Located(self.source, here, place), table) for place in node.segments]
 
 
 def loops(model: TransactionMap) -> Loops:
     """The loops `model` writes, its top loop's parent the envelope's transaction loop."""
-    walk = _Walk()
+    walk = _Walk(model.source)
     walk.visit(model.root, TRANSACTION, (), 0)
     return Loops(_named(walk.transaction), tuple(walk.loops), tuple(walk.findings))

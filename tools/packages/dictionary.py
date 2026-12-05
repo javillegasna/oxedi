@@ -59,6 +59,11 @@ def _by_position(seen: Sequence[_Seen]) -> list[list[_Seen]]:
     return [groups[position] for position in sorted(groups)]
 
 
+def _label(seen: Sequence[_Seen], where: tuple[str, ...]) -> str:
+    """The first place's label with the element's reference: `file · loops/SVC01-02`."""
+    return seen[0].located.label + "-".join(where[1:])
+
+
 def _labels(seen: Sequence[_Seen]) -> str:
     return ", ".join(one.located.label for one in seen)
 
@@ -78,7 +83,8 @@ class _Reader:
         numbers = sorted({one.place.data_element for one in seen})
         self._conflict(FindingKind.CONFLICTING_DATA_ELEMENTS, where, "the data elements", seen, numbers)
         element = self.data_elements[numbers[0]]
-        return Simple(seen[0].place.position, snake(element.name), element.type, element.min_length, element.max_length)
+        name = snake(element.name, f"{_label(seen, where)} · name of data element {element.number}")
+        return Simple(seen[0].place.position, name, element.type, element.min_length, element.max_length)
 
     def _parts(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> tuple[Simple, ...]:
         groups = _by_position([_Seen(one.located, part) for one in seen for part in one.place.parts])
@@ -97,7 +103,7 @@ class _Reader:
                 Finding(FindingKind.COMPOSITE_WITHOUT_COMPONENTS, where, f"no place gives it components, so it is not written, at: {_labels(seen)}")
             )
             return None
-        return Composite(seen[0].place.position, snake(names[0]), parts)
+        return Composite(seen[0].place.position, snake(names[0], f"{_label(seen, where)} · composite name"), parts)
 
     def element(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> Simple | Composite | None:
         """The element of one position over its places; None for a composite no place breaks

@@ -1,9 +1,11 @@
 import pathlib
+import tempfile
 import unittest
 
 from tools.packages.findings import Finding, FindingKind
 from tools.packages.loops import loops
 from tools.packages.maps.reader import read_map
+from tools.packages.model import PackageError
 
 MAPS = pathlib.Path(__file__).parent / "maps"
 
@@ -65,3 +67,16 @@ class LoopsTest(unittest.TestCase):
 
     def test_walking_twice_gives_equal_loops(self):
         self.assertEqual(walked("twice_nested.xml"), walked("twice_nested.xml"))
+
+    def test_an_occurrence_name_without_a_word_says_where_it_comes_from(self):
+        text = (MAPS / "twice_nested.xml").read_text().replace("<name>Billing Level</name>", "<name>--</name>")
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "unnamed.xml"
+            path.write_text(text)
+            with self.assertRaises(PackageError) as raised:
+                loops(read_map(path))
+        self.assertEqual(
+            str(raised.exception),
+            'unnamed.xml · GS_LOOP/ST_LOOP/DETAIL/2000A/HL · occurrence name · "--" holds no ASCII letter or digit '
+            "· give it letters or digits",
+        )

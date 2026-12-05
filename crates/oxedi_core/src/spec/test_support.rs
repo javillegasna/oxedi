@@ -93,12 +93,19 @@ pub(crate) const TWO_PARENTS: &str = r#"{"name":"t","loops":{
     "a":{"parent":"top","trigger":{"segment":"AA"}},
     "b":{"parent":"a","trigger":{"segment":"BB"}},
     "c":{"parent":"b","trigger":{"segment":"CC"}},
-    "claim":{"parent":["b","c"],"trigger":{"segment":"CM"}},
-    "line":{"parent":"claim","trigger":{"segment":"LN"}}
+    "claim":{"parent":["b","c"],"trigger":{"segment":"CM"},
+        "occurrences":{"cm":{"segment":"CM","pos":1,"max":1}}},
+    "line":{"parent":"claim","trigger":{"segment":"LN"},"occurrences":{"ln":{"segment":"LN","pos":2}}}
 }}"#;
 
 pub(crate) fn two_parents() -> Spec {
     Spec::from_json(TWO_PARENTS).unwrap()
+}
+
+/// [`TWO_PARENTS`] with the keys `extra` writes after its loops, each after a comma.
+pub(crate) fn two_parents_with(extra: &str) -> Spec {
+    let open = TWO_PARENTS.strip_suffix('}').unwrap();
+    Spec::from_json(&format!("{open}{extra}}}")).unwrap()
 }
 
 /// The built-in 835 at `version`, its model beside its spec.

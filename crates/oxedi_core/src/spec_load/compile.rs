@@ -113,8 +113,9 @@ fn check_name(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     Ok(())
 }
 
-/// Resolves the anchor loops; a loop named twice is refused through a set of
-/// the ids seen so far.
+/// Resolves the anchor loops, every copy of a loop under several parents
+/// among them; a loop named twice is refused through a set of the ids seen
+/// so far.
 fn resolve_anchors(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     if build.def.loops.is_empty() {
         return Err(build.fail(TableDefError::NoLoops));
@@ -131,7 +132,7 @@ fn resolve_anchors(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
                 loop_name: loop_name.clone(),
             }));
         }
-        build.table.loops.push(id);
+        build.table.loops.extend(build.spec.copies(id));
     }
     Ok(())
 }

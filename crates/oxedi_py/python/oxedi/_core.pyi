@@ -884,7 +884,8 @@ class Spec:
         """
     def loops(self) -> builtins.list[builtins.str]:
         r"""
-        The loop names, in spec order.
+        The loop names, in spec order, each once: the copies of a loop under
+        several parents are contiguous and share its name.
         """
     def column_source(self, table: builtins.str, column: builtins.str) -> ElementSource:
         r"""
@@ -900,8 +901,9 @@ class Spec:
     def trigger_segment(self, name: builtins.str) -> bytes:
         r"""
         The id of the segment that opens loop `name`, such as `b"CLP"`, without
-        the element conditions the trigger may add. Raises `KeyError` for a loop
-        the spec does not declare.
+        the element conditions the trigger may add; the copies of a loop under
+        several parents share it, so the first is read. Raises `KeyError` for a
+        loop the spec does not declare.
         """
     def element_sources(self, table: builtins.str) -> builtins.dict[builtins.str, ElementSource]:
         r"""

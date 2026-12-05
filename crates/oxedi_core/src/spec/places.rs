@@ -40,7 +40,8 @@ pub(crate) enum Reading {
     Anchor,
     /// A column of a loop table: its relation to the anchor and one read per
     /// reading loop (each anchor loop in the table's order for
-    /// `Relation::Anchor`, else the one loop it names).
+    /// `Relation::Anchor`, else each copy of the loop it names that is in
+    /// line with an anchor).
     Watch {
         relation: Relation,
         reads: Vec<LoopRead>,

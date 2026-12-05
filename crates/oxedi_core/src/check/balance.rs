@@ -23,7 +23,7 @@
 
 use crate::diagnostic::Rule;
 use crate::segment::Segment;
-use crate::spec::{ElementRule, LoopId, Spec, Terms};
+use crate::spec::{BalanceTerm, ElementRule, LoopId, Spec, Terms};
 use crate::value::parse_r;
 
 use super::StructureChecker;
@@ -39,6 +39,29 @@ struct Feed {
     component: Option<usize>,
     /// `(element, required)` for every amount read.
     elements: Vec<(usize, bool)>,
+}
+
+impl Feed {
+    /// What an appearance of the occurrence `term` reads adds to rule `rule`,
+    /// on the target side when `target`; `None` when its loop lacks it.
+    fn of(spec: &Spec, rule: usize, target: bool, term: &BalanceTerm) -> Option<Feed> {
+        let occurrence = spec.get(term.loop_id).occurrences.get(term.occurrence)?;
+        let required = |element| {
+            spec.element_def(&occurrence.segment, element, term.component)
+                .is_some_and(|def| {
+                    ElementRule::at(def, Some(occurrence), element, term.component).required
+                })
+        };
+        Some(Feed {
+            rule,
+            target,
+            negative: term.negative,
+            component: term.component,
+            elements: (term.elements.iter())
+                .map(|&at| (at, required(at)))
+                .collect(),
+        })
+    }
 }
 
 /// The running totals of one rule in one open instance of its loop.
@@ -71,50 +94,35 @@ pub(super) struct Balances {
 
 impl Balances {
     /// Lays out the rules of `spec`; `first` gives, per loop, where its
-    /// occurrences start in the per-occurrence tables.
+    /// occurrences start in the per-occurrence tables. A rule checks every
+    /// copy of its loop, and a term is read in every copy of its loop: the
+    /// copies share their occurrences, so one feed serves each of them.
     pub(super) fn new(spec: &Spec, first: &[usize]) -> Self {
         let total = spec.loops().iter().map(|def| def.occurrences.len()).sum();
         let mut feeds: Vec<Vec<Feed>> = vec![Vec::new(); total];
         let mut rules_of = vec![Vec::new(); spec.loops().len()];
         for (index, rule) in spec.balancing().iter().enumerate() {
-            if let Some(rules) = rules_of.get_mut(rule.per.index()) {
-                rules.push(index);
+            for copy in spec.copies(rule.per) {
+                if let Some(rules) = rules_of.get_mut(copy.index()) {
+                    rules.push(index);
+                }
             }
-            let sides = rule
-                .target
-                .iter()
-                .map(|term| (true, term))
-                .chain(rule.sum.iter().map(|term| (false, term)));
-            for (target, term) in sides {
-                let def = spec.get(term.loop_id);
-                let Some(occurrence) = def.occurrences.get(term.occurrence) else {
-                    continue;
-                };
-                let elements = term
-                    .elements
-                    .iter()
-                    .map(|&element| {
-                        let required = spec
-                            .element_def(&occurrence.segment, element, term.component)
-                            .is_some_and(|def| {
-                                ElementRule::at(def, Some(occurrence), element, term.component)
-                                    .required
-                            });
-                        (element, required)
-                    })
-                    .collect();
-                let slot = first
-                    .get(term.loop_id.index())
-                    .and_then(|&start| start.checked_add(term.occurrence))
-                    .and_then(|at| feeds.get_mut(at));
-                if let Some(slot) = slot {
-                    slot.push(Feed {
-                        rule: index,
-                        target,
-                        negative: term.negative,
-                        component: term.component,
-                        elements,
-                    });
+        }
+        let rules = spec.balancing().iter().enumerate();
+        let terms = rules.flat_map(|(index, rule)| {
+            (rule.target.iter().map(move |term| (index, true, term)))
+                .chain(rule.sum.iter().map(move |term| (index, false, term)))
+        });
+        for (index, target, term) in terms {
+            let Some(feed) = Feed::of(spec, index, target, term) else {
+                continue;
+            };
+            let start = |copy: LoopId| first.get(copy.index()).copied();
+            let slots = (spec.copies(term.loop_id))
+                .filter_map(|copy| start(copy).and_then(|at| at.checked_add(term.occurrence)));
+            for at in slots {
+                if let Some(slot) = feeds.get_mut(at) {
+                    slot.push(feed.clone());
                 }
             }
         }

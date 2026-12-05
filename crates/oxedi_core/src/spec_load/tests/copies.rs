@@ -119,3 +119,14 @@ fn copies_past_the_limit_are_refused() {
         "{err:?}"
     );
 }
+
+#[test]
+fn a_layer_that_names_a_loop_under_two_parents_reaches_every_copy() {
+    let base = crate::spec::test_support::loaded(crate::spec::test_support::TWO_PARENTS);
+    let layered = crate::spec::test_support::patched(&base, r#"{"loops":{"claim":{"max":2}}}"#);
+    let maxima: Vec<_> = (layered.unwrap().loops().iter())
+        .filter(|def| def.name == "claim")
+        .map(|def| def.max)
+        .collect();
+    assert_eq!(maxima, [Some(2), Some(2)]);
+}

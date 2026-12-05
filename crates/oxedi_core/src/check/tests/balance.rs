@@ -160,3 +160,21 @@ fn a_fresh_stream_after_finish_starts_from_zero() {
             .all(|d| d.level != crate::diagnostic::SnipLevel::L3)
     );
 }
+
+#[test]
+fn a_rule_per_a_copied_loop_checks_every_copy() {
+    let spec = crate::spec::test_support::two_parents_with(
+        r#","segments":{"CM":{"elements":{"2":{"name":"charge","type":"R"}}},
+            "LN":{"elements":{"2":{"name":"charge","type":"R"}}}},
+        "balancing":{"claim_rule":{"per":"claim",
+            "target":[{"occurrence":"cm","elements":[2]}],
+            "sum":[{"loop":"line","occurrence":"ln","elements":[2]}]}}"#,
+    );
+    let input = "ST~AA~BB~CM*A*10~LN*1*4~CM*B*9~LN*1*9~CC~CM*C*10~LN*1*3~CM*D*5~LN*1*5~SE~";
+    let paths: Vec<String> = (check_all(&spec, input).iter())
+        .filter(|found| found.level == crate::diagnostic::SnipLevel::L3)
+        .map(|found| String::from_iter(found.path.iter().map(|at| format!("/{at}"))))
+        .collect();
+    let unbalanced = ["/top#1/a#1/b#1/claim#1", "/top#1/a#1/b#1/c#1/claim#3"];
+    assert_eq!(paths, unbalanced);
+}

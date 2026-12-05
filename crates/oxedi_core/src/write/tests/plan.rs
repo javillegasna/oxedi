@@ -787,3 +787,14 @@ fn a_relation_gives_its_loop_instances() {
         Some(Instances::Groups { table: 2 })
     );
 }
+
+#[test]
+fn a_table_over_a_loop_under_two_parents_is_refused_for_writing() {
+    let spec = crate::spec::test_support::two_parents_with(
+        r#","tables":{"claims":{"loops":["claim"],"columns":{"id":{"segment":"CM","element":1}}}}"#,
+    );
+    let refusals = WritePlan::new(&spec).map_or_else(|error| error.refusals, |_| Vec::new());
+    let several = r#"table "claims" is anchored on 2 loops ("claim", "claim");"#;
+    let found = (refusals.iter()).any(|refused| refused.to_string().starts_with(several));
+    assert!(found, "{refusals:?}");
+}

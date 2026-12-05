@@ -26,7 +26,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   loop under it, sits under each of them. A single parent stays a text. A spec whose parent lists
   would compile to more than 4,096 loops is refused. Reading opens such a loop under the innermost
   open parent that holds it, also when it opens implicitly, and numbers its instances across every
-  parent (`claim#3` is the third claim of the file).
+  parent (`claim#3` is the third claim of the file). `Spec.loops()` lists it once. A table on it,
+  balancing rules and batches read every copy; tables on a listed parent that sits under another parent, together with tables on the loop and below it, are not supported yet.
 
 ### Changed
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

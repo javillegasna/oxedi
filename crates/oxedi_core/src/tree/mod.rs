@@ -218,7 +218,9 @@ impl LoopTree {
         self.nodes.len()
     }
 
-    /// Instances of one loop, in stream order.
+    /// Instances of the loop `id`, in stream order: of that copy alone for a
+    /// loop under several parents, whose copies [`Spec::loops`] lists under
+    /// one name.
     pub fn nodes_of(&self, id: LoopId) -> impl Iterator<Item = NodeId> + '_ {
         self.nodes
             .iter()

@@ -6,6 +6,7 @@ use std::sync::Arc;
 use super::choice::{ChosenSpec, DelimiterChoice, SpecChoice};
 use crate::column::Tables;
 use crate::diagnostic::Diagnostic;
+use crate::engine::Event;
 use crate::mask::Mask;
 use crate::process::Processor;
 use crate::spec::{BatchLoopError, BatchesError, LoopId, Spec};
@@ -23,12 +24,19 @@ pub enum BatchBy {
 }
 
 impl BatchBy {
-    /// The loop of `spec` this names.
+    /// The loop of `spec` this names: the first copy of a loop under several
+    /// parents, every copy of which ends a batch.
     pub fn resolve(&self, spec: &Spec) -> Result<LoopId, BatchLoopError> {
         match self {
-            BatchBy::Loop(name) => spec.loop_id(name).ok_or_else(|| BatchLoopError::Unknown {
-                by: name.clone(),
-                loops: spec.loops().iter().map(|l| l.name.clone()).collect(),
+            BatchBy::Loop(name) => spec.loop_id(name).ok_or_else(|| {
+                let defs = spec.loops().iter();
+                let mut loops: Vec<String> = defs.map(|l| l.name.clone()).collect();
+                // The copies of a loop under several parents are contiguous.
+                loops.dedup();
+                BatchLoopError::Unknown {
+                    by: name.clone(),
+                    loops,
+                }
             }),
             BatchBy::InnermostEnvelope => {
                 innermost_envelope(spec).ok_or(BatchLoopError::NoEnvelope)
@@ -56,7 +64,7 @@ fn innermost_envelope(spec: &Spec) -> Option<LoopId> {
     enveloped
         .rev()
         .max_by_key(|(_, l)| depth(l.parent))
-        .map(|(index, _)| LoopId(index))
+        .map(|(index, _)| spec.first_copy(LoopId(index)))
 }
 
 /// The tables and diagnostics produced since the previous batch.
@@ -83,6 +91,8 @@ pub struct Batches<'a, G = Arc<Spec>> {
     spec: ChosenSpec<&'a G>,
     segments: Tokenizer<'a>,
     processor: Processor<'a>,
+    chosen: &'a Spec,
+    /// The first copy of the loop whose closing ends a batch.
     by: LoopId,
     done: bool,
 }
@@ -111,6 +121,7 @@ impl<'a, G: Deref<Target = Spec>> Batches<'a, G> {
             spec,
             segments: Tokenizer::with_delimiters(bytes, delimiters),
             processor: Processor::new(chosen, &delimiters).with_mask(mask),
+            chosen,
             by,
             done: false,
         })
@@ -141,7 +152,13 @@ impl<G> Iterator for Batches<'_, G> {
         for segment in self.segments.by_ref() {
             let output = self.processor.feed(&segment);
             diagnostics.extend_from_slice(output.diagnostics());
-            if output.events().iter().any(|event| event.closes(self.by)) {
+            let ends = |event: &Event| match event {
+                Event::LoopClosed { instance } => {
+                    self.chosen.first_copy(instance.loop_id) == self.by
+                }
+                _ => false,
+            };
+            if output.events().iter().any(ends) {
                 let tables = self.processor.take_tables();
                 return Some(Batch {
                     tables,

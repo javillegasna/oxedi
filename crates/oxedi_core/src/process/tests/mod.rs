@@ -6,6 +6,7 @@ use crate::delimiters::test_support::plain as delimiters;
 use crate::diagnostic::SnipLevel;
 use crate::tokenizer::Tokenizer;
 
+mod copies;
 mod mask;
 
 const ISA: &str = "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*>~";

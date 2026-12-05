@@ -91,7 +91,7 @@ impl Event {
         }
     }
 
-    /// Whether this event closes an occurrence of `loop_id`.
+    /// Whether this event closes an occurrence of `loop_id`, that copy only for a copied loop.
     pub fn closes(&self, loop_id: LoopId) -> bool {
         matches!(self, Self::LoopClosed { instance } if instance.loop_id == loop_id)
     }

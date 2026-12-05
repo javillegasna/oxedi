@@ -50,7 +50,8 @@ pub enum ColumnSource {
     /// itself.
     Element {
         /// The loop to read from: one inside the anchor loop, or one above
-        /// it; `None` for the anchor loop.
+        /// it; `None` for the anchor loop. The first copy of a loop under
+        /// several parents: the column reads every copy in line with an anchor.
         loop_id: Option<LoopId>,
         /// The segment id; for an occurrence, the occurrence's segment.
         segment: Vec<u8>,
@@ -70,7 +71,8 @@ pub enum ColumnSource {
     /// The index of the segment chosen as for `Element`.
     SegmentIndex {
         /// The loop to read from: one inside the anchor loop, or one above
-        /// it; `None` for the anchor loop.
+        /// it; `None` for the anchor loop. The first copy of a loop under
+        /// several parents: the column reads every copy in line with an anchor.
         loop_id: Option<LoopId>,
         /// The segment id; for an occurrence, the occurrence's segment.
         segment: Vec<u8>,
@@ -101,7 +103,8 @@ pub struct TableDef {
     /// Name of the column that refers to a row of this table from the
     /// tables below it, e.g. `claim`; the table's name unless the spec says.
     pub reference: String,
-    /// The loops whose instances (or whose segments) give rows.
+    /// The loops whose instances (or whose segments) give rows: every copy
+    /// of a loop under several parents.
     pub loops: Vec<LoopId>,
     /// With a segment, one row per occurrence of it in an anchor loop
     /// instead of one row per loop instance.

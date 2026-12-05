@@ -16,7 +16,8 @@ pub enum Sign {
 /// One signed value of a balancing rule: elements of an occurrence.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BalanceTerm {
-    /// The loop of the occurrence: the rule's `per` loop or one below it.
+    /// The loop of the occurrence: the rule's `per` loop or one below it; the
+    /// first copy of a loop under several parents, read in every copy.
     pub loop_id: LoopId,
     /// Index of the occurrence in its loop's occurrences.
     pub occurrence: usize,
@@ -34,7 +35,8 @@ pub struct BalanceTerm {
 pub struct BalanceRule {
     /// Name used in the JSON, e.g. `claim_balance`.
     pub name: String,
-    /// The loop whose every instance the rule checks.
+    /// The loop whose every instance the rule checks: the first copy of a
+    /// loop under several parents, whose every copy the rule checks.
     pub per: LoopId,
     /// The amounts the rule expects.
     pub target: Vec<BalanceTerm>,

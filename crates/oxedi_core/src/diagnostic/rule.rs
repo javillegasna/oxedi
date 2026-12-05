@@ -266,6 +266,35 @@ pub enum Rule {
         /// and `L`.
         at_fault: Vec<usize>,
     },
+    /// A hierarchical level's id is not its rank among the levels of its
+    /// scope: ids count up from 1 within each instance of the nearest
+    /// enclosing loop that is not a level. The id as written is only the
+    /// diagnostic's datum, which a mask rewrites; the text never quotes it.
+    HierarchyIdOutOfSequence {
+        /// The segment id of the level's trigger.
+        segment_id: Vec<u8>,
+        /// 1-based position of the id element.
+        element: usize,
+        /// The 1-based rank of the level among the levels of its scope
+        /// instance: the id it should carry.
+        expected: usize,
+        /// The loop the count restarts under.
+        scope: String,
+        /// Index of the segment that opened the scope instance; `None` for
+        /// an instance opened implicitly.
+        scope_opened_at: Option<usize>,
+    },
+    /// A hierarchical level's parent pointer disagrees with the level the
+    /// file's order nests it under. The pointer as written is only the
+    /// diagnostic's datum, which a mask rewrites; the text never quotes it.
+    HierarchyParentMismatch {
+        /// The segment id of the level's trigger.
+        segment_id: Vec<u8>,
+        /// 1-based position of the parent element.
+        element: usize,
+        /// How the pointer disagrees.
+        fault: ParentFault,
+    },
     /// A finding reported by a validator outside this crate, carried as that
     /// validator states it.
     External {
@@ -278,6 +307,37 @@ pub enum Rule {
         /// The SNIP level the caller assigns to the finding.
         level: SnipLevel,
     },
+}
+
+/// How a hierarchical level's parent pointer disagrees with the file's
+/// nesting.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ParentFault {
+    /// The level is a top level: no level encloses it, so it has no parent.
+    OnTopLevel,
+    /// The pointer names no level opened earlier in its scope.
+    NoEarlierLevel {
+        /// The level the file's order nests it under.
+        under: ParentLevel,
+    },
+    /// The pointer names an earlier level, but not the one that encloses it.
+    NotEnclosing {
+        /// The level the file's order nests it under.
+        under: ParentLevel,
+    },
+}
+
+/// The hierarchical level the file's order nests another level under, named
+/// as a loop path names it; its id as written is left to no field.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParentLevel {
+    /// The level's loop.
+    pub loop_name: String,
+    /// 1-based position among the instances of the loop over the whole stream.
+    pub ordinal: usize,
+    /// 0-based index of the segment that opened the level.
+    pub opened_at: usize,
 }
 
 impl Rule {
@@ -303,7 +363,9 @@ impl Rule {
             | Rule::OutOfOrder { .. }
             | Rule::UnknownOccurrence { .. }
             | Rule::RequiredLoopMissing { .. }
-            | Rule::SyntaxRuleBroken { .. } => SnipLevel::L2,
+            | Rule::SyntaxRuleBroken { .. }
+            | Rule::HierarchyIdOutOfSequence { .. }
+            | Rule::HierarchyParentMismatch { .. } => SnipLevel::L2,
             Rule::BalanceMismatch { .. } => SnipLevel::L3,
             Rule::External { level, .. } => *level,
         }
@@ -321,7 +383,9 @@ impl Rule {
             | Rule::CompositeShape { segment_id, .. }
             | Rule::CodeNotInList { segment_id, .. }
             | Rule::UnknownOccurrence { segment_id, .. }
-            | Rule::SyntaxRuleBroken { segment_id, .. } => Some(segment_id),
+            | Rule::SyntaxRuleBroken { segment_id, .. }
+            | Rule::HierarchyIdOutOfSequence { segment_id, .. }
+            | Rule::HierarchyParentMismatch { segment_id, .. } => Some(segment_id),
             _ => None,
         }
     }
@@ -351,6 +415,8 @@ impl Rule {
             Rule::RequiredLoopMissing { .. } => "RequiredLoopMissing",
             Rule::BalanceMismatch { .. } => "BalanceMismatch",
             Rule::SyntaxRuleBroken { .. } => "SyntaxRuleBroken",
+            Rule::HierarchyIdOutOfSequence { .. } => "HierarchyIdOutOfSequence",
+            Rule::HierarchyParentMismatch { .. } => "HierarchyParentMismatch",
             Rule::External { .. } => "External",
         }
     }

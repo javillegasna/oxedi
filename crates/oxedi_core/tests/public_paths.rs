@@ -31,6 +31,8 @@ mod by_module {
     use oxedi_core::diagnostic::LoopPath;
     use oxedi_core::diagnostic::LoopRef;
     use oxedi_core::diagnostic::PARSER_ORIGIN;
+    use oxedi_core::diagnostic::ParentFault;
+    use oxedi_core::diagnostic::ParentLevel;
     use oxedi_core::diagnostic::Rule;
     use oxedi_core::diagnostic::SnipLevel;
     use oxedi_core::diagnostic::UnknownLevel;

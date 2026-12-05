@@ -369,8 +369,15 @@ edition that removes one of the elements also drops the hierarchy.
 A loop whose trigger segment declares a hierarchy is a hierarchical level. The levels count from 1
 within each instance of the nearest loop above them that is not a level itself (the transaction, in
 the 837), and each level's parent pointer names the level the file's order nests it under; a top
-level carries none. The same release reads a file against the declaration, with two diagnostics:
-an id out of sequence, and a parent pointer that does not name the level it sits under.
+level carries none. Reading a file checks each level as it opens, with two SNIP 2
+[diagnostics](../python/diagnostics.md): `HierarchyIdOutOfSequence` for an id that is not the level's
+number, and `HierarchyParentMismatch` for a parent pointer that does not name the level it sits
+under, or one on a top level. Their text names the element and what to write: the id the level
+should carry, or the level the pointer should name, by its loop and ordinal as a loop path writes
+them. The id or pointer as written is only their datum, which a mask rewrites, and the text never
+quotes the id written on another level. An empty id or pointer is left to the
+element's own usage, and a level opened without its trigger has no id to check. Writing reads the
+file back, so a written level that breaks either is a finding on its column.
 
 ### `tables.<name>`
 

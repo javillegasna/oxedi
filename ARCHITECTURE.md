@@ -129,6 +129,7 @@ Each stage has one module. Look one up here:
 | Control | | `check/control.rs` | Envelope counts and control numbers. |
 | Occurrences | | `check/occurrences.rs` | Occurrence counts and order. |
 | Balance | | `check/balance.rs` | Amounts that do not balance. |
+| Hierarchy | | `check/hierarchy.rs` | The ids and parent pointers of hierarchical levels against the nesting, checked as each level opens. |
 | Result | `Tables`, `Vec<Diagnostic>` | `column/`, `diagnostic/` | `Tables` are Arrow-shaped columns, each row pointing at the row of the table that encloses it. |
 | Summaries | `summarize`, `Spec::summaries` | `summary/` | Computes the summaries the spec declares over the tables. |
 
@@ -592,6 +593,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | held / captured | A segment an open loop's occurrences allow / the event saying an open loop took it. | `engine/` |
 | unmatched | A segment no open loop holds and no trigger opens; kept, and reported as `UnknownSegment`. | `engine/`, `diagnostic/rule.rs` |
 | implicit loop | A loop opened without its trigger, to hold a descendant. | `Rule::ImplicitLoop` |
+| hierarchical level | A loop whose trigger segment declares a `hierarchy` (the X12 `HL`): its id counts up from 1 within the nearest enclosing loop that is not a level, and its parent pointer names the level it opens under. | `spec/elements.rs` (`Hierarchy`), `check/hierarchy.rs` |
 | loop tree | The tree of loop instances built from events; node 0 is the root. | `tree/` |
 | instance / ordinal | One occurrence of a loop in the file, numbered by the engine in opening order (`InstanceId`) / its 1-based number among the occurrences of that loop (`ordinal_in_stream`, the `2` of `2100#2`). | `engine/` (`Instance`), `LoopRef` |
 | projection / projector | Filling the spec's tables from the event stream through the read index, with element checks. | `project/` |

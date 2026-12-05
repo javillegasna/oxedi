@@ -17,7 +17,7 @@ use crate::document::{Document, Span};
 use crate::message::render_key;
 
 pub use flat::{PARSER_ORIGIN, UnknownLevel};
-pub use rule::Rule;
+pub use rule::{ParentFault, ParentLevel, Rule};
 
 /// The SNIP validation level a rule belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -275,13 +275,15 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 - This version of oxedi reads format 4, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
-  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax).
+  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax); the built-in
+  dictionary packages declare format 4.
 - A package with a higher number is refused before any other key is read, so a newer key never
   shows up as unknown. The error names both numbers: `package format 5 is newer than 4, the newest
   format this reader takes; read the package with a newer oxedi, or write it in format 4`.
-- Every key the format does not have is refused. When oxedi adds an optional key, the number goes
-  up by one: packages that do not use the key keep loading, and one that uses it says the new
-  number, so an older oxedi refuses it with that text instead of reading it wrongly.
+- When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
+  loading, and one that uses it should say the new number, so an older oxedi refuses it with that
+  text instead of reading it wrongly. This oxedi does not compare a key with the number the package
+  declares: a package that writes `syntax` under format 1 still loads here.
 - A kit manifest has its own format number, under the same rule.
 - The format is stable from format 3: a later oxedi reads every package of format 1 to 4 as this
   one does, and a new key comes only as an optional key under a higher number.

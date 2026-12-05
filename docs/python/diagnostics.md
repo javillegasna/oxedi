@@ -77,7 +77,7 @@ The bytes include the line break before the segment, which belongs to it.
 | Level | Checks | Kinds |
 |---|---|---|
 | 1, integrity | Envelopes, control numbers and counts, segment structure | `ByteOrderMark`, `UnknownSegment`, `ImplicitLoop`, `UnterminatedLoop`, `ControlCountMismatch`, `ControlElementMissing`, `ControlNumberMismatch` |
-| 2, requirements | Required elements, types, lengths, codes and the loop structure | `RequiredElementMissing`, `TypeMismatch`, `LengthOutOfRange`, `CompositeShape`, `CodeNotInList`, `ValueDropped`, `RequiredOccurrenceMissing`, `OccurrenceOverMax`, `LoopOverMax`, `OutOfOrder`, `UnknownOccurrence`, `RequiredLoopMissing` |
+| 2, requirements | Required elements, types, lengths, codes, syntax rules and the loop structure | `RequiredElementMissing`, `TypeMismatch`, `LengthOutOfRange`, `CompositeShape`, `CodeNotInList`, `ValueDropped`, `RequiredOccurrenceMissing`, `OccurrenceOverMax`, `LoopOverMax`, `OutOfOrder`, `UnknownOccurrence`, `RequiredLoopMissing`, `SyntaxRuleBroken` |
 | 3, balancing | Amounts that must add up | `BalanceMismatch` |
 
 ??? note "Details: what each kind means"
@@ -102,6 +102,7 @@ The bytes include the line break before the segment, which belongs to it.
     | `OutOfOrder` | A segment comes after one that should follow it. |
     | `UnknownOccurrence` | A segment matches none of the forms its loop allows, for example an unknown qualifier. |
     | `RequiredLoopMissing` | A required child loop is absent. |
+    | `SyntaxRuleBroken` | A segment breaks a syntax rule between its elements: a pair, a required one, an exclusion, a conditional or a list conditional. One diagnostic per broken rule, as in `syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty`. |
     | `BalanceMismatch` | The amounts of a balancing rule do not add up in one loop. |
     | `External` | A finding of another validator, such as pyx12. |
 

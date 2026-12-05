@@ -115,10 +115,13 @@ const SEGMENTS: &[Key] = &[Key {
     owner: Owner::Keys(SEGMENT_KEYS),
 }];
 
-const SEGMENT_KEYS: &[Key] = &[Key {
-    name: Name::Is("elements"),
-    owner: Owner::Keys(ELEMENTS),
-}];
+const SEGMENT_KEYS: &[Key] = &[
+    Key {
+        name: Name::Is("elements"),
+        owner: Owner::Keys(ELEMENTS),
+    },
+    Key::layers("syntax", DICTIONARY),
+];
 
 const ELEMENTS: &[Key] = &[Key {
     name: Name::Any,

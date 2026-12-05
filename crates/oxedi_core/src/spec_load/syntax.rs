@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::error::SpecError;
-use crate::spec::{ElementDef, SyntaxKind, SyntaxRule};
+use crate::spec::{SyntaxKind, SyntaxRule};
 
 /// Why a syntax rule was rejected.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,11 +37,12 @@ pub enum SyntaxRuleError {
 }
 
 /// Compiles the rules of `segment` in the order they are written. `elements`
-/// are the segment's compiled elements, the positions a rule may name.
-pub(super) fn compile_syntax(
+/// are the segment's elements, compiled or as the model holds them: the
+/// positions a rule may name.
+pub(super) fn compile_syntax<E>(
     segment: &str,
     rules: &[String],
-    elements: &BTreeMap<usize, ElementDef>,
+    elements: &BTreeMap<usize, E>,
 ) -> Result<Vec<SyntaxRule>, SpecError> {
     let mut seen = BTreeSet::new();
     rules
@@ -63,9 +64,9 @@ pub(super) fn compile_syntax(
 }
 
 /// Reads one rule and checks that the segment defines each of its positions.
-fn read_rule(
+fn read_rule<E>(
     text: &str,
-    elements: &BTreeMap<usize, ElementDef>,
+    elements: &BTreeMap<usize, E>,
 ) -> Result<SyntaxRule, SyntaxRuleError> {
     let rule = read_syntax_rule(text)?;
     match rule

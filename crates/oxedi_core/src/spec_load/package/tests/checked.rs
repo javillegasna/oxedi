@@ -1,6 +1,6 @@
 use super::super::*;
 use super::{BASE, package};
-use crate::spec_load::SpecError;
+use crate::spec_load::{SpecError, SyntaxRuleError};
 use crate::spec_load::tests::{package_of, shipped};
 
 const E: &str = "test/envelope/005010";
@@ -508,4 +508,43 @@ fn the_4010_editions_list_their_changes() {
         after: r#""ID""#.into(),
     };
     assert_eq!(isa.map(|c| &c.kind), Some(&changed));
+}
+
+/// An envelope whose segment `AA` defines elements 1 to 4 and pairs 3 and 4.
+fn paired_base() -> Package {
+    let elements: String = (1..=4)
+        .map(|n| format!(r#""{n}":{{"name":"e{n}","type":"AN"}}"#))
+        .collect::<Vec<_>>()
+        .join(",");
+    let spec = format!(
+        r#"{{"loops":{{"a":{{"trigger":{{"segment":"AA"}}}}}},"segments":{{"AA":{{"elements":{{{elements}}},"syntax":["P0304"]}}}}}}"#
+    );
+    package(E, &["envelope"], &[], &spec)
+}
+
+#[test]
+fn an_edition_that_removes_an_element_keeps_no_rule_naming_it() {
+    let first = dictionary(D, &[E], r#"{"segments":{}}"#);
+    let remove = |spec: &str| {
+        let edition = dictionary(D2, &[D], spec);
+        compose(&edition, &[paired_base(), first.clone()])
+    };
+    let err = remove(r#"{"segments":{"AA":{"elements":{"4":null}}}}"#).unwrap_err();
+    let SpecError::Package { id, source } = &err else {
+        panic!("expected a package error, got {err:?}");
+    };
+    assert_eq!(id.as_str(), D2);
+    assert_eq!(
+        err.to_string(),
+        "package \"test/dictionary/004010\": segment \"AA\" syntax rule \"P0304\": the segment defines no element 4"
+    );
+    assert!(matches!(
+        &**source,
+        SpecError::BadSyntaxRule {
+            reason: SyntaxRuleError::UndefinedElement { position: 4 },
+            ..
+        }
+    ));
+    let composed = remove(r#"{"segments":{"AA":{"elements":{"4":null},"syntax":[]}}}"#);
+    assert!(composed.is_ok(), "{composed:?}");
 }

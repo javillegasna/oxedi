@@ -10,8 +10,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from .model import PackageError
-from .supplement import Json
+from .model import Json, PackageError, layer_of
 
 # A key path; `"*"` matches any one key.
 Pattern = tuple[str, ...]
@@ -22,7 +21,8 @@ _KINDS: tuple[tuple[type | tuple[type, ...], str], ...] = (
     (list, "a list"),
     (str, "a text"),
     (bool, "a boolean"),
-    ((int, float), "a number"),
+    (int, "an integer"),
+    (float, "a fraction"),
 )
 
 
@@ -46,12 +46,13 @@ class _At:
         return _At((*self.path, key), indent, self.layout)
 
 
-def _kind(value: Json) -> str:
+def kind_of(value: Json) -> str:
+    """The JSON kind of `value` as a phrase: `an object`, `a text`, `an integer`, ..."""
     return next((name for kind, name in _KINDS if isinstance(value, kind)), "null")
 
 
 def _refused(value: Json, at: _At, form: Form, wanted: str) -> PackageError:
-    kind = _kind(value)
+    kind = kind_of(value)
     where = "layout /" + "/".join(at.path)
     return PackageError(where, f"{form} writes {wanted} and the value is {kind}", f"give the path a form that writes {kind}")
 
@@ -175,7 +176,8 @@ class Rows:
 Form = Line | Block | Flush | Spaced | Headed | Tailed | Rows
 
 
-def _matches(pattern: Pattern, path: tuple[str, ...]) -> bool:
+def matches(pattern: Pattern, path: tuple[str, ...]) -> bool:
+    """Whether `path` is the pattern's path, `"*"` matching any one key."""
     return len(pattern) == len(path) and all(part in ("*", key) for part, key in zip(pattern, path))
 
 
@@ -188,10 +190,10 @@ class Layout:
     orders: tuple[tuple[Pattern, tuple[str, ...]], ...]
 
     def form(self, path: tuple[str, ...]) -> Form:
-        return next((form for pattern, form in self.forms if _matches(pattern, path)), Line())
+        return next((form for pattern, form in self.forms if matches(pattern, path)), Line())
 
     def order(self, path: tuple[str, ...]) -> tuple[str, ...]:
-        return next((order for pattern, order in self.orders if _matches(pattern, path)), ())
+        return next((order for pattern, order in self.orders if matches(pattern, path)), ())
 
 
 def _position(key: str) -> tuple[int, ...]:
@@ -300,7 +302,7 @@ LAYOUTS: Mapping[str, Layout] = {"dictionary": DICTIONARY, "transaction-set": TR
 def layout_of(package_id: str) -> Layout:
     """The layout of the package `package_id` names, by its layer; raises `PackageError` for a
     layer no layout writes."""
-    layer = package_id.partition("/")[2].partition("/")[0]
+    layer = layer_of(package_id)
     layout = LAYOUTS.get(layer)
     if layout is None:
         known = ", ".join(LAYOUTS)

@@ -41,7 +41,10 @@ file: a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`, 
 patch of that package's `spec` that must say why, merged in file order. Every package, supplemented
 or not, is written in the layout of the built-in packages. An empty list, an entry without a
 reason or patch, a package the run does not generate, and a patch leaf that changes nothing (a
-value the package already holds, a `null` for a key it lacks, an empty object) are refused, so a supplement that stops
+value the package already holds, a `null` for a key it lacks, an empty object), a leaf that changes
+the kind of what it replaces, a `null` inside a list, a number that is not finite, and a new
+segment, element, loop or occurrence without the keys it needs (a stub left by a patch over a member
+the maps renamed or moved) are refused, so a supplement that stops
 applying is noticed. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
 of the pyx12 installed in `.venv`, which it finds without importing pyx12.
 

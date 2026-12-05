@@ -7,7 +7,8 @@ from tools.packages.emit import package_value
 from tools.packages.model import Header, PackageError, PackageId
 from tools.packages.render import GUIDE, render
 from tools.packages.supplement import Supplement, apply, read_supplements
-from tools.packages.tests.test_emit import tiny_guide
+from tools.packages.tests.test_emit import HEADER as DICTIONARY_HEADER
+from tools.packages.tests.test_emit import tiny, tiny_guide
 
 GUIDE_ID = "oxedi/guide/005010/835/X221A1"
 HEADER = Header(
@@ -109,7 +110,7 @@ class SupplementTest(unittest.TestCase):
         version = entry({"version": {"segment": "GS", "element": 8}})
         again = Supplement(2, GUIDE_ID, "again", version.patch)
         message = refusal(lambda: apply(apply(self.value, version, WHERE), again, WHERE))
-        self.assertIn('entry 2 for oxedi/guide/005010/835/X221A1: "version/segment" changes nothing, the package already holds "GS"', message)
+        self.assertIn(f'entry 2 for {GUIDE_ID}: "version/segment" changes nothing, the package already holds "GS"', message)
 
     def test_a_null_that_removes_a_key_and_a_new_value_are_merged(self):
         patch = {"loops": {"1000A": {"max": None, "usage": "situational"}}}
@@ -137,7 +138,7 @@ class SupplementTest(unittest.TestCase):
     def test_a_supplement_that_is_not_a_list_is_refused(self):
         self.assertEqual(
             self.refused({"package": GUIDE_ID}),
-            'supplement s.json · it is not a list of entries · give a JSON list of {"package", "reason", "patch"}',
+            'supplement s.json · it is an object, not a list of entries · give a JSON list of {"package", "reason", "patch"}',
         )
 
     def test_a_supplement_that_cannot_be_read_is_refused_with_the_file_as_given(self):
@@ -155,6 +156,55 @@ class SupplementTest(unittest.TestCase):
             self.refused([{"package": GUIDE_ID}]),
             'supplement s.json · the keys of entry 1 are not "package", "reason" and "patch" · write exactly those three keys',
         )
+
+    def faults(self, patch, value=None, package=GUIDE_ID):
+        supplement = Supplement(1, package, "no map holds it", patch)
+        return refusal(lambda: apply(self.value if value is None else value, supplement, WHERE))
+
+    def test_a_leaf_that_changes_the_kind_of_what_it_replaces_is_refused(self):
+        held = "where the package holds"
+        cases = [
+            ({"loops": {"1000A": {"usage": 1}}}, f'"loops/1000A/usage" gives an integer {held} a text · give a text'),
+            ({"loops": {"1000A": {"max": 1.0}}}, f'"loops/1000A/max" gives a fraction {held} an integer · give an integer'),
+            ({"loops": {"1000A": "x"}}, f'"loops/1000A" gives a text {held} an object · give an object'),
+            ({"loops": {"1000A": {"usage": {"a": 1}}}}, f'"loops/1000A/usage" gives an object {held} a text · give a text'),
+        ]
+        for patch, text in cases:
+            with self.subTest(text=text):
+                self.assertEqual(
+                    self.faults(patch), f"supplement s.json · entry 1 for {GUIDE_ID}: {text}, as the package holds there"
+                )
+
+    def test_a_null_that_removes_no_member_and_a_number_that_is_not_finite_are_refused(self):
+        listed = self.faults({"segments": {"N1": {"elements": {"1": {"codes": ["PE", None]}}}}})
+        self.assertEqual(
+            listed,
+            f'supplement s.json · entry 1 for {GUIDE_ID}: "segments/N1/elements/1/codes" holds a null inside a list '
+            "· leave the null out: a null only removes a member of an object",
+        )
+        inside = self.faults({"balancing": {"r": {"per": "2000", "target": [{"occurrence": "a", "sign": None}], "sum": []}}})
+        self.assertIn('"balancing/r/target" holds a null inside a list', inside)
+        self.assertEqual(
+            self.faults({"version": {"segment": "GS", "element": float("nan")}}),
+            f'supplement s.json · entry 1 for {GUIDE_ID}: "version/element" holds a number that is not finite '
+            "· give a finite number",
+        )
+
+    def test_a_new_member_a_map_keys_must_be_whole(self):
+        dictionary = package_value(DICTIONARY_HEADER, tiny())
+        stub = self.faults({"segments": {"REF": {"elements": {"9": {"name": "x"}}}}}, dictionary, "oxedi/dictionary/005010")
+        self.assertEqual(
+            stub,
+            'supplement s.json · entry 1 for oxedi/dictionary/005010: "segments/REF/elements/9" adds a member that is not '
+            'whole, which needs ("max", "min", "name", "type") or ("composite", "name", "type") '
+            "· give the whole member, or patch the one the package holds",
+        )
+        loop = self.faults({"loops": {"9999Z": {"usage": "required"}}})
+        self.assertIn('"loops/9999Z" adds a member that is not whole, which needs ("occurrences", "usage")', loop)
+        part = {"name": "q", "type": "ID", "min": 2, "max": 3}
+        whole = {"segments": {"REF": {"elements": {"4": {"name": "r", "type": "AN", "composite": {"1": part}}}}}}
+        added = apply(dictionary, Supplement(1, "oxedi/dictionary/005010", "C040", whole), WHERE)
+        self.assertEqual(added["spec"]["segments"]["REF"]["elements"]["4"]["composite"]["1"], part)
 
 
 if __name__ == "__main__":

@@ -2,17 +2,19 @@
 packages. The file is a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`;
 each patch is an RFC 7386 merge patch of its package's `spec`, merged in the order the file
 gives them. A patch leaf that leaves the value as it was is refused, so a supplement that stops
-applying, because the maps came to hold what it writes, is noticed."""
+applying, because the maps came to hold what it writes, is noticed; so is one that changes the
+kind of what it replaces, holds what a package cannot (a null inside a list, a number that is not
+finite) or adds a member a map keys without the keys it needs."""
 
 import json
+import math
 import pathlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import cast
 
-from .model import PackageError
-
-Json = None | bool | int | float | str | list["Json"] | dict[str, "Json"]
+from .model import Json, PackageError, layer_of
+from .render import Pattern, kind_of, matches
 
 _KEYS = frozenset({"package", "reason", "patch"})
 _ENTRY = '{"package", "reason", "patch"}'
@@ -63,7 +65,7 @@ def _load(path: pathlib.Path) -> list[Json]:
     except ValueError as error:
         raise _fail(file, f"it is not JSON ({error})", give) from error
     if not isinstance(data, list):
-        raise _fail(file, "it is not a list of entries", give)
+        raise _fail(file, f"it is {kind_of(data)}, not a list of entries", give)
     if not data:
         raise _fail(file, "it holds no entry", f"give at least one {_ENTRY}")
     return data
@@ -103,29 +105,140 @@ def _same(one: Json, other: Json) -> bool:
     return json.dumps(one, sort_keys=True) == json.dumps(other, sort_keys=True)
 
 
-def _idle(target: Json, patch: dict[str, Json], path: tuple[str, ...]) -> Iterator[tuple[str, str]]:
-    """Each leaf of `patch` (a value that is not an object, a null, or an empty object) whose
-    merge leaves `target` as it was: its key path and why."""
+@dataclass(frozen=True, slots=True)
+class Whole:
+    """What a new member needs: every key of one of `keys`; with none, it needs nothing."""
+
+    keys: tuple[frozenset[str], ...] = ()
+
+    def lacks(self, value: Json) -> bool:
+        given = value.keys() if isinstance(value, dict) else frozenset()
+        return bool(self.keys) and not any(keys <= given for keys in self.keys)
+
+    def __str__(self) -> str:
+        return " or ".join("(" + ", ".join(f'"{key}"' for key in sorted(keys)) + ")" for keys in self.keys)
+
+
+@dataclass(frozen=True, slots=True)
+class Members:
+    """The members a map keys (segments, elements, loops, occurrences, ...) by their path in the
+    `spec`, each with what a new one needs."""
+
+    wholes: tuple[tuple[Pattern, Whole], ...] = ()
+
+    def whole(self, path: tuple[str, ...]) -> Whole:
+        return next((whole for pattern, whole in self.wholes if matches(pattern, path)), Whole())
+
+
+_ELEMENT = frozenset({"name", "type", "min", "max"})
+_NARROWS = Whole((frozenset({"usage"}), frozenset({"codes"}), frozenset({"composite"})))
+_OBJECTS = Whole((frozenset({"elements"}),))
+_WHOLE: Mapping[str, Members] = {
+    "dictionary": Members(
+        (
+            (("segments", "*"), _OBJECTS),
+            (("segments", "*", "elements", "*"), Whole((_ELEMENT, frozenset({"name", "type", "composite"})))),
+            (("segments", "*", "elements", "*", "composite", "*"), Whole((_ELEMENT,))),
+        )
+    ),
+    "transaction-set": Members(
+        (
+            (("loops", "*"), Whole((frozenset({"parent", "trigger", "occurrences"}),))),
+            (("loops", "*", "occurrences", "*"), Whole((frozenset({"segment", "pos"}),))),
+        )
+    ),
+    "guide": Members(
+        (
+            (("loops", "*"), Whole((frozenset({"usage", "occurrences"}),))),
+            (("loops", "*", "occurrences", "*"), Whole((frozenset({"usage"}),))),
+            (("loops", "*", "occurrences", "*", "elements", "*"), Whole(_NARROWS.keys[:2])),
+            (("segments", "*"), _OBJECTS),
+            (("segments", "*", "elements", "*"), _NARROWS),
+            (("segments", "*", "elements", "*", "composite", "*"), _NARROWS),
+        )
+    ),
+}
+_REMOVE = "remove it from the patch, or the entry when nothing is left"
+
+
+@dataclass(frozen=True, slots=True)
+class _Leaf:
+    """One key of a patch object, with the object of the package it merges into."""
+
+    held: dict[str, Json]
+    key: str
+    value: Json
+    path: tuple[str, ...]
+    members: Members
+
+
+# A refusal of a leaf: the problem and what to do.
+Fault = tuple[str, str]
+
+
+def _strays(value: Json) -> Iterator[Fault]:
+    """What `value` holds that a package cannot: a number that is not finite, and inside a list a
+    null, which removes nothing there."""
+    if isinstance(value, float) and not math.isfinite(value):
+        yield "holds a number that is not finite", "give a finite number"
+    items = value if isinstance(value, list) else list(value.values()) if isinstance(value, dict) else []
+    for item in items:
+        if item is None:
+            yield "holds a null inside a list", "leave the null out: a null only removes a member of an object"
+        yield from _strays(item)
+
+
+def _stray(leaf: _Leaf) -> Fault | None:
+    return None if isinstance(leaf.value, dict) else next(_strays(leaf.value), None)
+
+
+def _changes_nothing(leaf: _Leaf) -> Fault | None:
+    if leaf.value == {}:
+        return "changes nothing, it is an empty object", _REMOVE
+    if isinstance(leaf.value, dict) or not _same(merge_patch(leaf.held, {leaf.key: leaf.value}), leaf.held):
+        return None
+    key = leaf.key
+    held = f"already holds {json.dumps(leaf.held[key], ensure_ascii=False)}" if key in leaf.held else f'holds no "{key}"'
+    return f"changes nothing, the package {held}", _REMOVE
+
+
+def _changes_kind(leaf: _Leaf) -> Fault | None:
+    if leaf.key not in leaf.held or leaf.value is None:
+        return None
+    was, given = kind_of(leaf.held[leaf.key]), kind_of(leaf.value)
+    return None if was == given else (f"gives {given} where the package holds {was}", f"give {was}, as the package holds there")
+
+
+def _partial(leaf: _Leaf) -> Fault | None:
+    """A new member of what a map keys that lacks a key it needs: a patch over a member the maps
+    renamed or moved would otherwise write a stub."""
+    whole = leaf.members.whole(leaf.path)
+    if leaf.key in leaf.held or leaf.value is None or not whole.lacks(leaf.value):
+        return None
+    return f"adds a member that is not whole, which needs {whole}", "give the whole member, or patch the one the package holds"
+
+
+_CHECKS: tuple[Callable[[_Leaf], Fault | None], ...] = (_stray, _changes_nothing, _changes_kind, _partial)
+
+
+def _faults(target: Json, patch: dict[str, Json], path: tuple[str, ...], members: Members) -> Iterator[tuple[str, str, str]]:
+    """Each leaf of `patch` the package cannot take as it is merged into `target`: its key path,
+    the problem and what to do."""
     held = target if isinstance(target, dict) else {}
     for key, value in patch.items():
-        at = (*path, key)
-        if value == {}:
-            yield "/".join(at), "it is an empty object"
-        elif isinstance(value, dict):
-            yield from _idle(held.get(key), value, at)
-        elif _same(merge_patch(held, {key: value}), held):
-            holds = f"already holds {json.dumps(held[key], ensure_ascii=False)}" if key in held else f'holds no "{key}"'
-            yield "/".join(at), f"the package {holds}"
+        leaf = _Leaf(held, key, value, (*path, key), members)
+        yield from (("/".join(leaf.path), *fault) for fault in (check(leaf) for check in _CHECKS) if fault is not None)
+        if isinstance(value, dict):
+            yield from _faults(held.get(key), value, leaf.path, members)
 
 
 def apply(value: dict[str, Json], supplement: Supplement, where: str) -> dict[str, Json]:
     """The package `value` with the supplement's patch merged into its `spec`; raises
-    `PackageError` at `where` for the first patch leaf that changes nothing."""
+    `PackageError` at `where` for the first patch leaf that changes nothing, changes the kind of
+    what it replaces, holds a stray null or a number that is not finite, or adds a member that is
+    not whole."""
     spec = value.get("spec")
-    for path, why in _idle(spec, supplement.patch, ()):
-        raise PackageError(
-            where,
-            f'entry {supplement.entry} for {supplement.package}: "{path}" changes nothing, {why}',
-            "remove it from the patch, or the entry when nothing is left",
-        )
+    members = _WHOLE.get(layer_of(supplement.package), Members())
+    for path, problem, remedy in _faults(spec, supplement.patch, (), members):
+        raise PackageError(where, f'entry {supplement.entry} for {supplement.package}: "{path}" {problem}', remedy)
     return {**value, "spec": merge_patch(spec, supplement.patch)}

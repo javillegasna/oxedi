@@ -17,6 +17,15 @@ _TRANSACTION_SET = re.compile(r"[0-9]{3}")
 _GUIDE = re.compile(r"[A-Z][A-Z0-9]{0,15}")
 
 
+# A JSON value as `json.loads` gives it.
+Json = None | bool | int | float | str | list["Json"] | dict[str, "Json"]
+
+
+def layer_of(package_id: str) -> str:
+    """The layer of a package id, its second part: `guide` for `oxedi/guide/005010/835/X221A1`."""
+    return package_id.partition("/")[2].partition("/")[0]
+
+
 class PackageError(Exception):
     """A package cannot be built: where it failed, what failed and what to do."""
 

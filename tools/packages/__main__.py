@@ -13,6 +13,7 @@ import pathlib
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from itertools import zip_longest
 
 from .dictionary import dictionary
 from .emit import emit
@@ -55,15 +56,28 @@ class _Packages:
     sources: dict[str, str] = field(default_factory=dict)
 
     def add(self, map_name: str, header: Header, spec: Dictionary | TransactionSet | Guide) -> None:
+        """Keeps the package; one already held under its id is kept once when its text is equal,
+        and two texts that differ are refused at their first differing line."""
         key = str(header.id)
-        if key in self.texts:
-            raise PackageError(
-                f"package {key}",
-                f"the maps {self.sources[key]} and {map_name} both give it: they share a release, a transaction set and a guide",
-                "give one map per transaction set and guide in a run, and run the tool once more for another",
-            )
-        self.texts[key] = emit(header, spec)
-        self.sources[key] = map_name
+        text = emit(header, spec)
+        held = self.texts.setdefault(key, text)
+        if held == text:
+            self.sources.setdefault(key, map_name)
+            return
+        line, first, second = _first_difference(held, text)
+        raise PackageError(
+            f"package {key}",
+            f"the maps {self.sources[key]} and {map_name} both give it and they differ at line {line}: {first} against {second}",
+            "give one of these maps per run, and run the tool once more for the other",
+        )
+
+
+def _first_difference(first: str, second: str) -> tuple[int, str, str]:
+    """The 1-based number of the first line two texts differ at, and each text's line there
+    (`<end of text>` for the one that ends first)."""
+    ended = "<end of text>"
+    lines = zip_longest(first.splitlines(), second.splitlines(), fillvalue=ended)
+    return next((number, one, other) for number, (one, other) in enumerate(lines, 1) if one != other)
 
 
 def _generate(args: Arguments) -> tuple[dict[str, str], list[Finding]]:

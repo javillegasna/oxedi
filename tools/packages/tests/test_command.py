@@ -1,5 +1,6 @@
 import json
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -81,14 +82,52 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertRegex(result.stderr, r"^error: out .*dictionary/005010\.json · it cannot be written \(.*\) · give a writable folder\n$")
 
-    def test_two_maps_giving_one_package_are_both_named(self):
-        result = run(self.folder / "out", "--map", "qualified.xml")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn(
-            "package oxedi/transaction-set/005010/998 · the maps qualified.xml and qualified.xml both give it: "
-            "they share a release, a transaction set and a guide · give one map per transaction set and guide in a run",
-            result.stderr,
+    def variant(self, *replacements):
+        """A copy of the maps folder with `qualified.xml` also given as `copy.xml`, each pair replaced."""
+        folder = self.folder / "maps"
+        shutil.copytree(MAPS, folder)
+        text = (MAPS / "qualified.xml").read_text()
+        for before, after in replacements:
+            self.assertIn(before, text)
+            text = text.replace(before, after)
+        (folder / "copy.xml").write_text(text)
+        return folder
+
+    def run_both(self, folder, out):
+        command = [sys.executable, "-B", "-m", "tools.packages", "--maps", str(folder), "--map", "qualified.xml", "--map", "copy.xml", "--out", str(out)]
+        return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+
+    def test_two_maps_of_one_transaction_set_write_it_once(self):
+        folder = self.variant(("005010X998A1", "005010X998A2"))
+        result = self.run_both(folder, self.folder / "out")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        written = sorted(str(p.relative_to(self.folder / "out")) for p in (self.folder / "out").rglob("*.json"))
+        self.assertEqual(
+            written,
+            [
+                "dictionary/005010.json",
+                "guide/005010/998/X998A1.json",
+                "guide/005010/998/X998A2.json",
+                "transaction-set/005010/998.json",
+            ],
         )
+
+    def test_two_maps_giving_one_package_differently_are_refused_at_the_first_difference(self):
+        folder = self.variant(("005010X998A1", "005010X998A2"), ("<name>Line Name</name>", "<name>Row Name</name>"))
+        result = self.run_both(folder, self.folder / "out")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(
+            result.stderr,
+            "error: package oxedi/transaction-set/005010/998 · the maps qualified.xml and copy.xml both give it and they differ "
+            'at line 31:         "line_name": {"segment": "N1", "pos": 20010}, against         "row_name": {"segment": "N1", "pos": 20010}, '
+            "· give one of these maps per run, and run the tool once more for the other\n",
+        )
+        self.assertFalse((self.folder / "out").exists())
+
+    def test_the_same_map_given_twice_writes_its_packages_once(self):
+        result = run(self.folder / "out", "--map", "qualified.xml")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.splitlines()[-1].startswith("3 packages written"), result.stdout)
 
     def test_a_supplement_with_a_wrong_kind_of_value_is_refused(self):
         path = self.folder / "supplement.json"

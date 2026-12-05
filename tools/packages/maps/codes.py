@@ -1,5 +1,6 @@
 """Reads pyx12's `codes.xml`: the external code sets a map names, each by its id. The file is read
-through the map reader's gate, and a code set holds one version of at least one code."""
+through the map reader's gate. A code set holds the codes of all its versions, each of at least one
+code: a guide names the set, not a version."""
 
 import pathlib
 import xml.etree.ElementTree as ET
@@ -7,7 +8,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 
 from .dataele import required
-from .reader import Where, children, parse_xml, single, text_of
+from .reader import Where, children, parse_xml, text_of
 
 _CODESET_TAGS = frozenset({"id", "name", "source", "data_ele", "version"})
 
@@ -26,7 +27,10 @@ def _code_set(node: ET.Element, parent: Where) -> tuple[str, frozenset[str]]:
     name = required(text_of(groups, "id", where), "the <id>", where)
     where = where.into(name)
     required(text_of(groups, "name", where), "the <name>", where)
-    return name, _codes(single(groups, "version", where), where)
+    versions = groups.get("version", [])
+    if not versions:
+        raise where.fail("0 <version> children, wanted at least 1", "write a <version>")
+    return name, frozenset().union(*(_codes(version, where) for version in versions))
 
 
 def read_code_sets(path: pathlib.Path) -> Mapping[str, frozenset[str]]:

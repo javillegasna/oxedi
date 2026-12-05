@@ -3,21 +3,22 @@ package states them once per segment: a rule is kept when every place that could
 it and every element it names is defined. A place that does not state a rule, but allows no
 presence of its elements that breaks it, does not count against the rule."""
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from itertools import product
 
 from .model import SegmentPlace, Usage
 from .reader import split_rule
 
-# Whether a rule of each kind is broken by a presence of its positions, in the order it names them.
-_BROKEN: dict[str, Callable[[list[bool]], bool]] = {
-    "P": lambda present: any(present) and not all(present),
-    "R": lambda present: not any(present),
-    "E": lambda present: sum(present) > 1,
-    "C": lambda present: present[0] and not all(present[1:]),
-    "L": lambda present: present[0] and not any(present[1:]),
+# Whether a rule of each kind can be broken, given for the positions it names, in order, whether each
+# can be present (required or situational) and whether each can be absent (situational, not used or not
+# listed). The positions are free of each other, so each kind needs one pass over them.
+_CAN_BREAK: dict[str, Callable[[list[bool], list[bool]], bool]] = {
+    "R": lambda present, absent: all(absent),
+    "E": lambda present, absent: sum(present) > 1,
+    "P": lambda present, absent: any(present) and any(absent) and not (sum(present) == 1 and present == absent),
+    "C": lambda present, absent: present[0] and any(absent[1:]),
+    "L": lambda present, absent: present[0] and all(absent[1:]),
 }
 
 
@@ -88,21 +89,14 @@ class _Kept:
     unstated: tuple[str, ...]
 
 
-def _presences(positions: tuple[int, ...], place: SegmentPlace) -> Iterator[list[bool]]:
-    """The presence of `positions` in each way the place allows: required elements are present,
-    not-used ones absent (as are positions the place does not list), situational ones free."""
-    usage = {element.position: element.usage for element in place.elements}
-    free = [p for p in positions if usage.get(p) is Usage.SITUATIONAL]
-    fixed = {p: usage.get(p) is Usage.REQUIRED for p in positions}
-    for chosen in product((False, True), repeat=len(free)):
-        on = {**fixed, **dict(zip(free, chosen))}
-        yield [on[p] for p in positions]
-
-
 def _can_break(rule: str, place: SegmentPlace) -> bool:
-    """Whether some presence the place allows breaks `rule`."""
+    """Whether some presence the place allows breaks `rule`: required elements are present, not-used
+    ones absent (as are positions the place does not list), situational ones either."""
     kind, positions = split_rule(rule)
-    return any(_BROKEN[kind](present) for present in _presences(positions, place))
+    usage = {element.position: element.usage for element in place.elements}
+    present = [usage.get(p) in (Usage.REQUIRED, Usage.SITUATIONAL) for p in positions]
+    absent = [usage.get(p) is not Usage.REQUIRED for p in positions]
+    return _CAN_BREAK[kind](present, absent)
 
 
 def _partition(ordered: Sequence[Located], rule: str) -> tuple[tuple[Located, ...], tuple[Located, ...]]:

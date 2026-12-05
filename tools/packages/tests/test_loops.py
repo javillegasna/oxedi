@@ -100,7 +100,11 @@ class LoopsTest(unittest.TestCase):
     def test_a_loop_under_two_parents_says_whether_its_copies_are_equal(self):
         model = read_map(MAPS / "twice_nested.xml")
         same = changed(model.root, "2300", usage=Usage.REQUIRED)
-        self.assertEqual(loops(dataclasses.replace(model, root=same)).findings[0].detail.split(", ")[-1], "which this copy equals")
+        self.assertEqual(
+            loops(dataclasses.replace(model, root=same)).findings[0].detail,
+            "written once, at GS_LOOP/ST_LOOP/DETAIL/2000A/2300, which this copy equals; "
+            "a copy under this parent is read under that one, with no diagnostic",
+        )
         claim = next(loop.node for loop in loops(model).loops if loop.node.xid == "2300")
         unlike = dataclasses.replace(claim, usage=Usage.REQUIRED, repeat=Bounded(5), segments=())
         other = changed(model.root, "2000B", loops=(unlike,))

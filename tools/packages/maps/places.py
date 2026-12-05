@@ -1,20 +1,24 @@
-"""The one walk over the segment places of a map, and the one spelling of an element reference."""
+"""The one walk over the segment places of a map, and the one grouping of them."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
+from itertools import chain, filterfalse
+from operator import attrgetter
+from typing import TypeVar
 
 from .model import LoopKind, LoopNode, TransactionMap
 from .syntax import Located
 
 
-def pos(position: int) -> str:
-    """A 1-based element or component position as a map spells it: two digits."""
-    return f"{position:02d}"
+K = TypeVar("K")
+T = TypeVar("T")
 
 
-def ref(segment: str, *path: int) -> str:
-    """The reference of an element or component: `N102`, and `SV107-01` for a component. The
-    path is the element's position, then its component's."""
-    return segment + "-".join(pos(position) for position in path)
+def group_by(items: Iterable[T], key: Callable[[T], K]) -> dict[K, list[T]]:
+    """The items of each key, the keys in the order they first appear."""
+    found: dict[K, list[T]] = {}
+    for item in items:
+        found.setdefault(key(item), []).append(item)
+    return found
 
 
 def _walk(loop: LoopNode, file: str, trail: tuple[str, ...]) -> Iterator[Located]:
@@ -29,3 +33,8 @@ def places(model: TransactionMap) -> Iterator[Located]:
     """Every segment place of the map in map order, with its map file and the xids of its loops.
     A place of an explicit loop (ISA, GS, ST and their trailers) is marked `envelope`."""
     return _walk(model.root, model.source, ())
+
+
+def own_places(maps: Iterable[TransactionMap]) -> Iterator[Located]:
+    """The places of every map, map after map, that are not the envelope's."""
+    return filterfalse(attrgetter("envelope"), chain.from_iterable(map(places, maps)))

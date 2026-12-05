@@ -192,6 +192,43 @@ fn bad_element_def_displays_segment_position_and_every_reason() {
 }
 
 #[test]
+fn every_syntax_rule_reason_displays_its_text() {
+    let cases = [
+        (
+            SyntaxRuleError::UnknownKind { letter: None },
+            "the rule is empty",
+        ),
+        (
+            SyntaxRuleError::UnknownKind { letter: Some('X') },
+            "the kind \"X\" is not one of P, R, E, C, L",
+        ),
+        (
+            SyntaxRuleError::UnknownKind { letter: Some('"') },
+            "the kind \"\\\"\" is not one of P, R, E, C, L",
+        ),
+        (
+            SyntaxRuleError::UnreadablePositions,
+            "the positions are not two digits each, from 01 to 99",
+        ),
+        (
+            SyntaxRuleError::TooFewPositions { count: 1 },
+            "it names 1 position and needs at least 2",
+        ),
+        (
+            SyntaxRuleError::TooFewPositions { count: 0 },
+            "it names 0 positions and needs at least 2",
+        ),
+        (
+            SyntaxRuleError::RepeatedPosition { position: 3 },
+            "position 3 is written twice",
+        ),
+    ];
+    for (reason, text) in cases {
+        assert_eq!(reason.to_string(), text);
+    }
+}
+
+#[test]
 fn an_r_scale_above_18_or_a_zero_max_is_rejected_with_the_value() {
     let cases = [
         (

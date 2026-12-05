@@ -159,6 +159,7 @@ mod by_module {
     use oxedi_core::spec_load::SummaryModel;
     use oxedi_core::spec_load::SummaryRowModel;
     use oxedi_core::spec_load::SummaryTableModel;
+    use oxedi_core::spec_load::SyntaxRuleError;
     use oxedi_core::spec_load::TableDefError;
     use oxedi_core::spec_load::TableModel;
     use oxedi_core::spec_load::TermModel;
@@ -169,6 +170,7 @@ mod by_module {
     use oxedi_core::spec_load::VersionError;
     use oxedi_core::spec_load::VersionModel;
     use oxedi_core::spec_load::merge_patch;
+    use oxedi_core::spec_load::read_syntax_rule;
     use oxedi_core::summary::SummaryError;
     use oxedi_core::summary::SummaryErrorClass;
     use oxedi_core::summary::SummaryValue;

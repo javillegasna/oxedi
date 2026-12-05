@@ -410,8 +410,8 @@ Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel:
    - the summaries and the default table (`summaries.rs`).
 
    A step that refuses the model returns a `SpecError` that names where in the spec the fault is.
-   The reasons it holds (`ControlError`, `VersionError`, `ElementDefError`, `OccurrenceError`,
-   `TableDefError`, `BalanceError`, `SummaryDefError`) are loading types too.
+   The reasons it holds (`ControlError`, `VersionError`, `ElementDefError`, `SyntaxRuleError`,
+   `OccurrenceError`, `TableDefError`, `BalanceError`, `SummaryDefError`) are loading types too.
 3. The result is the schema: index-based definitions, so the engine compares indices, never
    strings.
 

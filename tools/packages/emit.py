@@ -1,6 +1,5 @@
-"""Writes a package in the layout of the built-in packages. A dictionary: one segment per block,
-one element per line, a composite's components one per line under it. A transaction set: one
-loop per block, its parent and trigger first, then one occurrence per line. A guide: one loop per
+"""Writes a package in the layout of the built-in packages. A dictionary and a transaction set
+are built as a JSON value and written by the renderer in their layout. A guide: one loop per
 block, its usage and max first, then one occurrence per line; then one segment per block, what it
 narrows of an element on one line, a composite's components one per line under it."""
 
@@ -16,7 +15,6 @@ from .model import (
     GuideLoop,
     GuideOccurrence,
     Header,
-    Loop,
     Narrowing,
     Occurrence,
     PackageId,
@@ -27,6 +25,8 @@ from .model import (
     TransactionSet,
     Trigger,
 )
+from .render import DICTIONARY, TRANSACTION_SET, Layout, render
+from .supplement import Json
 
 _QUOTE = json.dumps
 
@@ -44,23 +44,6 @@ def _ids(ids: Sequence[PackageId]) -> str:
     return _list([str(i) for i in ids])
 
 
-def _simple(element: Simple) -> str:
-    return (
-        f'{{"name": {_QUOTE(element.name)}, "type": {_QUOTE(element.type)}, '
-        f'"min": {element.min}, "max": {element.max}}}'
-    )
-
-
-def _element_lines(element: Simple | Composite) -> Iterator[str]:
-    head = f"      {_key(element.position)}: "
-    if isinstance(element, Simple):
-        yield head + _simple(element)
-        return
-    yield head + f'{{"name": {_QUOTE(element.name)}, "type": "AN", "composite": {{'
-    yield from _join([[f"        {_key(part.position)}: {_simple(part)}"] for part in element.parts])
-    yield "      }}"
-
-
 def _join(blocks: Sequence[Sequence[str]]) -> Iterator[str]:
     """The blocks' lines, a comma after every block's last line but the final one's."""
     for index, block in enumerate(blocks):
@@ -69,48 +52,48 @@ def _join(blocks: Sequence[Sequence[str]]) -> Iterator[str]:
         yield block[-1] + comma
 
 
-def _segment_lines(segment: Segment) -> Iterator[str]:
-    yield f'    {_key(segment.id)}: {{ "elements": {{'
-    elements = sorted(segment.elements, key=lambda e: e.position)
-    yield from _join([list(_element_lines(e)) for e in elements])
-    syntax = f', "syntax": {_list(segment.syntax)}' if segment.syntax else ""
-    yield f"    }}{syntax} }}"
+def _simple(element: Simple) -> dict[str, Json]:
+    return {"name": element.name, "type": element.type, "min": element.min, "max": element.max}
 
 
-def _dictionary_lines(spec: Dictionary) -> Iterator[str]:
-    yield '  "segments": {'
-    yield from _join([list(_segment_lines(segment)) for segment in sorted(spec.segments, key=lambda s: s.id)])
-    yield "  }"
+def _element(element: Simple | Composite) -> dict[str, Json]:
+    if isinstance(element, Simple):
+        return _simple(element)
+    return {"name": element.name, "type": "AN", "composite": {str(part.position): _simple(part) for part in element.parts}}
 
 
-def _trigger(trigger: Trigger) -> str:
-    conditions = ", ".join(f"{_key(position)}: {_QUOTE(value)}" for position, value in trigger.where)
-    where = f', "where": {{{conditions}}}' if trigger.where else ""
-    return f'      "trigger": {{ "segment": {_QUOTE(trigger.segment)}{where} }},'
+def _segment(segment: Segment) -> dict[str, Json]:
+    syntax: dict[str, Json] = {"syntax": list(segment.syntax)} if segment.syntax else {}
+    return {"elements": {str(element.position): _element(element) for element in segment.elements}, **syntax}
+
+
+def dictionary_value(spec: Dictionary) -> dict[str, Json]:
+    """The dictionary's `spec`, its segments by id."""
+    return {"segments": {segment.id: _segment(segment) for segment in sorted(spec.segments, key=lambda s: s.id)}}
+
+
+def _trigger(trigger: Trigger) -> dict[str, Json]:
+    where: dict[str, Json] = {"where": {str(position): value for position, value in trigger.where}} if trigger.where else {}
+    return {"segment": trigger.segment, **where}
+
+
+def _placed(occurrences: Sequence[Occurrence]) -> dict[str, Json]:
+    return {"occurrences": {o.name: {"segment": o.segment, "pos": o.pos} for o in occurrences}}
+
+
+def transaction_set_value(spec: TransactionSet) -> dict[str, Json]:
+    """The transaction set's `spec`: its loops in the order the spec holds them, the transaction
+    loop first when it adds occurrences."""
+    loops: dict[str, Json] = {TRANSACTION: _placed(spec.transaction)} if spec.transaction else {}
+    for loop in spec.loops:
+        loops[loop.name] = {"parent": loop.parent, "trigger": _trigger(loop.trigger), **_placed(loop.occurrences)}
+    return {"loops": loops}
 
 
 def _loop_block(name: str, head: Sequence[str], occurrences: Sequence[str]) -> list[str]:
     """A loop: its head lines, then one line per occurrence, each the occurrence's fields."""
     lines = [[f"        {line}"] for line in occurrences]
     return [f"    {_QUOTE(name)}: {{", *head, '      "occurrences": {', *_join(lines), "      }", "    }"]
-
-
-def _placed(occurrences: Sequence[Occurrence]) -> list[str]:
-    return [f'{_QUOTE(o.name)}: {{"segment": {_QUOTE(o.segment)}, "pos": {o.pos}}}' for o in occurrences]
-
-
-def _loop_head(loop: Loop) -> list[str]:
-    return [f'      "parent": {_QUOTE(loop.parent)},', _trigger(loop.trigger)]
-
-
-def _transaction_set_lines(spec: TransactionSet) -> Iterator[str]:
-    """The loops in the order the spec holds them, the transaction loop first when it adds
-    occurrences."""
-    blocks = [_loop_block(TRANSACTION, [], _placed(spec.transaction))] if spec.transaction else []
-    blocks += [_loop_block(loop.name, _loop_head(loop), _placed(loop.occurrences)) for loop in spec.loops]
-    yield '  "loops": {'
-    yield from _join(blocks)
-    yield "  }"
 
 
 def _max(repeat: Repeat) -> list[str]:
@@ -189,14 +172,22 @@ def _guide_lines(spec: Guide) -> Iterator[str]:
     yield from _join(sections)
 
 
-_BODIES = {Dictionary: _dictionary_lines, TransactionSet: _transaction_set_lines, Guide: _guide_lines}
+def _header(header: Header) -> dict[str, Json]:
+    return {
+        "format": header.format,
+        "id": str(header.id),
+        "layers": list(header.layers),
+        "bases": [str(base) for base in header.bases],
+    }
 
 
-def emit(header: Header, spec: Dictionary | TransactionSet | Guide) -> str:
-    """The package text, ending in one newline. A dictionary's segments are written by id and
-    their elements by position, a transaction set's and a guide's loops and occurrences in map
-    order, so the same package gives the same bytes."""
-    body = _BODIES[type(spec)](spec)
+def _value(spec: Dictionary | TransactionSet) -> tuple[dict[str, Json], Layout]:
+    if isinstance(spec, Dictionary):
+        return dictionary_value(spec), DICTIONARY
+    return transaction_set_value(spec), TRANSACTION_SET
+
+
+def _guide_text(header: Header, spec: Guide) -> str:
     lines = [
         "{",
         '  "package": {',
@@ -206,8 +197,18 @@ def emit(header: Header, spec: Dictionary | TransactionSet | Guide) -> str:
         f'    "bases": {_ids(header.bases)}',
         "  },",
         '  "spec": {',
-        *body,
+        *_guide_lines(spec),
         "}",
         "}",
     ]
     return "\n".join(lines) + "\n"
+
+
+def emit(header: Header, spec: Dictionary | TransactionSet | Guide) -> str:
+    """The package text, ending in one newline. A dictionary's segments are written by id and
+    their elements by position, a transaction set's and a guide's loops and occurrences in map
+    order, so the same package gives the same bytes."""
+    if isinstance(spec, Guide):
+        return _guide_text(header, spec)
+    value, layout = _value(spec)
+    return render({"package": _header(header), "spec": value}, layout)

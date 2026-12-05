@@ -17,12 +17,20 @@ MAPS = pathlib.Path(__file__).parent / "maps"
 REQUIRED, SITUATIONAL = GuideUsage.REQUIRED, GuideUsage.SITUATIONAL
 
 
-def generated(name="qualified.xml", without=""):
+def changed(segment, without, numeric):
+    if segment.id == without:
+        return dataclasses.replace(segment, elements=())
+    if segment.id == numeric:
+        return dataclasses.replace(segment, elements=tuple(dataclasses.replace(e, type="N0") for e in segment.elements))
+    return segment
+
+
+def generated(name="qualified.xml", without="", numeric=""):
     """The guide of map `name` over its own dictionary, the segment `without` given no element
-    there."""
+    there and the elements of the segment `numeric` typed as numbers."""
     model = read_map(MAPS / name)
     base, _ = dictionary([model], read_data_elements(MAPS / "dataele.xml"))
-    segments = tuple(dataclasses.replace(s, elements=()) if s.id == without else s for s in base.spec.segments)
+    segments = tuple(changed(s, without, numeric) for s in base.spec.segments)
     base = dataclasses.replace(base, spec=dataclasses.replace(base.spec, segments=segments))
     return guide(model, base, read_code_sets(MAPS / "codes.xml"))
 
@@ -170,3 +178,12 @@ class GuideTest(unittest.TestCase):
         )
         where = ("GS_LOOP", "ST_LOOP", "DETAIL", "2000", "HI")
         self.assertIn(Finding(FindingKind.QUALIFIER_OVERLAPS, where, detail), findings)
+
+    def test_codes_on_a_number_are_left_open_and_reported_once(self):
+        package, findings = generated(numeric="DTM")
+        self.assertEqual(narrowed(package, "DTM"), (Narrowing(1, True, (), ()),))
+        self.assertEqual(occurrence(package.spec.transaction, "production_date").elements, ())
+        self.assertEqual(occurrence(loop(package, "2000").occurrences, "line_date").elements, (Narrowing(2, True, (), ()),))
+        detail = "lists 150, 151, 405 on a number, which the core does not allow; left open"
+        numbers = [finding for finding in findings if finding.kind is FindingKind.CODES_ON_A_NUMBER]
+        self.assertEqual(numbers, [Finding(FindingKind.CODES_ON_A_NUMBER, ("DTM", "01"), detail)])

@@ -1,0 +1,2 @@
+SNIP 2 · required element NM108 (identification_code_qualifier) is missing or empty in occurrence "service_provider_name" · segment #333, element 8 · at interchange#1/group#1/transaction#1/2000#22/2100#22 · datum ""
+SNIP 2 · required element NM109 (identification_code) is missing or empty in occurrence "service_provider_name" · segment #333, element 9 · at interchange#1/group#1/transaction#1/2000#22/2100#22 · datum ""

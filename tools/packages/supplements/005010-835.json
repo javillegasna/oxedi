@@ -1,0 +1,267 @@
+[
+  {
+    "package": "oxedi/dictionary/005010",
+    "reason": "the hand-written name of this element in the built-in 835 dictionary, kept until the naming of elements per place is decided",
+    "patch": {"segments": {
+      "BPR": {"elements": {
+        "2": {"name": "total_actual_provider_payment_amount"},
+        "6": {"name": "sender_dfi_id_number_qualifier"},
+        "7": {"name": "sender_dfi_identification_number"},
+        "8": {"name": "sender_account_number_qualifier"},
+        "9": {"name": "sender_account_number"},
+        "12": {"name": "receiver_dfi_id_number_qualifier"},
+        "13": {"name": "receiver_dfi_identification_number"},
+        "14": {"name": "receiver_account_number_qualifier"},
+        "15": {"name": "receiver_account_number"},
+        "16": {"name": "check_issue_or_eft_effective_date"}
+      }},
+      "TRN": {"elements": {
+        "2": {"name": "check_or_eft_trace_number"},
+        "3": {"name": "payer_identifier"},
+        "4": {"name": "originating_company_supplemental_code"}
+      }},
+      "TS3": {"elements": {
+        "1": {"name": "provider_identifier"},
+        "2": {"name": "facility_type_code"},
+        "3": {"name": "fiscal_period_date"},
+        "4": {"name": "total_claim_count"},
+        "5": {"name": "total_claim_charge_amount"},
+        "13": {"name": "total_msp_payer_amount"},
+        "15": {"name": "total_non_lab_charge_amount"},
+        "17": {"name": "total_hcpcs_reported_charge_amount"},
+        "18": {"name": "total_hcpcs_payable_amount"},
+        "20": {"name": "total_professional_component_amount"},
+        "21": {"name": "total_msp_patient_liability_met_amount"},
+        "22": {"name": "total_patient_reimbursement_amount"},
+        "23": {"name": "total_pip_claim_count"},
+        "24": {"name": "total_pip_adjustment_amount"}
+      }},
+      "TS2": {"elements": {
+        "1": {"name": "total_drg_amount"},
+        "2": {"name": "total_federal_specific_amount"},
+        "3": {"name": "total_hospital_specific_amount"},
+        "4": {"name": "total_disproportionate_share_amount"},
+        "5": {"name": "total_capital_amount"},
+        "6": {"name": "total_indirect_medical_education_amount"},
+        "7": {"name": "total_outlier_day_count"},
+        "8": {"name": "total_day_outlier_amount"},
+        "9": {"name": "total_cost_outlier_amount"},
+        "10": {"name": "average_drg_length_of_stay"},
+        "11": {"name": "total_discharge_count"},
+        "12": {"name": "total_cost_report_day_count"},
+        "13": {"name": "total_covered_day_count"},
+        "14": {"name": "total_noncovered_day_count"},
+        "15": {"name": "total_msp_pass_through_amount"},
+        "16": {"name": "average_drg_weight"},
+        "17": {"name": "total_pps_capital_fsp_drg_amount"},
+        "18": {"name": "total_pps_capital_hsp_drg_amount"},
+        "19": {"name": "total_pps_dsh_drg_amount"}
+      }},
+      "CLP": {"elements": {
+        "1": {"name": "claim_submitter_identifier"},
+        "3": {"name": "total_claim_charge_amount"},
+        "4": {"name": "claim_payment_amount"},
+        "5": {"name": "patient_responsibility_amount"},
+        "7": {"name": "payer_claim_control_number"},
+        "8": {"name": "facility_type_code"},
+        "11": {"name": "drg_code"},
+        "12": {"name": "drg_weight"},
+        "13": {"name": "discharge_fraction"}
+      }},
+      "CAS": {"elements": {
+        "2": {"name": "adjustment_reason_code"},
+        "3": {"name": "adjustment_amount"},
+        "4": {"name": "adjustment_quantity"},
+        "5": {"name": "adjustment_reason_code_2"},
+        "6": {"name": "adjustment_amount_2"},
+        "7": {"name": "adjustment_quantity_2"},
+        "8": {"name": "adjustment_reason_code_3"},
+        "9": {"name": "adjustment_amount_3"},
+        "10": {"name": "adjustment_quantity_3"},
+        "11": {"name": "adjustment_reason_code_4"},
+        "12": {"name": "adjustment_amount_4"},
+        "13": {"name": "adjustment_quantity_4"},
+        "14": {"name": "adjustment_reason_code_5"},
+        "15": {"name": "adjustment_amount_5"},
+        "16": {"name": "adjustment_quantity_5"},
+        "17": {"name": "adjustment_reason_code_6"},
+        "18": {"name": "adjustment_amount_6"},
+        "19": {"name": "adjustment_quantity_6"}
+      }},
+      "MIA": {"elements": {
+        "1": {"name": "covered_days_or_visits_count"},
+        "2": {"name": "pps_operating_outlier_amount"},
+        "3": {"name": "lifetime_psychiatric_days_count"},
+        "4": {"name": "claim_drg_amount"},
+        "5": {"name": "claim_payment_remark_code"},
+        "6": {"name": "claim_disproportionate_share_amount"},
+        "7": {"name": "claim_msp_pass_through_amount"},
+        "8": {"name": "claim_pps_capital_amount"},
+        "9": {"name": "pps_capital_fsp_drg_amount"},
+        "10": {"name": "pps_capital_hsp_drg_amount"},
+        "11": {"name": "pps_capital_dsh_drg_amount"},
+        "12": {"name": "old_capital_amount"},
+        "13": {"name": "pps_capital_ime_amount"},
+        "14": {"name": "pps_operating_hospital_specific_drg_amount"},
+        "15": {"name": "cost_report_day_count"},
+        "16": {"name": "pps_operating_federal_specific_drg_amount"},
+        "17": {"name": "claim_pps_capital_outlier_amount"},
+        "18": {"name": "claim_indirect_teaching_amount"},
+        "19": {"name": "nonpayable_professional_component_amount"},
+        "20": {"name": "claim_payment_remark_code_2"},
+        "21": {"name": "claim_payment_remark_code_3"},
+        "22": {"name": "claim_payment_remark_code_4"},
+        "23": {"name": "claim_payment_remark_code_5"},
+        "24": {"name": "pps_capital_exception_amount"}
+      }},
+      "MOA": {"elements": {
+        "1": {"name": "reimbursement_rate"},
+        "2": {"name": "hcpcs_payable_amount"},
+        "3": {"name": "claim_payment_remark_code"},
+        "4": {"name": "claim_payment_remark_code_2"},
+        "5": {"name": "claim_payment_remark_code_3"},
+        "6": {"name": "claim_payment_remark_code_4"},
+        "7": {"name": "claim_payment_remark_code_5"},
+        "8": {"name": "esrd_payment_amount"},
+        "9": {"name": "nonpayable_professional_component_amount"}
+      }},
+      "SVC": {"elements": {
+        "1": {"name": "composite_medical_procedure", "composite": {
+          "1": {"name": "product_or_service_id_qualifier"},
+          "2": {"name": "procedure_code"},
+          "3": {"name": "procedure_modifier_1"},
+          "8": {"name": "product_or_service_id"}
+        }},
+        "2": {"name": "line_item_charge_amount"},
+        "3": {"name": "line_item_provider_payment_amount"},
+        "4": {"name": "national_uniform_billing_committee_revenue_code"},
+        "5": {"name": "units_of_service_paid_count"},
+        "6": {"name": "original_composite_medical_procedure", "composite": {
+          "1": {"name": "original_product_or_service_id_qualifier"},
+          "2": {"name": "original_procedure_code"},
+          "3": {"name": "original_procedure_modifier_1"},
+          "4": {"name": "original_procedure_modifier_2"},
+          "5": {"name": "original_procedure_modifier_3"},
+          "6": {"name": "original_procedure_modifier_4"},
+          "7": {"name": "original_description"},
+          "8": {"name": "original_product_or_service_id"}
+        }},
+        "7": {"name": "original_units_of_service_count"}
+      }},
+      "PLB": {"elements": {
+        "1": {"name": "provider_identifier"},
+        "2": {"name": "fiscal_period_date"},
+        "4": {"name": "provider_adjustment_amount"},
+        "6": {"name": "provider_adjustment_amount_2"},
+        "8": {"name": "provider_adjustment_amount_3"},
+        "10": {"name": "provider_adjustment_amount_4"},
+        "12": {"name": "provider_adjustment_amount_5"},
+        "14": {"name": "provider_adjustment_amount_6"}
+      }}
+    }}
+  },
+  {
+    "package": "oxedi/dictionary/005010",
+    "reason": "no map holds a scale, and the scale sets the column's decimal type",
+    "patch": {"segments": {
+      "CUR": {"elements": {
+        "3": {"scale": 6}
+      }},
+      "TS2": {"elements": {
+        "16": {"scale": 4}
+      }},
+      "CLP": {"elements": {
+        "12": {"scale": 4},
+        "13": {"scale": 4}
+      }},
+      "MOA": {"elements": {
+        "1": {"scale": 4}
+      }}
+    }}
+  },
+  {
+    "package": "oxedi/dictionary/005010",
+    "reason": "the 835 map marks REF04 not used and gives it no components; X12 composite C040 defines them",
+    "patch": {"segments": {"REF": {"elements": {"4": {"name": "reference_identifier", "type": "AN", "composite": {
+      "1": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "3": {"name": "reference_identification_qualifier_2", "type": "ID", "min": 2, "max": 3},
+      "4": {"name": "reference_identification_2", "type": "AN", "min": 1, "max": 50},
+      "5": {"name": "reference_identification_qualifier_3", "type": "ID", "min": 2, "max": 3},
+      "6": {"name": "reference_identification_3", "type": "AN", "min": 1, "max": 50}
+    }}}}}}
+  },
+  {
+    "package": "oxedi/guide/005010/835/X221A1",
+    "reason": "no map declares which element selects the guide",
+    "patch": {
+      "version": {"segment": "GS", "element": 8}
+    }
+  },
+  {
+    "package": "oxedi/guide/005010/835/X221A1",
+    "reason": "no map holds balancing rules",
+    "patch": {"balancing": {
+      "service_balance": {
+        "per": "2110",
+        "target": [
+          {"occurrence": "service_payment_information", "elements": [2]},
+          {"occurrence": "service_payment_information", "elements": [3], "sign": "-"}
+        ],
+        "sum": [
+          {"occurrence": "service_adjustment", "elements": [3, 6, 9, 12, 15, 18]}
+        ]
+      },
+      "claim_balance": {
+        "per": "2100",
+        "target": [
+          {"occurrence": "claim_payment_information", "elements": [3]},
+          {"occurrence": "claim_payment_information", "elements": [4], "sign": "-"}
+        ],
+        "sum": [
+          {"occurrence": "claim_adjustment", "elements": [3, 6, 9, 12, 15, 18]},
+          {"loop": "2110", "occurrence": "service_adjustment", "elements": [3, 6, 9, 12, 15, 18]}
+        ]
+      },
+      "transaction_balance": {
+        "per": "transaction",
+        "target": [
+          {"occurrence": "financial_information", "elements": [2]}
+        ],
+        "sum": [
+          {"loop": "2100", "occurrence": "claim_payment_information", "elements": [4]},
+          {"occurrence": "provider_adjustment", "elements": [4, 6, 8, 10, 12, 14], "sign": "-"}
+        ]
+      }
+    }}
+  },
+  {
+    "package": "oxedi/guide/005010/835/X221A1",
+    "reason": "the map gives the adjustment reason codes only on PLB03-1, and the guide defines PLB05 to PLB13 as repeats of PLB03 (data element 426)",
+    "patch": {"segments": {"PLB": {"elements": {
+      "5": {"composite": {
+        "1": {"codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "7": {"composite": {
+        "1": {"codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "9": {"composite": {
+        "1": {"codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "11": {"composite": {
+        "1": {"codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "13": {"composite": {
+        "1": {"codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }}
+    }}}}
+  },
+  {
+    "package": "oxedi/guide/005010/835/X221A1",
+    "reason": "X12 composite C040 makes C04001 and C04002 mandatory",
+    "patch": {"segments": {"REF": {"elements": {"4": {"composite": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    }}}}}}
+  }
+]

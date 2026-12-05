@@ -60,10 +60,10 @@ def test_the_5010_stack_is_valid():
     assert report.spec.tables() == Spec.builtin().tables()
 
 
-def test_the_4010_stack_lists_82_changes():
+def test_the_4010_stack_lists_83_changes():
     report = oxedi.validate_stack(STACK_4010, PACKAGES)
     assert isinstance(report, Valid)
-    assert len(report.changes) == 82
+    assert len(report.changes) == 83
     first = report.changes[0]
     assert isinstance(first, Change)
     assert first.package == "oxedi/envelope/004010"
@@ -80,10 +80,10 @@ def test_the_4010_stack_lists_82_changes():
     kinds = Counter(change.kind for change in report.changes)
     assert kinds == {
         ChangeKind.WIDENED: 32,
-        ChangeKind.REMOVED: 24,
-        ChangeKind.NARROWED: 13,
-        ChangeKind.ADDED: 12,
-        ChangeKind.CHANGED: 1,
+        ChangeKind.REMOVED: 25,
+        ChangeKind.NARROWED: 14,
+        ChangeKind.CHANGED: 11,
+        ChangeKind.ADDED: 1,
     }
 
 

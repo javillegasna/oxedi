@@ -29,14 +29,14 @@
         "additional_payer_identification": {"usage": "situational", "max": 4, "elements": {"1": {"codes": ["2U", "EO", "HI", "NF"]}}},
         "payer_business_contact_information": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["CX"]}, "elements": {"3": {"codes": ["EM", "FX", "TE"]}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EX"]}}},
         "payer_technical_contact_information": {"usage": "required", "qualifier": {"element": 1, "codes": ["BL"]}, "elements": {"3": {"codes": ["EM", "TE", "UR"]}}},
-        "payer_web_site": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["IC"]}, "elements": {"3": {"codes": ["UR"]}}}
+        "payer_web_site": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["IC"]}, "elements": {"3": {"usage": "required", "codes": ["UR"]}, "4": {"usage": "required"}}}
       }
     },
     "1000B": {
       "usage": "required",
       "max": 1,
       "occurrences": {
-        "payee_identification": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PE"]}}},
+        "payee_identification": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PE"]}, "3": {"usage": "required"}, "4": {"usage": "required"}}},
         "payee_address": {"usage": "situational", "max": 1},
         "payee_city_state_zip_code": {"usage": "situational", "max": 1},
         "payee_additional_identification": {"usage": "situational", "elements": {"1": {"codes": ["0B", "D3", "PQ", "TJ"]}}},
@@ -57,11 +57,11 @@
         "claim_payment_information": {"usage": "required", "max": 1},
         "claim_adjustment": {"usage": "situational", "max": 99},
         "patient_name": {"usage": "required", "max": 1, "qualifier": {"element": 1, "codes": ["QC"]}, "elements": {"2": {"codes": ["1"]}, "8": {"codes": ["34", "HN", "II", "MI", "MR"]}}},
-        "insured_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["IL"]}, "elements": {"8": {"codes": ["FI", "II", "MI"]}}},
+        "insured_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["IL"]}, "elements": {"8": {"usage": "required", "codes": ["FI", "II", "MI"]}, "9": {"usage": "required"}}},
         "corrected_patient_insured_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["74"]}, "elements": {"8": {"codes": ["C"]}}},
-        "service_provider_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["82"]}, "elements": {"8": {"codes": ["BD", "BS", "FI", "MC", "PC", "SL", "UP", "XX"]}}},
-        "crossover_carrier_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["TT"]}, "elements": {"2": {"codes": ["2"]}, "8": {"codes": ["AD", "FI", "NI", "PI", "PP", "XV"]}}},
-        "corrected_priority_payer_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["PR"]}, "elements": {"2": {"codes": ["2"]}, "8": {"codes": ["AD", "FI", "NI", "PI", "PP", "XV"]}}},
+        "service_provider_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["82"]}, "elements": {"8": {"usage": "required", "codes": ["BD", "BS", "FI", "MC", "PC", "SL", "UP", "XX"]}, "9": {"usage": "required"}}},
+        "crossover_carrier_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["TT"]}, "elements": {"2": {"codes": ["2"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["AD", "FI", "NI", "PI", "PP", "XV"]}, "9": {"usage": "required"}}},
+        "corrected_priority_payer_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["PR"]}, "elements": {"2": {"codes": ["2"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["AD", "FI", "NI", "PI", "PP", "XV"]}, "9": {"usage": "required"}}},
         "other_subscriber_name": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["GB"]}, "elements": {"8": {"codes": ["FI", "II", "MI"]}}},
         "inpatient_adjudication_information": {"usage": "situational", "max": 1},
         "outpatient_adjudication_information": {"usage": "situational", "max": 1},
@@ -70,7 +70,7 @@
         "statement_from_or_to_date": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["232", "233"]}},
         "coverage_expiration_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["036"]}},
         "claim_received_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["050"]}},
-        "claim_contact_information": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["CX"]}, "3": {"codes": ["EM", "FX", "TE"]}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EX"]}}},
+        "claim_contact_information": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["CX"]}, "3": {"usage": "required", "codes": ["EM", "FX", "TE"]}, "4": {"usage": "required"}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EX"]}}},
         "claim_supplemental_information": {"usage": "situational", "max": 13, "elements": {"1": {"codes": ["AU", "D8", "DY", "F5", "I", "NL", "T", "T2", "ZK", "ZL", "ZM", "ZN", "ZO"]}}},
         "claim_supplemental_information_quantity": {"usage": "situational", "max": 14}
       }
@@ -132,6 +132,29 @@
     "DTM": { "elements": {
       "1": {"usage": "required", "codes": ["036", "050", "150", "151", "232", "233", "405", "472"]},
       "2": {"usage": "required"}
+    } },
+    "PLB": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "4": {"usage": "required"},
+      "5": {"composite": {
+        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "7": {"composite": {
+        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "9": {"composite": {
+        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "11": {"composite": {
+        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }},
+      "13": {"composite": {
+        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
+      }}
     } },
     "N1": { "elements": {
       "1": {"usage": "required", "codes": ["PE", "PR"]},
@@ -207,29 +230,6 @@
     "LQ": { "elements": {
       "1": {"usage": "required", "codes": ["HE", "RX"]},
       "2": {"usage": "required"}
-    } },
-    "PLB": { "elements": {
-      "1": {"usage": "required"},
-      "2": {"usage": "required"},
-      "3": {"usage": "required", "composite": {
-        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
-      }},
-      "4": {"usage": "required"},
-      "5": {"composite": {
-        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
-      }},
-      "7": {"composite": {
-        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
-      }},
-      "9": {"composite": {
-        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
-      }},
-      "11": {"composite": {
-        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
-      }},
-      "13": {"composite": {
-        "1": {"usage": "required", "codes": ["50", "51", "72", "90", "AH", "AM", "AP", "B2", "B3", "BD", "BN", "C5", "CR", "CS", "CT", "CV", "CW", "DM", "E3", "FB", "FC", "GO", "HM", "IP", "IR", "IS", "J1", "L3", "L6", "LE", "LS", "OA", "OB", "PI", "PL", "RA", "RE", "SL", "TL", "WO", "WU"]}
-      }}
     } }
   },
   "balancing": {

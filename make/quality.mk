@@ -1,5 +1,5 @@
 # Complexity ratchet, dependency leaks and profiling. Included by the root Makefile.
-.PHONY: complexity complexity-update deps-check packages profile profile-py
+.PHONY: builtin-packages complexity complexity-update deps-check packages profile profile-py
 
 ##@ Code quality
 
@@ -25,6 +25,11 @@ packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ..
 	@test -n "$(MAPS)" -a -n "$(OUT)" || { echo "usage: make packages MAPS='<map files of pyx12's map folder>' OUT=<folder> [SUPPLEMENTS='<files>']"; exit 1; }
 	@test -d "$(PYX12_MAPS)" || { echo "pyx12 is not installed in $(VENV): run make venv"; exit 1; }
 	python3 -B -m tools.packages --maps "$(PYX12_MAPS)" $(foreach m,$(MAPS),--map '$(m)') --out '$(OUT)' $(foreach s,$(SUPPLEMENTS),--supplement '$(s)') $(if $(ENVELOPE),--envelope '$(ENVELOPE)')
+
+# The one place the arguments of the built-in 835 packages are written; the Python test
+# test_the_built_in_5010_packages_are_what_the_tool_regenerates runs it and compares the bytes.
+builtin-packages: ## regenerate the built-in 5010 835 dictionary, transaction set and guide from pyx12's map and their supplement [OUT=dir]
+	$(MAKE) packages MAPS='835.5010.X221.A1.xml' OUT='$(or $(OUT),crates/oxedi_core/specs/oxedi)' SUPPLEMENTS='tools/packages/supplements/005010-835.json' ENVELOPE='crates/oxedi_core/specs/oxedi/envelope/005010.json'
 
 ##@ Profiling
 # Unix only. Outputs: see CONTRIBUTING.md (Profiling).

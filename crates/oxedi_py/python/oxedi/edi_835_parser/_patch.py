@@ -21,4 +21,7 @@ def spec() -> Spec:
     return Spec.from_packages(PACKAGE, Spec.builtin_packages())
 
 
-TABLES = spec().tables()
+# The compat tables, which every loop level splits per transaction; the
+# automatic `edges` table every spec lists is not one of them. The literal
+# mirrors the core's `EDGES_TABLE`, which the Python API does not expose.
+TABLES = [name for name in spec().tables() if name != "edges"]

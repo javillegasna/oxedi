@@ -899,7 +899,7 @@ class Spec:
         """
     def tables(self) -> builtins.list[builtins.str]:
         r"""
-        The table names, in name order.
+        The table names: the declared tables in name order, then `edges`.
         """
     def trigger_segment(self, name: builtins.str) -> bytes:
         r"""

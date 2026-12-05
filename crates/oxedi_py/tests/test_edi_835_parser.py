@@ -334,7 +334,7 @@ def test_every_compat_column_reads_the_place_its_patch_names():
 
 
 def test_the_compat_takes_its_tables_trigger_and_dates_from_the_compiled_spec():
-    assert _patch.TABLES == spec().tables()
+    assert _patch.TABLES == [name for name in spec().tables() if name != "edges"]
     assert _tables.interchange_trigger() == b"ISA"
     assert _tables.position("rows_payments", "transaction_date") == (16, None)
     assert not hasattr(_patch, "PATCH")

@@ -2,7 +2,7 @@ import pytest
 
 from conftest import parse_named
 
-NAMES = ["adjustments", "claims", "payments", "provider_adjustments", "services"]
+NAMES = ["adjustments", "claims", "payments", "provider_adjustments", "services", "edges"]
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def test_an_unknown_table_names_the_tables(tables):
         tables["x"]
     assert info.value.args[0] == (
         'table "x" is not a table of the spec; its tables are '
-        '"adjustments", "claims", "payments", "provider_adjustments", "services"'
+        '"adjustments", "claims", "payments", "provider_adjustments", "services", "edges"'
     )
 
 
@@ -40,6 +40,6 @@ def test_render_is_the_tables_rendered_in_order(tables):
 def test_reprs(tables):
     assert repr(tables) == (
         "Tables(adjustments: 4 rows, claims: 3 rows, payments: 1 rows, "
-        "provider_adjustments: 0 rows, services: 10 rows)"
+        "provider_adjustments: 0 rows, services: 10 rows, edges: 0 rows)"
     )
     assert repr(tables["claims"]) == "Table(name='claims', rows=3, columns=28)"

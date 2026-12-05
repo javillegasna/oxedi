@@ -86,7 +86,7 @@ def test_a_patch_that_removes_a_summarized_table_fails_to_load():
         Spec.builtin().patch({"tables": {"payments": None}})
     assert str(info.value) == (
         'applying patch: summary "payee": row.table names the table "payments", which the spec '
-        "does not define; its tables are: adjustments, claims, provider_adjustments, services"
+        "does not define; its tables are: adjustments, claims, provider_adjustments, services, edges"
     )
 
 

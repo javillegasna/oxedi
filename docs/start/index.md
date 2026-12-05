@@ -41,7 +41,7 @@ print(result.summary("payer")["name"], "paid", result.summary("payee")["name"])
 ```
 
 ```text
-Result(segments=63, tables=5, diagnostics=0)
+Result(segments=63, tables=6, diagnostics=0)
 4 690.00
 ACME HEALTH PLAN paid SUNRISE CLINIC
 ```
@@ -51,14 +51,14 @@ problems. `summary("sum_payments")` is a `Decimal`, so money is exact.
 
 ## Look at the claims
 
-The five tables are ready to use:
+The six tables are ready to use:
 
 ```python
 print(result.tables)
 ```
 
 ```text
-Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows)
+Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows, edges: 0 rows)
 ```
 
 Open the claims in Polars:

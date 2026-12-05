@@ -92,11 +92,12 @@ def own_diagnostics(name, diagnostics):
 
 def arrow(tables):
     """Every table as a pyarrow table, without the anchor segment's index
-    (the written file holds fewer segments)."""
+    (the written file holds fewer segments); the edges table has none."""
     out = {}
     for name in tables.keys():
         table = pyarrow.table(tables[name])
-        out[name] = table.drop_columns(["segment"])
+        anchored = "segment" in table.column_names
+        out[name] = table.drop_columns(["segment"]) if anchored else table
     return out
 
 
@@ -340,7 +341,7 @@ def test_tables_that_do_not_fit_the_spec_are_refused():
         oxedi.write({"notes": pyarrow.table({"a": [1]})}, envelope())
     assert str(info.value) == (
         'table "notes" is not a table of the spec; its tables are '
-        '"adjustments", "claims", "payments", "provider_adjustments", "services"'
+        '"adjustments", "claims", "payments", "provider_adjustments", "services", "edges"'
     )
     assert info.value.findings == []
     with pytest.raises(oxedi.WriteError) as info:

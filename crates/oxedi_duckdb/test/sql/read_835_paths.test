@@ -94,7 +94,7 @@ read_835: unknown version "3070"; version must be one of "5010", "4010"
 statement error
 SELECT * FROM read_835('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'nope');
 ----
-read_835: table "nope" is not a table of the spec; its tables are "adjustments", "claims", "payments", "provider_adjustments", "services"; table_name may also be "diagnostics"
+read_835: table "nope" is not a table of the spec; its tables are "adjustments", "claims", "payments", "provider_adjustments", "services", "edges"; table_name may also be "diagnostics"
 
 statement error
 SELECT * FROM read_835('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := NULL);

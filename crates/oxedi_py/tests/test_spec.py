@@ -172,7 +172,7 @@ def test_a_tuple_and_a_mapping_proxy_are_json():
 
 
 def test_the_spec_repr():
-    assert repr(Spec.builtin()) == "Spec(name='835', loops=8, tables=5)"
+    assert repr(Spec.builtin()) == "Spec(name='835', loops=8, tables=6)"
 
 
 COMPAT_TABLES = [
@@ -180,13 +180,13 @@ COMPAT_TABLES = [
     "rows_claim_amounts", "rows_claim_dates", "rows_claim_entities", "rows_claim_references",
     "rows_claims", "rows_interchanges", "rows_organizations", "rows_payments",
     "rows_provider_adjustments", "rows_references", "rows_remarks", "rows_service_amounts",
-    "rows_service_dates",
+    "rows_service_dates", "edges",
 ]
 
 
 def test_the_edi_835_parser_patch_loads_with_its_tables():
     spec = Spec.from_packages(PACKAGE, Spec.builtin_packages())
-    assert repr(spec) == "Spec(name='edi_835_parser', loops=8, tables=17)"
+    assert repr(spec) == "Spec(name='edi_835_parser', loops=8, tables=18)"
     result = oxedi.parse(read(LARGEST), spec=spec)
     assert result.tables.keys() == COMPAT_TABLES
     assert (len(result.tables["rows"]), len(result.tables["rows_claims"]), len(result.diagnostics)) == (6192, 1332, 0)
@@ -362,7 +362,9 @@ def test_a_source_is_a_frozen_value(get, text, kind, field):
 
 
 def test_a_spec_names_its_tables_and_the_segment_that_opens_each_loop():
-    assert Spec.builtin().tables() == ["adjustments", "claims", "payments", "provider_adjustments", "services"]
+    assert Spec.builtin().tables() == [
+        "adjustments", "claims", "payments", "provider_adjustments", "services", "edges",
+    ]
     compat = Spec.from_packages(PACKAGE, Spec.builtin_packages())
     assert compat.tables() == COMPAT_TABLES
     spec = Spec.builtin()
@@ -405,12 +407,12 @@ def test_element_and_group_sources_list_the_columns_that_read_an_element():
         (
             lambda: Spec.builtin().element_sources("claim"),
             'Spec.element_sources("claim"): table "claim" is not a table of the spec; its tables are '
-            '"adjustments", "claims", "payments", "provider_adjustments", "services"',
+            '"adjustments", "claims", "payments", "provider_adjustments", "services", "edges"',
         ),
         (
             lambda: Spec.builtin().group_sources("claim"),
             'Spec.group_sources("claim"): table "claim" is not a table of the spec; its tables are '
-            '"adjustments", "claims", "payments", "provider_adjustments", "services"',
+            '"adjustments", "claims", "payments", "provider_adjustments", "services", "edges"',
         ),
         (
             lambda: Spec.builtin().trigger_segment("ZZ"),
@@ -435,7 +437,7 @@ def test_a_lookup_by_name_refuses_an_unknown_name_and_lists_the_known_ones(call,
             KeyError,
             'Spec.column_source("claim", "claim_id"): table "claim" is not a table of the spec; '
             'its tables are "adjustments", "claims", "payments", '
-            '"provider_adjustments", "services"',
+            '"provider_adjustments", "services", "edges"',
         ),
         (
             Spec.builtin,
@@ -561,5 +563,5 @@ def test_a_loop_under_two_parents_is_listed_once():
     }
     spec = Spec.from_json(json.dumps({"name": "t", "loops": loops}))
     assert spec.loops() == ["a", "b", "c", "claim", "line", "top"]
-    assert repr(spec) == "Spec(name='t', loops=6, tables=0)"
+    assert repr(spec) == "Spec(name='t', loops=6, tables=1)"
     assert spec.trigger_segment("claim") == b"CM"

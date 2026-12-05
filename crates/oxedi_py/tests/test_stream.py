@@ -234,5 +234,5 @@ def test_the_batch_repr():
     (batch,) = list(oxedi.stream(read("emedny_sample.txt")))
     assert repr(batch) == (
         "Batch(tables=Tables(adjustments: 4 rows, claims: 3 rows, payments: 1 rows, "
-        "provider_adjustments: 0 rows, services: 10 rows), diagnostics=0)"
+        "provider_adjustments: 0 rows, services: 10 rows, edges: 0 rows), diagnostics=0)"
     )

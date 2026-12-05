@@ -280,7 +280,7 @@ def test_input_that_is_not_unsigned_bytes_names_function_argument_and_format(
 
 def test_reprs_of_the_document_types():
     result = parse_named(EMEDNY)
-    assert repr(result) == "Result(segments=69, tables=5, diagnostics=0)"
+    assert repr(result) == "Result(segments=69, tables=6, diagnostics=0)"
     assert repr(result.document) == "Document(segments=69, bytes=1813)"
     assert repr(result.document[0]) == "Segment(index=0, id=b'ISA')"
     assert repr(result.document.delimiters) == (

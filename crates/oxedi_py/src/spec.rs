@@ -386,7 +386,7 @@ impl PySpec {
         element_source::resolve(&self.inner, table, column)
     }
 
-    /// The table names, in name order.
+    /// The table names: the declared tables in name order, then `edges`.
     fn tables(&self) -> Vec<String> {
         self.inner
             .tables()

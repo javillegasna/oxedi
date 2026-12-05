@@ -28,7 +28,7 @@ print(result.spec, result.summary("count_claims"))
 ```
 
 ```text
-Spec(name='835', loops=8, tables=5) 4
+Spec(name='835', loops=8, tables=6) 4
 ```
 
 `result.spec` is the spec that projected the tables: the one you gave, or the built-in one

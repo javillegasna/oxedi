@@ -32,7 +32,7 @@ def generated(name="qualified.xml", without="", numeric=""):
     base, _ = dictionary([model], read_data_elements(MAPS / "dataele.xml"))
     segments = tuple(changed(s, without, numeric) for s in base.spec.segments)
     base = dataclasses.replace(base, spec=dataclasses.replace(base.spec, segments=segments))
-    return guide(model, base, read_code_sets(MAPS / "codes.xml"))
+    return guide(model, base, read_code_sets(MAPS / "codes.xml"), {})
 
 
 def narrowed(package, segment):

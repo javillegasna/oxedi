@@ -20,6 +20,7 @@ from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
 
+from .envelope import Envelope
 from .findings import Finding, FindingKind
 from .loops import Loops, NamedPlace, WrittenLoop, loops
 from .maps.model import ElementPlace, SegmentPlace, TransactionMap, Usage
@@ -301,19 +302,29 @@ def _header(model: TransactionMap) -> Header:
     )
 
 
+def _beyond_envelope(narrowed: Sequence[SegmentNarrowing], envelope: Envelope) -> tuple[SegmentNarrowing, ...]:
+    """`narrowed` as what each segment says beyond the envelope's; a segment left with nothing goes."""
+    built = (SegmentNarrowing(n.segment, _beyond_all(n.elements, envelope.get(n.segment, ()))) for n in narrowed)
+    return tuple(n for n in built if n.elements)
+
+
 def guide(
     model: TransactionMap,
     dictionary: DictionaryPackage,
     code_sets: Mapping[str, frozenset[str]],
+    envelope: Envelope,
 ) -> tuple[GuidePackage, tuple[Finding, ...]]:
-    """The guide of `model` over `dictionary`, with the code sets of the code set file. The walk's
-    own findings are the transaction-set package's, so they are not reported again."""
+    """The guide of `model` over `dictionary`, with the code sets of the code set file. A segment
+    the envelope states writes only what goes beyond it, and one left with nothing is not written;
+    an occurrence still narrows beyond the segment's whole narrowing. The walk's own findings are
+    the transaction-set package's, so they are not reported again."""
     walked = loops(model)
     narrower = _Segments(dictionary, code_sets)
     by_segment = group_by(_every_place(walked), lambda place: place.segment)
     built = [narrower.segment(segment, places) for segment, places in by_segment.items()]
-    segments = tuple(narrowed for narrowed in built if narrowed.elements)
-    occurrences = _Occurrences(narrower, segments)
+    whole = tuple(narrowed for narrowed in built if narrowed.elements)
+    segments = _beyond_envelope(whole, envelope)
+    occurrences = _Occurrences(narrower, whole)
     transaction = occurrences.of(walked.transaction, (TRANSACTION,))
     spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments)
     return GuidePackage(_header(model), spec), tuple(narrower.findings)

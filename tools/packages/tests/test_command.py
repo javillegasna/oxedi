@@ -76,6 +76,17 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn('entry 1: "oxedi/guide/005010/998/X999A1" is not a generated package', result.stderr)
 
+    def test_an_envelope_that_is_refused_exits_two_and_writes_nothing(self):
+        dictionary = ROOT / "crates/oxedi_core/specs/oxedi/dictionary/005010.json"
+        result = run(self.folder / "out", "--envelope", str(dictionary))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(
+            result.stderr,
+            f'error: envelope {dictionary} · its layers are ["dictionary"], so it is not an envelope package '
+            '· give an oxedi envelope package, layers ["envelope"]\n',
+        )
+        self.assertFalse((self.folder / "out").exists())
+
     def test_a_write_that_fails_names_the_path_and_what_to_do(self):
         blocked = self.folder / "out"
         blocked.write_text("a file, not a folder")

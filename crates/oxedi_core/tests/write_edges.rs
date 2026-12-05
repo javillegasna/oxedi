@@ -145,6 +145,57 @@ fn an_unknown_kind_is_refused() {
 }
 
 #[test]
+fn an_edge_to_a_loop_that_cannot_hold_its_child_is_refused() {
+    let error = refused(|rows| {
+        set(
+            rows,
+            6,
+            EdgeColumn::ParentLoop,
+            Cell::Binary(b"transaction"),
+        )
+    });
+    let fault = EdgeFault::NotAParent {
+        child: "2110".into(),
+        parent: "transaction".into(),
+        parents: vec!["2100".into()],
+    };
+    assert_eq!(error, edge(6, fault));
+}
+
+#[test]
+fn an_instance_with_two_parents_is_refused() {
+    let error = refused(|rows| {
+        rows.push([
+            Cell::Binary(b"2110"),
+            Cell::Int64(1),
+            Cell::Binary(b"2100"),
+            Cell::Int64(2),
+            Cell::Binary(b"nesting"),
+        ]);
+    });
+    let fault = EdgeFault::DuplicateChild {
+        loop_name: "2110".into(),
+        ordinal: 1,
+        first: 6,
+    };
+    assert_eq!(error, edge(14, fault));
+}
+
+#[test]
+fn the_first_faulty_row_is_the_one_refused() {
+    let error = refused(|rows| {
+        set(rows, 12, EdgeColumn::Kind, Cell::Binary(b"sibling"));
+        set(rows, 9, EdgeColumn::ChildOrdinal, Cell::Int64(1));
+    });
+    let fault = EdgeFault::DuplicateChild {
+        loop_name: "2110".into(),
+        ordinal: 1,
+        first: 6,
+    };
+    assert_eq!(error, edge(9, fault));
+}
+
+#[test]
 fn an_edges_table_without_a_column_is_refused_naming_it() {
     let (spec, tables) = read();
     let mut given = tables.clone();

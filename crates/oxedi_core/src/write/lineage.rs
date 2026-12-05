@@ -21,14 +21,14 @@ pub(super) struct Link {
     pub(super) row: usize,
 }
 
-/// The edges of a given `edges` table, sorted by child, then by row.
+/// The edges of a given `edges` table, sorted by child; no child has two.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Lineage {
     links: Vec<Link>,
 }
 
 impl Lineage {
-    /// The lineage of `links`, sorted by child, then by row.
+    /// The lineage of `links`, sorted by child with no child twice.
     pub(super) fn new(links: Vec<Link>) -> Self {
         Lineage { links }
     }

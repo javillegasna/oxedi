@@ -1,19 +1,17 @@
-//! The parent a read `edges` table gives an instance.
+//! The parent a read `edges` table gives an instance, and the edges kept
+//! for the rows the tables hold.
 
 use crate::column::{Cell, Table, Tables};
-use crate::spec::{EDGES_TABLE, EdgeColumn, Spec};
+use crate::spec::{EDGES_TABLE, EdgeColumn, ROW_COLUMN, Spec};
+use crate::value::ColumnType;
+use crate::write::data::bind;
 use crate::write::edges::read_edges;
 
-#[test]
-fn an_instance_finds_its_parent_and_the_row_of_its_edge() {
-    let spec = Spec::builtin_835();
+/// Edges `(child, ordinal, parent, parent ordinal)` as a plain table.
+fn edges(rows: &[(&str, i64, &str, i64)]) -> Table {
     let columns = EdgeColumn::ALL.map(|column| (column.name().to_owned(), column.kind()));
     let mut table = Table::new(EDGES_TABLE, columns);
-    for (child, ordinal, parent, parent_ordinal) in [
-        ("2100", 1, "2000", 1),
-        ("2110", 2, "2100", 1),
-        ("2110", 1, "2100", 1),
-    ] {
+    for &(child, ordinal, parent, parent_ordinal) in rows {
         let row = [
             Cell::Binary(child.as_bytes()),
             Cell::Int64(ordinal),
@@ -23,6 +21,17 @@ fn an_instance_finds_its_parent_and_the_row_of_its_edge() {
         ];
         assert_eq!(table.push_row(&row), Ok(()));
     }
+    table
+}
+
+#[test]
+fn an_instance_finds_its_parent_and_the_row_of_its_edge() {
+    let spec = Spec::builtin_835();
+    let table = edges(&[
+        ("2100", 1, "2000", 1),
+        ("2110", 2, "2100", 1),
+        ("2110", 1, "2100", 1),
+    ]);
     let id = |name| spec.loop_id(name).expect("the 835 defines it");
     let Ok(Some(lineage)) = read_edges(&spec, &Tables::new(vec![table])) else {
         panic!("the edges are well formed");
@@ -32,4 +41,30 @@ fn an_instance_finds_its_parent_and_the_row_of_its_edge() {
     assert_eq!(lineage.parent(id("2100"), 1), Some((id("2000"), 1, 0)));
     assert_eq!(lineage.parent(id("2110"), 3), None);
     assert_eq!(lineage.parent(id("2000"), 1), None);
+}
+
+#[test]
+fn an_edge_whose_child_row_is_not_given_is_left_out() {
+    let spec = Spec::builtin_835();
+    let first_row = |name: &str| {
+        let mut table = Table::new(
+            name,
+            [(ROW_COLUMN.to_owned(), ColumnType::Int64 { scale: 0 })],
+        );
+        assert_eq!(table.push_row(&[Cell::Int64(1)]), Ok(()));
+        table
+    };
+    let given = edges(&[
+        ("2100", 1, "2000", 1),
+        ("2110", 2, "2100", 1),
+        ("2110", 1, "2100", 1),
+    ]);
+    let tables = Tables::new(vec![first_row("claims"), first_row("services"), given]);
+    let id = |name| spec.loop_id(name).expect("the 835 defines it");
+    let Ok((_, Some(lineage))) = bind(&spec, &tables) else {
+        panic!("the edges name rows the tables hold");
+    };
+    assert_eq!(lineage.parent(id("2110"), 1), Some((id("2100"), 1, 2)));
+    assert_eq!(lineage.parent(id("2100"), 1), Some((id("2000"), 1, 0)));
+    assert_eq!(lineage.parent(id("2110"), 2), None);
 }

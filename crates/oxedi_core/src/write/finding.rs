@@ -249,6 +249,16 @@ pub enum EdgeFault {
         /// The 0-based position of the earlier row.
         first: usize,
     },
+    /// An instance the table of its loop has no row of: the parent of an
+    /// edge whose child row is given.
+    NoSuchRow {
+        /// The instance's loop name.
+        loop_name: String,
+        /// The instance's 1-based ordinal.
+        ordinal: i64,
+        /// The table that holds the instances of that loop.
+        table: String,
+    },
 }
 
 impl WriteError {

@@ -377,6 +377,11 @@ fn an_edge_error_points_at_its_cell_of_the_edges_table() {
             ordinal: 1,
             first: 0,
         },
+        EdgeFault::NoSuchRow {
+            loop_name: "2100".into(),
+            ordinal: 7,
+            table: "claims".into(),
+        },
     ];
     let errors = faults.map(|fault| WriteError::Edge { row: 6, fault });
     let places: Vec<Place<'_>> = errors.iter().map(Problem::place).collect();
@@ -391,7 +396,8 @@ fn an_edge_error_points_at_its_cell_of_the_edges_table() {
             cell(Some("child_loop")),
             cell(Some("kind")),
             cell(Some("parent_loop")),
-            cell(None)
+            cell(None),
+            cell(Some("parent_ordinal"))
         ]
     );
     let missing = WriteError::EdgesColumnMissing {

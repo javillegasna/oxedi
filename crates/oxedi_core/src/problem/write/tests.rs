@@ -146,6 +146,17 @@ fn edge_errors_display_their_full_text() {
             ),
             "row index 14: instance \"2110\"#1 already has its parent in row index 6; an instance has one parent: drop one of the rows",
         ),
+        (
+            edge(
+                9,
+                EdgeFault::NoSuchRow {
+                    loop_name: "2100".into(),
+                    ordinal: 7,
+                    table: "claims".into(),
+                },
+            ),
+            "row index 9: column \"parent_ordinal\" names \"2100\"#7, but table \"claims\" has no row whose \"row\" is 7: give that row, or drop the edge",
+        ),
     ];
     for (text, expected) in cases {
         assert_eq!(text, format!("{first} {expected}"));

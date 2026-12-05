@@ -16,7 +16,7 @@
 //! values), `checked.rs` (the group codes and the checked date and time),
 //! `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
 //! `edges` table read and checked against the spec), `lineage.rs` (its edges
-//! as each instance's parent), `nest.rs`
+//! as each instance's parent, kept for the rows the tables hold), `nest.rs`
 //! (the rows nested by their references), `layout.rs` (what the walk works
 //! out once per spec), `emit.rs` (the walk that writes the file),
 //! `walk.rs` (the instances a loop takes inside an instance), `cells.rs`

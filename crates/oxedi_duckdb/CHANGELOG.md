@@ -15,8 +15,9 @@ and the extension has its own version.
 - A table anchored on loops of several names, in a spec from `packages`, has a `loop` column after
   `row` with each row's loop name, since ordinals count each name apart.
 - `COPY … (FORMAT edi835)` checks an `edges` field given with the tables: an unknown loop, an
-  unknown kind, an empty cell, an ordinal below 1, a parent the spec does not allow or an instance
-  with two parents is refused, naming the first such row.
+  unknown kind, an empty cell, an ordinal below 1, a parent the spec does not allow, an instance
+  with two parents or an edge naming a parent row the tables do not hold is refused, naming the
+  first such row. An edge whose child row is not given is left out.
 
 ### Changed
 - **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the

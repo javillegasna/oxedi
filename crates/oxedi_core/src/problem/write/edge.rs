@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::column::cut_quoted;
 use crate::problem::text::{RowIndex, render_names};
-use crate::spec::{EdgeColumn, EdgeKind};
+use crate::spec::{EdgeColumn, EdgeKind, ROW_COLUMN};
 use crate::write::EdgeFault;
 
 impl fmt::Display for EdgeFault {
@@ -49,6 +49,16 @@ impl fmt::Display for EdgeFault {
                 "instance {loop_name:?}#{ordinal} already has its parent in {}; an instance has \
                  one parent: drop one of the rows",
                 RowIndex(*first)
+            ),
+            EdgeFault::NoSuchRow {
+                loop_name,
+                ordinal,
+                table,
+            } => write!(
+                f,
+                "column {:?} names {loop_name:?}#{ordinal}, but table {table:?} has no row whose \
+                 {ROW_COLUMN:?} is {ordinal}: give that row, or drop the edge",
+                EdgeColumn::ParentOrdinal.name()
             ),
         }
     }

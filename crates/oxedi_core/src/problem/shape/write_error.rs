@@ -47,6 +47,7 @@ fn fault_column(fault: &EdgeFault) -> Option<EdgeColumn> {
         EdgeFault::Null { column }
         | EdgeFault::NotAnOrdinal { column, .. }
         | EdgeFault::UnknownLoop { column, .. } => Some(*column),
+        EdgeFault::NoSuchRow { .. } => Some(EdgeColumn::ParentOrdinal),
         EdgeFault::UnknownKind { .. } => Some(EdgeColumn::Kind),
         EdgeFault::NotAParent { .. } => Some(EdgeColumn::ParentLoop),
         EdgeFault::DuplicateChild { .. } => None,

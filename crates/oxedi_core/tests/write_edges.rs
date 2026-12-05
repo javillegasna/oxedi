@@ -7,7 +7,7 @@ mod common;
 use oxedi_core::column::{Cell, Table, Tables};
 use oxedi_core::spec::{EDGES_TABLE, EdgeColumn, Spec};
 use oxedi_core::value::ColumnType;
-use oxedi_core::write::{EdgeFault, Envelope, WriteError, write};
+use oxedi_core::write::{EdgeFault, Envelope, WriteError, write, write_with_findings};
 use oxedi_core::{document::Document, process::Processor};
 use sha2::{Digest, Sha256};
 
@@ -211,4 +211,117 @@ fn an_edges_table_without_a_column_is_refused_naming_it() {
             column: EdgeColumn::Kind
         })
     );
+}
+
+#[test]
+fn an_edge_whose_child_row_is_not_given_is_left_out() {
+    let (spec, tables) = read();
+    let edited = with_edges(&tables, |rows| {
+        set(rows, 9, EdgeColumn::ChildOrdinal, Cell::Int64(7));
+    });
+    let without = with_edges(&tables, |rows| {
+        rows.remove(9);
+    });
+    let written = write(&spec, &without, &envelope());
+    assert!(written.is_ok());
+    assert_eq!(write(&spec, &edited, &envelope()), written);
+}
+
+#[test]
+fn an_edge_naming_a_parent_row_that_does_not_exist_is_refused() {
+    let error = refused(|rows| set(rows, 9, EdgeColumn::ParentOrdinal, Cell::Int64(7)));
+    let fault = EdgeFault::NoSuchRow {
+        loop_name: "2100".into(),
+        ordinal: 7,
+        table: "claims".into(),
+    };
+    assert_eq!(error, edge(9, fault));
+}
+
+/// The `int64` cell of `column` at `row` of `table`.
+fn int(table: &Table, column: &str, row: usize) -> Option<i64> {
+    match table.column(column)?.get(row)? {
+        Cell::Int64(value) => Some(value),
+        _ => None,
+    }
+}
+
+/// `tables` without the rows `dropped` picks, each table rebuilt with the
+/// rest.
+fn without_rows(tables: &Tables, dropped: impl Fn(&Table, usize) -> bool) -> Tables {
+    let keep = |table: &Table| {
+        let columns = table.columns().iter().cloned();
+        let mut kept = Table::with_columns(table.name(), columns);
+        for row in (0..table.len()).filter(|&row| !dropped(table, row)) {
+            let cells: Vec<Cell<'_>> = (table.columns().iter())
+                .map(|(_, data)| data.get(row).expect("a cell per row"))
+                .collect();
+            kept.push_row(&cells).expect("the copied row fits");
+        }
+        kept
+    };
+    Tables::new(tables.iter().map(keep).collect())
+}
+
+/// Whether `row` of `table` is claim 2 or a service or adjustment of it.
+fn of_claim_two(table: &Table, row: usize) -> bool {
+    match table.name() {
+        "claims" => int(table, "row", row) == Some(2),
+        "services" | "adjustments" => int(table, "claim", row) == Some(2),
+        _ => false,
+    }
+}
+
+/// Whether `row` of `table` is the edge of `2100`#2 or of `2110`#3, the
+/// claim 2 and its one service.
+fn edge_of_claim_two(table: &Table, row: usize) -> bool {
+    let child = |column: EdgeColumn| table.column(column.name())?.get(row);
+    let named = (
+        child(EdgeColumn::ChildLoop),
+        child(EdgeColumn::ChildOrdinal),
+    );
+    table.name() == EDGES_TABLE
+        && matches!(
+            named,
+            (Some(Cell::Binary(b"2100")), Some(Cell::Int64(2)))
+                | (Some(Cell::Binary(b"2110")), Some(Cell::Int64(3)))
+        )
+}
+
+#[test]
+fn a_claim_dropped_with_its_edges_writes() {
+    let (spec, tables) = read();
+    let dropped = without_rows(&tables, |table, row| {
+        of_claim_two(table, row) || edge_of_claim_two(table, row)
+    });
+    assert_eq!(dropped.get(EDGES_TABLE).map(Table::len), Some(12));
+    // The payment's total still counts the dropped claim, so the file is
+    // written with that finding only; an edge fault would refuse it instead.
+    let written = write_with_findings(&spec, &dropped, &envelope());
+    let Ok((_, findings)) = &written else {
+        panic!("written with its findings: {written:?}");
+    };
+    let found: Vec<String> = findings.iter().map(ToString::to_string).collect();
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(
+        found[0].starts_with("table \"payments\" row index 0 column \"total_payment_amount\": SNIP 3 · balancing rule \"transaction_balance\""),
+        "{found:#?}"
+    );
+    let whole = without_rows(&tables, of_claim_two);
+    assert_eq!(whole.get(EDGES_TABLE).map(Table::len), Some(14));
+    assert_eq!(write_with_findings(&spec, &whole, &envelope()), written);
+}
+
+#[test]
+fn a_parent_row_dropped_under_its_child_rows_is_refused() {
+    let (spec, tables) = read();
+    let dropped = without_rows(&tables, |table, row| {
+        table.name() == "claims" && int(table, "row", row) == Some(2)
+    });
+    let fault = EdgeFault::NoSuchRow {
+        loop_name: "2100".into(),
+        ordinal: 2,
+        table: "claims".into(),
+    };
+    assert_eq!(write(&spec, &dropped, &envelope()), Err(edge(9, fault)));
 }

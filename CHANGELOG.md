@@ -19,8 +19,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   ordinals count each name apart. `loop` is reserved as a column name and as a `ref`. A table under
   such a table is refused at load: its reference column could not tell the rows apart.
 - Writing checks an `edges` table given with the tables: an unknown loop, an unknown kind, an empty
-  cell, an ordinal below 1, a parent the spec does not allow or an instance with two parents is
-  refused, naming the first such row.
+  cell, an ordinal below 1, a parent the spec does not allow, an instance with two parents or an
+  edge naming a parent row the tables do not hold is refused, naming the first such row. An edge
+  whose child row is not given is left out, so rows can be dropped with the edges kept whole.
 - A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
   five X12 kinds. They are read, checked for form, checked against a file and written back.
   Package format 4 carries them.

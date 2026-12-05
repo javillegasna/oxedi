@@ -58,6 +58,9 @@ impl<'t> Data<'t> {
 
     /// The row number of a row: its row number column, or its 1-based
     /// position when that is null or absent, as reading numbers its rows.
+    /// Once rows of a reading are filtered out, the positions of those left
+    /// no longer match the reading's ordinals: such a table without its row
+    /// number column is not to be written with the reading's `edges`.
     pub(super) fn key(&self, row: usize) -> i64 {
         match self.row.and_then(|data| data.get(row)) {
             Some(Cell::Int64(value)) => value,
@@ -70,7 +73,7 @@ impl<'t> Data<'t> {
 
 /// Binds every spec table to the caller's table of the same name, then
 /// reads the `edges` table when the caller gives one, once its columns'
-/// types are checked.
+/// types are checked, and keeps the edges whose child row is given.
 pub(super) fn bind<'t>(
     spec: &Spec,
     tables: &'t Tables,
@@ -78,10 +81,13 @@ pub(super) fn bind<'t>(
     for table in tables {
         spec.require_table(table.name())?;
     }
-    let data = (spec.tables().iter())
+    let data: Vec<Data<'t>> = (spec.tables().iter())
         .map(|def| bind_table(spec, def, tables.get(&def.name)))
         .collect::<Result<_, _>>()?;
-    Ok((data, read_edges(spec, tables)?))
+    let lineage = (read_edges(spec, tables)?)
+        .map(|lineage| lineage.given_rows(spec, &data))
+        .transpose()?;
+    Ok((data, lineage))
 }
 
 /// One spec table bound to the caller's table of that name, when given.

@@ -10,7 +10,7 @@ use oxedi_core::{
     delimiters::Delimiters,
     document::Document,
     process::Processor,
-    spec::Spec,
+    spec::{EDGES_TABLE, Spec},
     spec_load::Version,
     value::ColumnType,
 };
@@ -328,7 +328,10 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
 #[test]
 fn two_rows_with_one_row_number_are_a_finding() {
     let (spec, tables) = emedny();
-    let twice = set(&tables, "claims", "row", 1, Cell::Int64(1));
+    // Claim 2 is gone, so the edges as read, which name it as a parent,
+    // are left out.
+    let mut twice = set(&tables, "claims", "row", 1, Cell::Int64(1));
+    assert!(twice.remove(EDGES_TABLE).is_some());
     let found = findings(write(&spec, &twice, &envelope()));
     assert_eq!(
         found[0],

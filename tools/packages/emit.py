@@ -1,10 +1,10 @@
-"""Writes a package in the layout of the built-in packages. A dictionary and a transaction set
-are built as a JSON value and written by the renderer in their layout. A guide: one loop per
-block, its usage and max first, then one occurrence per line; then one segment per block, what it
-narrows of an element on one line, a composite's components one per line under it."""
+"""Writes a package in the layout of the built-in packages: the model is built into the package's
+JSON value, which the renderer writes in its layer's layout. Each object of the value is keyed by
+what the model names (a segment id, a position, a loop or occurrence name); a key met twice in one
+object is refused, so no entry hides another."""
 
-import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 
 from .maps.model import Bounded, Repeat
 from .model import (
@@ -15,8 +15,10 @@ from .model import (
     GuideLoop,
     GuideOccurrence,
     Header,
+    Loop,
     Narrowing,
     Occurrence,
+    PackageError,
     PackageId,
     Qualifier,
     Segment,
@@ -25,151 +27,161 @@ from .model import (
     TransactionSet,
     Trigger,
 )
-from .render import DICTIONARY, TRANSACTION_SET, Layout, render
+from .render import layout_of, render
 from .supplement import Json
 
-_QUOTE = json.dumps
+
+@dataclass(frozen=True, slots=True)
+class _Path:
+    """The package a value is built for and the key path of the object being built."""
+
+    package: PackageId
+    keys: tuple[str, ...]
+
+    def child(self, *keys: str) -> "_Path":
+        return _Path(self.package, (*self.keys, *keys))
 
 
-def _key(value: str | int) -> str:
-    """An object key from the model: a position or an id, quoted as JSON."""
-    return _QUOTE(str(value))
+def _keyed(pairs: Iterable[tuple[str, Json]], path: _Path) -> dict[str, Json]:
+    """The object of `pairs` in their order; a key met twice raises `PackageError` naming the
+    package, the object, the key and the 1-based entries that hold it."""
+    value: dict[str, Json] = {}
+    entries: dict[str, int] = {}
+    for entry, (key, item) in enumerate(pairs, 1):
+        if entries.setdefault(key, entry) != entry:
+            raise PackageError(
+                f"package {path.package}",
+                f'/{"/".join(path.keys)} holds "{key}" twice, as its entries {entries[key]} and {entry}',
+                "make the maps give each its own key",
+            )
+        value[key] = item
+    return value
 
 
-def _list(items: Sequence[str]) -> str:
-    return "[" + ", ".join(_QUOTE(item) for item in items) + "]"
-
-
-def _ids(ids: Sequence[PackageId]) -> str:
-    return _list([str(i) for i in ids])
-
-
-def _join(blocks: Sequence[Sequence[str]]) -> Iterator[str]:
-    """The blocks' lines, a comma after every block's last line but the final one's."""
-    for index, block in enumerate(blocks):
-        comma = "," if index < len(blocks) - 1 else ""
-        yield from block[:-1]
-        yield block[-1] + comma
+def _max(repeat: Repeat) -> dict[str, Json]:
+    """The `max` of a bounded repeat; an unbounded one writes none."""
+    return {"max": repeat.count} if isinstance(repeat, Bounded) else {}
 
 
 def _simple(element: Simple) -> dict[str, Json]:
     return {"name": element.name, "type": element.type, "min": element.min, "max": element.max}
 
 
-def _element(element: Simple | Composite) -> dict[str, Json]:
+def _element(element: Simple | Composite, path: _Path) -> dict[str, Json]:
     if isinstance(element, Simple):
         return _simple(element)
-    return {"name": element.name, "type": "AN", "composite": {str(part.position): _simple(part) for part in element.parts}}
+    at = path.child(str(element.position), "composite")
+    return {"name": element.name, "type": "AN", "composite": _keyed(((str(p.position), _simple(p)) for p in element.parts), at)}
 
 
-def _segment(segment: Segment) -> dict[str, Json]:
+def _segment(segment: Segment, path: _Path) -> dict[str, Json]:
+    at = path.child(segment.id, "elements")
     syntax: dict[str, Json] = {"syntax": list(segment.syntax)} if segment.syntax else {}
-    return {"elements": {str(element.position): _element(element) for element in segment.elements}, **syntax}
+    return {"elements": _keyed(((str(e.position), _element(e, at)) for e in segment.elements), at), **syntax}
 
 
-def dictionary_value(spec: Dictionary) -> dict[str, Json]:
-    """The dictionary's `spec`, its segments by id."""
-    return {"segments": {segment.id: _segment(segment) for segment in sorted(spec.segments, key=lambda s: s.id)}}
+def _dictionary(spec: Dictionary, path: _Path) -> dict[str, Json]:
+    """The segments by id."""
+    at = path.child("segments")
+    return {"segments": _keyed(((s.id, _segment(s, at)) for s in sorted(spec.segments, key=lambda s: s.id)), at)}
 
 
-def _trigger(trigger: Trigger) -> dict[str, Json]:
-    where: dict[str, Json] = {"where": {str(position): value for position, value in trigger.where}} if trigger.where else {}
+def _trigger(trigger: Trigger, path: _Path) -> dict[str, Json]:
+    at = path.child("where")
+    where = {"where": _keyed(((str(position), value) for position, value in trigger.where), at)} if trigger.where else {}
     return {"segment": trigger.segment, **where}
 
 
-def _placed(occurrences: Sequence[Occurrence]) -> dict[str, Json]:
-    return {"occurrences": {o.name: {"segment": o.segment, "pos": o.pos} for o in occurrences}}
+def _placed(occurrences: Sequence[Occurrence], path: _Path) -> dict[str, Json]:
+    at = path.child("occurrences")
+    return {"occurrences": _keyed(((o.name, {"segment": o.segment, "pos": o.pos}) for o in occurrences), at)}
 
 
-def transaction_set_value(spec: TransactionSet) -> dict[str, Json]:
-    """The transaction set's `spec`: its loops in the order the spec holds them, the transaction
-    loop first when it adds occurrences."""
-    loops: dict[str, Json] = {TRANSACTION: _placed(spec.transaction)} if spec.transaction else {}
-    for loop in spec.loops:
-        loops[loop.name] = {"parent": loop.parent, "trigger": _trigger(loop.trigger), **_placed(loop.occurrences)}
-    return {"loops": loops}
+def _loop(loop: Loop, path: _Path) -> dict[str, Json]:
+    here = path.child(loop.name)
+    return {"parent": loop.parent, "trigger": _trigger(loop.trigger, here.child("trigger")), **_placed(loop.occurrences, here)}
 
 
-def _loop_block(name: str, head: Sequence[str], occurrences: Sequence[str]) -> list[str]:
-    """A loop: its head lines, then one line per occurrence, each the occurrence's fields."""
-    lines = [[f"        {line}"] for line in occurrences]
-    return [f"    {_QUOTE(name)}: {{", *head, '      "occurrences": {', *_join(lines), "      }", "    }"]
+def _transaction_set(spec: TransactionSet, path: _Path) -> dict[str, Json]:
+    """The loops in the order the spec holds them, the transaction loop first when it adds
+    occurrences."""
+    at = path.child("loops")
+    loops = [(TRANSACTION, _placed(spec.transaction, at.child(TRANSACTION)))] if spec.transaction else []
+    return {"loops": _keyed([*loops, *((loop.name, _loop(loop, at)) for loop in spec.loops)], at)}
 
 
-def _max(repeat: Repeat) -> list[str]:
-    """The `max` field of a bounded repeat; an unbounded one writes none."""
-    return [f'"max": {repeat.count}'] if isinstance(repeat, Bounded) else []
+def _facets(narrowing: Narrowing) -> dict[str, Json]:
+    usage: dict[str, Json] = {"usage": "required"} if narrowing.required else {}
+    return {**usage, **({"codes": list(narrowing.codes)} if narrowing.codes else {})}
 
 
-def _guide_head(loop: GuideLoop) -> list[str]:
-    return [f'      "usage": {_QUOTE(loop.usage.value)},', *[f"      {field}," for field in _max(loop.max)]]
+def _narrowings(narrowings: Sequence[Narrowing], path: _Path) -> dict[str, Json]:
+    """Each narrowing under its position, a composite's components under it."""
+    return _keyed(((str(n.position), _narrowing(n, path)) for n in narrowings), path)
 
 
-def _facets(narrowing: Narrowing) -> list[str]:
-    usage = ['"usage": "required"'] if narrowing.required else []
-    return usage + ([f'"codes": {_list(narrowing.codes)}'] if narrowing.codes else [])
+def _narrowing(narrowing: Narrowing, path: _Path) -> dict[str, Json]:
+    parts = path.child(str(narrowing.position), "composite")
+    composite = {"composite": _narrowings(narrowing.parts, parts)} if narrowing.parts else {}
+    return {**_facets(narrowing), **composite}
 
 
-def _entries(narrowings: Sequence[Narrowing]) -> str:
-    """Narrowings on one line, each under its position."""
-    return ", ".join(f"{_key(n.position)}: {_inline(n)}" for n in narrowings)
-
-
-def _inline(narrowing: Narrowing) -> str:
-    """A narrowing on one line, a composite's components inside it."""
-    composite = [f'"composite": {{{_entries(narrowing.parts)}}}'] if narrowing.parts else []
-    return "{" + ", ".join(_facets(narrowing) + composite) + "}"
-
-
-def _qualifier(qualifier: Qualifier | None) -> list[str]:
+def _qualifier(qualifier: Qualifier | None) -> dict[str, Json]:
     if qualifier is None:
-        return []
-    component = f'"component": {qualifier.component}, ' if qualifier.component is not None else ""
-    return [f'"qualifier": {{"element": {qualifier.element}, {component}"codes": {_list(qualifier.codes)}}}']
+        return {}
+    component = {"component": qualifier.component} if qualifier.component is not None else {}
+    return {"qualifier": {"element": qualifier.element, **component, "codes": list(qualifier.codes)}}
 
 
-def _flat(narrowings: Sequence[Narrowing]) -> Iterator[tuple[str, Narrowing]]:
+def _flat(narrowings: Sequence[Narrowing]) -> Iterable[tuple[str, Json]]:
     """An occurrence's narrowings keyed as the core reads them: an element under its position when
-    it narrows itself, then each component under `<element>-<component>`."""
+    it narrows itself, then each component under `<element>-<component>`, each only its usage and
+    codes."""
     for narrowing in narrowings:
         if narrowing.required or narrowing.codes:
-            yield str(narrowing.position), narrowing
-        yield from ((f"{narrowing.position}-{part.position}", part) for part in narrowing.parts)
+            yield str(narrowing.position), _facets(narrowing)
+        yield from ((f"{narrowing.position}-{part.position}", _facets(part)) for part in narrowing.parts)
 
 
-def _said(occurrence: GuideOccurrence) -> str:
-    """An occurrence on one line: usage, max, qualifier, then what it narrows, each entry only its
-    usage and codes."""
-    entries = ", ".join(f"{_key(key)}: {{{', '.join(_facets(n))}}}" for key, n in _flat(occurrence.elements))
-    narrowed = [f'"elements": {{{entries}}}'] if occurrence.elements else []
-    fields = [f'"usage": {_QUOTE(occurrence.usage.value)}', *_max(occurrence.max), *_qualifier(occurrence.qualifier)]
-    return f"{_QUOTE(occurrence.name)}: {{{', '.join(fields + narrowed)}}}"
+def _said(occurrence: GuideOccurrence, path: _Path) -> dict[str, Json]:
+    """What the guide says of an occurrence: usage, max, qualifier, then what it narrows."""
+    elements = path.child(occurrence.name, "elements")
+    narrowed = {"elements": _keyed(_flat(occurrence.elements), elements)} if occurrence.elements else {}
+    return {"usage": occurrence.usage.value, **_max(occurrence.max), **_qualifier(occurrence.qualifier), **narrowed}
 
 
-def _narrowing_lines(narrowing: Narrowing) -> list[str]:
-    """A segment's narrowing of one element: on one line, or a composite's components one per line."""
-    head = f"      {_key(narrowing.position)}: "
-    if not narrowing.parts:
-        return [head + _inline(narrowing)]
-    parts = [[f"        {_key(part.position)}: {_inline(part)}"] for part in narrowing.parts]
-    return [head + "{" + ", ".join([*_facets(narrowing), '"composite": {']), *_join(parts), "      }}"]
+def _occurrences(occurrences: Sequence[GuideOccurrence], path: _Path) -> dict[str, Json]:
+    at = path.child("occurrences")
+    return {"occurrences": _keyed(((o.name, _said(o, at)) for o in occurrences), at)}
 
 
-def _narrowed_segment(segment: SegmentNarrowing) -> list[str]:
-    elements = _join([_narrowing_lines(narrowing) for narrowing in segment.elements])
-    return [f'    {_QUOTE(segment.segment)}: {{ "elements": {{', *elements, "    } }"]
+def _guide_loop(loop: GuideLoop, path: _Path) -> dict[str, Json]:
+    return {"usage": loop.usage.value, **_max(loop.max), **_occurrences(loop.occurrences, path.child(loop.name))}
 
 
-def _guide_lines(spec: Guide) -> Iterator[str]:
+def _narrowed(segment: SegmentNarrowing, path: _Path) -> dict[str, Json]:
+    return {"elements": _narrowings(segment.elements, path.child(segment.segment, "elements"))}
+
+
+def _guide(spec: Guide, path: _Path) -> dict[str, Json]:
     """The loops in the order the spec holds them, the transaction loop first when the guide says
     something of its occurrences; then the segments it narrows."""
-    blocks = [_loop_block(TRANSACTION, [], [_said(o) for o in spec.transaction])] if spec.transaction else []
-    blocks += [_loop_block(loop.name, _guide_head(loop), [_said(o) for o in loop.occurrences]) for loop in spec.loops]
-    sections = [['  "loops": {', *_join(blocks), "  }"]]
-    if spec.segments:
-        segments = _join([_narrowed_segment(segment) for segment in spec.segments])
-        sections.append(['  "segments": {', *segments, "  }"])
-    yield from _join(sections)
+    at = path.child("loops")
+    loops = [(TRANSACTION, _occurrences(spec.transaction, at.child(TRANSACTION)))] if spec.transaction else []
+    narrowed = path.child("segments")
+    segments = _keyed(((s.segment, _narrowed(s, narrowed)) for s in spec.segments), narrowed)
+    written = _keyed([*loops, *((loop.name, _guide_loop(loop, at)) for loop in spec.loops)], at)
+    return {"loops": written, **({"segments": segments} if segments else {})}
+
+
+def _spec(spec: Dictionary | TransactionSet | Guide, path: _Path) -> dict[str, Json]:
+    match spec:
+        case Dictionary():
+            return _dictionary(spec, path)
+        case TransactionSet():
+            return _transaction_set(spec, path)
+        case Guide():
+            return _guide(spec, path)
 
 
 def _header(header: Header) -> dict[str, Json]:
@@ -181,34 +193,14 @@ def _header(header: Header) -> dict[str, Json]:
     }
 
 
-def _value(spec: Dictionary | TransactionSet) -> tuple[dict[str, Json], Layout]:
-    if isinstance(spec, Dictionary):
-        return dictionary_value(spec), DICTIONARY
-    return transaction_set_value(spec), TRANSACTION_SET
-
-
-def _guide_text(header: Header, spec: Guide) -> str:
-    lines = [
-        "{",
-        '  "package": {',
-        f'    "format": {header.format},',
-        f'    "id": {_QUOTE(str(header.id))},',
-        f'    "layers": {_list(header.layers)},',
-        f'    "bases": {_ids(header.bases)}',
-        "  },",
-        '  "spec": {',
-        *_guide_lines(spec),
-        "}",
-        "}",
-    ]
-    return "\n".join(lines) + "\n"
+def package_value(header: Header, spec: Dictionary | TransactionSet | Guide) -> dict[str, Json]:
+    """The package's JSON value, `{"package": ..., "spec": ...}`; raises `PackageError` for a key
+    met twice in one object of the spec."""
+    return {"package": _header(header), "spec": _spec(spec, _Path(header.id, ("spec",)))}
 
 
 def emit(header: Header, spec: Dictionary | TransactionSet | Guide) -> str:
     """The package text, ending in one newline. A dictionary's segments are written by id and
     their elements by position, a transaction set's and a guide's loops and occurrences in map
     order, so the same package gives the same bytes."""
-    if isinstance(spec, Guide):
-        return _guide_text(header, spec)
-    value, layout = _value(spec)
-    return render({"package": _header(header), "spec": value}, layout)
+    return render(package_value(header, spec), layout_of(str(header.id)))

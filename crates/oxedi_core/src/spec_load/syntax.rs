@@ -1,8 +1,10 @@
-//! A segment's syntax rules: each is read from its written form.
+//! A segment's syntax rules: each is read from its written form, checked
+//! against the elements the segment defines and against the rules before it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::spec::{SyntaxKind, SyntaxRule};
+use super::error::SpecError;
+use crate::spec::{ElementDef, SyntaxKind, SyntaxRule};
 
 /// Why a syntax rule was rejected.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +27,55 @@ pub enum SyntaxRuleError {
         /// The repeated 1-based position.
         position: usize,
     },
+    /// The rule names a position the segment does not define.
+    UndefinedElement {
+        /// The 1-based position.
+        position: usize,
+    },
+    /// An earlier rule of the segment means the same.
+    DuplicateRule,
+}
+
+/// Compiles the rules of `segment` in the order they are written. `elements`
+/// are the segment's compiled elements, the positions a rule may name.
+pub(super) fn compile_syntax(
+    segment: &str,
+    rules: &[String],
+    elements: &BTreeMap<usize, ElementDef>,
+) -> Result<Vec<SyntaxRule>, SpecError> {
+    let mut seen = BTreeSet::new();
+    rules
+        .iter()
+        .map(|text| {
+            let fail = |reason| SpecError::BadSyntaxRule {
+                segment: segment.to_string(),
+                rule: text.clone(),
+                reason,
+            };
+            let rule = read_rule(text, elements).map_err(fail)?;
+            if seen.insert(identity(&rule)) {
+                Ok(rule)
+            } else {
+                Err(fail(SyntaxRuleError::DuplicateRule))
+            }
+        })
+        .collect()
+}
+
+/// Reads one rule and checks that the segment defines each of its positions.
+fn read_rule(
+    text: &str,
+    elements: &BTreeMap<usize, ElementDef>,
+) -> Result<SyntaxRule, SyntaxRuleError> {
+    let rule = read_syntax_rule(text)?;
+    match rule
+        .positions
+        .iter()
+        .find(|position| !elements.contains_key(position))
+    {
+        Some(&position) => Err(SyntaxRuleError::UndefinedElement { position }),
+        None => Ok(rule),
+    }
 }
 
 impl std::error::Error for SyntaxRuleError {}
@@ -83,4 +134,17 @@ fn check_form(positions: &[usize]) -> Result<(), SyntaxRuleError> {
         Some(&position) => Err(SyntaxRuleError::RepeatedPosition { position }),
         None => Ok(()),
     }
+}
+
+/// What makes two rules the same: for `P`, `R` and `E` the order of the
+/// positions does not matter; for `C` and `L` the first is the condition.
+fn identity(rule: &SyntaxRule) -> (char, Vec<usize>) {
+    let mut positions = rule.positions.clone();
+    if matches!(
+        rule.kind,
+        SyntaxKind::Paired | SyntaxKind::Required | SyntaxKind::Exclusion
+    ) {
+        positions.sort_unstable();
+    }
+    (rule.kind.letter(), positions)
 }

@@ -235,7 +235,7 @@ fn a_segment_the_model_refuses_fails_at_its_path() {
     let cases = [
         (
             r#"{"AA":{"elemnts":{}}}"#,
-            "spec: at segments.AA.elemnts: unknown field `elemnts`, expected `elements`",
+            "spec: at segments.AA.elemnts: unknown field `elemnts`, expected `elements` or `syntax`",
         ),
         (
             r#"{"CLP":[]}"#,

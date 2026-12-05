@@ -21,6 +21,10 @@ impl fmt::Display for SyntaxRuleError {
             SyntaxRuleError::RepeatedPosition { position } => {
                 write!(f, "position {position} is written twice")
             }
+            SyntaxRuleError::UndefinedElement { position } => {
+                write!(f, "the segment defines no element {position}")
+            }
+            SyntaxRuleError::DuplicateRule => write!(f, "the rule is already in the list"),
         }
     }
 }

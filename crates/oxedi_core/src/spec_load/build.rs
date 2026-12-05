@@ -15,6 +15,7 @@ use super::model::{SegmentModel, SpecModel, VersionModel};
 use super::places::place_columns;
 use super::segments::compile_elements;
 use super::summaries::{compile_default_table, compile_summaries};
+use super::syntax::compile_syntax;
 use crate::spec::{DeclaredVersion, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger};
 
 /// How two sibling triggers relate.
@@ -219,13 +220,8 @@ fn compile_segment(id: &str, def: &SegmentModel) -> Result<(Vec<u8>, SegmentDef)
         });
     }
     let elements = compile_elements(id, &def.elements, None)?;
-    Ok((
-        id.as_bytes().to_vec(),
-        SegmentDef {
-            elements,
-            syntax: Vec::new(),
-        },
-    ))
+    let syntax = compile_syntax(id, &def.syntax, &elements)?;
+    Ok((id.as_bytes().to_vec(), SegmentDef { elements, syntax }))
 }
 
 fn compile_loop_occurrences(build: &mut Build<'_>) -> Result<(), SpecError> {

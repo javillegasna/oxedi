@@ -27,6 +27,9 @@ spec_object! {
     /// The elements, by 1-based element position.
     #[serde(deserialize_with = "segment_elements")]
     elements: BTreeMap<usize, ElementModel>, default;
+    /// The syntax rules on the segment's elements, each a kind letter and
+    /// two-digit positions, e.g. `P0304`.
+    syntax: Vec<String>, default;
 }
 
 /// The keys an element object takes, as an unknown-key error lists them.

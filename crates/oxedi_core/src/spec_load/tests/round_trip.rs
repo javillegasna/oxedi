@@ -21,8 +21,9 @@ const EXPLICIT_DEFAULTS: &str = r#"{"name":"explicit",
         "AA":{"elements":{
             "1":{"name":"amount","type":"R","scale":2,"usage":"situational"},
             "2":{"name":"note","type":"AN","usage":"situational"}
-        }},
-        "A1":{"elements":{"1":{"name":"extra","type":"R","scale":2,"usage":"situational"}}}
+        },"syntax":["P0102","C0201"]},
+        "A1":{"elements":{"1":{"name":"extra","type":"R","scale":2,"usage":"situational"}},
+            "syntax":[]}
     },
     "tables":{"rows":{"loops":["A"],"ref":null,"columns":{
         "amount":{"segment":"AA","element":1},
@@ -160,6 +161,11 @@ fn explicit_defaults_are_not_written() {
     {
         lacks(element, &["usage", "scale"]);
     }
+    assert_eq!(
+        segments["AA"]["syntax"],
+        serde_json::json!(["P0102", "C0201"])
+    );
+    lacks(&segments["A1"], &["syntax"]);
     let table = &root["tables"]["rows"];
     lacks(table, &["ref"]);
     let column = &table["columns"]["extra"];

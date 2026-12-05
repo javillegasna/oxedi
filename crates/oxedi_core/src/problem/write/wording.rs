@@ -1,8 +1,9 @@
 //! The pieces the writer's messages are written from: [`Source`] (where a
 //! column or an anchor reads), [`WrittenBy`] (what writes an occurrence),
-//! [`Matches`] (the occurrences a selector matches), [`Reference`] (a row
-//! reference), [`ReadBackOrigin`] (what a read-back diagnostic is about)
-//! and [`Numbered`] (numbered lines).
+//! [`Matches`] (the occurrences a selector matches), [`WrittenLoop`] (the loop a
+//! table or column writes, and the loop around it),
+//! [`Reference`] (a row reference), [`ReadBackOrigin`] (what a read-back
+//! diagnostic is about) and [`Numbered`] (numbered lines).
 
 use std::fmt;
 
@@ -20,6 +21,31 @@ impl fmt::Display for Source<'_> {
             Some(column) => write!(f, "table {:?} column {column:?}", self.0),
             None => write!(f, "table {:?} anchor segment", self.0),
         }
+    }
+}
+
+/// The loop a table writes: the table anchored on it, or the column that
+/// reads it when one is given, and the loop around it whose parent list
+/// copies it when that is another loop.
+pub(super) struct WrittenLoop<'a> {
+    pub(super) table: &'a str,
+    pub(super) column: Option<&'a str>,
+    pub(super) loop_name: &'a str,
+    pub(super) inside: Option<&'a str>,
+}
+
+impl fmt::Display for WrittenLoop<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let table = self.table;
+        match self.column {
+            Some(column) => write!(f, "table {table:?} column {column:?} reads")?,
+            None => write!(f, "table {table:?} is anchored on")?,
+        }
+        write!(f, " loop {:?}", self.loop_name)?;
+        if let Some(outer) = self.inside {
+            write!(f, " inside loop {outer:?}")?;
+        }
+        Ok(())
     }
 }
 

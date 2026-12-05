@@ -145,6 +145,24 @@ pub enum Refusal {
         /// Its anchor loops, as the spec lists them.
         loops: Vec<String>,
     },
+    /// A table is anchored on a loop that sits under several parents, or
+    /// inside one that does, or a column reads several copies of such a loop:
+    /// writing it is not supported yet, because nothing in a row says under
+    /// which parent it goes.
+    LoopUnderSeveralParents {
+        /// The table.
+        table: String,
+        /// The column that reads several copies of the loop; `None` when the
+        /// table is anchored on it.
+        column: Option<String>,
+        /// The loop the table or column writes.
+        loop_name: String,
+        /// The loop around it whose parent list puts it under several
+        /// parents; `None` when the loop itself has the list.
+        inside: Option<String>,
+        /// The parents of the loop with the list, in the order of its copies.
+        parents: Vec<String>,
+    },
     /// A table anchored on a segment sits in a loop that nothing gives
     /// instances to, so its segments have no instance to go in.
     RepeatWithoutInstances {

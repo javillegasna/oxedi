@@ -1,6 +1,8 @@
 //! The text of the writer's message pieces.
 
-use super::wording::{Matches, Numbered, ReadBackOrigin, Reference, Source, WrittenBy};
+use super::wording::{
+    Matches, Numbered, ReadBackOrigin, Reference, Source, WrittenBy, WrittenLoop,
+};
 use crate::problem::text::Counted;
 use crate::write::ValueOrigin;
 
@@ -9,6 +11,16 @@ fn every_piece_says_its_branches_in_full() {
     let source = |column| Source("claims", column).to_string();
     let reference = |value| Reference(value, "claims").to_string();
     let count = |count| Counted(count, "finding", "findings").to_string();
+    let written = |column, inside| {
+        let loop_name = "line";
+        WrittenLoop {
+            table: "claims",
+            column,
+            loop_name,
+            inside,
+        }
+        .to_string()
+    };
     let row = ValueOrigin::Row {
         table: "claims".into(),
         row: 3,
@@ -17,6 +29,14 @@ fn every_piece_says_its_branches_in_full() {
     let cases = [
         (source(Some("status")), "table \"claims\" column \"status\""),
         (source(None), "table \"claims\" anchor segment"),
+        (
+            written(Some("id"), Some("claim")),
+            "table \"claims\" column \"id\" reads loop \"line\" inside loop \"claim\"",
+        ),
+        (
+            written(None, None),
+            "table \"claims\" is anchored on loop \"line\"",
+        ),
         (
             WrittenBy(Some("claims")).to_string(),
             ", written by table \"claims\",",

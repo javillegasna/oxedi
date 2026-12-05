@@ -103,9 +103,14 @@ pub(crate) fn two_parents() -> Spec {
 }
 
 /// [`TWO_PARENTS`] with the keys `extra` writes after its loops, each after a comma.
-pub(crate) fn two_parents_with(extra: &str) -> Spec {
+pub(crate) fn two_parents_json(extra: &str) -> String {
     let open = TWO_PARENTS.strip_suffix('}').unwrap();
-    Spec::from_json(&format!("{open}{extra}}}")).unwrap()
+    format!("{open}{extra}}}")
+}
+
+/// [`two_parents_json`], compiled.
+pub(crate) fn two_parents_with(extra: &str) -> Spec {
+    Spec::from_json(&two_parents_json(extra)).unwrap()
 }
 
 /// The built-in 835 at `version`, its model beside its spec.

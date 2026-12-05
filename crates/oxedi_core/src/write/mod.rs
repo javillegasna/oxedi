@@ -9,7 +9,8 @@
 //! code its code list does not allow), `segments.rs` (the segments the
 //! columns write, by repeat), `required.rs` (what a written loop requires and
 //! the codes that fill it), `syntax.rs` (the syntax rules a written segment
-//! cannot keep), `refusal.rs` (why a spec cannot be written);
+//! cannot keep), `parents.rs` (the refusal of a loop written under several
+//! parents), `refusal.rs` (why a spec cannot be written);
 //! `writer.rs` (the entry points [`write()`] and [`write_with_findings`]),
 //! `envelope.rs` (the caller's [`Envelope`] and the envelope segments'
 //! values), `checked.rs` (the group codes and the checked date and time),
@@ -33,6 +34,7 @@ mod envelope;
 mod finding;
 mod layout;
 mod nest;
+mod parents;
 mod place;
 mod plan;
 mod refusal;

@@ -159,6 +159,21 @@ fn an_envelope_loop_without_an_occurrence_displays_its_full_text() {
 }
 
 #[test]
+fn a_loop_under_several_parents_displays_its_full_text() {
+    let refusal = Refusal::LoopUnderSeveralParents {
+        table: "lines".into(),
+        column: Some("claim_id".into()),
+        loop_name: "line".into(),
+        inside: Some("claim".into()),
+        parents: vec!["b".into(), "c".into()],
+    };
+    assert_eq!(
+        refusal.to_string(),
+        "table \"lines\" column \"claim_id\" reads loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); writing a loop under several parents is not supported yet"
+    );
+}
+
+#[test]
 fn write_errors_display_their_full_text() {
     let plan = PlanError {
         spec: "s".into(),

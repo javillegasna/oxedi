@@ -27,7 +27,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   would compile to more than 4,096 loops is refused. Reading opens such a loop under the innermost
   open parent that holds it, also when it opens implicitly, and numbers its instances across every
   parent (`claim#3` is the third claim of the file). `Spec.loops()` lists it once. A table on it,
-  balancing rules and batches read every copy; tables on a listed parent that sits under another parent, together with tables on the loop and below it, are not supported yet.
+  balancing rules and batches read every copy; tables on a listed parent that sits under another
+  parent, together with tables on the loop and below it, are not supported yet. Writing it is not
+  supported yet: a table anchored on it or on a loop inside it, or a column that reads it under
+  several parents at once, is refused with the loop and its parents.
 
 ### Changed
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required
@@ -35,8 +38,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   writing, with a remedy that says which columns to add or remove.
 - The built-in dictionary packages declare format 4.
 - Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
-  hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList` and
-  `SpecError::TooManyCopies` are new.
+  hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList`,
+  `SpecError::TooManyCopies` and `Refusal::LoopUnderSeveralParents` are new.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
 - The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
   and a supplement that holds, each with its reason, what the map does not (element names, scales,

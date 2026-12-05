@@ -4,8 +4,10 @@
 //! (`render.rs`), of where the plan writes each column against where the
 //! projector reads it (`places.rs`), of what each refusal says to do
 //! (`remedy.rs`), of the cell a read-back names for a row that breaks a
-//! syntax rule (`read_back.rs`) and of the syntax rules the plan refuses
-//! (`syntax.rs`). The writer itself is tested on parsed files in the crate's `tests/write_*.rs`.
+//! syntax rule (`read_back.rs`), of the syntax rules the plan refuses
+//! (`syntax.rs`) and of the loops under several parents it refuses
+//! (`parents.rs`). The writer itself is tested on parsed files in the crate's
+//! `tests/write_*.rs`.
 
 use crate::message::ElementRef;
 use crate::spec::{Selector, Trigger};
@@ -14,6 +16,7 @@ mod display;
 mod envelope;
 mod layout;
 mod origin;
+mod parents;
 mod places;
 mod plan;
 mod read_back;

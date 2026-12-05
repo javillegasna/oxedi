@@ -11,6 +11,17 @@ fn s(text: &str) -> String {
     text.to_string()
 }
 
+/// The refusal of a table anchored on, or a column reading, a loop under two parents.
+fn several_parents(column: Option<&str>) -> Refusal {
+    Refusal::LoopUnderSeveralParents {
+        table: s("claims"),
+        column: column.map(s),
+        loop_name: s("claim"),
+        inside: None,
+        parents: vec![s("b"), s("c")],
+    }
+}
+
 #[test]
 fn every_refusal_says_what_to_do() {
     let cases = vec![
@@ -130,6 +141,17 @@ fn every_refusal_says_what_to_do() {
             "anchor the table on one loop",
         ),
         (
+            several_parents(None),
+            "anchor the table on a loop that neither sits under several parents nor inside one \
+             that does, or use the spec only to read",
+        ),
+        (
+            several_parents(Some("id")),
+            "anchor the table on a loop under which the column reads one copy, such as a parent \
+             in the loop's list that no other parent in it sits under; or remove the column; or \
+             use the spec only to read",
+        ),
+        (
             Refusal::RepeatWithoutInstances {
                 table: s("t"),
                 loop_name: s("2100"),
@@ -163,10 +185,10 @@ fn every_refusal_says_what_to_do() {
             "add a column for AA04, or remove the column or code that writes its partner",
         ),
     ];
-    assert_eq!(cases.len(), 15);
+    assert_eq!(cases.len(), 17);
     for (refusal, expected) in &cases {
         assert_eq!(refusal.remedy(), *expected, "{refusal}");
     }
     let distinct: HashSet<Cow<str>> = cases.iter().map(|(refusal, _)| refusal.remedy()).collect();
-    assert_eq!(distinct.len(), 15);
+    assert_eq!(distinct.len(), 17);
 }

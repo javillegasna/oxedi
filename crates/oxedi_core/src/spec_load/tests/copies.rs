@@ -1,5 +1,6 @@
 //! A loop under several parents: one compiled copy per copy of each parent.
 
+use crate::spec::test_support::two_parents_json;
 use crate::spec::*;
 use crate::spec_load::*;
 
@@ -129,4 +130,23 @@ fn a_layer_that_names_a_loop_under_two_parents_reaches_every_copy() {
         .map(|def| def.max)
         .collect();
     assert_eq!(maxima, [Some(2), Some(2)]);
+}
+
+#[test]
+fn tables_on_every_level_around_a_loop_under_two_parents_are_not_one_chain_yet() {
+    // The claim under `b` sits under the subscribers' table only; the claim
+    // under `c` sits under the patients' table too, so the line's copies
+    // have chains that neither starts the other.
+    let json = two_parents_json(
+        r#","tables":{
+        "subscribers":{"loops":["b"],"columns":{"id":{"segment":"BB","element":1}}},
+        "patients":{"loops":["c"],"columns":{"id":{"segment":"CC","element":1}}},
+        "claims":{"loops":["claim"],"columns":{"id":{"segment":"CM","element":1}}},
+        "lines":{"loops":["line"],"columns":{"id":{"segment":"LN","element":1}}}}"#,
+    );
+    assert_eq!(
+        load_error(&json).to_string(),
+        "table \"lines\": anchor loops \"line\" and \"line\" sit under tables that are not one \
+         chain: \"line\" under subscribers/patients/claims, \"line\" under subscribers/claims"
+    );
 }

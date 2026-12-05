@@ -31,8 +31,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   rule's elements (a rule whose elements have no column and no code to write), is now refused for
   writing, with a remedy that says which columns to add or remove.
 - The built-in dictionary packages declare format 4.
-- Rust: `Trigger` has a public `choices` field and `TriggerModel.conditions` holds `TextOrList`
-  values; `TextOrList`, `ListProblem` and `SpecError::BadList` are new.
+- Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
+  hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList` and
+  `SpecError::TooManyCopies` are new.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
 - The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
   and a supplement that holds, each with its reason, what the map does not (element names, scales,

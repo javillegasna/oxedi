@@ -32,8 +32,9 @@ impl fmt::Display for SpecError {
                 problem: ListProblem::Empty,
             } => write!(
                 f,
-                "loop {loop_name:?} has an empty list at {key}: write one code as a text, or two \
-                 or more as a list"
+                "loop {loop_name:?} has an empty list at {key}: write one {} as a text, or two \
+                 or more as a list",
+                listed(key)
             ),
             SpecError::BadList {
                 loop_name,
@@ -41,7 +42,8 @@ impl fmt::Display for SpecError {
                 problem: ListProblem::Repeated { value },
             } => write!(
                 f,
-                "loop {loop_name:?} lists {value:?} twice at {key}: write each code once"
+                "loop {loop_name:?} lists {value:?} twice at {key}: write each {} once",
+                listed(key)
             ),
             SpecError::EndIsTrigger { loop_name, segment } => write!(
                 f,
@@ -194,4 +196,10 @@ impl fmt::Display for SpecError {
             ),
         }
     }
+}
+
+/// What a loop's list at `key` holds: the loops of its `parent`, or the codes
+/// of a trigger's `where` position.
+fn listed(key: &str) -> &'static str {
+    if key == "parent" { "parent" } else { "code" }
 }

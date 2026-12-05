@@ -40,6 +40,19 @@ fn a_loop_under_two_parents_compiles_to_one_copy_each_with_its_subtree() {
 }
 
 #[test]
+fn a_parent_list_of_one_is_the_text() {
+    let listed = LoadedSpec::from_json(&hl(r#"["b"]"#, "")).unwrap();
+    let text = LoadedSpec::from_json(&hl(r#""b""#, "")).unwrap();
+    assert_eq!(listed.spec.loops(), text.spec.loops());
+    let parent = |loaded: &LoadedSpec| {
+        let written: serde_json::Value = serde_json::from_str(&loaded.to_json().unwrap()).unwrap();
+        written["loops"]["claim"]["parent"].clone()
+    };
+    assert_eq!(parent(&listed), serde_json::json!(["b"]));
+    assert_eq!(parent(&text), serde_json::json!("b"));
+}
+
+#[test]
 fn an_unknown_parent_in_a_list_is_named() {
     let err = load_error(&hl(r#"["b", "zz"]"#, ""));
     assert!(
@@ -59,10 +72,18 @@ fn an_empty_or_repeated_parent_list_is_refused() {
         matches!(&empty, SpecError::BadList { key, problem: ListProblem::Empty, .. } if key == "parent"),
         "{empty:?}"
     );
+    assert_eq!(
+        empty.to_string(),
+        "loop \"claim\" has an empty list at parent: write one parent as a text, or two or more as a list"
+    );
     let repeated = load_error(&hl(r#"["b", "c", "b"]"#, ""));
     assert!(
         matches!(&repeated, SpecError::BadList { key, problem: ListProblem::Repeated { value }, .. } if key == "parent" && value == "b"),
         "{repeated:?}"
+    );
+    assert_eq!(
+        repeated.to_string(),
+        "loop \"claim\" lists \"b\" twice at parent: write each parent once"
     );
 }
 

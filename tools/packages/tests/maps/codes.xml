@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<codesets>
+  <codeset>
+    <id>places</id>
+    <name>Invented Places</name>
+    <data_ele>93</data_ele>
+    <version><code>NORTH</code><code>SOUTH</code></version>
+  </codeset>
+  <codeset>
+    <id>colors</id>
+    <name>Invented Colors</name>
+    <source>Invented</source>
+    <version><code>RED</code></version>
+  </codeset>
+</codesets>

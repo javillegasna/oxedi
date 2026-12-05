@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<transaction xid="999W1">
+  <name>Invented Notice 005010X999A1</name>
+  <loop xid="GS_LOOP" type="explicit">
+    <name>Group</name><usage>R</usage><pos>0200</pos><repeat>&gt;1</repeat>
+    <segment xid="GS">
+      <name>Group Header</name><usage>R</usage><pos>0100</pos><max_use>1</max_use>
+      <element xid="GS08"><data_ele>480</data_ele><name>Version</name><usage>R</usage><seq>08</seq>
+        <valid_codes><code>005010X999A1</code></valid_codes></element>
+    </segment>
+    <loop xid="ST_LOOP" type="explicit">
+      <name>Set</name><usage>R</usage><pos>0300</pos><repeat>&gt;1</repeat>
+      <segment xid="ST">
+        <name>Set Header</name><usage>R</usage><pos>0100</pos><max_use>1</max_use>
+        <element xid="ST01"><data_ele>143</data_ele><name>Set Id</name><usage>R</usage><seq>01</seq>
+          <valid_codes><code>999</code></valid_codes></element>
+      </segment>
+      <loop xid="HEADER" type="wrapper">
+        <name>Header</name><usage>R</usage><pos>0200</pos><repeat>1</repeat>
+        <loop xid="1000A">
+          <name>Sender</name><usage>R</usage><pos>0800</pos><repeat>1</repeat>
+          <segment xid="N1">
+            <name>Sender Name</name><usage>R</usage><pos>0800</pos><max_use>1</max_use>
+            <syntax>P0304</syntax>
+            <element xid="N101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+              <valid_codes><code>AA</code><code>BB</code></valid_codes></element>
+            <element xid="N103"><data_ele>66</data_ele><name>Qualifier</name><usage>N</usage><seq>03</seq></element>
+            <element xid="N102"><data_ele>93</data_ele><name>Name</name><usage>S</usage><seq>02</seq>
+              <valid_codes external="places"/></element>
+          </segment>
+        </loop>
+      </loop>
+      <loop xid="2000">
+        <name>Line</name><usage>S</usage><pos>0100</pos><repeat>&gt;1</repeat>
+        <loop xid="2100">
+          <name>Detail</name><usage>S</usage><pos>0200</pos><repeat>999</repeat>
+          <segment xid="N1">
+            <name>Detail Name</name><usage>S</usage><pos>0300</pos><max_use>&gt;1</max_use>
+            <element xid="N101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq></element>
+          </segment>
+          <segment xid="SVC">
+            <name>Service</name><usage>R</usage><pos>0400</pos><max_use>1</max_use>
+            <composite xid="SVC01"><data_ele>C003</data_ele><name>Procedure</name><usage>R</usage><seq>01</seq>
+              <element xid="SVC01-01"><data_ele>235</data_ele><name>Qualifier</name><usage>R</usage><seq>01</seq></element>
+              <element xid="SVC01-02"><data_ele>234</data_ele><name>Code</name><usage>R</usage><seq>02</seq></element>
+            </composite>
+            <composite xid="SVC02"><data_ele>C001</data_ele><name>Unused</name><usage>N</usage><seq>02</seq></composite>
+          </segment>
+        </loop>
+      </loop>
+    </loop>
+  </loop>
+</transaction>

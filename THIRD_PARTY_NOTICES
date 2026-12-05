@@ -35,14 +35,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 -------------------------------------------------------------------------------
-pyx12 4.0.0
+pyx12 4.1.0
 by John Holland
 https://github.com/azoner/pyx12
 
 Used in: the package files under crates/oxedi_core/specs/oxedi/
 (element usage, lengths and code lists derived from its 835 transaction maps,
-dataele.xml and codes.xml). The maps themselves are read from the installed
-package by crates/oxedi_core/scripts/spec_vs_pyx12.py and are not copied into the repository.
+dataele.xml and codes.xml), and every package that tools/packages generates from
+its maps. The maps themselves are read from the installed package by
+crates/oxedi_core/scripts/spec_vs_pyx12.py and tools/packages and are not copied
+into the repository.
 
 BSD 3-Clause License
 

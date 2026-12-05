@@ -1,0 +1,49 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/005010/835/X221A1",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/005010/835"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "financial_information": {"usage": "required", "max": 1},
+        "receiver_identification": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["EV"]}},
+        "production_date": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["405"]}}},
+        "provider_adjustment": {"usage": "situational"}
+      }
+    },
+    "1000A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "payer_identification": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PR"]}, "4-1": {"usage": "required"}}}
+      }
+    },
+    "2000": {
+      "usage": "situational",
+      "occurrences": {
+        "header_number": {"usage": "required", "max": 1},
+        "diagnosis": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "component": 1, "codes": ["ABK", "BK"]}}
+      }
+    }
+  },
+  "segments": {
+    "N1": { "elements": {
+      "1": {"usage": "required", "codes": ["PE", "PR"]},
+      "3": {"codes": ["FI", "XV"]}
+    } },
+    "SVC": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["AD", "HC"]},
+        "2": {"usage": "required"}
+      }},
+      "6": {"composite": {
+        "1": {"codes": ["HC"]}
+      }}
+    } }
+  }
+}
+}

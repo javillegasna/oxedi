@@ -21,6 +21,7 @@ from .model import (
     Unbounded,
     Usage,
 )
+from .refs import ref
 
 _LOOP_TAGS = frozenset({"name", "usage", "pos", "repeat", "segment", "loop"})
 _SEGMENT_TAGS = frozenset(
@@ -50,6 +51,9 @@ _ATTRIBUTES = {
     "version": frozenset(),
 }
 _RULE = re.compile(r"[EPCLR](?:[0-9]{2}){2,20}")
+# A <pos> by its width: pyx12's 4010 maps write three digits and its 5010 maps four, so a
+# three-digit position is scaled into the four-digit space ("080" is 800, as "0800").
+_POSITION_SCALE = {3: 10, 4: 1}
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +171,13 @@ def number_of(text: str, tag: str, where: Where) -> int:
     return int(text)
 
 
+def _position(groups: dict[str, list[ET.Element]], where: Where) -> int:
+    text = text_of(groups, "pos", where)
+    if len(text) not in _POSITION_SCALE:
+        raise where.fail(f'<pos> is "{text}", not three or four digits', "write the position as pyx12 does: 080 or 0800")
+    return number_of(text, "pos", where) * _POSITION_SCALE[len(text)]
+
+
 def _enum(cls: type[E], text: str, tag: str, where: Where, remedy: str) -> E:
     try:
         return cls(text)
@@ -189,7 +200,7 @@ def _loop(node: ET.Element, parent: Where) -> LoopNode:
         name=text_of(groups, "name", where),
         kind=_enum(LoopKind, node.get("type", "plain"), "type", where, "write explicit or wrapper, or no type"),
         usage=_enum(Usage, text_of(groups, "usage", where), "usage", where, "write R, S or N"),
-        position=number_of(text_of(groups, "pos", where), "pos", where),
+        position=_position(groups, where),
         repeat=_repeat(text_of(groups, "repeat", where), where),
         segments=tuple(_segment(s, where) for s in groups.get("segment", [])),
         loops=tuple(_loop(n, where) for n in groups.get("loop", [])),
@@ -205,9 +216,9 @@ def _segment(node: ET.Element, parent: Where) -> SegmentPlace:
         segment=xid,
         name=text_of(groups, "name", where),
         usage=_enum(Usage, text_of(groups, "usage", where), "usage", where, "write R, S or N"),
-        position=number_of(text_of(groups, "pos", where), "pos", where),
+        position=_position(groups, where),
         max_use=_repeat(text_of(groups, "max_use", where), where),
-        elements=_ordered([_place(e, where) for e in elements], where),
+        elements=_ordered([_place(e, where.into(_name(e, xid, where))) for e in elements], where),
         syntax=tuple(_rule((s.text or "").strip(), where) for s in groups.get("syntax", [])),
     )
 
@@ -236,10 +247,18 @@ def _ordered(places: list[ElementPlace], where: Where) -> tuple[ElementPlace, ..
     return tuple(ordered)
 
 
-def _place(node: ET.Element, parent: Where) -> ElementPlace:
-    """An element or a composite: a composite is told by its tag and holds its components, none
-    when a map does not use it."""
-    where = parent.into(_need_xid(node, parent))
+def _name(node: ET.Element, segment: str, where: Where) -> str:
+    """An element's or a composite's xid. pyx12's 4010 maps write a composite without one, so
+    such a composite is named by its reference, from its seq."""
+    if node.tag != "composite" or node.get("xid") is not None:
+        return _need_xid(node, where)
+    seq = node.get("seq") or node.findtext("seq") or ""
+    return ref(segment, number_of(seq.strip(), "seq", where))
+
+
+def _place(node: ET.Element, where: Where) -> ElementPlace:
+    """An element or a composite at `where`: a composite is told by its tag and holds its
+    components, none when a map does not use it."""
     composite = node.tag == "composite"
     groups = children(node, _COMPOSITE_TAGS if composite else _ELEMENT_TAGS, where)
     codes, external = _codes(groups, where)
@@ -253,7 +272,7 @@ def _place(node: ET.Element, parent: Where) -> ElementPlace:
         repeat=_repeat(text_of(groups, "repeat", where), where) if "repeat" in groups else Bounded(1),
         regex=tuple((r.text or "").strip() for r in groups.get("regex", [])),
         composite=composite,
-        parts=_ordered([_place(e, where) for e in groups.get("element", [])], where),
+        parts=_ordered([_place(e, where.into(_need_xid(e, where))) for e in groups.get("element", [])], where),
     )
 
 
@@ -277,6 +296,6 @@ def _only_code(top: LoopNode, segment: str, seq: int, where: Where) -> str:
     if codes and len(codes[0]) == 1:
         return codes[0][0]
     raise where.fail(
-        f"{segment}{seq:02d} does not hold exactly one valid code",
-        f"give {segment}{seq:02d} of the map one <code>: it names the transaction",
+        f"{ref(segment, seq)} does not hold exactly one valid code",
+        f"give {ref(segment, seq)} of the map one <code>: it names the transaction",
     )

@@ -1,16 +1,17 @@
-"""The package generator over pyx12's real maps: the 835 and 837P stacks the core accepts, and
-the findings the 837P map is known to give."""
+"""The package generator over pyx12's real maps: the 835 and 837P stacks the core accepts, the
+findings the 837P map is known to give, and the built-in 4010 against what its map gives."""
 
 import json
 import pathlib
 import subprocess
 import sys
 from collections import Counter
+from dataclasses import dataclass
 
 import pytest
 
 import oxedi
-from oxedi import Spec, Valid
+from oxedi import Spec, Valid, Version
 
 pyx12 = pytest.importorskip("pyx12")
 
@@ -18,8 +19,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 MAPS = pathlib.Path(pyx12.__file__).parent / "map"
 MAP_835 = "835.5010.X221.A1.xml"
 MAP_837P = "837.5010.X222.A1.xml"
+MAP_4010 = "835.4010.X091.A1.xml"
 BUILTIN = Spec.builtin_packages()
-TRANSACTION_SET_835 = ROOT / "crates/oxedi_core/specs/oxedi/transaction-set/005010/835.json"
+BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
+BUILTIN_5010_835 = ("dictionary/005010.json", "transaction-set/005010/835.json", "guide/005010/835/X221A1.json")
 
 
 def generate(out: pathlib.Path, maps: list[str]) -> list[str]:
@@ -36,19 +39,22 @@ def finding_kinds(lines: list[str]) -> dict[str, int]:
     return dict(Counter(line.split(" · ")[0] for line in lines))
 
 
+def builtin_package(identifier: str) -> str:
+    (text,) = [text for text in BUILTIN if json.loads(text)["package"]["id"] == identifier]
+    return text
+
+
 def validate(out: pathlib.Path, transaction_set: str, guide: str):
     """The core's verdict on the generated guide over the generated transaction set and dictionary,
     on the built-in envelope."""
     names = ("dictionary/005010.json", f"transaction-set/005010/{transaction_set}.json", f"guide/005010/{guide}.json")
     texts = [(out / name).read_text() for name in names]
-    (envelope,) = [text for text in BUILTIN if json.loads(text)["package"]["id"] == "oxedi/envelope/005010"]
-    return oxedi.validate_stack(texts[2], [envelope, *texts])
+    return oxedi.validate_stack(texts[2], [builtin_package("oxedi/envelope/005010"), *texts])
 
 
 def test_the_835_map_gives_a_stack_the_core_accepts(tmp_path):
     lines = generate(tmp_path, [MAP_835])
     assert finding_kinds(lines) == {"composite without components": 4}
-    assert (tmp_path / "transaction-set/005010/835.json").read_bytes() == TRANSACTION_SET_835.read_bytes()
     report = validate(tmp_path, "835", "835/X221A1")
     assert isinstance(report, Valid), report
     assert report.packages == [
@@ -57,6 +63,26 @@ def test_the_835_map_gives_a_stack_the_core_accepts(tmp_path):
         "oxedi/transaction-set/005010/835",
         "oxedi/guide/005010/835/X221A1",
     ]
+
+
+def test_the_built_in_5010_packages_are_what_the_tool_regenerates(tmp_path):
+    command = ["make", "-s", "builtin-packages", f"OUT={tmp_path}", f"PYTHON={sys.executable}"]
+    run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
+    assert run.returncode == 0, run.stdout + run.stderr
+    drifted = [name for name in BUILTIN_5010_835 if (tmp_path / name).read_bytes() != (BUILTIN_DIR / name).read_bytes()]
+    assert drifted == [], f"{', '.join(drifted)} differ from what the tool writes: run make builtin-packages and read the diff"
+
+
+def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
+    # A scale sets a column's decimal type; no map holds one, so the supplement must give all five.
+    segments = json.loads((BUILTIN_DIR / "dictionary/005010.json").read_text())["spec"]["segments"]
+    scales = {
+        f"{segment}{int(position):02d}": element["scale"]
+        for segment, definition in segments.items()
+        for position, element in definition["elements"].items()
+        if "scale" in element
+    }
+    assert scales == {"CUR03": 6, "CLP12": 4, "CLP13": 4, "MOA01": 4, "TS216": 4}
 
 
 def test_the_837p_map_is_read_and_its_findings_are_the_known_kinds(tmp_path):
@@ -72,6 +98,9 @@ def test_the_837p_map_is_read_and_its_findings_are_the_known_kinds(tmp_path):
 
 
 def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
+    # Valid means the packages load and resolve. Loop 2300 is written once, under 2000B, so a
+    # claim under a patient is read as the subscriber's with no diagnostic; and the three loops
+    # reported as opening on several codes take any NM1 their siblings do not name.
     generate(tmp_path, [MAP_835, MAP_837P])
     report = validate(tmp_path, "837", "837/X222A1")
     assert isinstance(report, Valid), report
@@ -81,3 +110,132 @@ def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
         "oxedi/transaction-set/005010/837",
         "oxedi/guide/005010/837/X222A1",
     ]
+
+
+@dataclass(frozen=True)
+class Generated4010:
+    """What the tool writes from the 4010 map with no supplement and no envelope: its finding
+    lines, and its stack composed over the built-in 4010 envelope."""
+
+    findings: list[str]
+    spec: Spec
+
+
+@pytest.fixture(scope="module")
+def generated_4010(tmp_path_factory) -> Generated4010:
+    out = tmp_path_factory.mktemp("4010")
+    findings = generate(out, [MAP_4010])
+    names = ("dictionary/004010.json", "transaction-set/004010/835.json", "guide/004010/835/X091A1.json")
+    dictionary, transaction_set, guide = [(out / name).read_text() for name in names]
+    envelopes = [builtin_package("oxedi/envelope/005010"), builtin_package("oxedi/envelope/004010")]
+    return Generated4010(findings, Spec.from_packages(guide, [*envelopes, dictionary, transaction_set]))
+
+
+def structure(spec: Spec) -> dict[str, tuple[object, ...]]:
+    """Each loop by name as (parent, trigger, end, usage, max), and each occurrence by `loop/name`
+    as (segment, pos, qualifier, usage, max, elements), with the defaults written out; an
+    occurrence's elements are what it narrows of each (usage, codes, lengths)."""
+    shape: dict[str, tuple[object, ...]] = {}
+    for name, loop in json.loads(spec.to_json())["loops"].items():
+        trigger = json.dumps(loop["trigger"], sort_keys=True)
+        shape[name] = (loop.get("parent"), trigger, loop.get("end"), loop.get("usage", "situational"), loop.get("max", "unbounded"))
+        for occurrence, held in loop.get("occurrences", {}).items():
+            qualifier = json.dumps(held.get("qualifier"), sort_keys=True)
+            usage, most = held.get("usage", "situational"), held.get("max", "unbounded")
+            narrowed = json.dumps(held.get("elements", {}), sort_keys=True)
+            shape[f"{name}/{occurrence}"] = (held["segment"], held["pos"], qualifier, usage, most, narrowed)
+    return shape
+
+
+def without_names(element: dict[str, object]) -> dict[str, object]:
+    """An element as the comparison reads it: every key but its name, the built-in 4010 keeping the
+    hand-written 5010 names until the naming of elements is decided."""
+    kept = {key: value for key, value in element.items() if key != "name"}
+    if isinstance(kept.get("composite"), dict):
+        kept["composite"] = {part: without_names(held) for part, held in kept["composite"].items()}
+    return kept
+
+
+def elements(spec: Spec) -> dict[str, dict[str, object]]:
+    """Each element of the dictionary by its reference (`GS08`), without names."""
+    segments = json.loads(spec.to_json())["segments"]
+    return {
+        f"{segment}{int(position):02d}": without_names(element)
+        for segment, definition in segments.items()
+        for position, element in definition.get("elements", {}).items()
+    }
+
+
+def assert_differ_only_where_accepted(built: dict, mapped: dict, accepted: dict[str, str]) -> None:
+    """The keys where the built-in 4010 and its map differ are those of `accepted`; any other names
+    its key and both values."""
+    differing = {key for key in built.keys() | mapped.keys() if built.get(key) != mapped.get(key)}
+    unexplained = [f"{key}: built-in {built.get(key)}, map {mapped.get(key)}" for key in sorted(differing - accepted.keys())]
+    assert unexplained == [], "the built-in 4010 and its map differ:\n" + "\n".join(unexplained)
+    assert sorted(differing) == sorted(accepted), "an accepted difference is gone: remove it from its table"
+
+
+# The occurrences the built-in 4010 names apart from its map, by the map's name: the 4010 guide
+# composes over the 5010 transaction set and keeps its name for the payer's PER.
+RENAMED = {"1000A/payer_contact_information": "1000A/payer_business_contact_information"}
+
+
+def test_the_4010_map_gives_the_structure_the_built_in_4010_composes(generated_4010):
+    assert finding_kinds(generated_4010.findings) == {"composite without components": 2}
+    mapped = {RENAMED.get(key, key): shape for key, shape in structure(generated_4010.spec).items()}
+    assert_differ_only_where_accepted(structure(Spec.builtin(Version.V4010)), mapped, {})
+
+
+@dataclass(frozen=True)
+class KeptApart:
+    """A value of the built-in 4010 dictionary that is not the map's, and why."""
+
+    segment: str
+    position: str
+    key: str
+    built_in: object
+    mapped: object
+    reason: str
+
+
+KEPT_APART = [
+    KeptApart(
+        "GS", "8", "codes", ["004010", "004010X091", "004010X091A1"], ["004010X091A1"],
+        "4010 files without the addenda declare 004010X091 or bare 004010; a narrower list would "
+        "select the 4010 spec by the version declaration and then reject its own GS08",
+    ),
+    KeptApart(
+        "MIA", "2", "max", 18, 15,
+        "pyx12's 4010 map gives MIA02 data element 380, a quantity of at most 15; an amount is "
+        "data element 782, at most 18, as the 5010 map has it",
+    ),
+]
+
+
+def element_value(spec: Spec, kept: KeptApart):
+    value = json.loads(spec.to_json())["segments"][kept.segment]["elements"][kept.position][kept.key]
+    return sorted(value) if isinstance(value, list) else value
+
+
+def reference(kept: KeptApart) -> str:
+    return f"{kept.segment}{int(kept.position):02d}"
+
+
+# The element differences between the built-in 4010 and its map that are kept on purpose.
+SCALE = "no map holds a scale; the 4010 takes the 5010 dictionary's, which set the columns' decimal type"
+ACCEPTED_ELEMENTS = {
+    **{reference(kept): kept.reason for kept in KEPT_APART},
+    **dict.fromkeys(("CLP12", "CLP13", "CUR03", "MOA01", "TS216"), SCALE),
+    "REF04": "the 4010 map marks REF04 not used and gives it no components; the 4010 takes the 5010 "
+    "dictionary's, X12 composite C040",
+}
+
+
+def test_the_4010_map_gives_the_elements_the_built_in_4010_defines(generated_4010):
+    assert_differ_only_where_accepted(elements(Spec.builtin(Version.V4010)), elements(generated_4010.spec), ACCEPTED_ELEMENTS)
+
+
+@pytest.mark.parametrize("kept", KEPT_APART, ids=lambda kept: f"{reference(kept)} {kept.key}")
+def test_the_built_in_4010_keeps_what_it_holds_apart_from_the_map(generated_4010, kept):
+    assert element_value(Spec.builtin(Version.V4010), kept) == kept.built_in
+    assert element_value(generated_4010.spec, kept) == kept.mapped

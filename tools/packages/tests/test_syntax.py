@@ -1,7 +1,9 @@
 import unittest
+from itertools import product
 
 from tools.packages.maps.model import Bounded, ElementPlace, SegmentPlace, Usage
 from tools.packages.maps.syntax import (
+    _can_break,
     DropReason,
     DroppedRule,
     Located,
@@ -98,3 +100,30 @@ class SyntaxTest(unittest.TestCase):
             with self.subTest(rule=rule, usages="breakable"):
                 result = syntax_of([stating, place(200, usages=breakable, loop="B")], DEFINED)
                 self.assertEqual((result.kept, result.dropped[0].reason), ((), DropReason.NOT_AT_EVERY_PLACE))
+
+    def test_the_closed_form_agrees_with_every_presence(self):
+        broken = {
+            "P": lambda on: any(on) and not all(on),
+            "R": lambda on: not any(on),
+            "E": lambda on: sum(on) > 1,
+            "C": lambda on: on[0] and not all(on[1:]),
+            "L": lambda on: on[0] and not any(on[1:]),
+        }
+        for kind, check in broken.items():
+            for size in range(2, 5):
+                for usages in product((R, S, N, None), repeat=size):
+                    rule = kind + "".join(f"{p:02d}" for p in range(1, size + 1))
+                    listed = {9: N, **{p: u for p, u in enumerate(usages, 1) if u is not None}}
+                    free = [p for p in range(1, size + 1) if listed.get(p) is S]
+                    every = (
+                        check([dict(zip(free, chosen)).get(p, listed.get(p) is R) for p in range(1, size + 1)])
+                        for chosen in product((False, True), repeat=len(free))
+                    )
+                    with self.subTest(rule=rule, usages=usages):
+                        self.assertEqual(_can_break(rule, place(100, usages=listed).place), any(every))
+
+    def test_a_rule_of_twenty_positions_is_judged_without_enumerating(self):
+        every = {p: S for p in range(1, 21)}
+        names = "".join(f"{p:02d}" for p in range(1, 21))
+        self.assertTrue(_can_break("E" + names, place(100, usages=every).place))
+        self.assertFalse(_can_break("R" + names, place(100, usages={**every, 1: R}).place))

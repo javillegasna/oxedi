@@ -1,7 +1,8 @@
 //! Parse, write the tables back, parse again: the tables match on every
 //! column the writer consumes, and the written file reads without a
-//! diagnostic, for every sample and fixture that reads clean and balances.
-//! The others are refused when written strictly, with exactly the findings
+//! diagnostic, for every sample and fixture that reads clean and balances;
+//! a kept file is written with its own findings allowed and reads back with
+//! them. The others are refused when written strictly, with exactly the findings
 //! that `allow_findings` returns along with a file that still parses into the
 //! spec's tables.
 
@@ -13,7 +14,6 @@ use oxedi_core::{column::Tables, document::Document, process::Processor, spec::S
 /// The files that read without a diagnostic.
 const CLEAN: &[&str] = &[
     "edi835_test_davisvision.RMT",
-    "edi835_test_eyemed.RMT",
     "edi835_test_united.rmt",
     "edi835_test_versant.RMT",
     "emedny_sample.txt",
@@ -23,6 +23,21 @@ const CLEAN: &[&str] = &[
     "edge_cases_5010_sample.txt",
     "edge_cases_4010_sample.txt",
 ];
+
+/// The real payer file whose rendering provider name lacks the NM108 and NM109
+/// the guide requires: strict writing refuses it, so it is written with exactly
+/// those findings allowed and then checked as a clean file is. Each file maps to
+/// the element each of its diagnostics names, in order.
+const KEPT: &[(&str, &[&str])] = &[("edi835_test_eyemed.RMT", &["NM108", "NM109"])];
+
+/// Whether `texts` name exactly `elements`, one each, in order.
+fn name_in_order(texts: &[String], elements: &[&str]) -> bool {
+    texts.len() == elements.len()
+        && texts
+            .iter()
+            .zip(elements)
+            .all(|(text, element)| text.contains(&format!("element {element} ")))
+}
 
 /// 2024-01-01 at 12:30.
 fn envelope() -> Envelope {
@@ -83,17 +98,36 @@ fn read(spec: &Spec, bytes: &[u8]) -> (Tables, Vec<String>) {
 fn clean_files_write_back_to_the_same_tables() {
     let (five, four) = common::builtins();
     for (name, bytes, delims) in common::all_files() {
-        if !CLEAN.contains(&name.as_str()) {
+        let kept = KEPT
+            .iter()
+            .find(|(file, _)| *file == name)
+            .map(|(_, own)| *own);
+        let Some(own) = kept.or(CLEAN.contains(&name.as_str()).then_some(&[][..])) else {
             continue;
-        }
+        };
         let (spec, tables, diagnostics) = common::run_builtin(&five, &four, &bytes, delims, None);
-        assert!(diagnostics.is_empty(), "{name} reads clean");
-        let written = match write(spec, &tables, &envelope()) {
-            Ok(written) => written,
+        let texts: Vec<String> = diagnostics.iter().map(ToString::to_string).collect();
+        assert!(
+            name_in_order(&texts, own),
+            "{name} reads with its own diagnostics: {texts:?}"
+        );
+        let written = match write_with_findings(spec, &tables, &envelope()) {
+            Ok((written, findings)) => {
+                let texts: Vec<String> = findings.iter().map(ToString::to_string).collect();
+                assert!(name_in_order(&texts, own), "{name}: {texts:?}");
+                written
+            }
             Err(error) => panic!("{name}: {error}"),
         };
+        if own.is_empty() {
+            assert_eq!(
+                write(spec, &tables, &envelope()).ok(),
+                Some(written.clone()),
+                "{name}"
+            );
+        }
         let (again, diagnostics) = read(spec, &written);
-        assert_eq!(diagnostics, Vec::<String>::new(), "{name}");
+        assert!(name_in_order(&diagnostics, own), "{name}: {diagnostics:?}");
         assert_eq!(differences(&tables, &again), Vec::<String>::new(), "{name}");
         let rows: usize = tables.iter().map(|table| table.len()).sum();
         println!("{name}: {rows} rows, {} bytes written", written.len());

@@ -17,13 +17,15 @@ are written without a qualifier and reported, as the core refuses such a loop.""
 
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import replace
-from typing import TypeVar
 
+from .envelope import Envelope
 from .findings import Finding, FindingKind
 from .loops import Loops, NamedPlace, WrittenLoop, loops
 from .maps.model import ElementPlace, SegmentPlace, TransactionMap, Usage
+from .maps.places import group_by
+from .maps.refs import pos, ref
 from .model import (
     AUTHOR,
     TRANSACTION,
@@ -43,7 +45,6 @@ from .model import (
 )
 
 FORMAT = 2
-_Place = TypeVar("_Place")
 # The types the core holds as numbers, on which it refuses a list of codes.
 _NUMERIC = re.compile(r"N[0-9]|R")
 # The walk keeps only the loops and places a map uses, so every usage it gives is one of these.
@@ -164,25 +165,16 @@ def _overlap(segment: str, places: Sequence[NamedPlace], listing: _Listing) -> s
     if not listing:
         return f"no element of {segment} lists codes at every one of {names}; {_REFUSED}"
     path, listed = listing[0]
-    ref = segment + "-".join(f"{position:02d}" for position in path)
-    return f"{ref} lists {', '.join(_shared(listed))} at more than one of {names}; {_REFUSED}"
+    return f"{ref(segment, *path)} lists {', '.join(_shared(listed))} at more than one of {names}; {_REFUSED}"
 
 
-def _externals(elements: Sequence[ElementPlace], ref: str) -> Iterator[tuple[str, str]]:
+def _externals(elements: Sequence[ElementPlace], segment: str, above: _Path = ()) -> Iterator[tuple[str, str]]:
     """The external code sets the elements name, each with the reference of its element."""
     for element in elements:
-        here = f"{ref}{element.position:02d}"
+        path = (*above, element.position)
         if element.external_codes is not None:
-            yield here, element.external_codes
-        yield from _externals(element.parts, f"{here}-")
-
-
-def _by_segment(places: Iterable[_Place], segment: Callable[[_Place], str]) -> dict[str, list[_Place]]:
-    """The places of each segment, the segments in the order the map first holds them."""
-    found: dict[str, list[_Place]] = {}
-    for place in places:
-        found.setdefault(segment(place), []).append(place)
-    return found
+            yield ref(segment, *path), element.external_codes
+        yield from _externals(element.parts, segment, path)
 
 
 def _every_place(walked: Loops) -> Iterator[SegmentPlace]:
@@ -215,10 +207,10 @@ class _Segments:
 
     def _unknown(self, segment: str, places: Sequence[SegmentPlace]) -> None:
         named = sorted({pair for place in places for pair in _externals(place.elements, segment)})
-        for ref, code_set in named:
+        for name, code_set in named:
             if code_set not in self.code_sets:
                 detail = f'names code set "{code_set}", which the code set file does not hold; its codes are left open'
-                self.findings.append(Finding(FindingKind.UNKNOWN_CODE_SET, (segment, ref), detail))
+                self.findings.append(Finding(FindingKind.UNKNOWN_CODE_SET, (segment, name), detail))
 
     def kept(self, segment: str, narrowed: Sequence[Narrowing]) -> tuple[Narrowing, ...]:
         """`narrowed` without the elements the dictionary does not define, each reported once. A
@@ -230,7 +222,7 @@ class _Segments:
         undefined = {(segment, n.position) for n in narrowed if n.position not in defined} - self.reported
         for _, position in sorted(undefined):
             detail = "the dictionary does not define it, so the guide does not narrow it"
-            self.findings.append(Finding(FindingKind.NARROWS_AN_UNDEFINED_ELEMENT, (segment, f"{position:02d}"), detail))
+            self.findings.append(Finding(FindingKind.NARROWS_AN_UNDEFINED_ELEMENT, (segment, pos(position)), detail))
         self.reported |= undefined
         return self._uncoded(segment, [n for n in narrowed if n.position in defined], ())
 
@@ -246,9 +238,8 @@ class _Segments:
             return replace(narrowing, parts=parts)
         if (segment, path) not in self.uncoded:
             self.uncoded.add((segment, path))
-            ref = "-".join(f"{position:02d}" for position in path)
             detail = f"lists {', '.join(narrowing.codes)} on a number, which the core does not allow; left open"
-            self.findings.append(Finding(FindingKind.CODES_ON_A_NUMBER, (segment, ref), detail))
+            self.findings.append(Finding(FindingKind.CODES_ON_A_NUMBER, (segment, "-".join(map(pos, path))), detail))
         return replace(narrowing, codes=(), parts=parts)
 
     def segment(self, segment: str, places: Sequence[SegmentPlace]) -> SegmentNarrowing:
@@ -291,7 +282,7 @@ class _Occurrences:
     def of(self, places: Sequence[NamedPlace], path: tuple[str, ...]) -> tuple[GuideOccurrence, ...]:
         """The occurrences of one loop; `path` is the loop's map path, for a finding."""
         qualifiers: dict[str, Qualifier] = {}
-        for segment, group in _by_segment(places, lambda named: named.place.segment).items():
+        for segment, group in group_by(places, lambda named: named.place.segment).items():
             if len(group) > 1:
                 qualifiers |= self._qualifiers(segment, group, path)
         return tuple(self._occurrence(named, qualifiers.get(named.name)) for named in places)
@@ -311,19 +302,29 @@ def _header(model: TransactionMap) -> Header:
     )
 
 
+def _beyond_envelope(narrowed: Sequence[SegmentNarrowing], envelope: Envelope) -> tuple[SegmentNarrowing, ...]:
+    """`narrowed` as what each segment says beyond the envelope's; a segment left with nothing goes."""
+    built = (SegmentNarrowing(n.segment, _beyond_all(n.elements, envelope.get(n.segment, ()))) for n in narrowed)
+    return tuple(n for n in built if n.elements)
+
+
 def guide(
     model: TransactionMap,
     dictionary: DictionaryPackage,
     code_sets: Mapping[str, frozenset[str]],
+    envelope: Envelope,
 ) -> tuple[GuidePackage, tuple[Finding, ...]]:
-    """The guide of `model` over `dictionary`, with the code sets of the code set file. The walk's
-    own findings are the transaction-set package's, so they are not reported again."""
+    """The guide of `model` over `dictionary`, with the code sets of the code set file. A segment
+    the envelope states writes only what goes beyond it, and one left with nothing is not written;
+    an occurrence still narrows beyond the segment's whole narrowing. The walk's own findings are
+    the transaction-set package's, so they are not reported again."""
     walked = loops(model)
     narrower = _Segments(dictionary, code_sets)
-    by_segment = _by_segment(_every_place(walked), lambda place: place.segment)
+    by_segment = group_by(_every_place(walked), lambda place: place.segment)
     built = [narrower.segment(segment, places) for segment, places in by_segment.items()]
-    segments = tuple(narrowed for narrowed in built if narrowed.elements)
-    occurrences = _Occurrences(narrower, segments)
+    whole = tuple(narrowed for narrowed in built if narrowed.elements)
+    segments = _beyond_envelope(whole, envelope)
+    occurrences = _Occurrences(narrower, whole)
     transaction = occurrences.of(walked.transaction, (TRANSACTION,))
     spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments)
     return GuidePackage(_header(model), spec), tuple(narrower.findings)

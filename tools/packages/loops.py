@@ -76,11 +76,10 @@ def _field(name: str, there: object, here: object) -> str:
     return f"its {name} is {_shown(there)} there and {_shown(here)} here"
 
 
-def _difference(written: LoopNode, again: LoopNode) -> str:
+def _differences(written: LoopNode, again: LoopNode) -> list[str]:
     """How the copy met again differs from the written one, field by field."""
     pairs = [(f.name, getattr(written, f.name), getattr(again, f.name)) for f in fields(LoopNode)]
-    differing = [_field(name, there, here) for name, there, here in pairs if there != here]
-    return f"; {'; '.join(differing)}; equal otherwise" if differing else ", which this copy equals"
+    return [_field(name, there, here) for name, there, here in pairs if there != here]
 
 
 @dataclass
@@ -115,12 +114,19 @@ class _Walk:
         """Writes the loop the first time its xid is met; a package has one loop per name, so a
         loop met again is reported with how it differs from the written one, not written."""
         if node.xid in self.written:
-            first, written = self.written[node.xid]
-            detail = f"written once, at {'/'.join(first)}{_difference(written, node)}"
-            self.findings.append(Finding(FindingKind.LOOP_UNDER_TWO_PARENTS, here, detail))
+            self.findings.append(Finding(FindingKind.LOOP_UNDER_TWO_PARENTS, here, self.again(node)))
             return
         self.written[node.xid] = (here, node)
         self.loops.append(WrittenLoop(node, parent, here, _named(self.located(node, here, table))))
+
+    def again(self, node: LoopNode) -> str:
+        """What a loop met again says: where it was written and how this copy differs from that one."""
+        first, written = self.written[node.xid]
+        read = "a copy under this parent is read under that one, with no diagnostic"
+        differing = _differences(written, node)
+        if not differing:
+            return f"written once, at {'/'.join(first)}, which this copy equals; {read}"
+        return f"written once, at {'/'.join(first)}; {read}; {'; '.join(differing)}; equal otherwise"
 
     def located(self, node: LoopNode, here: tuple[str, ...], table: int) -> list[tuple[Located, int]]:
         return [(Located(self.source, here, place), table) for place in node.segments]

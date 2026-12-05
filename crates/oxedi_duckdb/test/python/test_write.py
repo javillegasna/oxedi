@@ -38,8 +38,8 @@ ENVELOPES = {
         ", control_number 7, line_break true, usage_indicator 'T'",
     ),
 }
-ACCEPTED = 11
-REFUSED = 25
+ACCEPTED = 10
+REFUSED = 26
 
 # The (file, version) pairs by outcome, filled in the first time they are needed.
 _outcomes: dict[str, list[tuple[pathlib.Path, str]]] = {}

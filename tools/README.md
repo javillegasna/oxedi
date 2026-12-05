@@ -33,13 +33,30 @@ and imports nothing from pyx12, and a map it cannot hold in the model is a `MapE
 file, the node path, the problem and the fix. `tests/packages.sh` runs its tests on small
 invented maps; `.github/scripts/lint.sh` runs it with the other tool tests.
 
-`python3 -m tools.packages --maps DIR --map FILE ... --out DIR` is the command: it writes the
+`python3 -B -m tools.packages --maps DIR --map FILE ... --out DIR` (run from the repository root) is the command: it writes the
 dictionary of the maps' release and each map's transaction set and guide under `--out`, prints one
 line per finding and their count (findings do not fail it; an error exits 2). What no map holds (a
 guide's `version` and `balancing`, a dictionary element's `scale`) comes from a `--supplement`
-file, `{"package": id, "reason": text, "patch": {...}}`, an RFC 7386 patch of that package's `spec`
-that must say why. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
-of the pyx12 installed in `.venv`, which it finds without importing pyx12.
+file: a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`, each an RFC 7386
+patch of that package's `spec` that must say why, merged in file order. Every package, supplemented
+or not, is written in the layout of the built-in packages. An empty list, an entry without a
+reason or patch, a package the run does not generate, and a patch leaf that changes nothing (a
+value the package already holds, a `null` for a key it lacks, an empty object), a leaf that changes
+the kind of what it replaces, a `null` inside a list, a number that is not finite, and a new
+segment, element, loop or occurrence without the keys it needs (a stub left by a patch over a member
+the maps renamed or moved) are refused, so a supplement that stops
+applying is noticed. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
+of the pyx12 installed in `.venv`, which it finds without importing pyx12. With `--envelope FILE`
+(`ENVELOPE=file` for make), a full envelope package, each guide leaves out what that package
+already states of the envelope segments' elements, and writes only what goes beyond it. The built-in
+5010 835 dictionary, transaction set and guide are this command's output: `make builtin-packages`
+regenerates them from pyx12's 835 map and `packages/supplements/005010-835.json`, and a Python test fails
+when the committed files differ from what it writes.
+The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
+four-digit space) and composites without an xid (named by their reference). The built-in 4010 is not
+generated: its packages are hand-written deltas over the 5010 ones, and
+`crates/oxedi_py/tests/test_generated_packages.py` compares what they compose to with what the tool
+writes from the 4010 835 map, each difference kept on purpose listed with its reason.
 
 ## sandbox
 

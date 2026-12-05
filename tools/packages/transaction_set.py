@@ -10,6 +10,7 @@ from itertools import combinations
 from .findings import Finding, FindingKind
 from .loops import NamedPlace, WrittenLoop, loops
 from .maps.model import SegmentPlace, TransactionMap, Usage
+from .maps.refs import ref
 from .model import (
     AUTHOR,
     Header,
@@ -65,7 +66,7 @@ def _loop(loop: WrittenLoop, siblings: Sequence[str], findings: list[Finding]) -
             Finding(
                 FindingKind.TRIGGER_ON_SEVERAL_CODES,
                 loop.path,
-                f"{opener.segment}{position:02d} lists {', '.join(codes)} and {', '.join(others)} "
+                f"{ref(opener.segment, position)} lists {', '.join(codes)} and {', '.join(others)} "
                 f"open on {opener.segment} under {loop.parent} too; written without a condition",
             )
         )
@@ -79,7 +80,7 @@ def _excludes(first: Trigger, second: Trigger) -> bool:
 
 
 def _condition(trigger: Trigger) -> str:
-    asked = [f"{trigger.segment}{position:02d} {code}" for position, code in trigger.where]
+    asked = [f"{ref(trigger.segment, position)} {code}" for position, code in trigger.where]
     return " and ".join(asked) or f"any {trigger.segment}"
 
 

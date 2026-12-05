@@ -52,6 +52,13 @@ fn out_of_sequence(found: &str, level: usize, opened_at: usize, at: (usize, &str
     )
 }
 
+fn no_earlier_level(found: &str, under: (&str, usize, usize), at: (usize, &str)) -> String {
+    let ((name, ordinal, opened_at), (segment, path)) = (under, at);
+    format!(
+        "SNIP 2 · LV02 names no earlier hierarchical level; the file's order nests this level under loop {name}#{ordinal} opened at segment #{opened_at}: write that level's id · segment #{segment}, element 2 · at {path} · datum \"{found}\""
+    )
+}
+
 fn not_enclosing(found: &str, under: (&str, usize, usize), at: (usize, &str)) -> String {
     let ((name, ordinal, opened_at), (segment, path)) = (under, at);
     format!(
@@ -80,9 +87,7 @@ fn levels_are_checked_when_they_open() {
         (
             "pointer_to_no_earlier_level",
             "LV*1**A~LV*2*1*B~LV*3*9*C~",
-            vec![
-                "SNIP 2 · LV02 names no earlier hierarchical level; the file's order nests this level under loop b#1 opened at segment #2: write that level's id · segment #3, element 2 · at top#1/a#1/b#1/c#1 · datum \"9\"".to_string(),
-            ],
+            vec![no_earlier_level("9", ("b", 1, 2), (3, "top#1/a#1/b#1/c#1"))],
         ),
         (
             "pointer_to_a_closed_level",
@@ -110,6 +115,26 @@ fn levels_are_checked_when_they_open() {
             "id_not_a_number",
             "LV*1**A~LV*X*1*B~LV*3*X*C~",
             vec![out_of_sequence("X", 2, 0, (2, "top#1/a#1/b#1"))],
+        ),
+        (
+            "id_over_u64",
+            "LV*1**A~LV*18446744073709551616*1*B~",
+            vec![out_of_sequence("18446744073709551616", 2, 0, (2, "top#1/a#1/b#1"))],
+        ),
+        (
+            "pointer_over_u64",
+            "LV*1**A~LV*2*18446744073709551617*B~",
+            vec![no_earlier_level("18446744073709551617", ("a", 1, 1), (2, "top#1/a#1/b#1"))],
+        ),
+        (
+            "id_as_a_composite",
+            "LV*1**A~LV*2:1*1*B~",
+            vec![out_of_sequence("2:1", 2, 0, (2, "top#1/a#1/b#1"))],
+        ),
+        (
+            "pointer_as_a_composite",
+            "LV*1**A~LV*2*1:1*B~",
+            vec![no_earlier_level("1:1", ("a", 1, 1), (2, "top#1/a#1/b#1"))],
         ),
         ("empty_id_and_empty_pointer", "LV*1**A~LV**1*B~LV*3**C~", vec![]),
         ("pointer_to_a_level_without_an_id", "LV*1**A~LV*2*1*C~", vec![]),

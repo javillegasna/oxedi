@@ -25,6 +25,14 @@ to the duplicate check. A block that only lists modules (`mod` lines) is not a d
 hand-written measurements and blocks. CONTRIBUTING.md (Complexity) explains the targets and the
 baseline.
 
+## packages
+
+The tools that build oxedi packages from implementation-guide sources. `packages/maps` reads a
+pyx12 v1 map into a typed model (`read_map`); it parses the XML file with the standard library
+and imports nothing from pyx12, and a map it cannot hold in the model is a `MapError` naming the
+file, the node path, the problem and the fix. `tests/packages.sh` runs its tests on small
+invented maps; `.github/scripts/lint.sh` runs it with the other tool tests.
+
 ## sandbox
 
 The container `make sandbox` builds and tests in. `Dockerfile` is the pinned image, and

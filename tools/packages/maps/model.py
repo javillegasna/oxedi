@@ -32,7 +32,8 @@ Repeat = Bounded | Unbounded
 
 @dataclass(frozen=True, slots=True)
 class ElementPlace:
-    """An element, or a composite when `parts` is not empty (its components)."""
+    """An element, or a composite (`composite`) with its components in `parts`: a composite a map
+    does not use has none."""
 
     position: int
     data_element: str
@@ -42,6 +43,7 @@ class ElementPlace:
     external_codes: str | None
     repeat: Repeat
     regex: tuple[str, ...]
+    composite: bool
     parts: tuple["ElementPlace", ...]
 
 
@@ -74,4 +76,5 @@ class TransactionMap:
     release: str
     guide: str
     source: str
+    xid: str
     root: LoopNode

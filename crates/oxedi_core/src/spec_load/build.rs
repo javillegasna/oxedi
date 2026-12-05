@@ -239,7 +239,7 @@ fn compile_loop_headers(build: &mut Build<'_>) -> Result<(), SpecError> {
     let model = build.model;
     build.spec.loops = plan_copies(model)?
         .into_iter()
-        .map(|copy| compile_loop(copy.name, &model.loops[copy.name], copy.parent))
+        .map(|copy| compile_loop(&model.loops[copy.name], copy))
         .collect::<Result<_, _>>()?;
     build.spec.first_copies = first_copies(&build.spec.loops);
     Ok(())

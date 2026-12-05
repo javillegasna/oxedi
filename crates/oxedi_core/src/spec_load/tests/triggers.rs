@@ -48,7 +48,7 @@ fn an_unknown_key_is_rejected_with_its_key_path() {
         ),
         (
             loop_json(r#"{"trigger":{"segment":"AA"},"typo":1}"#),
-            "spec: at loops.env.typo: unknown field `typo`, expected one of `parent`, `end`, `max`, `usage`, `occurrences`, `trigger`, `control`",
+            "spec: at loops.env.typo: unknown field `typo`, expected one of `parent`, `end`, `max`, `usage`, `under`, `occurrences`, `trigger`, `control`",
         ),
         (
             loop_json(r#"{"trigger":{"segment":"AA","wher":{}}}"#),

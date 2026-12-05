@@ -169,6 +169,8 @@ mod by_module {
     use oxedi_core::spec_load::TextOrList;
     use oxedi_core::spec_load::TransactionSet;
     use oxedi_core::spec_load::TriggerModel;
+    use oxedi_core::spec_load::UnderModel;
+    use oxedi_core::spec_load::UnderProblem;
     use oxedi_core::spec_load::UnknownVersion;
     use oxedi_core::spec_load::Version;
     use oxedi_core::spec_load::VersionError;

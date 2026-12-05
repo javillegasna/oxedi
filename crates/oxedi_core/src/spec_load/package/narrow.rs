@@ -13,7 +13,7 @@ use crate::message::render_key;
 use crate::spec::Usage;
 use crate::spec_load::model::{
     ElementEntryModel, ElementModel, LoopModel, OccurrenceModel, QualifierModel, SegmentModel,
-    SpecModel,
+    SpecModel, UnderModel,
 };
 
 /// Every difference of `next` from `prev`, in a fixed order: the name, the segments in
@@ -156,6 +156,7 @@ impl Walk {
         self.optional("control", &before.control, &after.control, Walk::whole);
         self.usage(before.usage, after.usage);
         self.limit("max", Limit::Max, before.max, after.max);
+        self.entries("under", &before.under, &after.under, Walk::under);
         let (held, now) = (&before.occurrences, &after.occurrences);
         self.entries("occurrences", held, now, Walk::occurrence);
     }
@@ -177,6 +178,16 @@ impl Walk {
             &after.elements,
             Walk::element_entry,
         );
+    }
+
+    // A copy's usage and maximum under one parent, as the loop's are; a usage
+    // it leaves out is the loosest one.
+    fn under(&mut self, before: &UnderModel, after: &UnderModel) {
+        self.usage(
+            before.usage.unwrap_or_default(),
+            after.usage.unwrap_or_default(),
+        );
+        self.limit("max", Limit::Max, before.max, after.max);
     }
 
     // An entry narrows its element in the facets it sets; a usage it leaves out

@@ -449,3 +449,32 @@ fn a_change_of_syntax_rules_is_reported_by_inclusion() {
         assert_eq!(found, expected, "{patch}");
     }
 }
+
+#[test]
+fn a_patch_may_not_loosen_under() {
+    let with = |usage: &str| {
+        let mut model = base();
+        merge_patch(
+            &mut model,
+            &loop_a(json!({"under": {"c": {"usage": usage}}})),
+        );
+        SpecModel::from_value(&model).unwrap()
+    };
+    let id = PackageId::parse(D).unwrap();
+    let kinds = |before: &SpecModel, after: &SpecModel| -> Vec<(String, ChangeKind)> {
+        (differences(&id, before, after).into_iter())
+            .map(|change| (change.path, change.kind))
+            .collect()
+    };
+    let (required, situational) = (with("required"), with("situational"));
+    let path = "loops.a.under.c.usage".to_string();
+    let words = ("\"required\"", "\"situational\"");
+    assert_eq!(
+        kinds(&required, &situational),
+        [(path.clone(), widened(words.0, words.1))]
+    );
+    assert_eq!(
+        kinds(&situational, &required),
+        [(path, narrowed(words.1, words.0))]
+    );
+}

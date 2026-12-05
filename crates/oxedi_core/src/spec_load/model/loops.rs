@@ -22,6 +22,9 @@ spec_object! {
     max: Option<usize>, optional;
     /// Whether every instance of the parent holds one.
     usage: Usage, default_or_null;
+    /// The usage and maximum of the copy under each parent that sets its
+    /// own, by parent name; a guide's, for a loop with a parent list.
+    under: BTreeMap<String, UnderModel>, default;
     /// The occurrences an instance holds, by name.
     occurrences: BTreeMap<String, OccurrenceModel>, default;
     /// The segment, and the element values, that open an instance.
@@ -29,6 +32,16 @@ spec_object! {
     /// The counts the end segment checks, when it checks any.
     #[serde(default, deserialize_with = "present")]
     control: Option<ControlModel>, optional;
+}
+
+spec_object! {
+    /// The usage and maximum of a loop's copy under one parent, each the
+    /// loop's own when absent.
+    UnderModel, "an under object";
+    /// Whether every instance of that parent holds one.
+    usage: Option<Usage>, optional;
+    /// The most instances that parent holds.
+    max: Option<usize>, optional;
 }
 
 spec_object! {

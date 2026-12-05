@@ -2,8 +2,9 @@
 
 use std::fmt;
 
-use crate::problem::text::TriggerConditions;
+use crate::problem::text::{TriggerConditions, render_names};
 use crate::spec::Trigger;
+use crate::spec_load::UnderProblem;
 
 /// The parent of sibling loops as a message names it: quoted, or `the root`.
 pub(super) struct Under<'a>(pub(super) Option<&'a str>);
@@ -40,4 +41,37 @@ pub(super) fn write_ambiguous(
         String::from_utf8_lossy(&trigger.segment)
     )?;
     write!(f, "{}", TriggerConditions(trigger))
+}
+
+/// A loop's `under` that its parents cannot take, and what to write instead.
+pub(super) fn write_under(
+    f: &mut fmt::Formatter<'_>,
+    loop_name: &str,
+    problem: &UnderProblem,
+) -> fmt::Result {
+    match problem {
+        UnderProblem::NotAParent { key, parents } => write!(
+            f,
+            "loop {loop_name:?} sets \"under\" for {key:?}, which is not one of its parents {}: \
+             key \"under\" by a parent the transaction set gives the loop",
+            render_names(parents)
+        ),
+        UnderProblem::OneParent {
+            parent: Some(parent),
+        } => write!(
+            f,
+            "loop {loop_name:?} has \"under\", but it sits under one parent, {parent:?}: write \
+             \"usage\" and \"max\" on the loop itself"
+        ),
+        UnderProblem::OneParent { parent: None } => write!(
+            f,
+            "loop {loop_name:?} has \"under\", but it is a top loop: write \"usage\" and \"max\" \
+             on the loop itself"
+        ),
+        UnderProblem::ZeroMax { parent } => write!(
+            f,
+            "loop {loop_name:?} has \"max\" 0 under {parent:?}; a loop that may appear appears at \
+             least once"
+        ),
+    }
 }

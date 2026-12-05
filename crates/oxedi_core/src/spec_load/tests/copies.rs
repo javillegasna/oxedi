@@ -1,6 +1,6 @@
 //! A loop under several parents: one compiled copy per copy of each parent.
 
-use crate::spec::test_support::two_parents_json;
+use crate::spec::test_support::{TWO_PARENTS, two_parents_claim, two_parents_json};
 use crate::spec::*;
 use crate::spec_load::*;
 
@@ -148,5 +148,65 @@ fn tables_on_every_level_around_a_loop_under_two_parents_are_not_one_chain_yet()
         load_error(&json).to_string(),
         "table \"lines\": anchor loops \"line\" and \"line\" sit under tables that are not one \
          chain: \"line\" under subscribers/patients/claims, \"line\" under subscribers/claims"
+    );
+}
+
+#[test]
+fn under_sets_the_usage_of_one_copy() {
+    let json = two_parents_claim(r#""usage":"situational","under":{"c":{"usage":"required"}}"#);
+    let spec = Spec::from_json(&json).unwrap();
+    assert_eq!(spec.get(LoopId(3)).usage, Usage::Situational);
+    assert_eq!(spec.get(LoopId(4)).usage, Usage::Required);
+}
+
+#[test]
+fn under_sets_the_max_of_one_copy() {
+    let spec = Spec::from_json(&two_parents_claim(r#""max":2,"under":{"c":{"max":1}}"#)).unwrap();
+    assert_eq!(spec.get(LoopId(3)).max, Some(2));
+    assert_eq!(spec.get(LoopId(4)).max, Some(1));
+}
+
+#[test]
+fn under_names_a_parent_of_the_loop() {
+    let error = load_error(&two_parents_claim(r#""under":{"zz":{"max":1}}"#));
+    let problem = UnderProblem::NotAParent {
+        key: "zz".into(),
+        parents: vec!["b".into(), "c".into()],
+    };
+    assert!(
+        matches!(&error, SpecError::BadUnder { loop_name, problem: found }
+            if loop_name == "claim" && *found == problem),
+        "{error:?}"
+    );
+    assert_eq!(
+        error.to_string(),
+        "loop \"claim\" sets \"under\" for \"zz\", which is not one of its parents \"b\", \"c\": \
+         key \"under\" by a parent the transaction set gives the loop"
+    );
+}
+
+#[test]
+fn under_needs_several_parents() {
+    let under = r#""under":{"claim":{"max":1}},"#;
+    let line = TWO_PARENTS.replace(r#""line":{"#, &format!(r#""line":{{{under}"#));
+    assert_eq!(
+        load_error(&line).to_string(),
+        "loop \"line\" has \"under\", but it sits under one parent, \"claim\": write \"usage\" \
+         and \"max\" on the loop itself"
+    );
+    let top = TWO_PARENTS.replace(r#""top":{"#, &format!(r#""top":{{{under}"#));
+    assert_eq!(
+        load_error(&top).to_string(),
+        "loop \"top\" has \"under\", but it is a top loop: write \"usage\" and \"max\" on the \
+         loop itself"
+    );
+}
+
+#[test]
+fn under_max_is_not_zero() {
+    let error = load_error(&two_parents_claim(r#""under":{"c":{"max":0}}"#));
+    assert_eq!(
+        error.to_string(),
+        "loop \"claim\" has \"max\" 0 under \"c\"; a loop that may appear appears at least once"
     );
 }

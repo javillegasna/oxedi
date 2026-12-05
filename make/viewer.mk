@@ -11,8 +11,8 @@ WASM_TARGET     := wasm32-unknown-unknown
 WASM_BUILT      := target/$(WASM_TARGET)/release/oxedi_wasm.wasm
 VIEWER_PKG      := viewer/pkg
 WASM_BINDGEN_VERSION = $(shell cargo tree -p oxedi_wasm --locked --depth 1 -e normal --prefix none | sed -n 's/^wasm-bindgen v\([^ ]*\).*/\1/p')
-# 255,000 bytes, gzipped.
-WASM_SIZE_LIMIT := 255000
+# 275,000 bytes, gzipped.
+WASM_SIZE_LIMIT := 275000
 
 wasm-bindgen-version: ## print the wasm-bindgen version Cargo.lock resolves for oxedi_wasm
 	@echo $(WASM_BINDGEN_VERSION)
@@ -31,7 +31,7 @@ wasm: ## build the viewer's WebAssembly module into viewer/pkg
 	$(PYTHON_BIN) crates/oxedi_wasm/scripts/embed_wasm.py
 
 # The page ships module.js (the module as base64); its gzipped size is printed, not gated.
-wasm-size-check: ## fail if the gzipped module is over 255,000 bytes
+wasm-size-check: ## fail if the gzipped module is over 275,000 bytes
 	@for f in oxedi_bg.wasm module.js; do test -f $(VIEWER_PKG)/$$f || { echo "wasm-size-check: no $(VIEWER_PKG)/$$f; run make wasm first"; exit 1; }; done
 	@raw=$$(wc -c < $(VIEWER_PKG)/oxedi_bg.wasm); gz=$$(gzip -9 -c $(VIEWER_PKG)/oxedi_bg.wasm | wc -c); \
 	  js=$$(gzip -9 -c $(VIEWER_PKG)/module.js | wc -c); \

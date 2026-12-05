@@ -153,3 +153,10 @@ pub(crate) fn declared(name: &str, version: &str) -> String {
 pub(crate) fn declaring(name: &str, version: &str) -> Spec {
     Spec::from_json(&declared(name, version)).unwrap()
 }
+
+/// [`TWO_PARENTS`] with the keys `keys` writes, each before a comma, at the
+/// start of the claim's loop.
+pub(crate) fn two_parents_claim(keys: &str) -> String {
+    let claim = r#""claim":{"parent":["b","c"],"#;
+    TWO_PARENTS.replace(claim, &format!("{claim}{keys},"))
+}

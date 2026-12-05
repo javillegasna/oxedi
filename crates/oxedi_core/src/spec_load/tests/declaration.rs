@@ -60,6 +60,7 @@ fn a_spec_model_writes_no_default_and_no_null() {
                 occurrences: BTreeMap::new(),
                 max: None,
                 usage: Default::default(),
+                under: BTreeMap::new(),
                 end: None,
                 control: None,
             },

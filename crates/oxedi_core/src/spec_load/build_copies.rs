@@ -21,6 +21,9 @@ pub(super) struct LoopCopy<'m> {
     pub(super) name: &'m str,
     /// The id of the parent's copy; `None` for a top loop.
     pub(super) parent: Option<LoopId>,
+    /// The parent's name, the key of the copy's entry in the loop's
+    /// `under`; `None` for a top loop.
+    pub(super) under: Option<&'m str>,
 }
 
 /// The loops of the model by name index, each with its parents' indexes in
@@ -127,11 +130,20 @@ impl<'m> ParentGraph<'m> {
         let mut copies = Vec::with_capacity(counts.iter().sum());
         for (&name, parents) in self.names.iter().zip(&self.parents) {
             if parents.is_empty() {
-                copies.push(LoopCopy { name, parent: None });
+                copies.push(LoopCopy {
+                    name,
+                    parent: None,
+                    under: None,
+                });
             }
             for &parent in parents {
+                let under = Some(self.names[parent]);
                 let ids = (firsts[parent]..firsts[parent] + counts[parent]).map(LoopId);
-                copies.extend((ids.map(Some)).map(|parent| LoopCopy { name, parent }));
+                copies.extend((ids.map(Some)).map(|parent| LoopCopy {
+                    name,
+                    parent,
+                    under,
+                }));
             }
         }
         copies

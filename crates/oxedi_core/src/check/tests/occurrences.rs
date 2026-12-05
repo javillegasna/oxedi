@@ -241,3 +241,40 @@ fn an_occurrence_after_a_closed_child_comes_after_every_position_inside_it() {
         Vec::<String>::new()
     );
 }
+
+/// The text of every diagnostic of `input` against [`TWO_PARENTS`] with
+/// `keys` on its claim.
+///
+/// [`TWO_PARENTS`]: crate::spec::test_support::TWO_PARENTS
+fn under_claim(keys: &str, input: &str) -> Vec<String> {
+    let json = crate::spec::test_support::two_parents_claim(keys);
+    let spec = Spec::from_json(&json).unwrap();
+    check_all(&spec, input)
+        .iter()
+        .map(ToString::to_string)
+        .collect()
+}
+
+#[test]
+fn a_claim_required_under_one_parent_is_missing_only_there() {
+    let keys = r#""usage":"situational","under":{"c":{"usage":"required"}}"#;
+    // The subscriber `b` holds no claim of its own, and neither does the patient `c`.
+    assert_eq!(
+        under_claim(keys, "ST~AA~BB~CC~SE~"),
+        [
+            "SNIP 2 · loop \"c\" opened at segment #3 closed without its required child loop \"claim\" (trigger \"CM\" with no conditions) · segment #4 · at top#1/a#1/b#1/c#1 · datum \"SE\""
+        ]
+    );
+    assert_eq!(under_claim(keys, "ST~AA~BB~SE~"), Vec::<String>::new());
+}
+
+#[test]
+fn a_claim_bounded_under_one_parent_is_counted_there() {
+    let keys = r#""max":2,"under":{"c":{"max":1}}"#;
+    assert_eq!(
+        under_claim(keys, "ST~AA~BB~CM~CM~CC~CM~CM~SE~"),
+        [
+            "SNIP 2 · loop \"claim\" has 2 instances under one instance of loop \"c\"; the spec allows at most 1 · segment #7 · at top#1/a#1/b#1/c#1/claim#4 · datum \"CM\""
+        ]
+    );
+}

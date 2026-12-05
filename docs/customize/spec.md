@@ -230,6 +230,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 | `occurrences` | no | The named places segments take in the loop (see below). | `OccurrenceDef`, `spec/occurrences.rs` |
 | `usage` | no | `required` or `situational` (the default): whether every instance of the parent holds an instance of this loop. | `Usage`, read by `check/occurrences.rs` |
 | `max` | no | Most instances under one parent instance; at least 1. | `LoopDef::max`, `check/occurrences.rs` |
+| `under` | no | For a loop whose `parent` lists several loops, its own `usage` and `max` under some of them, by parent name: `{"<parent>": {"usage": "required", "max": 1}}`. Each defaults to the loop's own. | `UnderModel`, `spec_load/build_loops.rs` |
 | `end` | no | The segment that closes the loop; the loop captures it. It cannot be the trigger's segment. | `LoopDef::end`, `engine/mod.rs` |
 | `control` | no | What the `end` segment must agree on with the trigger; needs `end`. | `Control`, `spec/loops.rs`; checked by `check/mod.rs` |
 

@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::text::{Under, write_ambiguous, write_cycle};
+use super::text::{Under, write_ambiguous, write_cycle, write_under};
 use crate::spec::Selector;
 use crate::spec_load::{ListProblem, SpecError};
 
@@ -148,6 +148,7 @@ impl fmt::Display for SpecError {
                  each loop under each copy of each parent: give it, or the loops above it, fewer \
                  parents"
             ),
+            SpecError::BadUnder { loop_name, problem } => write_under(f, loop_name, problem),
             SpecError::ZeroLoopMax { loop_name } => write!(
                 f,
                 "loop {loop_name:?} has \"max\" 0; a loop that may appear appears at least once"

@@ -28,6 +28,7 @@ use declare::spec_object;
 pub use listed::TextOrList;
 pub use loops::{
     ControlModel, ElementEntryModel, LoopModel, OccurrenceModel, QualifierModel, TriggerModel,
+    UnderModel,
 };
 pub use rules::{
     BalanceModel, SummaryColumnModel, SummaryFieldModel, SummaryModel, SummaryRowModel,

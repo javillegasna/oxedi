@@ -4,16 +4,23 @@
 
 use std::collections::BTreeSet;
 
-use super::error::{ListProblem, SpecError};
+use super::build_copies::LoopCopy;
+use super::error::{ListProblem, SpecError, UnderProblem};
 use super::model::{ControlModel, LoopModel, TextOrList, TriggerModel};
 use crate::delimiters::{DelimiterRole, HeaderPlace, HeaderPositions};
-use crate::spec::{Control, EnvelopeField, EnvelopeFields, LoopDef, LoopId, Spec, Trigger};
+use crate::spec::{Control, EnvelopeField, EnvelopeFields, LoopDef, Spec, Trigger};
 
 /// A check of a loop's own keys: the error when the loop breaks it.
 type HeaderRule = fn(&str, &LoopModel) -> Option<SpecError>;
 
 /// The checks of a loop's keys that need nothing but the loop, in the order they run.
-const HEADER_RULES: [HeaderRule; 4] = [empty_trigger, empty_end, zero_max, end_is_trigger];
+const HEADER_RULES: [HeaderRule; 5] = [
+    empty_trigger,
+    empty_end,
+    zero_max,
+    bad_under,
+    end_is_trigger,
+];
 
 fn empty_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     def.trigger
@@ -39,6 +46,36 @@ fn zero_max(name: &str, def: &LoopModel) -> Option<SpecError> {
     })
 }
 
+fn bad_under(name: &str, def: &LoopModel) -> Option<SpecError> {
+    under_problem(def).map(|problem| SpecError::BadUnder {
+        loop_name: name.to_string(),
+        problem,
+    })
+}
+
+/// What is wrong with a loop's `under`, when it has one: it needs a parent
+/// list, keys among its parents and no `max` of 0.
+fn under_problem(def: &LoopModel) -> Option<UnderProblem> {
+    if def.under.is_empty() {
+        return None;
+    }
+    let parents = def.parent.as_ref().map_or(&[][..], TextOrList::texts);
+    if let [] | [_] = parents {
+        let parent = parents.first().cloned();
+        return Some(UnderProblem::OneParent { parent });
+    }
+    def.under.iter().find_map(|(key, entry)| {
+        if !parents.contains(key) {
+            let parents = parents.to_vec();
+            let key = key.clone();
+            return Some(UnderProblem::NotAParent { key, parents });
+        }
+        (entry.max == Some(0)).then(|| UnderProblem::ZeroMax {
+            parent: key.clone(),
+        })
+    })
+}
+
 fn end_is_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     (def.end.as_deref() == Some(def.trigger.segment.as_str())).then(|| SpecError::EndIsTrigger {
         loop_name: name.to_string(),
@@ -46,23 +83,22 @@ fn end_is_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     })
 }
 
-/// A copy of a loop as written, under `parent`, without its occurrences and
-/// children, which later steps add.
-pub(super) fn compile_loop(
-    name: &str,
-    def: &LoopModel,
-    parent: Option<LoopId>,
-) -> Result<LoopDef, SpecError> {
+/// A copy of a loop as written, under its parent's copy, without its
+/// occurrences and children, which later steps add. Its usage and maximum
+/// are those `under` sets for its parent, each the loop's own when absent.
+pub(super) fn compile_loop(def: &LoopModel, copy: LoopCopy<'_>) -> Result<LoopDef, SpecError> {
+    let name = copy.name;
     if let Some(error) = HEADER_RULES.iter().find_map(|rule| rule(name, def)) {
         return Err(error);
     }
+    let under = copy.under.and_then(|parent| def.under.get(parent));
     Ok(LoopDef {
         name: name.to_string(),
-        parent,
+        parent: copy.parent,
         trigger: compile_trigger(name, &def.trigger)?,
         occurrences: Vec::new(),
-        usage: def.usage,
-        max: def.max,
+        usage: under.and_then(|under| under.usage).unwrap_or(def.usage),
+        max: under.and_then(|under| under.max).or(def.max),
         segments: Vec::new(),
         end: def.end.as_ref().map(|s| s.as_bytes().to_vec()),
         control: loop_control(name, def)?,

@@ -103,7 +103,7 @@ them owns.
 | `version` | guide |
 | `balancing` | guide |
 | `loops.<loop>.parent`, `.trigger`, `.end`, `.control` | transaction-set |
-| `loops.<loop>.usage`, `.max` | guide |
+| `loops.<loop>.usage`, `.max`, `.under` | guide |
 | `loops.<loop>.occurrences.<name>.segment`, `.pos` | transaction-set |
 | `loops.<loop>.occurrences.<name>.usage`, `.max`, `.qualifier`, `.elements` | guide |
 | `segments.<id>.elements.<pos>.name`, `.type`, `.scale` | dictionary |
@@ -119,6 +119,11 @@ them owns.
   defines the element, and a guide may make it stricter for every occurrence of the segment
   without naming one. `elements` of an occurrence makes it stricter in that occurrence only
   ([the occurrence's `elements`](spec.md#loopsnameoccurrencesname)).
+- A guide's `under` gives a loop with a parent list its own `usage` and `max` under one parent,
+  keyed by the parent's name: `"under": {"2000C": {"usage": "required", "max": 1}}`. Each is the
+  loop's plain `usage` and `max` where `under` leaves it out, and those apply under every other
+  parent. A key that is not one of the loop's parents, `under` on a loop with one parent or none, and
+  a `max` of 0 are refused.
 - An empty object (`{}`) or `null` (a deletion) needs the layers of every key beneath it: a guide
   cannot add an empty segment, loop, element or occurrence, nor remove one.
 - A key the format does not have is left to the spec's own strict read, which refuses it as an
@@ -192,9 +197,9 @@ refused.
 
 - fewer codes: a list inside the base's list, or a list where the base had none;
 - a larger `min` or a smaller `max` for an element, a component or an occurrence's element entry; a
-  smaller `max` for a loop or an occurrence;
-- `required` where the base had `situational` (an occurrence's element entry without `usage`
-  counts as situational);
+  smaller `max` for a loop, a loop under one parent (`under`) or an occurrence;
+- `required` where the base had `situational` (an occurrence's element entry or an `under` entry
+  without `usage` counts as situational);
 - a qualifier's codes inside the base's.
 
 A segment's `syntax` list is a list of rules, and a package that changes it writes the whole list:
@@ -277,7 +282,8 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
   both. Format 3 lets an envelope loop's `control` state `fields`.
   Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax); the built-in
   dictionary packages declare format 4. Format 5 lets a trigger's `where` list several codes at one
-  element.
+  element, a loop's `parent` list several loops, and a guide give such a loop its `usage` and `max`
+  per parent with `under`.
 - A package with a higher number is refused before any other key is read, so a newer key never
   shows up as unknown. The error names both numbers: `package format 6 is newer than 5, the newest
   format this reader takes; read the package with a newer oxedi, or write it in format 5`.

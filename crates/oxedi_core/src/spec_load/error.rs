@@ -215,6 +215,14 @@ pub enum SpecError {
         /// The most loops a compiled spec holds.
         limit: usize,
     },
+    /// A loop's `under` sets a usage or maximum the loop's parents cannot
+    /// take.
+    BadUnder {
+        /// The loop.
+        loop_name: String,
+        /// What is wrong with it.
+        problem: UnderProblem,
+    },
     /// A loop's `max` is 0.
     ZeroLoopMax {
         /// The loop.
@@ -293,6 +301,28 @@ pub enum ListProblem {
     },
 }
 
+/// What is wrong with a loop's `under`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnderProblem {
+    /// A key that is not one of the loop's parents.
+    NotAParent {
+        /// The key as written.
+        key: String,
+        /// The loop's parents, as its `parent` lists them.
+        parents: Vec<String>,
+    },
+    /// `under` on a loop with one parent or none.
+    OneParent {
+        /// The loop's parent; `None` for a top loop.
+        parent: Option<String>,
+    },
+    /// A `max` of 0 under one parent.
+    ZeroMax {
+        /// The parent.
+        parent: String,
+    },
+}
+
 impl std::error::Error for SpecError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         // Every variant that holds an inner error prints it in full, so the
@@ -323,6 +353,7 @@ impl std::error::Error for SpecError {
             | SpecError::TriggerQualifierNarrower { .. }
             | SpecError::TriggerNotFirst { .. }
             | SpecError::TooManyCopies { .. }
+            | SpecError::BadUnder { .. }
             | SpecError::ZeroLoopMax { .. }
             | SpecError::AmbiguousTrigger { .. }
             | SpecError::OverlappingCodes { .. }

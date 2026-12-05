@@ -660,6 +660,10 @@ fn spec_error_kinds_name_their_variants() {
             loop_name: "l".into(),
             segment: "S".into(),
         },
+        SpecError::BadUnder {
+            loop_name: "l".into(),
+            problem: crate::spec_load::UnderProblem::OneParent { parent: None },
+        },
     ]
     .map(|e| e.kind());
     assert_eq!(
@@ -670,7 +674,8 @@ fn spec_error_kinds_name_their_variants() {
             "Cycle",
             "ZeroLoopMax",
             "UnknownDefaultTable",
-            "EndIsTrigger"
+            "EndIsTrigger",
+            "BadUnder"
         ]
     );
 }

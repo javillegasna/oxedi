@@ -289,7 +289,7 @@ fn a_misspelt_loop_key_is_named_with_the_loop() {
     .unwrap_err();
     assert_eq!(
         err.to_string(),
-        "spec: at loops.2100.segmnts: unknown field `segmnts`, expected one of `parent`, `end`, `max`, `usage`, `occurrences`, `trigger`, `control`"
+        "spec: at loops.2100.segmnts: unknown field `segmnts`, expected one of `parent`, `end`, `max`, `usage`, `under`, `occurrences`, `trigger`, `control`"
     );
 }
 

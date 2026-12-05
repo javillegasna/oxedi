@@ -23,6 +23,7 @@ fn minimal_loop() -> LoopModel {
         occurrences: BTreeMap::new(),
         max: None,
         usage: Usage::Situational,
+        under: BTreeMap::new(),
         end: None,
         control: None,
     }

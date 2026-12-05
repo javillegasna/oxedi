@@ -273,3 +273,16 @@ fn ownership_errors_have_no_source() {
     let err = refusal(&["views"], r#"{"name":"x"}"#);
     assert!(std::error::Error::source(&err).is_none());
 }
+
+#[test]
+fn a_transaction_set_may_not_write_under() {
+    let spec = nested("loops.claim.under", r#"{"c":{"usage":"required"}}"#);
+    assert!(owned(&["guide"], &spec));
+    let refused = refusal(&["transaction-set"], &spec);
+    assert_eq!(
+        refused.to_string(),
+        "package \"test/transaction-set/005010/835\" holds loops.claim.under, a key of layer \
+         \"envelope\" or \"guide\", but its layers are \"transaction-set\"; move the key to a \
+         package of that layer, or list the layer in \"layers\""
+    );
+}

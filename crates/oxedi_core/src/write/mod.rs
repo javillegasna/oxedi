@@ -14,7 +14,9 @@
 //! `writer.rs` (the entry points [`write()`] and [`write_with_findings`]),
 //! `envelope.rs` (the caller's [`Envelope`] and the envelope segments'
 //! values), `checked.rs` (the group codes and the checked date and time),
-//! `data.rs` (the caller's tables bound to the spec's), `nest.rs`
+//! `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
+//! `edges` table read and checked against the spec), `lineage.rs` (its edges
+//! as each instance's parent), `nest.rs`
 //! (the rows nested by their references), `layout.rs` (what the walk works
 //! out once per spec), `emit.rs` (the walk that writes the file),
 //! `walk.rs` (the instances a loop takes inside an instance), `cells.rs`
@@ -29,10 +31,12 @@ mod cells;
 mod checked;
 mod codes;
 mod data;
+mod edges;
 mod emit;
 mod envelope;
 mod finding;
 mod layout;
+mod lineage;
 mod nest;
 mod parents;
 mod place;

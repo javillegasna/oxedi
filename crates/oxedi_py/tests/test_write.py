@@ -548,6 +548,21 @@ def test_a_reference_against_the_parent_chain_is_a_finding():
     assert (finding.table, finding.row, finding.column) == ("services", 0, "payment")
 
 
+def test_a_malformed_edges_table_is_refused_with_its_first_fault():
+    tables = parse_named("balanced_5010_sample.txt").tables
+    frames = {name: pyarrow.table(tables[name]) for name in tables.keys()}
+    edges = frames["edges"]
+    index = edges.schema.get_field_index("kind")
+    frames["edges"] = edges.set_column(index, "kind", pyarrow.array([b"sibling"] * len(edges)))
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write(frames, envelope())
+    assert info.value.findings == []
+    assert str(info.value) == (
+        'the first fault in row order: table "edges" row index 0: column "kind" is "sibling"; '
+        'the only kind is "nesting": write "nesting"'
+    )
+
+
 def test_envelope_defaults_are_the_core_constants():
     envelope_ = oxedi.Envelope(
         sender_id="S", receiver_id="R", date=datetime.date(2024, 1, 1), time=datetime.time(1)

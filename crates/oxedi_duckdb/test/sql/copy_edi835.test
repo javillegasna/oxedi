@@ -349,6 +349,19 @@ SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_ref.835')) = (SELE
 ----
 true
 
+# A malformed edges field is refused with the fault of its first row.
+
+statement error
+COPY (
+    SELECT {'payments': payments, 'claims': claims, 'services': services, 'adjustments': adjustments, 'provider_adjustments': provider_adjustments, 'edges': edges} FROM (
+        SELECT payments, claims, services, adjustments, provider_adjustments,
+               (SELECT list(struct_update(e, kind := 'sibling')) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'edges') e) AS edges
+        FROM parts_5010
+    )
+) TO '__TEST_DIR__/copy_bad_edges.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+----
+edi835: the first fault in row order: table "edges" row index 0: column "kind" is "sibling"; the only kind is "nesting": write "nesting"
+
 # A table left out has no rows: without its provider adjustments the payment no longer balances.
 
 statement error

@@ -5,7 +5,9 @@ use crate::column::{Cell, ColumnData, Table, Tables};
 use crate::spec::{ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, require_column, table_columns};
 use crate::value::ColumnType;
 
+use super::edges::read_edges;
 use super::finding::WriteError;
+use super::lineage::Lineage;
 
 /// One spec table's data: absent tables have no rows, absent columns are
 /// null.
@@ -66,15 +68,20 @@ impl<'t> Data<'t> {
     }
 }
 
-/// Binds every spec table to the caller's table of the same name.
-pub(super) fn bind<'t>(spec: &Spec, tables: &'t Tables) -> Result<Vec<Data<'t>>, WriteError> {
+/// Binds every spec table to the caller's table of the same name, then
+/// reads the `edges` table when the caller gives one, once its columns'
+/// types are checked.
+pub(super) fn bind<'t>(
+    spec: &Spec,
+    tables: &'t Tables,
+) -> Result<(Vec<Data<'t>>, Option<Lineage>), WriteError> {
     for table in tables {
         spec.require_table(table.name())?;
     }
-    spec.tables()
-        .iter()
+    let data = (spec.tables().iter())
         .map(|def| bind_table(spec, def, tables.get(&def.name)))
-        .collect()
+        .collect::<Result<_, _>>()?;
+    Ok((data, read_edges(spec, tables)?))
 }
 
 /// One spec table bound to the caller's table of that name, when given.

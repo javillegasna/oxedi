@@ -111,6 +111,9 @@ class FindingKind(Enum):
     DROPPED_RULE = "dropped syntax rule"
     UNSTATED_RULE = "syntax rule not stated at every place"
     CONFLICTING_DATA_ELEMENTS = "conflicting data elements"
+    CONFLICTING_NAMES = "conflicting names"
+    COMPOSITE_WITHOUT_COMPONENTS = "composite without components"
+    SEGMENT_WITHOUT_ELEMENTS = "segment without elements"
 
 
 @dataclass(frozen=True, slots=True)

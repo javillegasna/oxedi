@@ -34,7 +34,7 @@ def _snake(text: str) -> str:
 def _release(maps: Sequence[TransactionMap]) -> str:
     """The release the maps share; raises `MapError` for no map or for two releases."""
     if not maps:
-        raise MapError("(no map)", (), "no map was given", "give the maps of one release")
+        raise MapError("(no map file)", ("dictionary",), "the dictionary was given no map", "give the maps of one release")
     first = maps[0]
     for other in maps[1:]:
         if other.release != first.release:
@@ -111,14 +111,22 @@ class _Reader:
         return tuple(Simple(p.position, name, p.type, p.min, p.max) for p, name in zip(parts, names))
 
     def _composite(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> Composite | None:
+        numbers = sorted({one.place.data_element for one in seen})
+        self._conflict(FindingKind.CONFLICTING_DATA_ELEMENTS, where, "the composite data elements", seen, numbers)
+        names = sorted({one.place.name for one in seen})
+        self._conflict(FindingKind.CONFLICTING_NAMES, where, "the names", seen, names)
         parts = self._parts(seen, where)
-        return Composite(seen[0].place.position, _snake(seen[0].place.name), parts) if parts else None
+        if not parts:
+            self.findings.append(
+                Finding(FindingKind.COMPOSITE_WITHOUT_COMPONENTS, where, f"no place gives it components, so it is not written, at: {_labels(seen)}")
+            )
+            return None
+        return Composite(seen[0].place.position, _snake(names[0]), parts)
 
     def element(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> Simple | Composite | None:
         """The element of one position over its places; None for a composite no place breaks
         into components, which has nothing to write."""
-        composite = _kind(seen, where)
-        return self._composite(seen, where) if composite else self._simple(seen, where)
+        return self._composite(seen, where) if _is_composite(seen, where) else self._simple(seen, where)
 
     def elements(self, segment_id: str, places: Sequence[Located]) -> tuple[Simple | Composite, ...]:
         """The elements of a segment over its places, by position, each name once."""
@@ -130,10 +138,15 @@ class _Reader:
         elements = self.elements(segment_id, places)
         syntax = syntax_of(places, frozenset(e.position for e in elements))
         self.findings += _syntax_findings(segment_id, syntax)
-        return Segment(segment_id, elements, syntax.kept) if elements else None
+        if elements:
+            return Segment(segment_id, elements, syntax.kept)
+        labels = ", ".join(located.label for located in places)
+        detail = f"no place gives it an element, so it is not written, at: {labels}"
+        self.findings.append(Finding(FindingKind.SEGMENT_WITHOUT_ELEMENTS, (segment_id,), detail))
+        return None
 
 
-def _kind(seen: Sequence[_Seen], where: tuple[str, ...]) -> bool:
+def _is_composite(seen: Sequence[_Seen], where: tuple[str, ...]) -> bool:
     """Whether the places of one position are composites; raises `MapError` when some are and some
     are not."""
     composites = [one for one in seen if one.place.composite]

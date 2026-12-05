@@ -125,6 +125,29 @@ class DictionaryTest(unittest.TestCase):
         self.assertEqual([p.name for p in package.spec.segments[0].elements[0].parts], ["entity_code", "name"])
         self.assertEqual(findings, ())
 
+    def test_a_composite_no_place_breaks_into_parts_is_left_out_with_a_finding(self):
+        places = [segment(100, [composite(1), element(2, "93")]), segment(200, [composite(1)])]
+        package, findings = dictionary([transaction("a.xml", places)], DATA)
+        self.assertEqual(names(package, "N1"), {2: "name"})
+        self.assertEqual(
+            findings,
+            (
+                Finding(
+                    FindingKind.COMPOSITE_WITHOUT_COMPONENTS,
+                    ("N1", "01"),
+                    "no place gives it components, so it is not written, at: a.xml · 1000A/N1, a.xml · 1000A/N1",
+                ),
+            ),
+        )
+
+    def test_a_segment_without_an_element_is_left_out_with_a_finding(self):
+        package, findings = dictionary([transaction("a.xml", [segment(100, []), segment(100, [element(1, "98")], name="N2")])], DATA)
+        self.assertEqual([s.id for s in package.spec.segments], ["N2"])
+        self.assertEqual(
+            findings,
+            (Finding(FindingKind.SEGMENT_WITHOUT_ELEMENTS, ("N1",), "no place gives it an element, so it is not written, at: a.xml · 1000A/N1"),),
+        )
+
     def test_the_segments_of_an_explicit_loop_belong_to_the_envelope(self):
         package, _ = dictionary([transaction("a.xml", [segment(100, [element(1, "98")])], kind=LoopKind.EXPLICIT)], DATA)
         self.assertEqual(package.spec.segments, ())
@@ -144,6 +167,26 @@ class DictionaryTest(unittest.TestCase):
             ),
         )
 
+    def test_composites_that_differ_in_name_or_data_element_are_findings(self):
+        places = [
+            segment(100, [composite(1, element(1, "98"), data_element="C003", name="Procedure")]),
+            segment(200, [composite(1, element(1, "98"), data_element="C004", name="Other")]),
+        ]
+        _, findings = dictionary([transaction("a.xml", places)], DATA)
+        self.assertEqual(
+            [(f.kind, f.detail) for f in findings],
+            [
+                (
+                    FindingKind.CONFLICTING_DATA_ELEMENTS,
+                    "places give the composite data elements C003, C004; the first is used, at: a.xml · 1000A/N1, a.xml · 1000A/N1",
+                ),
+                (
+                    FindingKind.CONFLICTING_NAMES,
+                    "places give the names Other, Procedure; the first is used, at: a.xml · 1000A/N1, a.xml · 1000A/N1",
+                ),
+            ],
+        )
+
     def test_a_position_that_is_a_composite_and_an_element_is_refused(self):
         first = transaction("a.xml", [segment(100, [composite(1, element(1, "98"))])])
         second = transaction("b.xml", [segment(100, [element(1, "98")])])
@@ -158,4 +201,4 @@ class DictionaryTest(unittest.TestCase):
     def test_no_map_is_refused(self):
         with self.assertRaises(MapError) as raised:
             dictionary([], DATA)
-        self.assertEqual(str(raised.exception), "(no map) ·  · no map was given · give the maps of one release")
+        self.assertEqual(str(raised.exception), "(no map file) · dictionary · the dictionary was given no map · give the maps of one release")

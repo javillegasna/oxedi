@@ -127,6 +127,7 @@ impl Table {
         if let Some(((column, data), value)) = refused {
             return Err(self.refusal(column, data, *value));
         }
+        self.make_room();
         for ((_, data), &value) in self.columns.iter_mut().zip(values) {
             data.push_fitting(value);
         }

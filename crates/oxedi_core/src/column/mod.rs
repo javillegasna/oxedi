@@ -83,6 +83,11 @@ impl Bitmap {
         self.len.saturating_sub(set)
     }
 
+    /// Makes room for `bits` more bits.
+    fn reserve(&mut self, bits: usize) {
+        self.bytes.reserve(bits.div_ceil(8));
+    }
+
     /// The packed bits; bits past `len` in the last byte are zero.
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes
@@ -139,6 +144,18 @@ impl Column {
             Column::Date32(values) => values.get(row).copied().map(Cell::Date32),
             Column::Time32(values) => values.get(row).copied().map(Cell::Time32),
             Column::Coded { codes, texts } => coded::cell(codes, texts, row),
+        }
+    }
+
+    /// Makes room for `rows` more rows; a binary column's bytes grow as
+    /// they come, since a row's length is not known ahead.
+    fn reserve(&mut self, rows: usize) {
+        match self {
+            Column::Binary { offsets, .. } => offsets.reserve(rows),
+            Column::Int64 { values, .. } => values.reserve(rows),
+            Column::Decimal128 { values, .. } => values.reserve(rows),
+            Column::Date32(values) | Column::Time32(values) => values.reserve(rows),
+            Column::Coded { codes, .. } => codes.reserve(rows),
         }
     }
 
@@ -394,6 +411,12 @@ impl ColumnData {
             Cell::Date32(days) => Some(date_display(days)),
             Cell::Time32(seconds) => Some(time_display(seconds)),
         }
+    }
+
+    /// Makes room for `rows` more rows.
+    pub(super) fn reserve(&mut self, rows: usize) {
+        self.column.reserve(rows);
+        self.validity.reserve(rows);
     }
 
     /// Appends a null row.

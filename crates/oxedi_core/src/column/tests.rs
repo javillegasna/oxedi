@@ -578,3 +578,49 @@ fn a_coded_column_spells_out_as_the_binary_column_of_its_texts() {
         "only a coded column is spelled"
     );
 }
+
+/// The capacity of an `Int64` column's values.
+fn int_capacity(table: &Table) -> usize {
+    match table.columns()[0].1.column() {
+        Column::Int64 { values, .. } => values.capacity(),
+        _ => 0,
+    }
+}
+
+/// Fills `table` up to `rows` rows, drains them, then appends one row and
+/// returns the capacity that row found.
+fn drain_then_refill(table: &mut Table, rows: usize) -> usize {
+    while table.len() < rows {
+        table.push_row(&[Cell::Int64(1)]).unwrap();
+    }
+    assert_eq!(table.take_rows().len(), rows);
+    assert_eq!(int_capacity(table), 0, "no room is held until a row comes");
+    table.push_row(&[Cell::Int64(7)]).unwrap();
+    int_capacity(table)
+}
+
+#[test]
+fn a_drained_table_makes_room_for_the_smaller_of_its_last_two_drains() {
+    let mut table = Table::new("t", [("n".to_string(), ColumnType::Int64 { scale: 0 })]);
+    drain_then_refill(&mut table, 100);
+    assert_eq!(table.render_row(0).as_deref(), Some("7"));
+    assert!(
+        drain_then_refill(&mut table, 100) >= 100,
+        "two drains of 100"
+    );
+    let after_large = drain_then_refill(&mut table, 1000);
+    assert!(
+        (100..1000).contains(&after_large),
+        "one large drain reserves the drain before it: {after_large}"
+    );
+    let after_small = drain_then_refill(&mut table, 10);
+    assert!(
+        after_small < 100,
+        "a small drain after a large one: {after_small}"
+    );
+    table.take_rows();
+    assert_eq!(
+        table,
+        Table::new("t", [("n".to_string(), ColumnType::Int64 { scale: 0 })])
+    );
+}

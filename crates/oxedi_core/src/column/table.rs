@@ -39,12 +39,27 @@ impl std::error::Error for RowError {
 }
 
 /// Named columns of equal length.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Table {
     pub(super) name: String,
     pub(super) columns: Vec<(String, ColumnData)>,
     pub(super) rows: usize,
+    /// The rows to make room for at the next row appended after a
+    /// [`Table::take_rows`]: the smaller of the last two drains.
+    pub(super) room: usize,
+    /// The rows the last [`Table::take_rows`] took.
+    pub(super) drained: usize,
 }
+
+/// Two tables are equal when their names, columns and rows are; the room
+/// kept for the next rows is not part of the table.
+impl PartialEq for Table {
+    fn eq(&self, other: &Table) -> bool {
+        self.name == other.name && self.columns == other.columns && self.rows == other.rows
+    }
+}
+
+impl Eq for Table {}
 
 impl Table {
     /// An empty table with the given columns, in order.
@@ -59,6 +74,8 @@ impl Table {
                 .map(|(name, kind)| (name, ColumnData::new(kind)))
                 .collect(),
             rows: 0,
+            room: 0,
+            drained: 0,
         }
     }
 
@@ -75,6 +92,8 @@ impl Table {
                 .map(|(name, data)| (name, data.emptied()))
                 .collect(),
             rows: 0,
+            room: 0,
+            drained: 0,
         }
     }
 
@@ -109,6 +128,7 @@ impl Table {
     /// Appends one row, one cell per column in column order. Either every
     /// cell is appended or, on error, none is.
     pub fn push_row(&mut self, cells: &[Cell<'_>]) -> Result<(), RowError> {
+        self.make_room();
         if cells.len() != self.columns.len() {
             return Err(RowError::Arity {
                 table: self.name.clone(),
@@ -155,7 +175,11 @@ impl Table {
     }
 
     /// Moves the rows out into a new table and leaves this one empty, with
-    /// the same columns and types.
+    /// the same columns and types. The first row appended after it makes room
+    /// for as many rows as the smaller of this drain and the one before took,
+    /// so a table drained at regular points refills without growing its
+    /// buffers step by step, one large drain does not make the smaller ones
+    /// after it reserve its size, and one drained for good holds no room.
     pub fn take_rows(&mut self) -> Table {
         let columns = self
             .columns
@@ -165,10 +189,25 @@ impl Table {
                 (name.clone(), std::mem::replace(data, empty))
             })
             .collect();
+        self.room = self.rows.min(self.drained);
+        self.drained = self.rows;
         Table {
             name: self.name.clone(),
             columns,
             rows: std::mem::take(&mut self.rows),
+            room: 0,
+            drained: 0,
+        }
+    }
+
+    /// Before the first row of an empty table, makes room for the rows
+    /// [`Table::take_rows`] set aside.
+    pub(super) fn make_room(&mut self) {
+        if self.rows == 0 && self.room > 0 {
+            let room = std::mem::take(&mut self.room);
+            for (_, data) in &mut self.columns {
+                data.reserve(room);
+            }
         }
     }
 }

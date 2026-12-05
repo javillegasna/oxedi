@@ -116,7 +116,8 @@ class _Walk:
         loop met again is reported with how it differs from the written one, not written."""
         if node.xid in self.written:
             first, written = self.written[node.xid]
-            detail = f"written once, at {'/'.join(first)}{_difference(written, node)}"
+            read = "a copy under this parent is read under that one, with no diagnostic"
+            detail = f"written once, at {'/'.join(first)}; {read}{_difference(written, node)}"
             self.findings.append(Finding(FindingKind.LOOP_UNDER_TWO_PARENTS, here, detail))
             return
         self.written[node.xid] = (here, node)

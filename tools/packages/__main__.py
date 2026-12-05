@@ -1,16 +1,18 @@
 """The command: pyx12 maps in, oxedi packages out.
 
-    python3 -m tools.packages --maps DIR --map FILE [--map FILE ...] --out DIR [--supplement FILE ...]
+    python3 -B -m tools.packages --maps DIR --map FILE [--map FILE ...] --out DIR [--supplement FILE ...]
 
 `--map` names a map file inside `--maps`, which also holds `dataele.xml` and `codes.xml`. It
 writes the dictionary of the maps' release and, per map, its transaction set and guide, then
 prints one line per finding and their count. Findings do not fail the command; an error exits 2
-with its text and writes nothing."""
+with its text. An error in the maps or a supplement writes nothing; one while writing leaves the
+packages written before it."""
 
 import argparse
 import pathlib
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 
 from .dictionary import dictionary
 from .emit import emit
@@ -20,37 +22,63 @@ from .maps.codes import read_code_sets
 from .maps.dataele import read_data_elements
 from .maps.errors import MapError
 from .maps.reader import read_map
-from .model import PackageError
+from .model import Dictionary, Guide, Header, PackageError, TransactionSet
 from .supplement import apply, read_supplement
 from .transaction_set import transaction_set
 
 ERROR = 2
 
 
-def _arguments(argv: Sequence[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(prog="python3 -m tools.packages", description="pyx12 maps in, oxedi packages out")
+@dataclass(frozen=True, slots=True)
+class Arguments:
+    maps: pathlib.Path
+    names: tuple[str, ...]
+    out: pathlib.Path
+    supplements: tuple[pathlib.Path, ...]
+
+
+def _arguments(argv: Sequence[str]) -> Arguments:
+    parser = argparse.ArgumentParser(prog="python3 -B -m tools.packages", description="pyx12 maps in, oxedi packages out")
     parser.add_argument("--maps", type=pathlib.Path, required=True, help="the folder of the maps, dataele.xml and codes.xml")
     parser.add_argument("--map", action="append", required=True, dest="names", help="a map file in --maps")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="the folder the packages are written under")
     parser.add_argument("--supplement", action="append", default=[], type=pathlib.Path, help="a supplement file")
-    return parser.parse_args(argv)
+    given = parser.parse_args(argv)
+    return Arguments(given.maps, tuple(given.names), given.out, tuple(given.supplement))
 
 
-def _generate(args: argparse.Namespace) -> tuple[dict[str, str], list[Finding]]:
+@dataclass
+class _Packages:
+    """The generated packages' texts by id, each with the map that gave it."""
+
+    texts: dict[str, str] = field(default_factory=dict)
+    sources: dict[str, str] = field(default_factory=dict)
+
+    def add(self, map_name: str, header: Header, spec: Dictionary | TransactionSet | Guide) -> None:
+        key = str(header.id)
+        if key in self.texts:
+            raise PackageError(
+                f"package {key}",
+                f"the maps {self.sources[key]} and {map_name} both give it: they share a release, a transaction set and a guide",
+                "give one map per transaction set and guide in a run, and run the tool once more for another",
+            )
+        self.texts[key] = emit(header, spec)
+        self.sources[key] = map_name
+
+
+def _generate(args: Arguments) -> tuple[dict[str, str], list[Finding]]:
     """Every package's text by id, and the findings in the order they were found."""
     models = [read_map(args.maps / name) for name in args.names]
     base, found = dictionary(models, read_data_elements(args.maps / "dataele.xml"))
     code_sets = read_code_sets(args.maps / "codes.xml")
-    texts = {str(base.header.id): emit(base.header, base.spec)}
+    packages = _Packages()
+    packages.add("(all maps)", base.header, base.spec)
     findings = list(found)
-    for model in models:
+    for name, model in zip(args.names, models):
         for package, more in (transaction_set(model), guide(model, base, code_sets)):
-            key = str(package.header.id)
-            if key in texts:
-                raise PackageError(f"package {key}", "two maps give the same package", "give each map of a guide once")
-            texts[key] = emit(package.header, package.spec)
+            packages.add(name, package.header, package.spec)
             findings.extend(more)
-    return texts, findings
+    return packages.texts, findings
 
 
 def _supplemented(texts: Mapping[str, str], files: Sequence[pathlib.Path]) -> dict[str, str]:
@@ -68,11 +96,16 @@ def _supplemented(texts: Mapping[str, str], files: Sequence[pathlib.Path]) -> di
 
 
 def _write(texts: Mapping[str, str], out: pathlib.Path) -> None:
-    """Each package at its id under `out`, without the author: `guide/005010/835/X221A1.json`."""
+    """Each package at its id under `out`, without the author: `guide/005010/835/X221A1.json`.
+    A write that fails raises `PackageError` naming the file; the packages written before it
+    stay."""
     for key, text in texts.items():
         target = out.joinpath(*key.split("/")[1:]).with_suffix(".json")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        except OSError as error:
+            raise PackageError(f"out {target}", f"it cannot be written ({error.strerror})", "give a writable folder") from error
 
 
 def _line(finding: Finding) -> str:
@@ -83,7 +116,7 @@ def main(argv: Sequence[str]) -> int:
     args = _arguments(argv)
     try:
         texts, findings = _generate(args)
-        _write(_supplemented(texts, args.supplement), args.out)
+        _write(_supplemented(texts, args.supplements), args.out)
     except (MapError, PackageError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return ERROR

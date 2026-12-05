@@ -9,8 +9,10 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .errors import MapError
-from .model import ElementPlace, LoopNode, TransactionMap
+from .model import ElementPlace, TransactionMap
+from .places import places, ref
 from .reader import Where, children, number_of, parse_xml
+from .syntax import Located
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,34 +70,33 @@ def read_data_elements(path: pathlib.Path) -> Mapping[str, DataElement]:
     return MappingProxyType(found)
 
 
-def _leaves(place: ElementPlace, name: str) -> Iterator[tuple[str, ElementPlace]]:
-    """The element places that name a data element: a composite names `C003`, which the data
-    element file does not hold, so its components are the ones looked up. A composite with no
-    components (one a map does not use) has nothing to look up."""
+def _leaves(place: ElementPlace, segment: str, path: tuple[int, ...]) -> Iterator[tuple[str, ElementPlace]]:
+    """The element places that name a data element, each with its reference: a composite names
+    `C003`, which the data element file does not hold, so its components are the ones looked up.
+    A composite with no components (one a map does not use) has nothing to look up."""
+    here = (*path, place.position)
     if not place.composite:
-        yield name, place
+        yield ref(segment, *here), place
     for part in place.parts:
-        yield from _leaves(part, f"{name}-{part.position:02d}")
-
-
-def _places(loop: LoopNode, trail: tuple[str, ...]) -> Iterator[tuple[tuple[str, ...], ElementPlace]]:
-    """Every element place under `loop` with its path: loops, segment, then the element's id."""
-    here = (*trail, loop.xid)
-    for segment in loop.segments:
-        for place in segment.elements:
-            for name, leaf in _leaves(place, f"{segment.segment}{place.position:02d}"):
-                yield (*here, segment.segment, name), leaf
-    for child in loop.loops:
-        yield from _places(child, here)
+        yield from _leaves(part, segment, here)
 
 
 def check(model: TransactionMap, data_elements: Mapping[str, DataElement]) -> None:
     """Raises `MapError` for the first element place whose data element is not defined."""
-    for path, place in _places(model.root, (model.xid,)):
-        if place.data_element not in data_elements:
-            raise MapError(
-                model.source,
-                path,
-                f"data element {place.data_element} is not in the data element file",
-                "write a data element the file defines, or add it",
-            )
+    for located in places(model):
+        for name, place in _named(located):
+            if place.data_element not in data_elements:
+                raise _undefined(model, located, name, place)
+
+
+def _named(located: Located) -> Iterator[tuple[str, ElementPlace]]:
+    return (leaf for place in located.place.elements for leaf in _leaves(place, located.place.segment, ()))
+
+
+def _undefined(model: TransactionMap, located: Located, name: str, place: ElementPlace) -> MapError:
+    return MapError(
+        model.source,
+        (model.xid, *located.loop, located.place.segment, name),
+        f"data element {place.data_element} is not in the data element file",
+        "write a data element the file defines, or add it",
+    )

@@ -13,7 +13,7 @@ use crate::message::render_key;
 use crate::spec::Usage;
 use crate::spec_load::model::{
     ElementEntryModel, ElementModel, LoopModel, OccurrenceModel, QualifierModel, SegmentModel,
-    SpecModel, UnderModel,
+    SpecModel,
 };
 
 /// Every difference of `next` from `prev`, in a fixed order: the name, the segments in
@@ -156,7 +156,7 @@ impl Walk {
         self.optional("control", &before.control, &after.control, Walk::whole);
         self.usage(before.usage, after.usage);
         self.limit("max", Limit::Max, before.max, after.max);
-        self.entries("under", &before.under, &after.under, Walk::under);
+        self.at("under", |walk| walk.copies(before, after));
         let (held, now) = (&before.occurrences, &after.occurrences);
         self.entries("occurrences", held, now, Walk::occurrence);
     }
@@ -180,14 +180,18 @@ impl Walk {
         );
     }
 
-    // A copy's usage and maximum under one parent, as the loop's are; a usage
-    // it leaves out is the loosest one.
-    fn under(&mut self, before: &UnderModel, after: &UnderModel) {
-        self.usage(
-            before.usage.unwrap_or_default(),
-            after.usage.unwrap_or_default(),
-        );
-        self.limit("max", Limit::Max, before.max, after.max);
+    // Each parent `under` names on either side, judged by the usage and
+    // maximum its copy gets: the entry's, or else the loop's own. An entry
+    // added or removed is judged the same way, against the values it replaces.
+    fn copies(&mut self, before: &LoopModel, after: &LoopModel) {
+        let parents: BTreeSet<&String> = before.under.keys().chain(after.under.keys()).collect();
+        for parent in parents {
+            let (held, now) = (copy_values(before, parent), copy_values(after, parent));
+            self.at(parent, |walk| {
+                walk.usage(held.0, now.0);
+                walk.limit("max", Limit::Max, held.1, now.1);
+            });
+        }
     }
 
     // An entry narrows its element in the facets it sets; a usage it leaves out
@@ -319,6 +323,15 @@ impl Walk {
             Ordering::Equal | Ordering::Greater => ChangeKind::Narrowed { before, after },
         });
     }
+}
+
+// The usage and maximum of the copy of `def` under `parent`.
+fn copy_values(def: &LoopModel, parent: &str) -> (Usage, Option<usize>) {
+    let entry = def.under.get(parent);
+    (
+        entry.and_then(|entry| entry.usage).unwrap_or(def.usage),
+        entry.and_then(|entry| entry.max).or(def.max),
+    )
 }
 
 // How much `codes` allows against `base`: greater is less, equal when both

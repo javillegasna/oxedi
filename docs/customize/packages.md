@@ -197,9 +197,11 @@ refused.
 
 - fewer codes: a list inside the base's list, or a list where the base had none;
 - a larger `min` or a smaller `max` for an element, a component or an occurrence's element entry; a
-  smaller `max` for a loop, a loop under one parent (`under`) or an occurrence;
-- `required` where the base had `situational` (an occurrence's element entry or an `under` entry
-  without `usage` counts as situational);
+  smaller `max` for a loop or an occurrence;
+- `required` where the base had `situational` (an occurrence's element entry without `usage`
+  counts as situational);
+- for each parent `under` names, before or after, the `usage` and `max` its copy gets (the entry's,
+  or else the loop's own) judged as a loop's: a new entry that loosens the copy is a widening;
 - a qualifier's codes inside the base's.
 
 A segment's `syntax` list is a list of rules, and a package that changes it writes the whole list:

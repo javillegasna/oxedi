@@ -450,31 +450,83 @@ fn a_change_of_syntax_rules_is_reported_by_inclusion() {
     }
 }
 
-#[test]
-fn a_patch_may_not_loosen_under() {
-    let with = |usage: &str| {
+/// The differences between loop `a` (required, at most 2) with the `under`
+/// map `before` and with `after`.
+fn between_under(before: Value, after: Value) -> Vec<(String, ChangeKind)> {
+    let with = |under: Value| {
         let mut model = base();
-        merge_patch(
-            &mut model,
-            &loop_a(json!({"under": {"c": {"usage": usage}}})),
-        );
+        merge_patch(&mut model, &loop_a(json!({ "under": under })));
         SpecModel::from_value(&model).unwrap()
     };
     let id = PackageId::parse(D).unwrap();
-    let kinds = |before: &SpecModel, after: &SpecModel| -> Vec<(String, ChangeKind)> {
-        (differences(&id, before, after).into_iter())
-            .map(|change| (change.path, change.kind))
-            .collect()
-    };
-    let (required, situational) = (with("required"), with("situational"));
-    let path = "loops.a.under.c.usage".to_string();
-    let words = ("\"required\"", "\"situational\"");
-    assert_eq!(
-        kinds(&required, &situational),
-        [(path.clone(), widened(words.0, words.1))]
-    );
-    assert_eq!(
-        kinds(&situational, &required),
-        [(path, narrowed(words.1, words.0))]
-    );
+    (differences(&id, &with(before), &with(after)).into_iter())
+        .map(|change| (change.path, change.kind))
+        .collect()
+}
+
+#[test]
+fn a_patch_may_not_loosen_under() {
+    let usage = || "loops.a.under.c.usage".to_string();
+    let max = || "loops.a.under.c.max".to_string();
+    let (required, situational) = ("\"required\"", "\"situational\"");
+    let cases = [
+        (
+            json!({"c": {"usage": "required"}}),
+            json!({"c": {"usage": "situational"}}),
+            vec![(usage(), widened(required, situational))],
+        ),
+        (
+            json!({"c": {"usage": "situational"}}),
+            json!({"c": {"usage": "required"}}),
+            vec![(usage(), narrowed(situational, required))],
+        ),
+        // A new entry is judged against the loop's own usage and max.
+        (
+            json!({}),
+            json!({"c": {"usage": "situational", "max": 9}}),
+            vec![
+                (usage(), widened(required, situational)),
+                (max(), widened("2", "9")),
+            ],
+        ),
+        (
+            json!({}),
+            json!({"c": {"max": 1}}),
+            vec![(max(), narrowed("2", "1"))],
+        ),
+        // A usage the entry leaves out is the loop's, not the loosest one.
+        (
+            json!({"c": {"max": 1}}),
+            json!({"c": {"max": 1, "usage": "situational"}}),
+            vec![(usage(), widened(required, situational))],
+        ),
+        // A max the entry leaves out is the loop's, not no maximum.
+        (
+            json!({"c": {"usage": "required"}}),
+            json!({"c": {"usage": "required", "max": 5}}),
+            vec![(max(), widened("2", "5"))],
+        ),
+        // A removed entry gives the copy the loop's own usage and max again.
+        (
+            json!({"c": {"usage": "situational", "max": 1}}),
+            json!({}),
+            vec![
+                (usage(), narrowed(situational, required)),
+                (max(), widened("1", "2")),
+            ],
+        ),
+        // The loop's own values, written in the entry or left out, are equal.
+        (
+            json!({"c": {"max": 2}}),
+            json!({"c": {"usage": "required"}}),
+            vec![],
+        ),
+    ];
+    for (before, after, expected) in cases {
+        assert_eq!(
+            between_under(before.clone(), after.clone()),
+            expected,
+            "{before} -> {after}"
+        );
+    }
 }

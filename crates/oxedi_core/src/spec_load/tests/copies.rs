@@ -210,3 +210,38 @@ fn under_max_is_not_zero() {
         "loop \"claim\" has \"max\" 0 under \"c\"; a loop that may appear appears at least once"
     );
 }
+
+#[test]
+fn a_guide_over_a_guide_merges_under_field_by_field() {
+    let base = crate::spec::test_support::loaded(&two_parents_claim(
+        r#""usage":"required","max":3,"under":{"c":{"usage":"situational"}}"#,
+    ));
+    let patch = r#"{"loops":{"claim":{"under":{"c":{"max":1}}}}}"#;
+    let spec = crate::spec::test_support::patched(&base, patch).unwrap();
+    // The copy under `b` keeps the loop's own; the one under `c` keeps the
+    // first guide's usage and takes the second guide's max.
+    assert_eq!(
+        (spec.get(LoopId(3)).usage, spec.get(LoopId(3)).max),
+        (Usage::Required, Some(3))
+    );
+    assert_eq!(
+        (spec.get(LoopId(4)).usage, spec.get(LoopId(4)).max),
+        (Usage::Situational, Some(1))
+    );
+}
+
+#[test]
+fn a_partial_or_empty_under_falls_back_to_the_loop() {
+    let partial = two_parents_claim(r#""usage":"required","under":{"c":{"max":1}}"#);
+    let spec = Spec::from_json(&partial).unwrap();
+    assert_eq!(spec.get(LoopId(4)).usage, Usage::Required);
+    assert_eq!(spec.get(LoopId(4)).max, Some(1));
+    // An empty `under` says nothing, so it is accepted even on a loop with one parent.
+    let empty = TWO_PARENTS.replace(r#""line":{"#, r#""line":{"under":{},"#);
+    let spec = Spec::from_json(&empty).unwrap();
+    assert!(
+        spec.loops()
+            .iter()
+            .all(|def| def.usage == Usage::Situational)
+    );
+}

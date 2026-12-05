@@ -50,6 +50,8 @@ payments 0 total_payment_amount
 - `error.findings` holds each one as an `oxedi.WriteFinding`. A finding names the table, row
   and column, or the envelope field, with the diagnostic behind it.
 - Here the claim no longer balances, and neither does the payment's total.
+- A finding counts rows by position from 0 (`row index 0`), as the table holds them. The `row`
+  column of your table counts from 1. Row 1 of `claims` is `row index 0`.
 
 ??? note "Details: the full message"
     ```text
@@ -105,6 +107,52 @@ syntax rule P1213 of BPR cannot hold in occurrence "financial_information" of lo
 gives each one's remedy: add a column for the missing element, or remove the column or code that
 writes the other side (for a required rule, add a column for one of its elements). An exclusion is
 never refused this way.
+
+## When the edges are refused
+
+A table `edges` that you give with the tables is checked before any row is written. The first
+fault, in row order, of the first check that fails (the checks are listed below) is the whole
+report: nothing else is listed and `error.findings` is empty.
+Move the first service to claim 3, and leave the edges as read:
+
+```python
+edge_frames = dict(frames)
+edge_frames["services"] = frames["services"].with_columns(
+    claim=pl.when(pl.col("row") == 1).then(3).otherwise(pl.col("claim"))
+)
+
+try:
+    oxedi.write(edge_frames, envelope, spec=result.spec)
+except oxedi.WriteError as error:
+    print(error.findings)
+    print(error)
+```
+
+```text
+[]
+the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns): the edges from table "edges" row index 6 lead table "services" row index 0 to "claim" 1, but its column "claim" is 3: make them agree, or leave the column empty to take the edges' value
+```
+
+The edge says service 1 sits in claim 1, and the column says claim 3. To go on, make them agree, leave the column empty so it
+takes the edge's value, or leave the `edges` table out so the columns alone place the rows.
+
+The checks run in this order, and each reports its first fault:
+
+1. The table itself: a missing column, then per row an unknown loop, an unknown `kind`, an empty
+   cell, an ordinal below 1, a parent the spec does not allow, or an instance with two parents.
+2. The rows it names: an edge whose child row you give, with a parent row you do not. An edge
+   whose child row you do not give is not used, so you can drop rows and keep the edges you
+   read.
+3. The agreement: an edge chain that reaches a row's ancestor and disagrees with its reference
+   column.
+
+For example, an edge that names a claim row the table does not hold:
+
+```text
+the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns): table "edges" row index 7: column "parent_ordinal" names "2100"#9, but table "claims" has no row whose "row" is 9: give that row, drop the edge, or leave the edges table out
+```
+
+A row with its reference column and no edge writes as it is.
 
 ## Write anyway
 

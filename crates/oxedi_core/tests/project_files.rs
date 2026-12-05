@@ -269,10 +269,11 @@ fn columns_have_equal_lengths_and_arrow_buffers() {
 }
 
 /// Each file under the built-in spec of the version it declares: the element
-/// findings over the fourteen files are all defects of the synthetic fixtures;
-/// the six anonymized payer files raise none.
+/// findings are defects of the synthetic fixtures, but
+/// for one anonymized payer file, whose rendering provider name lacks the
+/// NM108 and NM109 the guide requires at that place.
 #[test]
-fn only_the_synthetic_fixtures_raise_element_findings() {
+fn the_element_findings_are_the_fixtures_defects_and_one_payer_omission() {
     let (five, four) = common::builtins();
     let mut found = BTreeMap::new();
     for (name, bytes, delims) in common::all_files() {
@@ -289,6 +290,7 @@ fn only_the_synthetic_fixtures_raise_element_findings() {
         found,
         BTreeMap::from([
             ("blue_cross_nc_sample.txt".to_string(), 6),
+            ("edi835_test_eyemed.RMT".to_string(), 2),
             ("masked_findings_4010_sample.txt".to_string(), 5),
             ("masked_findings_5010_sample.txt".to_string(), 5),
             ("multi_claim_sample.txt".to_string(), 19),

@@ -444,3 +444,42 @@ pub fn compat() -> std::sync::Arc<oxedi_core::spec::Spec> {
         Validation::No(invalid) => panic!("{invalid}"),
     }
 }
+
+/// One row of the `edges` table: the child's loop and ordinal, the parent's
+/// loop and ordinal, and the kind, in the table's column order.
+pub type Edge = (String, i64, String, i64, String);
+
+/// The rows of the `edges` table of `tables`, in order; fails when the table
+/// is missing or a cell is not of its column's type.
+pub fn edges(tables: &oxedi_core::column::Tables) -> Vec<Edge> {
+    use oxedi_core::column::Cell;
+    use oxedi_core::spec::{EDGES_TABLE, EdgeColumn};
+    let table = tables
+        .get(EDGES_TABLE)
+        .expect("every spec lists an edges table");
+    let cell = |column: EdgeColumn, row: usize| {
+        table
+            .column(column.name())
+            .and_then(|data| data.get(row))
+            .unwrap_or_else(|| panic!("edges row {row} has no {}", column.name()))
+    };
+    let text = |column: EdgeColumn, row: usize| match cell(column, row) {
+        Cell::Binary(bytes) => String::from_utf8_lossy(bytes).into_owned(),
+        other => panic!("edges row {row}: {} holds {other:?}", column.name()),
+    };
+    let number = |column: EdgeColumn, row: usize| match cell(column, row) {
+        Cell::Int64(value) => value,
+        other => panic!("edges row {row}: {} holds {other:?}", column.name()),
+    };
+    (0..table.len())
+        .map(|row| {
+            (
+                text(EdgeColumn::ChildLoop, row),
+                number(EdgeColumn::ChildOrdinal, row),
+                text(EdgeColumn::ParentLoop, row),
+                number(EdgeColumn::ParentOrdinal, row),
+                text(EdgeColumn::Kind, row),
+            )
+        })
+        .collect()
+}

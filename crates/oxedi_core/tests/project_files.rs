@@ -5,16 +5,16 @@ mod common;
 use std::collections::BTreeMap;
 
 use oxedi_core::{
-    column::{Cell, Column, ColumnData, Table},
+    column::{Cell, Column, ColumnData, Table, Tables},
     diagnostic::SnipLevel,
     document::Document,
     element::Element,
     process::Processor,
     segment::Segment,
-    spec::{LoopId, Spec, TableKind},
+    spec::{EDGES_TABLE, LoopId, Spec, TableKind},
     spec_load::Version,
     tokenizer::Tokenizer,
-    tree::LoopTree,
+    tree::{LoopTree, Node},
 };
 
 /// Fed segment by segment from a tokenizer and drained after each
@@ -172,6 +172,7 @@ fn assert_rows_point_at_their_anchors(
         None
     };
     let (tables, _) = common::process(spec, bytes, delims, None);
+    assert_edges_follow_the_tree(spec, name, &tables, nodes);
     for def in spec
         .tables()
         .iter()
@@ -226,6 +227,26 @@ fn assert_rows_point_at_their_anchors(
             }
         }
     }
+}
+
+/// The `edges` table holds, in opening order, every loop instance that sits
+/// in another, named with its parent by loop name and ordinal as the tree
+/// numbers them.
+fn assert_edges_follow_the_tree(spec: &Spec, name: &str, tables: &Tables, nodes: &[Node]) {
+    let instance = |node: &Node| Some((spec.get(node.loop_id?).name.clone(), node.ordinal?));
+    let expected: Vec<String> = nodes
+        .iter()
+        .filter_map(|node| {
+            let (child, ordinal) = instance(node)?;
+            let (parent, at) = instance(&nodes[node.parent?.index()])?;
+            Some(format!("{child} | {ordinal} | {parent} | {at} | nesting"))
+        })
+        .collect();
+    let edges = tables.get(EDGES_TABLE).unwrap();
+    let found: Vec<String> = (0..edges.len())
+        .filter_map(|row| edges.render_row(row))
+        .collect();
+    assert_eq!(found, expected, "{name}: edges");
 }
 
 /// Every column of a table has the table's length; validity bitmaps and

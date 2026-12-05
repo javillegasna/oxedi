@@ -84,7 +84,8 @@ the ISA-less fragment and every sample.
 |-------|------|------|
 | `project_golden` | Tables and every diagnostic per file, under each spec variant above. | All files, `golden/project/` |
 | `project_files` | Properties of the projection, for example streaming gives the rows of a whole-document run. | All files |
-| `mask` | Masked tables equal the unmasked ones except the flagged columns, which are deterministic per key; no original value survives in a cell or diagnostic. | All files |
+| `mask` | Masked tables equal the unmasked ones except the flagged columns, which are deterministic per key; no original value survives in a cell or diagnostic; the edges and identity columns of the 837P fixtures read as without a mask. | All files and the 837P fixtures |
+| `edges` | The `edges` table of whole files: a claim of the 837P names the subscriber or patient it sits under, ordinals count across interchanges and transactions, and a batch carries the edges of the instances that opened in it, a parent's edge in the same or an earlier batch. | Three 837P fixtures, one 835 fixture |
 
 ### Writer: rows become an 835 again
 

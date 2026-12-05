@@ -15,7 +15,7 @@ use oxedi_core::{
     document::Document,
     mask::Mask,
     process::Processor,
-    spec::Spec,
+    spec::{Spec, spec_schema},
     vocabulary::{DateMode, Phi},
 };
 
@@ -126,6 +126,42 @@ fn a_mask_keeps_the_shape_and_every_column_it_does_not_flag() {
             }
         },
     );
+}
+
+/// Loop names and ordinals are not patient data: under a mask, the `edges`
+/// table and, in every table, `row`, `segment` and each reference to a
+/// parent read as without one. The 835 files are covered by
+/// [`a_mask_keeps_the_shape_and_every_column_it_does_not_flag`], which
+/// compares every column the spec does not flag; this runs the 837P fixtures.
+#[test]
+fn a_mask_leaves_edges_and_identity_as_read() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    for (name, bytes, delims) in common::fixtures_837p_all() {
+        let spec = common::builtin_837p(name, &bytes, delims);
+        let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+        let (plain, _) = Processor::run(spec, &document, None);
+        let (masked, _) = Processor::run(spec, &document, Some(&mask));
+        let edges = common::edges(&plain);
+        assert!(!edges.is_empty(), "{name}: edges to compare");
+        assert_eq!(common::edges(&masked), edges, "{name}");
+        for schema in spec_schema(spec) {
+            let (before, after) = (named(&plain, &schema.name), named(&masked, &schema.name));
+            let identity = schema.columns.iter().filter(|column| {
+                column.parent.is_some() || column.name == "row" || column.name == "segment"
+            });
+            for column in identity {
+                for row in 0..before.len() {
+                    assert_eq!(
+                        cell_at(before, &column.name, row),
+                        cell_at(after, &column.name, row),
+                        "{name} {}.{} row {row}",
+                        schema.name,
+                        column.name
+                    );
+                }
+            }
+        }
+    }
 }
 
 #[test]

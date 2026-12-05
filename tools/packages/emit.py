@@ -1,7 +1,8 @@
 """Writes a package in the layout of the built-in packages. A dictionary: one segment per block,
 one element per line, a composite's components one per line under it. A transaction set: one
 loop per block, its parent and trigger first, then one occurrence per line. A guide: one loop per
-block, its usage and max first, then one occurrence per line."""
+block, its usage and max first, then one occurrence per line; then one segment per block, what it
+narrows of an element on one line, a composite's components one per line under it."""
 
 import json
 from collections.abc import Iterator, Sequence
@@ -16,9 +17,11 @@ from .model import (
     GuideOccurrence,
     Header,
     Loop,
+    Narrowing,
     Occurrence,
     PackageId,
     Segment,
+    SegmentNarrowing,
     Simple,
     TransactionSet,
     Trigger,
@@ -123,14 +126,42 @@ def _guide_head(loop: GuideLoop) -> list[str]:
     return [f'      "usage": {_QUOTE(loop.usage.value)},', *[f"      {field}," for field in _max(loop.max)]]
 
 
+def _facets(narrowing: Narrowing) -> list[str]:
+    usage = ['"usage": "required"'] if narrowing.required else []
+    return usage + ([f'"codes": {_list(narrowing.codes)}'] if narrowing.codes else [])
+
+
+def _inline(narrowing: Narrowing) -> str:
+    """A narrowing on one line, a composite's components inside it."""
+    parts = ", ".join(f"{_key(part.position)}: {_inline(part)}" for part in narrowing.parts)
+    composite = [f'"composite": {{{parts}}}'] if narrowing.parts else []
+    return "{" + ", ".join(_facets(narrowing) + composite) + "}"
+
+
+def _narrowing_lines(narrowing: Narrowing) -> list[str]:
+    """A segment's narrowing of one element: on one line, or a composite's components one per line."""
+    head = f"      {_key(narrowing.position)}: "
+    if not narrowing.parts:
+        return [head + _inline(narrowing)]
+    parts = [[f"        {_key(part.position)}: {_inline(part)}"] for part in narrowing.parts]
+    return [head + "{" + ", ".join([*_facets(narrowing), '"composite": {']), *_join(parts), "      }}"]
+
+
+def _narrowed_segment(segment: SegmentNarrowing) -> list[str]:
+    elements = _join([_narrowing_lines(narrowing) for narrowing in segment.elements])
+    return [f'    {_QUOTE(segment.segment)}: {{ "elements": {{', *elements, "    } }"]
+
+
 def _guide_lines(spec: Guide) -> Iterator[str]:
     """The loops in the order the spec holds them, the transaction loop first when the guide says
-    something of its occurrences."""
+    something of its occurrences; then the segments it narrows."""
     blocks = [_loop_block(TRANSACTION, [], [_said(o) for o in spec.transaction])] if spec.transaction else []
     blocks += [_loop_block(loop.name, _guide_head(loop), [_said(o) for o in loop.occurrences]) for loop in spec.loops]
-    yield '  "loops": {'
-    yield from _join(blocks)
-    yield "  }"
+    sections = [['  "loops": {', *_join(blocks), "  }"]]
+    if spec.segments:
+        segments = _join([_narrowed_segment(segment) for segment in spec.segments])
+        sections.append(['  "segments": {', *segments, "  }"])
+    yield from _join(sections)
 
 
 _BODIES = {Dictionary: _dictionary_lines, TransactionSet: _transaction_set_lines, Guide: _guide_lines}

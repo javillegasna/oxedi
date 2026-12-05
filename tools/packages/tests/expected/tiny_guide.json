@@ -26,6 +26,21 @@
         "header_number": {"usage": "required", "max": 1}
       }
     }
+  },
+  "segments": {
+    "N1": { "elements": {
+      "1": {"usage": "required", "codes": ["PE", "PR"]},
+      "3": {"codes": ["FI", "XV"]}
+    } },
+    "SVC": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["AD", "HC"]},
+        "2": {"usage": "required"}
+      }},
+      "6": {"composite": {
+        "1": {"codes": ["HC"]}
+      }}
+    } }
   }
 }
 }

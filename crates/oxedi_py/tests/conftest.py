@@ -33,6 +33,17 @@ FIXTURES = [
     "payer_technical_contact_4010_sample.txt",
     "syntax_rules_5010.835",
 ]
+# The synthetic 837P files, in a folder of their own so that nothing that
+# reads every fixture as an 835 sees them.
+FIXTURES_837P = [
+    "subscriber_claims.837",
+    "patient_claims.837",
+    "two_subscribers.837",
+    "service_lines.837",
+    "several_codes.837",
+    "two_transactions.837",
+    "two_billing_providers.837",
+]
 SAMPLES = [
     "edi835_test_davisvision.RMT",
     "edi835_test_eyemed.RMT",
@@ -52,6 +63,10 @@ VALIDATED = [name for name in ALL_FILES if name not in NO_ISA]
 def path_of(name):
     folder = "fixtures" if name in FIXTURES else "samples"
     return CORE_TESTS / folder / name
+
+
+def path_837p(name):
+    return CORE_TESTS / "fixtures" / "837p" / name
 
 
 def read(name):

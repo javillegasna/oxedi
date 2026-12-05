@@ -151,3 +151,22 @@ nor `REF03`), `E0207` of `N4` (`N402` and `N407` together), `C1110` of `NM1*QC` 
 `NM110`) and `L050607` of `CAS` (`CAS05` without `CAS06` or `CAS07`). The sixth diagnostic is the
 guide's own required `REF02` of that `REF*TJ`. `pyx12` finds three of the five rules (`P0304`, `E0207`, `L050607`)
 and reports the other two as its own findings: the mandatory `REF02` and `NM111` Not Used.
+
+## The 837P
+
+Seven synthetic 837P files (`00501` / `005010X222A1`) in `837p/`, a folder of their own so that the
+suites that read every fixture as an 835 do not see them. **Never edit them.** Every name,
+identifier, date and amount is invented; each provider has its own invented NPI with a valid check
+digit, and the billing provider and service facility addresses carry nine-digit ZIP codes.
+`pyx12` finds nothing in any of them, and the Python suite checks that oxedi puts each segment in
+the loop instances pyx12 puts it in.
+
+| File | What it covers |
+|------|----------------|
+| `subscriber_claims.837` | Two claims under a subscriber who is the patient; the first with a rendering provider (2310B) and two service lines. |
+| `patient_claims.837` | A subscriber with no claim, then two patients under it, each with a claim. |
+| `two_subscribers.837` | A subscriber's own claim, a patient's claim under that subscriber, then a second subscriber with a claim. |
+| `service_lines.837` | An office claim whose lines open 2410 and 2420A, B, C, D and E; then an ambulance service (a second 2000A) whose claim (`CR1`, `CRC`, 2310E and F) has two trips, each a transport line and a mileage line, the second trip's lines each opening 2420G and H. |
+| `several_codes.837` | Under a subscriber's claim, 2310A, 2330C and 2420F, each opened once by `NM101` `DN` and once by `P3`. |
+| `two_transactions.837` | Two transactions in one group: a subscriber's claim, then a patient's. |
+| `two_billing_providers.837` | The same `DN` and `P3` loops under a patient's claim, then a second billing provider (2000A) with a subscriber's claim. |

@@ -7,6 +7,7 @@ from conftest import (
     ALL_FILES,
     CORE_TESTS,
     FIXTURES,
+    FIXTURES_837P,
     PYX12_GOLDEN,
     REGENERATE,
     SAMPLES,
@@ -14,17 +15,36 @@ from conftest import (
 )
 
 
+def _files_in(folder):
+    """The names of the files in `folder`, but the README; a folder has its own list."""
+    return {p.name for p in folder.iterdir() if p.is_file() and p.name != "README.md"}
+
+
 def test_every_fixture_and_sample_is_in_the_lists():
     """A file in the fixtures or samples directory that the lists leave out
     would be skipped by every suite that iterates them."""
     for folder, listed in (("fixtures", FIXTURES), ("samples", SAMPLES)):
-        on_disk = {p.name for p in (CORE_TESTS / folder).iterdir() if p.name != "README.md"}
+        on_disk = _files_in(CORE_TESTS / folder)
         missing = sorted(on_disk - set(listed))
         stale = sorted(set(listed) - on_disk)
         assert not missing and not stale, (
             f"tests/{folder}: files missing from the list in conftest.py: {missing}; "
             f"listed but not on disk: {stale}"
         )
+
+
+def test_every_837p_fixture_is_in_its_list():
+    """The 837P files sit in a folder of their own, the only one under fixtures."""
+    fixtures = CORE_TESTS / "fixtures"
+    on_disk = _files_in(fixtures / "837p")
+    missing = sorted(on_disk - set(FIXTURES_837P))
+    stale = sorted(set(FIXTURES_837P) - on_disk)
+    assert not missing and not stale, (
+        f"tests/fixtures/837p: files missing from FIXTURES_837P in conftest.py: {missing}; "
+        f"listed but not on disk: {stale}"
+    )
+    folders = sorted(p.name for p in fixtures.iterdir() if p.is_dir())
+    assert folders == ["837p"], f"tests/fixtures holds a folder no list covers: {folders}"
 
 
 def _literal_names(path, variable):

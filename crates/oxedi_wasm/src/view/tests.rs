@@ -11,7 +11,8 @@ fn corpus() -> Vec<PathBuf> {
     for dir in ["fixtures", "samples"] {
         for entry in std::fs::read_dir(root.join(dir)).expect("test corpus") {
             let path = entry.expect("entry").path();
-            if path.file_name().is_some_and(|n| n != "README.md") {
+            // A folder holds files of another transaction set, with tests of their own.
+            if path.is_file() && path.file_name().is_some_and(|n| n != "README.md") {
                 files.push(path);
             }
         }

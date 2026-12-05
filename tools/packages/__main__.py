@@ -11,12 +11,12 @@ packages written before it."""
 import argparse
 import pathlib
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from itertools import zip_longest
 
 from .dictionary import dictionary
-from .emit import emit
+from .emit import package_value
 from .findings import Finding
 from .guide import guide
 from .maps.codes import read_code_sets
@@ -24,7 +24,8 @@ from .maps.dataele import read_data_elements
 from .maps.errors import MapError
 from .maps.reader import read_map
 from .model import Dictionary, Guide, Header, PackageError, TransactionSet
-from .supplement import apply, read_supplement
+from .render import layout_of, render
+from .supplement import Json, apply, read_supplements
 from .transaction_set import transaction_set
 
 ERROR = 2
@@ -48,19 +49,28 @@ def _arguments(argv: Sequence[str]) -> Arguments:
     return Arguments(given.maps, tuple(given.names), given.out, tuple(given.supplement))
 
 
+# A package's JSON value by its id.
+Values = dict[str, dict[str, Json]]
+
+
+def _text(key: str, value: dict[str, Json]) -> str:
+    return render(value, layout_of(key))
+
+
 @dataclass
 class _Packages:
-    """The generated packages' texts by id, each with the map that gave it."""
+    """The generated packages' values by id, each with the map that gave it."""
 
-    texts: dict[str, str] = field(default_factory=dict)
+    values: Values = field(default_factory=dict)
     sources: dict[str, str] = field(default_factory=dict)
 
     def add(self, map_name: str, header: Header, spec: Dictionary | TransactionSet | Guide) -> None:
-        """Keeps the package; one already held under its id is kept once when its text is equal,
-        and two texts that differ are refused at their first differing line."""
+        """Keeps the package; one already held under its id is kept once when their texts are
+        equal (so two orders of one map's loops differ), and two that differ are refused at the
+        first line their texts differ at."""
         key = str(header.id)
-        text = emit(header, spec)
-        held = self.texts.setdefault(key, text)
+        value = package_value(header, spec)
+        held, text = _text(key, self.values.setdefault(key, value)), _text(key, value)
         if held == text:
             self.sources.setdefault(key, map_name)
             return
@@ -80,8 +90,8 @@ def _first_difference(first: str, second: str) -> tuple[int, str, str]:
     return next((number, one, other) for number, (one, other) in enumerate(lines, 1) if one != other)
 
 
-def _generate(args: Arguments) -> tuple[dict[str, str], list[Finding]]:
-    """Every package's text by id, and the findings in the order they were found."""
+def _generate(args: Arguments) -> tuple[Values, list[Finding]]:
+    """Every package's value by id, and the findings in the order they were found."""
     models = [read_map(args.maps / name) for name in args.names]
     base, found = dictionary(models, read_data_elements(args.maps / "dataele.xml"))
     code_sets = read_code_sets(args.maps / "codes.xml")
@@ -92,27 +102,29 @@ def _generate(args: Arguments) -> tuple[dict[str, str], list[Finding]]:
         for package, more in (transaction_set(model), guide(model, base, code_sets)):
             packages.add(name, package.header, package.spec)
             findings.extend(more)
-    return packages.texts, findings
+    return packages.values, findings
 
 
-def _supplemented(texts: Mapping[str, str], files: Sequence[pathlib.Path]) -> dict[str, str]:
-    """`texts` with each supplement merged into the package it names, in the order given."""
-    result = dict(texts)
+def _supplemented(values: Values, files: Sequence[pathlib.Path]) -> Values:
+    """`values` with every entry of each supplement merged into the package it names, files and
+    entries in the order given."""
+    result = dict(values)
     for file in files:
-        supplement = read_supplement(file)
-        if supplement.package not in result:
-            known = ", ".join(sorted(result))
-            raise PackageError(
-                f"supplement {file.name}", f'"{supplement.package}" is not a generated package', f"name one of: {known}"
-            )
-        result[supplement.package] = apply(result[supplement.package], supplement)
+        for supplement in read_supplements(file):
+            if supplement.package not in result:
+                known = ", ".join(sorted(result))
+                problem = f'entry {supplement.entry}: "{supplement.package}" is not a generated package'
+                raise PackageError(f"supplement {file}", problem, f"name one of: {known}")
+            result[supplement.package] = apply(result[supplement.package], supplement, f"supplement {file}")
     return result
 
 
-def _write(texts: Mapping[str, str], out: pathlib.Path) -> None:
-    """Each package at its id under `out`, without the author: `guide/005010/835/X221A1.json`.
-    A write that fails raises `PackageError` naming the file; the packages written before it
-    stay."""
+def _write(values: Values, out: pathlib.Path) -> None:
+    """Each package in its layer's layout at its id under `out`, without the author:
+    `guide/005010/835/X221A1.json`. Every text is written out before any file, so a value no
+    layout fits writes nothing; a write that fails raises `PackageError` naming the file, and the
+    packages written before it stay."""
+    texts = {key: _text(key, value) for key, value in values.items()}
     for key, text in texts.items():
         target = out.joinpath(*key.split("/")[1:]).with_suffix(".json")
         try:
@@ -129,14 +141,14 @@ def _line(finding: Finding) -> str:
 def main(argv: Sequence[str]) -> int:
     args = _arguments(argv)
     try:
-        texts, findings = _generate(args)
-        _write(_supplemented(texts, args.supplements), args.out)
+        values, findings = _generate(args)
+        _write(_supplemented(values, args.supplements), args.out)
     except (MapError, PackageError, OSError) as error:
         print(f"error: {error}", file=sys.stderr)
         return ERROR
     for finding in findings:
         print(_line(finding))
-    print(f"{len(texts)} packages written, {len(findings)} findings")
+    print(f"{len(values)} packages written, {len(findings)} findings")
     return 0
 
 

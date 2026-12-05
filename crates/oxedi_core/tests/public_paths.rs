@@ -96,6 +96,8 @@ mod by_module {
     use oxedi_core::spec::Sign;
     use oxedi_core::spec::Spec;
     use oxedi_core::spec::Summary;
+    use oxedi_core::spec::SyntaxKind;
+    use oxedi_core::spec::SyntaxRule;
     use oxedi_core::spec::TableDef;
     use oxedi_core::spec::TableSchema;
     use oxedi_core::spec::Terms;

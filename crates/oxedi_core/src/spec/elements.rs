@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use super::syntax::SyntaxRule;
 use crate::value::{ElementType, LengthRange};
 
 /// One element of a segment, or one component of a composite element.
@@ -49,6 +50,9 @@ pub(crate) fn rejects_code(codes: &[String], value: &[u8]) -> bool {
 pub struct SegmentDef {
     /// Elements by 1-based position. Positions with no entry are opaque.
     pub elements: BTreeMap<usize, ElementDef>,
+    /// Rules on which of the elements are present, in the order the spec
+    /// writes them; each names positions the segment defines.
+    pub syntax: Vec<SyntaxRule>,
 }
 
 /// Name of the automatic column that numbers a table's rows from 0, across

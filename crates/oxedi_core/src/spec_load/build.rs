@@ -219,7 +219,13 @@ fn compile_segment(id: &str, def: &SegmentModel) -> Result<(Vec<u8>, SegmentDef)
         });
     }
     let elements = compile_elements(id, &def.elements, None)?;
-    Ok((id.as_bytes().to_vec(), SegmentDef { elements }))
+    Ok((
+        id.as_bytes().to_vec(),
+        SegmentDef {
+            elements,
+            syntax: Vec::new(),
+        },
+    ))
 }
 
 fn compile_loop_occurrences(build: &mut Build<'_>) -> Result<(), SpecError> {

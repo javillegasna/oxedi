@@ -24,7 +24,8 @@
 //! map keyed by segment id; `schema` the columns of each table, known from the
 //! spec alone; `unknown` the errors for a table or a column the spec does not
 //! define; `selector` what selects a loop, an occurrence or a column's segment, as a message names it;
-//! `rule` what an element allows where a segment is read or written;
+//! `syntax` the rules on which elements of a segment are present; `rule` what an element
+//! allows where a segment is read or written;
 //! `version` the version a compiled spec declares and the choice of a spec by
 //! it; `test_support` (test builds only) the small specs and helpers the tests
 //! of the spec, of its loading, of the projector, of the engine and of the
@@ -42,6 +43,7 @@ mod read_index;
 mod rule;
 mod schema;
 mod selector;
+mod syntax;
 mod tables;
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -60,6 +62,7 @@ pub use schema::{
     ColumnKind, ColumnSchema, TableSchema, require_column, spec_schema, table_columns, table_schema,
 };
 pub use selector::Selector;
+pub use syntax::{SyntaxKind, SyntaxRule};
 pub use tables::{ColumnSource, Repeat, Summary, TableDef};
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;

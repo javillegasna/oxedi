@@ -162,7 +162,8 @@ fn dt_elements(spec: &Spec, plan: &WritePlan, column: &str) -> Vec<String> {
 
 #[test]
 fn a_table_anchored_on_several_loops_is_refused() {
-    // Sibling anchors the loader accepts; the writer cannot tell them apart.
+    // Sibling anchors the loader accepts, with no table under them; the
+    // writer cannot tell them apart.
     assert_eq!(
         refusals(
             r#"{"loops":{"other":{"parent":"env","trigger":{"segment":"OT"},
@@ -171,12 +172,12 @@ fn a_table_anchored_on_several_loops_is_refused() {
             "segments":{"OT":{"elements":{"1":{"name":"id","type":"AN"}}}},
             "tables":{"heads":{"loops":["head","other"],"columns":{
                 "a_type":null,"a_name":null,"start":null,"first_kind":null,"first_date":null,
-                "second_kind":null,"second_date":null}},"adjustments":null}}"#
+                "second_kind":null,"second_date":null}},"adjustments":null,"items":null}}"#
         ),
         vec![
             "table \"heads\" is anchored on 2 loops (\"head\", \"other\"); a written row opens one loop instance and nothing in the row says which",
-            // Its columns are not placed, so what they would write is missing.
-            "occurrence \"hd\" (\"HD\") is required in every loop \"head\", but no column writes it"
+            // The refused table places nothing, so the loop it would open is missing.
+            "loop \"head\" (trigger \"HD\" with no conditions) is required in every \"env\", but no table is anchored on it and no column reads it"
         ]
     );
 }

@@ -1,6 +1,6 @@
 //! Table definitions and their errors.
 
-use super::{TABLED, assert_model_faults, table_error};
+use super::{TABLED, assert_model_faults, compat, table_error};
 use crate::spec::*;
 use crate::spec_load::*;
 use crate::vocabulary::Pick;
@@ -408,6 +408,15 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
                 anchor: "C".into(),
             },
         ),
+        (
+            r#"{"parties":{"loops":["B","D"],"ref":"party"},"notes":{"loops":["C"]}}"#,
+            "notes",
+            None,
+            TableDefError::ParentOfSeveralNames {
+                parent: "parties".into(),
+                loops: vec!["B".into(), "D".into()],
+            },
+        ),
     ];
     for (tables, expected_table, expected_column, expected_reason) in cases {
         let err = table_error(tables);
@@ -801,6 +810,13 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             TableDefError::ComponentOnIndex,
             "\"component\" does not apply to \"segment_index\"",
         ),
+        (
+            TableDefError::ParentOfSeveralNames {
+                parent: "parties".into(),
+                loops: vec!["p".into(), "q".into()],
+            },
+            "table \"parties\" above it anchors loops of several names (\"p\", \"q\"), whose ordinals count apart, so its reference column cannot tell its rows apart; anchor \"parties\" on loops of one name",
+        ),
     ];
     for (reason, expected) in cases {
         let in_column = SpecError::BadTable {
@@ -860,4 +876,13 @@ fn every_spec_ends_with_the_edges_table() {
     let claims = Builtin::get(&id).unwrap().loaded().unwrap().spec;
     let names: Vec<&str> = claims.tables().iter().map(|t| t.name.as_str()).collect();
     assert_eq!(names, [EDGES_TABLE]);
+}
+
+#[test]
+fn the_compat_spec_loads_with_its_table_on_two_loop_names_below_none() {
+    let spec = compat().spec;
+    let organizations = spec.table("rows_organizations").unwrap();
+    assert!(spec.anchors_several_names(organizations));
+    let at = (spec.tables().iter()).position(|table| table.name == "rows_organizations");
+    assert!(spec.tables().iter().all(|table| table.parent != at));
 }

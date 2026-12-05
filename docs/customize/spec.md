@@ -396,7 +396,8 @@ file back, so a written level that breaks either is a finding on its column.
 The names `row`, `loop` and `segment` are reserved for columns and for `ref`. A table without
 `segment` whose `loops` have several names gets a `loop` column after `row`, with the name of
 each row's anchor loop: ordinals count each loop name apart, so `row` and `loop` together tell
-its rows apart. The name `edges` is
+its rows apart; no table may sit under such a table, since its reference column would hold
+an ordinal without its loop name. The name `edges` is
 reserved as a table name and as a `ref`: every spec lists the automatic `edges` table after the
 tables it declares. The rows of a table are built by `oxedi_core::project`.
 

@@ -24,8 +24,38 @@ pub(super) fn compile_tables(
         .map(|(name, def)| compile_table(spec, name, def))
         .collect::<Result<Vec<_>, _>>()?;
     link_tables(spec, &mut tables)?;
+    check_parents_of_one_name(spec, &tables)?;
     tables.push(edges_table());
     Ok(tables)
+}
+
+/// Refuses a table under a table anchored on loops of several names: the
+/// ordinals of such a table's rows count each name apart, so the reference
+/// column of a table below could not tell its rows apart. A table further
+/// down sits under a table that this refuses, so each table's parent alone
+/// is checked: one look per table.
+fn check_parents_of_one_name(spec: &Spec, tables: &[TableDef]) -> Result<(), SpecError> {
+    let refused = tables.iter().find_map(|table| {
+        let parent = tables.get(table.parent?)?;
+        spec.anchors_several_names(parent)
+            .then_some((table, parent))
+    });
+    let Some((table, parent)) = refused else {
+        return Ok(());
+    };
+    let mut loops: Vec<String> = (parent.loops.iter())
+        .map(|&id| spec.loop_name(id).to_string())
+        .collect();
+    // The copies of one name are listed together.
+    loops.dedup();
+    Err(SpecError::BadTable {
+        table: table.name.clone(),
+        column: None,
+        reason: TableDefError::ParentOfSeveralNames {
+            parent: parent.name.clone(),
+            loops,
+        },
+    })
 }
 
 fn compile_table(spec: &Spec, name: &str, def: &TableModel) -> Result<TableDef, SpecError> {

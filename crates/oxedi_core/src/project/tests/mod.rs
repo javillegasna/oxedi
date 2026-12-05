@@ -32,6 +32,21 @@ pub(super) fn project(spec: &Spec, input: &str) -> (Tables, Vec<Diagnostic>) {
     (projector.take_tables(), diagnostics)
 }
 
+/// Feeds `input` through `engine` and `projector` as one stream, `finish`
+/// included, and takes the tables.
+pub(super) fn stream(
+    engine: &mut LoopEngine,
+    projector: &mut Projector<'_>,
+    input: &str,
+) -> Tables {
+    for segment in Tokenizer::with_delimiters(input.as_bytes(), delimiters()) {
+        let events = engine.feed(&segment).to_vec();
+        projector.on(&segment, &events, engine.path());
+    }
+    projector.finish(engine.finish());
+    projector.take_tables()
+}
+
 /// A table as text: the column names, then one line per row.
 pub(super) fn rows(tables: &Tables, name: &str) -> Vec<String> {
     let table = tables.get(name).unwrap();
@@ -314,19 +329,15 @@ fn a_second_stream_starts_its_row_numbers_and_parents_over() {
     let spec = spec();
     let mut engine = LoopEngine::new(&spec);
     let mut projector = Projector::new(&spec, &delimiters());
-    // One stream through the shared engine and projector; the input leaves
-    // its loops open, so `finish` is what closes them.
-    let mut stream = |input: &str| {
-        for segment in Tokenizer::with_delimiters(input.as_bytes(), delimiters()) {
-            let events = engine.feed(&segment).to_vec();
-            projector.on(&segment, &events, engine.path());
-        }
-        projector.finish(engine.finish());
-        projector.take_tables()
-    };
-    let first = stream("HD*B1~CL*C1*1~LN*L1~CL*C2*2~LN*L2~");
+    // Both streams go through the shared engine and projector; the input
+    // leaves its loops open, so `finish` is what closes them.
+    let first = stream(
+        &mut engine,
+        &mut projector,
+        "HD*B1~CL*C1*1~LN*L1~CL*C2*2~LN*L2~",
+    );
     assert_eq!(first.get("claims").unwrap().len(), 2);
-    let second = stream("HD*B9~CL*C9*9~LN*L9~");
+    let second = stream(&mut engine, &mut projector, "HD*B9~CL*C9*9~LN*L9~");
     assert_eq!(
         rows(&second, "claims").split_off(1).len(),
         1,

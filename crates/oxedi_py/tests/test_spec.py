@@ -536,3 +536,15 @@ def test_an_envelope_loop_is_a_frozen_value():
 def test_the_compat_package_ships_as_the_subpackages_data():
     assert json.loads(PACKAGE)["package"]["id"] == "edi-835-parser/patch/005010/835/X221A1"
     assert not hasattr(oxedi._core, "EDI_835_PARSER_PACKAGE")
+
+
+def test_a_patch_adds_syntax_rules_that_to_json_keeps():
+    spec = Spec.builtin().patch({"segments": {"N1": {"syntax": ["P0304"]}}})
+    assert json.loads(spec.to_json())["segments"]["N1"]["syntax"] == ["P0304"]
+
+
+def test_a_bad_syntax_rule_raises_spec_error():
+    with pytest.raises(SpecError) as info:
+        Spec.builtin().patch({"segments": {"N1": {"syntax": ["P03"]}}})
+    assert "N1" in str(info.value)
+    assert "P03" in str(info.value)

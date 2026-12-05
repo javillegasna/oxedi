@@ -72,6 +72,9 @@ def test_the_837p_map_is_read_and_its_findings_are_the_known_kinds(tmp_path):
 
 
 def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
+    # Valid means the packages load and resolve. Loop 2300 is written once, under 2000B, so a
+    # claim under a patient is read as the subscriber's with no diagnostic; and the three loops
+    # reported as opening on several codes take any NM1 their siblings do not name.
     generate(tmp_path, [MAP_835, MAP_837P])
     report = validate(tmp_path, "837", "837/X222A1")
     assert isinstance(report, Valid), report

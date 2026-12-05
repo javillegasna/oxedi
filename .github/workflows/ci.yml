@@ -65,6 +65,8 @@ jobs:
               - 'crates/oxedi_py/scripts/**'
               # smoke_wheel.sh runs the wheel check.
               - 'tools/deps/**'
+              # The generator's packages are proven by a Python test of the core.
+              - 'tools/packages/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'Makefile'

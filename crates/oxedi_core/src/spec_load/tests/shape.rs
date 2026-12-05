@@ -95,7 +95,7 @@ fn a_spec_error_path_quotes_a_loop_name_that_holds_a_dot() {
     .unwrap_err();
     assert_eq!(
         wrong.to_string(),
-        "spec: at loops.\"a b\".trigger.where.1: invalid type: integer `2`, expected a string"
+        "spec: at loops.\"a b\".trigger.where.1: invalid type: integer `2`, expected a text or a list of texts"
     );
 }
 

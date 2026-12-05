@@ -36,6 +36,12 @@ ACME HEALTH PLAN SUNRISE CLINIC
 `parse`, `parse_file` and `stream` read the version the file declares and use the matching
 built-in spec. To choose another one or extend it, see [the spec](../customize/spec.md).
 
+A file whose first `GS08` is `005010X222A1` reads with the built-in 837 professional claim: its
+own loops and diagnostics, and no tables yet (`result.tables` is empty). A file of another
+transaction set than the spec reads is refused with `oxedi.ParseError` when its first `GS08`
+declares no version the spec covers and its `ST01` holds a code outside the spec's; a wrong `ST01`
+under the spec's own `GS08` is a diagnostic. `stream` and `parse_document` do not make that check.
+
 To share a file's tables without the patient's name, ids and dates, pass `mask=` to any of them.
 See [Sharing data without patient information](without-patient-data.md).
 

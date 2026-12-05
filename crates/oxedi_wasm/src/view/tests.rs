@@ -11,7 +11,8 @@ fn corpus() -> Vec<PathBuf> {
     for dir in ["fixtures", "samples"] {
         for entry in std::fs::read_dir(root.join(dir)).expect("test corpus") {
             let path = entry.expect("entry").path();
-            if path.file_name().is_some_and(|n| n != "README.md") {
+            // A folder holds files of another transaction set, with tests of their own.
+            if path.is_file() && path.file_name().is_some_and(|n| n != "README.md") {
                 files.push(path);
             }
         }
@@ -217,6 +218,27 @@ fn a_4010_file_uses_the_4010_spec() {
 }
 
 #[test]
+fn an_837p_file_uses_the_837p_spec_and_shows_no_table() {
+    let professional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~\
+        GS*HC*SENDER*RECEIVER*20260101*1200*1*X*005010X222A1~ST*837*0001*005010X222A1~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let view = view(professional).expect("view");
+    assert_eq!(view.spec_version.as_deref(), Some("005010X222A1"));
+    assert!(view.tables.is_empty(), "{:?}", view.tables);
+}
+
+#[test]
+fn an_837_file_no_built_in_declares_is_refused_by_the_default_835() {
+    let institutional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~\
+        GS*HC*SENDER*RECEIVER*20260101*1200*1*X*005010X223A2~ST*837*0001*005010X223A2~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    assert_eq!(
+        view(institutional).expect_err("refused"),
+        "segment #2 ST01 holds \"837\", not a code the spec reads there (\"835\"), and the file \
+         declares no version the spec covers at GS08 (\"005010X221A1\"): it is another transaction \
+         set or guide than the spec reads; read it with a spec of its own"
+    );
+}
+
+#[test]
 fn a_null_cell_is_none_and_a_value_is_its_text() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../oxedi_core/tests/fixtures/balanced_5010_sample.txt");
@@ -366,4 +388,28 @@ fn a_masked_name_is_sixteen_hex_characters() {
 fn a_short_key_gives_the_core_message() {
     let err = view_masked(b"ISA", Some(b"short")).expect_err("short key");
     assert!(err.contains("at least 16 bytes"), "{err}");
+}
+
+#[test]
+fn a_masked_837p_view_shows_no_datum_of_the_file() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../oxedi_core/tests/fixtures/837p/subscriber_claims.837");
+    let file = std::fs::read_to_string(path).expect("read");
+    let long_name = format!("TESTPERSON{}", "Z".repeat(60));
+    let bytes = file
+        .replacen("NM1*IL*1*TESTPERSON", &format!("NM1*IL*1*{long_name}"), 1)
+        .replacen("SBR*P*18*", "SBR*MBR000001*18*", 1)
+        .into_bytes();
+    let texts =
+        |view: View| -> Vec<String> { view.diagnostics.into_iter().map(|d| d.text).collect() };
+    let plain = texts(view(&bytes).expect("view"));
+    let masked = texts(view_masked(&bytes, Some(KEY)).expect("masked"));
+    assert_eq!(plain.len(), masked.len());
+    for datum in [long_name.as_str(), "MBR000001"] {
+        assert!(plain.iter().any(|text| text.contains(datum)), "{plain:?}");
+        assert!(
+            !masked.iter().any(|text| text.contains(datum)),
+            "{masked:?}"
+        );
+    }
 }

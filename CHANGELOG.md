@@ -18,13 +18,65 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   broken rule. Writing reads the file back, so a row that breaks a rule is a finding on the column of
   the element at fault, also when its cell is null. The 4010 edition drops the rules of `N4` and
   `NM1` that name an element it removes.
+- A loop's trigger can list several codes at one element (`"where": {"1": ["DN", "P3"]}`): any of
+  them opens the loop. A single code stays a text. Package format 5 carries the lists. A spec
+  whose sibling loops select, at one element of the same segment, codes that overlap without being
+  equal is refused, naming the shared code.
+- A loop's `parent` can list several loops (`"parent": ["2000B", "2000C"]`): the loop, with every
+  loop under it, sits under each of them. A single parent stays a text. A spec whose parent lists
+  would compile to more than 4,096 loops, or whose copies weigh more than 65,536 (one per copy,
+  plus one per occurrence, element entry and code each copy lists), is refused. Reading opens such
+  a loop under the innermost open parent that holds it, also when it opens implicitly, and numbers
+  its instances across every parent (`2300#3` is the third `2300` of the file, whichever parent holds it). `Spec.loops()`
+  lists it once. A table on it, balancing rules and batches read every copy; tables on a listed
+  parent that sits under another parent, together with tables on the loop and below it, are not
+  supported yet. Writing it is not supported yet: a table anchored on it or on a loop inside it,
+  or a column that reads it under several parents at once, is refused with the loop and its
+  parents.
+- A guide can give a loop under several parents its own `usage` and `max` under one of them
+  (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
+  that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
+  refused. Package format 5 carries it.
+- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map and two
+  recorded supplement entries, is chosen
+  when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
+  `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops
+  and report its diagnostics, where they read it as an 835 before. It has no tables yet:
+  `result.tables` is empty, a table asked for by name raises `KeyError`, and the viewer shows no
+  table. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
+  `Spec.builtin` still names the 835.
+- A file of another transaction set or guide than the spec reads is refused when both of its marks
+  disagree with the spec: its first GS08 is none of the versions the spec declares, and its `ST01`
+  (any element of the transaction header the spec gives codes) holds a code outside the spec's. Then
+  `oxedi.parse` and `oxedi.parse_file` raise `ParseError` naming the segment, the code, the spec's
+  codes and versions, and the viewer shows that error. So an 837 read with `spec=Spec.builtin(...)`,
+  or an 837 whose GS08 no built-in declares (read with the default 835), is refused instead of read
+  as an 835. A wrong `ST01` under the spec's own GS08 is read with a diagnostic, as before, and a
+  spec that declares no version or gives the header no codes refuses nothing. `oxedi.stream` and
+  `oxedi.parse_document` do not check. Rust: `api::check_transaction` and `OtherTransaction` are
+  new.
+- With a mask, a spec that flags no column as patient data (one with no tables, such as the 837P
+  built-in) masks every value its diagnostics quote as a token, instead of none: `mask=` of
+  `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream`, `Mask.diagnostics`,
+  `oxedi.pyx12.validate`, and the viewer's **Hide patient data**. A spec that flags a column masks
+  as before.
 
 ### Changed
+- The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
+  spec built on it, the 835 included, also defines the 837P's segments.
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required
   rule's elements (a rule whose elements have no column and no code to write), is now refused for
   writing, with a remedy that says which columns to add or remove.
 - The built-in dictionary packages declare format 4.
+- Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
+  hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList`,
+  `SpecError::TooManyCopies`, `SpecError::CopiesTooLarge` and `Refusal::LoopUnderSeveralParents` are
+  new. `LoopModel` has an `under` map of the new `UnderModel`; `SpecError::BadUnder` and
+  `UnderProblem` are new.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
+- Rust: `SpecError::OverlappingCodes`, `SpecError::TriggerQualifierNarrower` and `Trigger::tested`
+  are new, and `SpecError::AmbiguousTrigger` holds the shared `trigger: Box<Trigger>` instead of
+  its `segment` and `conditions`.
 - The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
   and a supplement that holds, each with its reason, what the map does not (element names, scales,
   REF04, the version element, balancing and the PLB05 to PLB13 reason codes). `CUR04` to `CUR21`

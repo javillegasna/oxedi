@@ -4,7 +4,9 @@
 
 use std::fmt;
 
-use oxedi_core::api::{ColumnType, DocumentError, MaskError, UnknownTable, UnknownVersion};
+use oxedi_core::api::{
+    ColumnType, DocumentError, MaskError, OtherTransaction, UnknownTable, UnknownVersion,
+};
 
 use crate::builtins::LookupError;
 use crate::copy::DelimitersError;
@@ -129,6 +131,15 @@ pub enum ReadError {
         index: usize,
         /// The cell's bytes.
         bytes: Vec<u8>,
+    },
+    /// A file is a transaction set the spec the query was bound with does
+    /// not read.
+    OtherTransaction {
+        /// The path as given or expanded.
+        file: String,
+        /// The core's refusal, naming the header and its code; boxed, as it
+        /// is larger than every other variant.
+        source: Box<OtherTransaction>,
     },
     /// The spec a file selected projects the table with other columns than
     /// the ones bound.
@@ -388,6 +399,10 @@ impl fmt::Display for ReadError {
                 },
                 bytes.escape_ascii()
             ),
+            ReadError::OtherTransaction { file, source } => write!(
+                f,
+                "{FUNCTION}: {file:?}: {source}, or leave it out of the paths"
+            ),
             ReadError::SchemaMismatch {
                 file,
                 table,
@@ -416,7 +431,8 @@ impl fmt::Display for ReadError {
 
 impl std::error::Error for ReadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Parse`, `Mask`, `Delimiters`, `UnknownTable` and `UnknownVersion` print the error in
+        // `Parse`, `Mask`, `Delimiters`, `UnknownTable`, `UnknownVersion` and
+        // `OtherTransaction` print the error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
             ReadError::PathType { .. }
@@ -437,6 +453,7 @@ impl std::error::Error for ReadError {
             | ReadError::Read { .. }
             | ReadError::Parse { .. }
             | ReadError::InvalidUtf8 { .. }
+            | ReadError::OtherTransaction { .. }
             | ReadError::SchemaMismatch { .. }
             | ReadError::UnsupportedType { .. }
             | ReadError::Internal { .. } => None,

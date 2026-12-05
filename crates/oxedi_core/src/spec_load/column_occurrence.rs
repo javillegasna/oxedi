@@ -2,7 +2,7 @@
 //! reading loop, its segment and the pick written for it.
 
 use super::ColumnModel;
-use super::columns::{Read, first_written, location_keys};
+use super::columns::{Read, first_written, location_keys, readers};
 use super::table_error::{LoopSegments, TableDefError};
 use crate::spec::{LoopId, OccurrenceDef, Spec};
 use crate::vocabulary::Pick;
@@ -122,8 +122,8 @@ fn check_reader(
     check_pick(&found, written)
 }
 
-/// A source that names the occurrence `name` of the reading loops: `loop_id`,
-/// or every anchor loop.
+/// A source that names the occurrence `name` of the reading loops: the copies
+/// of `loop_id` in line with an anchor, or every anchor loop.
 pub(super) fn by_occurrence(
     spec: &Spec,
     raw: &ColumnModel,
@@ -134,7 +134,7 @@ pub(super) fn by_occurrence(
     occurrence_alone(raw)?;
     let pick = raw.pick.unwrap_or_default();
     let written = raw.pick;
-    let readers = loop_id.as_ref().map_or(anchors, std::slice::from_ref);
+    let readers = readers(spec, loop_id, anchors);
     let first = readers
         .first()
         .map(|&reader| LoopOccurrence::find(spec, reader, name))

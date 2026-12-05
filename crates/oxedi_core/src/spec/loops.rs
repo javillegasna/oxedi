@@ -2,11 +2,15 @@
 
 #[cfg(doc)]
 use super::Spec;
+use super::elements::holds_code;
 use super::envelope_fields::EnvelopeFields;
 use super::occurrences::{OccurrenceDef, Usage};
+use crate::element::Element;
 use crate::segment::Segment;
 
-/// Index of a loop definition inside a [`Spec`]. A `LoopId` is only
+/// Index of a loop definition inside a [`Spec`]: one copy of a loop, since a
+/// loop under several parents compiles to one definition per parent copy,
+/// each keeping the name. A `LoopId` is only
 /// meaningful for the `Spec` that produced it: using it with another spec,
 /// including one produced by [`LoadedSpec::merge_patch`](crate::spec_load::LoadedSpec::merge_patch),
 /// indexes a different loop or panics.
@@ -30,12 +34,51 @@ pub struct Trigger {
     /// satisfies it, unlike an occurrence's qualifier, which reads a
     /// composite named without a component at its first component.
     pub conditions: Vec<(usize, Vec<u8>)>,
+    /// `(1-based element position, codes)` for each position the spec writes
+    /// as a list of two or more codes, any of which opens the loop; sorted by
+    /// position, each list sorted by bytes. A list of one code is a condition.
+    /// Read on a simple element only, as a condition is.
+    pub choices: Vec<(usize, Vec<String>)>,
 }
 
 impl Trigger {
-    /// `true` when the segment has this id and every condition holds.
+    /// `true` when the segment has this id, every condition holds and every
+    /// choice's element holds one of its codes.
     pub fn matches(&self, segment: &Segment<'_>) -> bool {
-        segment.id == self.segment.as_slice() && segment.holds(&self.conditions)
+        segment.id == self.segment.as_slice()
+            && segment.holds(&self.conditions)
+            && self.choices.iter().all(|(position, codes)| {
+                (segment.element(*position).and_then(Element::simple))
+                    .is_some_and(|value| holds_code(codes, value))
+            })
+    }
+
+    /// How many element positions the trigger tests: a condition or a choice
+    /// counts one each. Among siblings that match, the one testing most wins.
+    pub fn tested(&self) -> usize {
+        self.conditions.len() + self.choices.len()
+    }
+
+    /// The positions the trigger tests, conditions and choices together, in
+    /// position order.
+    pub(crate) fn positions(&self) -> Vec<usize> {
+        let conditions = self.conditions.iter().map(|(position, _)| *position);
+        let choices = self.choices.iter().map(|(position, _)| *position);
+        let mut positions: Vec<usize> = conditions.chain(choices).collect();
+        positions.sort_unstable();
+        positions
+    }
+
+    /// The codes the trigger selects at `position`, sorted by bytes: a
+    /// condition's value as a list of one, or a choice's codes; `None` when
+    /// the trigger does not test the position.
+    pub(crate) fn codes_at(&self, position: usize) -> Option<Vec<&[u8]>> {
+        let condition = self.conditions.iter().find(|(at, _)| *at == position);
+        let condition = condition.map(|(_, value)| vec![value.as_slice()]);
+        condition.or_else(|| {
+            let (_, codes) = self.choices.iter().find(|(at, _)| *at == position)?;
+            Some(codes.iter().map(String::as_bytes).collect())
+        })
     }
 }
 
@@ -110,5 +153,13 @@ impl LoopDef {
     /// `true` when the loop holds `id` (as a listed segment or as its end).
     pub fn accepts(&self, id: &[u8]) -> bool {
         self.segments.iter().any(|segment| segment == id) || self.end.as_deref() == Some(id)
+    }
+
+    /// Every segment id the loop can capture: its trigger's, the ones it
+    /// holds after it and its end's; an id may come more than once.
+    pub(crate) fn captured_ids(&self) -> impl Iterator<Item = &[u8]> {
+        let held = self.segments.iter().map(Vec::as_slice);
+        let trigger = std::iter::once(self.trigger.segment.as_slice());
+        trigger.chain(held).chain(self.end.as_deref())
     }
 }

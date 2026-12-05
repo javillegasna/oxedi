@@ -22,12 +22,19 @@ MAP_837P = "837.5010.X222.A1.xml"
 MAP_4010 = "835.4010.X091.A1.xml"
 BUILTIN = Spec.builtin_packages()
 BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
-BUILTIN_5010_835 = ("dictionary/005010.json", "transaction-set/005010/835.json", "guide/005010/835/X221A1.json")
+BUILTIN_5010 = (
+    "dictionary/005010.json",
+    "transaction-set/005010/835.json",
+    "guide/005010/835/X221A1.json",
+    "transaction-set/005010/837.json",
+    "guide/005010/837/X222A1.json",
+)
 
 
-def generate(out: pathlib.Path, maps: list[str]) -> list[str]:
-    """Run the tool over pyx12's maps; its finding lines (the last line, the count, is dropped)."""
-    command = [sys.executable, "-B", "-m", "tools.packages", "--maps", str(MAPS), "--out", str(out)]
+def generate(out: pathlib.Path, maps: list[str], options: tuple[str, ...] = ()) -> list[str]:
+    """Run the tool over pyx12's maps with the further command-line `options`; its finding lines
+    (the last line, the count, is dropped)."""
+    command = [sys.executable, "-B", "-m", "tools.packages", "--maps", str(MAPS), "--out", str(out), *options]
     for name in maps:
         command += ["--map", name]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
@@ -69,7 +76,7 @@ def test_the_built_in_5010_packages_are_what_the_tool_regenerates(tmp_path):
     command = ["make", "-s", "builtin-packages", f"OUT={tmp_path}", f"PYTHON={sys.executable}"]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stdout + run.stderr
-    drifted = [name for name in BUILTIN_5010_835 if (tmp_path / name).read_bytes() != (BUILTIN_DIR / name).read_bytes()]
+    drifted = [name for name in BUILTIN_5010 if (tmp_path / name).read_bytes() != (BUILTIN_DIR / name).read_bytes()]
     assert drifted == [], f"{', '.join(drifted)} differ from what the tool writes: run make builtin-packages and read the diff"
 
 
@@ -85,23 +92,16 @@ def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
     assert scales == {"CUR03": 6, "CLP12": 4, "CLP13": 4, "MOA01": 4, "TS216": 4}
 
 
-def test_the_837p_map_is_read_and_its_findings_are_the_known_kinds(tmp_path):
-    lines = generate(tmp_path, [MAP_835, MAP_837P])
+def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
+    # The claim loop 2300 sits under the subscriber and the patient in the map, so it is written
+    # once with both as its parents, and the loops that open on several codes list them.
+    lines = generate(tmp_path, [MAP_837P], ("--envelope", str(BUILTIN_DIR / "envelope/005010.json")))
     assert finding_kinds(lines) == {
-        "composite without components": 8,
+        "composite without components": 6,
         "dropped syntax rule": 3,
         "syntax rule not stated at every place": 1,
-        "loop under two parents": 27,
-        "trigger on several codes": 3,
         "codes on a number": 4,
     }
-
-
-def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
-    # Valid means the packages load and resolve. Loop 2300 is written once, under 2000B, so a
-    # claim under a patient is read as the subscriber's with no diagnostic; and the three loops
-    # reported as opening on several codes take any NM1 their siblings do not name.
-    generate(tmp_path, [MAP_835, MAP_837P])
     report = validate(tmp_path, "837", "837/X222A1")
     assert isinstance(report, Valid), report
     assert report.packages == [
@@ -110,6 +110,14 @@ def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
         "oxedi/transaction-set/005010/837",
         "oxedi/guide/005010/837/X222A1",
     ]
+    names = ("dictionary/005010.json", "transaction-set/005010/837.json", "guide/005010/837/X222A1.json")
+    dictionary, transaction_set, guide = [(tmp_path / name).read_text() for name in names]
+    spec = Spec.from_packages(guide, [builtin_package("oxedi/envelope/005010"), dictionary, transaction_set])
+    claim = json.loads(spec.to_json())["loops"]["2300"]
+    assert claim["parent"] == ["2000B", "2000C"]
+    assert (claim.get("usage", "situational"), claim["under"]) == ("situational", {"2000C": {"usage": "required"}})
+    assert spec.loops().count("2300") == 1
+    assert spec.loops().count("2310A") == 1
 
 
 @dataclass(frozen=True)
@@ -231,8 +239,26 @@ ACCEPTED_ELEMENTS = {
 }
 
 
+def segments_of(spec: Spec) -> set[str]:
+    return set(json.loads(spec.to_json())["segments"])
+
+
+def placed(spec: Spec) -> set[str]:
+    """The segments some occurrence of the spec places."""
+    loops = json.loads(spec.to_json())["loops"].values()
+    return {held["segment"] for loop in loops for held in loop.get("occurrences", {}).values()}
+
+
+SHARED = "the 005010 dictionary is shared with the 837P; the 4010 inherits its segments and places none"
+
+
 def test_the_4010_map_gives_the_elements_the_built_in_4010_defines(generated_4010):
-    assert_differ_only_where_accepted(elements(Spec.builtin(Version.V4010)), elements(generated_4010.spec), ACCEPTED_ELEMENTS)
+    built_in = Spec.builtin(Version.V4010)
+    shared = segments_of(built_in) - segments_of(generated_4010.spec)
+    professional = Spec.from_packages(builtin_package("oxedi/guide/005010/837/X222A1"), BUILTIN)
+    assert shared and shared <= placed(professional) and not shared & placed(built_in)
+    accepted = {**ACCEPTED_ELEMENTS, **{key: SHARED for key in elements(built_in) if key[:-2] in shared}}
+    assert_differ_only_where_accepted(elements(built_in), elements(generated_4010.spec), accepted)
 
 
 @pytest.mark.parametrize("kept", KEPT_APART, ids=lambda kept: f"{reference(kept)} {kept.key}")

@@ -8,7 +8,7 @@ use crate::spec_load::model::ELEMENT_MODEL_KEYS;
 use crate::spec_load::{
     Builtin, ColumnModel, ElementEntryModel, ElementModel, ElementPosition, LoopModel,
     OccurrenceModel, QualifierModel, SegmentModel, SpecError, SpecModel, SummaryModel,
-    SummaryTableModel, TermModel, TriggerModel,
+    SummaryTableModel, TermModel, TextOrList, TriggerModel,
 };
 use crate::value::{ElementType, TypeCodeError};
 use crate::vocabulary::Pick;
@@ -23,6 +23,7 @@ fn minimal_loop() -> LoopModel {
         occurrences: BTreeMap::new(),
         max: None,
         usage: Usage::Situational,
+        under: BTreeMap::new(),
         end: None,
         control: None,
     }
@@ -185,7 +186,10 @@ fn a_written_pick_first_is_kept() {
 fn a_trigger_and_occurrence_write_their_position_keys() {
     let mut model = minimal_loop();
     model.trigger.segment = "NM1".into();
-    model.trigger.conditions.insert(1, "QC".into());
+    model
+        .trigger
+        .conditions
+        .insert(1, TextOrList::Text("QC".into()));
     let entry = |codes: &[&str]| ElementEntryModel {
         usage: None,
         min: None,
@@ -275,8 +279,8 @@ fn every_shipped_spec_reads_into_its_model() {
         .map(|builtin| builtin.model().unwrap())
         .chain([SpecModel::from_json(test_support::SPEC).unwrap()])
         .collect();
-    assert_eq!(models.len(), 3);
-    for (model, name) in models.iter().zip(["835", "835", "t"]) {
+    assert_eq!(models.len(), 4);
+    for (model, name) in models.iter().zip(["835", "835", "837", "t"]) {
         assert_eq!(model.name, name);
     }
 }
@@ -377,7 +381,7 @@ fn a_position_key_the_loader_refuses_is_refused_naming_the_map() {
     let trigger = from_value::<TriggerModel>(json!({"segment":"CLP","where":{"10":"X"}}));
     assert_eq!(
         trigger.unwrap().conditions,
-        BTreeMap::from([(10, "X".to_string())])
+        BTreeMap::from([(10, TextOrList::Text("X".to_string()))])
     );
     let segment = from_value::<SegmentModel>(json!({"elements":{"12":{"name":"a","type":"AN"}}}));
     assert_eq!(

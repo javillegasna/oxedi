@@ -4,9 +4,9 @@ An explicit loop (interchange, group, transaction) and its segments belong to th
 package, so they are not written; its used places are kept apart, as a guide narrows them. A
 wrapper loop is a table of the transaction set: it is not written either, its segments are
 occurrences of the envelope's transaction loop and its loops have that loop as their parent.
-Every other loop is written under its xid, with its used places named once inside it. Positions
-share one space: a place in the n-th table is at n * 10000 plus its map position, and a place
-outside any table at its map position."""
+Every other loop is written under its xid, with its used places named once inside it and each
+parent the map places it under. Positions share one space: a place in the n-th table is at
+n * 10000 plus its map position, and a place outside any table at its map position."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, fields
@@ -14,7 +14,7 @@ from enum import Enum
 from itertools import count
 
 from .findings import Finding, FindingKind
-from .maps.model import Bounded, LoopKind, LoopNode, SegmentPlace, TransactionMap, Unbounded, Usage
+from .maps.model import Bounded, LoopKind, LoopNode, Repeat, SegmentPlace, TransactionMap, Unbounded, Usage
 from .maps.syntax import Located
 from .model import TRANSACTION
 from .names import snake, unique
@@ -32,12 +32,24 @@ class NamedPlace:
 
 
 @dataclass(frozen=True, slots=True)
+class Copy:
+    """A copy of a loop met under one more parent: the usage and repeat the map gives it there."""
+
+    parent: str
+    usage: Usage
+    repeat: Repeat
+
+
+@dataclass(frozen=True, slots=True)
 class WrittenLoop:
-    """A loop a package writes: `node` is the map loop, `parent` the name of the loop it opens in
-    and `path` the xids from the map's top loop down to it."""
+    """A loop a package writes: `node` is the map loop at its first place, `parents` the names of
+    the loops it opens in (the first place's parent, then each other one it was met under, in map
+    order), `copies` what the map says of it under each parent after the first, and `path` the
+    xids from the map's top loop down to its first place."""
 
     node: LoopNode
-    parent: str
+    parents: tuple[str, ...]
+    copies: tuple[Copy, ...]
     path: tuple[str, ...]
     places: tuple[NamedPlace, ...]
 
@@ -76,10 +88,54 @@ def _field(name: str, there: object, here: object) -> str:
     return f"its {name} is {_shown(there)} there and {_shown(here)} here"
 
 
-def _differences(written: LoopNode, again: LoopNode) -> list[str]:
-    """How the copy met again differs from the written one, field by field."""
-    pairs = [(f.name, getattr(written, f.name), getattr(again, f.name)) for f in fields(LoopNode)]
-    return [_field(name, there, here) for name, there, here in pairs if there != here]
+# What a guide may say per parent; any other field of a copy must equal the written loop's.
+_PER_PARENT = frozenset({"usage", "repeat"})
+_ONE_SUBTREE = "the format holds one subtree per loop, so this copy is not written"
+
+
+def _differing(written: LoopNode, again: LoopNode) -> dict[str, tuple[object, object]]:
+    """The fields in which the copy met again differs from the written loop, each with both values."""
+    pairs = {f.name: (getattr(written, f.name), getattr(again, f.name)) for f in fields(LoopNode)}
+    return {name: pair for name, pair in pairs.items() if pair[0] != pair[1]}
+
+
+def _fits(differing: dict[str, tuple[object, object]], written: LoopNode, again: LoopNode, same_parent: bool) -> bool:
+    """Whether the copy needs nothing the format lacks. Under a parent already met it must equal
+    the written loop; under another it may differ in usage and repeat, but an unbounded repeat
+    cannot replace a bounded one, as an `under` that leaves its `max` out keeps the loop's."""
+    if same_parent:
+        return not differing
+    unbounded_over_bounded = isinstance(written.repeat, Bounded) and isinstance(again.repeat, Unbounded)
+    return differing.keys() <= _PER_PARENT and not unbounded_over_bounded
+
+
+@dataclass
+class _Written:
+    """A loop written at its first place, and the parents it was met under after it."""
+
+    node: LoopNode
+    path: tuple[str, ...]
+    places: tuple[NamedPlace, ...]
+    parents: list[str]
+    copies: list[Copy] = field(default_factory=list)
+
+    def refusal(self, again: LoopNode, parent: str) -> str | None:
+        """Why the copy met again cannot be the loop's, with where it was written and how the copy
+        differs; absent when the copy adds nothing or only a parent."""
+        differing = _differing(self.node, again)
+        if _fits(differing, self.node, again, parent in self.parents):
+            return None
+        said = "; ".join(_field(name, *pair) for name, pair in differing.items())
+        return f"written once, at {'/'.join(self.path)}; {said}; equal otherwise; {_ONE_SUBTREE}"
+
+    def meet(self, again: LoopNode, parent: str) -> None:
+        """Adds the parent of a copy that `refusal` accepted, unless the loop has it already."""
+        if parent not in self.parents:
+            self.parents.append(parent)
+            self.copies.append(Copy(parent, again.usage, again.repeat))
+
+    def freeze(self) -> WrittenLoop:
+        return WrittenLoop(self.node, tuple(self.parents), tuple(self.copies), self.path, self.places)
 
 
 @dataclass
@@ -87,8 +143,7 @@ class _Walk:
     source: str
     transaction: list[tuple[Located, int]] = field(default_factory=list)
     envelope: list[SegmentPlace] = field(default_factory=list)
-    loops: list[WrittenLoop] = field(default_factory=list)
-    written: dict[str, tuple[tuple[str, ...], LoopNode]] = field(default_factory=dict)
+    written: dict[str, _Written] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
 
     def children(self, node: LoopNode, parent: str, here: tuple[str, ...], table: int) -> None:
@@ -111,22 +166,19 @@ class _Walk:
         self.children(node, parent, here, table)
 
     def write(self, node: LoopNode, parent: str, here: tuple[str, ...], table: int) -> None:
-        """Writes the loop the first time its xid is met; a package has one loop per name, so a
-        loop met again is reported with how it differs from the written one, not written."""
-        if node.xid in self.written:
-            self.findings.append(Finding(FindingKind.LOOP_UNDER_TWO_PARENTS, here, self.again(node)))
+        """Writes the loop the first time its xid is met. A copy met again adds its parent when
+        it differs from the written loop in usage or repeat only; any other difference is
+        reported, as a package has one subtree per loop."""
+        held = self.written.get(node.xid)
+        if held is None:
+            places = _named(self.located(node, here, table))
+            self.written[node.xid] = _Written(node, here, places, [parent])
             return
-        self.written[node.xid] = (here, node)
-        self.loops.append(WrittenLoop(node, parent, here, _named(self.located(node, here, table))))
-
-    def again(self, node: LoopNode) -> str:
-        """What a loop met again says: where it was written and how this copy differs from that one."""
-        first, written = self.written[node.xid]
-        read = "a copy under this parent is read under that one, with no diagnostic"
-        differing = _differences(written, node)
-        if not differing:
-            return f"written once, at {'/'.join(first)}, which this copy equals; {read}"
-        return f"written once, at {'/'.join(first)}; {read}; {'; '.join(differing)}; equal otherwise"
+        reason = held.refusal(node, parent)
+        if reason is None:
+            held.meet(node, parent)
+        else:
+            self.findings.append(Finding(FindingKind.LOOP_UNDER_TWO_PARENTS, here, reason))
 
     def located(self, node: LoopNode, here: tuple[str, ...], table: int) -> list[tuple[Located, int]]:
         return [(Located(self.source, here, place), table) for place in node.segments]
@@ -136,4 +188,5 @@ def loops(model: TransactionMap) -> Loops:
     """The loops `model` writes, its top loop's parent the envelope's transaction loop."""
     walk = _Walk(model.source)
     walk.visit(model.root, TRANSACTION, (), 0)
-    return Loops(_named(walk.transaction), tuple(walk.loops), tuple(walk.envelope), tuple(walk.findings))
+    written = tuple(held.freeze() for held in walk.written.values())
+    return Loops(_named(walk.transaction), written, tuple(walk.envelope), tuple(walk.findings))

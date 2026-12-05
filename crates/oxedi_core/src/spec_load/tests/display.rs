@@ -133,8 +133,11 @@ fn ambiguous_trigger_displays_parent_segment_and_conditions() {
         first: "a".into(),
         second: "b".into(),
         parent: Some("transaction".into()),
-        segment: "N1".into(),
-        conditions: vec![(1, "PR".into()), (3, "XX".into())],
+        trigger: Box::new(Trigger {
+            segment: b"N1".to_vec(),
+            conditions: vec![(1, b"PR".to_vec()), (3, b"XX".to_vec())],
+            choices: Vec::new(),
+        }),
     };
     assert_eq!(
         err.to_string(),
@@ -144,8 +147,11 @@ fn ambiguous_trigger_displays_parent_segment_and_conditions() {
         first: "a".into(),
         second: "b".into(),
         parent: None,
-        segment: "AA".into(),
-        conditions: Vec::new(),
+        trigger: Box::new(Trigger {
+            segment: b"AA".to_vec(),
+            conditions: Vec::new(),
+            choices: Vec::new(),
+        }),
     };
     assert_eq!(
         err.to_string(),
@@ -385,4 +391,68 @@ fn unknown_column_display() {
         "table \"claims\" has no column \"nope\" in the spec; its columns are \"id\", \"status\""
     );
     assert!(std::error::Error::source(&error).is_none());
+}
+
+/// The error of a loop `a` whose trigger writes `value` at element 1.
+fn trigger_list_error(value: &str) -> SpecError {
+    let json = format!(
+        r#"{{"name":"t","loops":{{"a":{{"trigger":{{"segment":"NM1","where":{{"1":{value}}}}}}}}}}}"#
+    );
+    Spec::from_json(&json).unwrap_err()
+}
+
+#[test]
+fn an_empty_code_list_is_refused() {
+    let err = trigger_list_error("[]");
+    assert!(
+        matches!(
+            &err,
+            SpecError::BadList {
+                problem: ListProblem::Empty,
+                ..
+            }
+        ),
+        "{err:?}"
+    );
+    assert_displays_without_source(
+        &err,
+        "loop \"a\" has an empty list at trigger.where.1: write one code as a text, or two or more as a list",
+    );
+}
+
+#[test]
+fn too_many_copies_displays_the_loop_and_the_limit() {
+    let err = SpecError::TooManyCopies {
+        loop_name: "claim".into(),
+        limit: 4096,
+    };
+    assert_displays_without_source(
+        &err,
+        "loop \"claim\" would take the spec past 4096 loops, counting one copy of each loop under each copy of each parent: give it, or the loops above it, fewer parents",
+    );
+}
+
+#[test]
+fn a_code_listed_twice_is_refused() {
+    let err = trigger_list_error(r#"["DN", "P3", "DN"]"#);
+    assert!(
+        matches!(&err, SpecError::BadList { problem: ListProblem::Repeated { value }, .. } if value == "DN"),
+        "{err:?}"
+    );
+    assert_displays_without_source(
+        &err,
+        "loop \"a\" lists \"DN\" twice at trigger.where.1: write each code once",
+    );
+}
+
+#[test]
+fn copies_too_large_displays_the_loop_and_the_limit() {
+    let err = SpecError::CopiesTooLarge {
+        loop_name: "claim".into(),
+        limit: 65_536,
+    };
+    assert_displays_without_source(
+        &err,
+        "loop \"claim\" would take the spec past a weight of 65536, counting each copy of a loop under each copy of each parent as one, plus one for each occurrence, element entry and code its trigger and occurrences list: give it, or the loops above it, fewer parents, or the copied loops fewer occurrences, entries and codes",
+    );
 }

@@ -48,13 +48,15 @@ fn compiled(spec: &Spec) -> String {
 
 #[test]
 fn compiled_specs_match_the_golden_files() {
-    let built = |version| &Builtin::find("835", version).unwrap().spec;
-    let (five, four) = (built(Version::V5010), built(Version::V4010));
+    let built = |transaction, version| &Builtin::find(transaction, version).unwrap().spec;
+    let (five, four) = (built("835", Version::V5010), built("835", Version::V4010));
+    let professional = built("837", Version::V5010);
     let parser = common::compat();
     let outputs: Vec<(PathBuf, String)> = [
         ("5010.txt", five),
         ("4010.txt", four),
         ("edi_835_parser.txt", &parser),
+        ("837p_5010.txt", professional),
     ]
     .into_iter()
     .map(|(file, spec)| (golden_dir().join(file), compiled(spec)))

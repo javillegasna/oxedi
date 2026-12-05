@@ -15,6 +15,7 @@ from conftest import (
     GOLDEN,
     SUMMARY_ONLY,
     delimiters_for,
+    path_837p,
     read,
 )
 from test_write import ROUND_TRIP, own_diagnostics, pyx12_findings, write_kept
@@ -184,6 +185,27 @@ def test_no_masked_patient_value_survives_in_cells_or_diagnostics():
             for row in rows(result.tables["claims"])
             if row["patient_id"]
         )
+
+
+def test_a_spec_with_no_tables_masks_every_datum_of_its_diagnostics():
+    # A copy of a fixture with a name past its length and a member id where a
+    # code belongs: the 837P built-in flags no column, so nothing says where
+    # patient data sits and every datum is masked.
+    long_name = "TESTPERSON" + "Z" * 60
+    data = (
+        path_837p("subscriber_claims.837")
+        .read_bytes()
+        .replace(b"NM1*IL*1*TESTPERSON", b"NM1*IL*1*" + long_name.encode(), 1)
+        .replace(b"SBR*P*18*", b"SBR*MBR000001*18*", 1)
+    )
+    plain = oxedi.parse(data).diagnostics
+    assert {d.datum for d in plain} == {long_name.encode(), b"MBR000001"}
+    result = oxedi.parse(data, mask=oxedi.Mask(KEY)).diagnostics
+    assert len(result) == len(plain)
+    for diagnostic in result:
+        assert diagnostic.datum not in data, diagnostic
+        assert long_name not in str(diagnostic)
+        assert "MBR000001" not in str(diagnostic)
 
 
 @pytest.mark.parametrize("name", ROUND_TRIP)

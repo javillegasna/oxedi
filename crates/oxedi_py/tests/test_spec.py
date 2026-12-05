@@ -548,3 +548,18 @@ def test_a_bad_syntax_rule_raises_spec_error():
         Spec.builtin().patch({"segments": {"N1": {"syntax": ["P03"]}}})
     assert "N1" in str(info.value)
     assert "P03" in str(info.value)
+
+
+def test_a_loop_under_two_parents_is_listed_once():
+    loops = {
+        "top": {"trigger": {"segment": "ST"}, "end": "SE"},
+        "a": {"parent": "top", "trigger": {"segment": "AA"}},
+        "b": {"parent": "a", "trigger": {"segment": "BB"}},
+        "c": {"parent": "b", "trigger": {"segment": "CC"}},
+        "claim": {"parent": ["b", "c"], "trigger": {"segment": "CM"}},
+        "line": {"parent": "claim", "trigger": {"segment": "LN"}},
+    }
+    spec = Spec.from_json(json.dumps({"name": "t", "loops": loops}))
+    assert spec.loops() == ["a", "b", "c", "claim", "line", "top"]
+    assert repr(spec) == "Spec(name='t', loops=6, tables=0)"
+    assert spec.trigger_segment("claim") == b"CM"

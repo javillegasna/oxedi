@@ -103,7 +103,7 @@ impl ReadIndex {
     }
 
     /// Records the loops whose opening resets a carried value of table `at`.
-    /// An `Above` column reads exactly its one named loop.
+    /// An `Above` column reads the copies of its one named loop.
     fn add_resets(&mut self, spec: &Spec, at: usize) {
         for (slot, reads) in spec.places(at).iter().filter_map(|p| p.reading.above()) {
             for read in reads {

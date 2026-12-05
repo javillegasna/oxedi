@@ -122,7 +122,7 @@ impl OccurrenceDef {
 
     /// `true` when the trigger opens the loop on this occurrence: same
     /// segment and, when the occurrence has a qualifier on an element, a
-    /// trigger condition on that element with one of its codes.
+    /// trigger condition or choice on that element selecting one of its codes.
     pub(crate) fn opens_on(&self, trigger: &Trigger) -> bool {
         if self.segment != trigger.segment {
             return false;
@@ -131,8 +131,10 @@ impl OccurrenceDef {
             return true;
         };
         qualifier.component.is_none()
-            && trigger.conditions.iter().any(|(position, value)| {
-                *position == qualifier.element && holds_code(&qualifier.codes, value)
+            && (trigger.codes_at(qualifier.element)).is_some_and(|codes| {
+                codes
+                    .into_iter()
+                    .any(|code| holds_code(&qualifier.codes, code))
             })
     }
 }

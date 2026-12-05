@@ -170,6 +170,12 @@ The registry is keyed by package identity (`Builtin::get`, the id of a built-in'
 `Builtin::find` looks one up by the transaction set and version that identity names, and
 `api::builtin(Identity)` is the door's lookup.
 
+After the read, `oxedi.parse`, `oxedi.parse_file`, the viewer and `read_835` call
+`api::check_transaction` (`api/read.rs`). It refuses, as `OtherTransaction` (`spec/transaction.rs`),
+a file of another transaction set than the spec: its first `GS08` declares none of the spec's
+versions and its transaction header holds a code outside the spec's, such as an 837 read with an
+835 spec. `oxedi.stream` and `oxedi.parse_document` do not call it.
+
 ### Writing: tables to bytes
 
 `write::write_with_findings` (`write/writer.rs`) runs two phases.
@@ -293,11 +299,13 @@ flowchart BT
   dic4 -->|bases| env4
   gd4["guide X091A1: top of 4010"] -->|bases| vw5
   gd4 -->|bases| dic4
+  ts7["transaction-set 837"] -->|bases| dic5
+  gd7["guide X222A1: top of the 837P"] -->|bases| ts7
   classDef top fill:#cfe8ff,stroke:#1d4ed8,color:#111
   classDef ed fill:#fde9b8,stroke:#b45309,color:#111
   class vw5,pt top
   class env4,dic4 ed
-  class gd4 top
+  class gd4,gd7 top
 ```
 
 | File | What it is | Who loads it |
@@ -309,6 +317,8 @@ flowchart BT
 | `oxedi/views/005010/835/X221A1.json` | The tables, the summaries and the default table, on the guide; the top of the 5010 stack. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/envelope/004010.json` | ISA11 type and codes, ISA12 codes, ST03 removed; an edition of the envelope that inherits the loops' `control`. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/dictionary/004010.json` | The segments and elements 4010 removes or adds; an edition of the dictionary. | `Builtin` (`spec_load/builtin.rs`) |
+| `oxedi/transaction-set/005010/837.json` | The 837P transaction set, on the dictionary (generated from pyx12's 837P map): loops under several parents, triggers that list codes. | `Builtin` (`spec_load/builtin.rs`) |
+| `oxedi/guide/005010/837/X222A1.json` | The X222A1 guide, on the 837P transaction set: usage, maximum and `under` per parent; the version; no views, so no tables yet. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/guide/004010/835/X091A1.json` | The X091A1 guide, an edition of X221A1 (layers transaction-set and guide): occurrences, usage and codes; its versions are GS08's codes, and it inherits the version's place from X221A1. | `Builtin` (`spec_load/builtin.rs`): the stack of the packages, composed |
 | `crates/oxedi_py/python/oxedi/edi_835_parser/edi_835_parser.json` | A patch package (`edi-835-parser/patch/005010/835/X221A1`) on the 5010 views, with the tables of the `edi-835-parser` compatibility layer; it renames the spec. It lives in the Python binding, as the data of `oxedi.edi_835_parser`; the core's goldens, unit tests and kit read it from there. Its kit is `tests/kits/edi-835-parser-835-005010-X221A1.kit.json`. | `oxedi.edi_835_parser` (`_patch.py`, package data), pinned by `tests/project_golden.rs` |
 
@@ -398,7 +408,10 @@ Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel:
    `spec: at version.element: invalid type: string "8", expected usize`. `Pick`
    (`vocabulary/pick.rs`) reads through its own visitor.
 2. `build.rs` runs its `STEPS` in order over that model, one per section or structural check:
-   - the loops (`build_loops.rs`: keys, parent, trigger, control);
+   - the copy plan (`build_copies.rs`): a loop whose `parent` lists several loops becomes one copy
+     per parent copy, with its subtree, under the same name (`Spec::copies` finds the copies of a
+     name from any of them);
+   - the loops (`build_loops.rs`: keys, parent, trigger with its code lists, control, `under`);
    - the segments (`segments.rs`);
    - the occurrences (`build_occurrences.rs`);
    - the occurrence index (the schema's `spec/occurrence_index.rs`);
@@ -500,7 +513,7 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 
 | Concept (core) | Python (`oxedi`) | DuckDB (SQL) | Viewer (WebAssembly) |
 |---|---|---|---|
-| Read a file (`api::read`, `ReadOptions`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) | `parse(bytes, mask_key)` → JSON `View` (`lib.rs`, `view/`) |
+| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) | `parse(bytes, mask_key)` → JSON `View` (`lib.rs`, `view/`) |
 | Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) | — |
 | Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin("4010")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) | `SpecChoice::Declared` |
 | Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) | — |
@@ -566,12 +579,13 @@ Internal words used in the code. X12 and payment terms for users are in
 | layer | One level of a vocabulary, in order: envelope, dictionary, transaction-set, guide, views, patch (`Layer`); a package declares the ones it holds (`Layers`). | `spec_load/package/layer.rs` |
 | role: narrows / edition / patch | How a package relates to its bases (`Role`): a package that only narrows (makes stricter) may add and tighten; an edition repeats a layer of its lineage and a patch holds the patch layer, and both may change anything, listed as `Change` values. | `spec_load/package/stack.rs`, `narrow.rs` |
 | kit | A conformance kit: a manifest (`Kit`) naming inputs and the tables and diagnostics each must give, read strictly; `conformance` runs it. | `spec_load/kit/`, `conformance/` |
-| built-in | The shipped 5010 stack (five packages, one per layer) and the 4010 stack (three editions over it), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
+| built-in | The shipped 5010 stack (five packages, one per layer), the 4010 stack (three editions over it) and the 837P (a transaction set and a guide over the 5010 envelope and dictionary), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
 | identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
 | given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |
-| trigger | The segment (and element conditions) that opens a loop. | `spec/loops.rs` |
+| trigger | The segment, and the element conditions, that open a loop; a condition is one code or a list of codes any of which opens it (`Trigger::choices`). | `spec/loops.rs` |
+| loop copy | A loop under several parents (a `parent` list) compiles to one loop under each copy of each parent, its subtree copied with it, every copy keeping the name; `Spec::copies` gives a name's copies, and ordinals count per name across them. | `spec_load/build_copies.rs`, `spec/` |
 | occurrence | A named segment slot of a loop: position, usage, maximum repeat, qualifier, element entries (usage, lengths, codes). The JSON key is `occurrences`. | `spec/occurrences.rs` |
 | end / closer, opener | A loop's end segment (JSON `end`). For control checks, the trigger (opener) and end (closer) segments whose control numbers must match. | `spec/loops.rs` (`Control`) |
 | event | What the engine emits per segment: loop opened or closed, segment captured, unmatched or empty; each names its instance. | `engine/` (`Event`) |

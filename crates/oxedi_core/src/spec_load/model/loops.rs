@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use serde::Deserializer;
 
 use super::declare::spec_object;
+use super::listed::TextOrList;
 use super::{positions, present};
 use crate::spec::{ControlCount, EnvelopeField, Usage};
 use crate::spec_load::ElementPosition;
@@ -12,14 +13,18 @@ use crate::spec_load::ElementPosition;
 spec_object! {
     /// A loop: the segment that opens it, where it sits and what it holds.
     LoopModel, "a loop object";
-    /// The loop that holds this one, when it is not a top loop.
-    parent: Option<String>, optional;
+    /// The loop that holds this one, when it is not a top loop; a list puts
+    /// a copy of the loop under each loop it names.
+    parent: Option<TextOrList>, optional;
     /// The segment that closes an instance, when one does.
     end: Option<String>, optional;
     /// The most instances the parent holds, when the spec bounds them.
     max: Option<usize>, optional;
     /// Whether every instance of the parent holds one.
     usage: Usage, default_or_null;
+    /// The usage and maximum of the copy under each parent that sets its
+    /// own, by parent name; a guide's, for a loop with a parent list.
+    under: BTreeMap<String, UnderModel>, default;
     /// The occurrences an instance holds, by name.
     occurrences: BTreeMap<String, OccurrenceModel>, default;
     /// The segment, and the element values, that open an instance.
@@ -30,18 +35,29 @@ spec_object! {
 }
 
 spec_object! {
+    /// The usage and maximum of a loop's copy under one parent, each the
+    /// loop's own when absent.
+    UnderModel, "an under object";
+    /// Whether every instance of that parent holds one.
+    usage: Option<Usage>, optional;
+    /// The most instances that parent holds.
+    max: Option<usize>, optional;
+}
+
+spec_object! {
     /// The segment that opens a loop's instance and the element values it holds.
     TriggerModel, "a trigger object";
     /// The segment.
     segment: String, required;
-    /// The value each element must hold, by 1-based element position.
+    /// The value each element must hold, by 1-based element position: one
+    /// code as a text, or the codes any of which opens the loop as a list.
     #[serde(deserialize_with = "trigger_where")]
-    conditions as "where": BTreeMap<usize, String>, default;
+    conditions as "where": BTreeMap<usize, TextOrList>, default;
 }
 
 fn trigger_where<'de, D: Deserializer<'de>>(
     deserializer: D,
-) -> Result<BTreeMap<usize, String>, D::Error> {
+) -> Result<BTreeMap<usize, TextOrList>, D::Error> {
     positions(deserializer, "trigger \"where\"")
 }
 

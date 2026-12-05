@@ -719,9 +719,10 @@ class Mask:
     r"""
     Hides the patient data of a parse: the columns the spec flags as
     patient data are replaced by keyed tokens or shifted dates, and the
-    diagnostics that quote them are masked the same way. The same key always
-    gives the same token, so rows still join on it; without the key the
-    originals cannot be recovered.
+    diagnostics that quote them are masked the same way. With a spec that
+    flags no column (one with no tables), every value a diagnostic quotes is
+    masked as a token. The same key always gives the same token, so rows still
+    join on it; without the key the originals cannot be recovered.
     """
     def __repr__(self) -> builtins.str: ...
     def __new__(cls, key: builtins.bytes | builtins.str, dates: DateMode = DateMode.YEAR) -> Mask: ...
@@ -858,8 +859,10 @@ class Spec:
     @staticmethod
     def builtin_packages() -> builtins.list[builtins.str]:
         r"""
-        The package texts the library ships: the 5010 stack, then the 4010
-        editions. They are the pool of `Spec.from_packages` and `validate_stack`.
+        The package texts the library ships: the 835 5010 stack, then the 4010
+        editions, then the 837P's transaction set and guide over the 5010
+        envelope and dictionary. They are the pool of `Spec.from_packages` and
+        `validate_stack`.
         """
     def patch(self, patch: builtins.str | _json.JsonObject) -> Spec:
         r"""
@@ -884,7 +887,8 @@ class Spec:
         """
     def loops(self) -> builtins.list[builtins.str]:
         r"""
-        The loop names, in spec order.
+        The loop names, in spec order, each once: the copies of a loop under
+        several parents are contiguous and share its name.
         """
     def column_source(self, table: builtins.str, column: builtins.str) -> ElementSource:
         r"""
@@ -900,8 +904,9 @@ class Spec:
     def trigger_segment(self, name: builtins.str) -> bytes:
         r"""
         The id of the segment that opens loop `name`, such as `b"CLP"`, without
-        the element conditions the trigger may add. Raises `KeyError` for a loop
-        the spec does not declare.
+        the element conditions the trigger may add; the copies of a loop under
+        several parents share it, so the first is read. Raises `KeyError` for a
+        loop the spec does not declare.
         """
     def element_sources(self, table: builtins.str) -> builtins.dict[builtins.str, ElementSource]:
         r"""
@@ -1180,6 +1185,9 @@ def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FRO
     of the version the file declares is used, else the default one; with
     `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
     With `mask`, the patient data of the tables and diagnostics is hidden.
+    A file that declares none of the spec's versions and whose transaction
+    header holds a code the spec does not read there (an 837 read with an 835
+    spec) raises `ParseError`.
     """
 
 def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, builtins.int]:
@@ -1188,7 +1196,9 @@ def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, buil
     validators. Returns the document, the built-in spec of the version the file
     declares (the default one when it declares none) and the bytes before the
     first segment's text (byte order mark and whitespace before the ISA). Input
-    without an ISA raises `ParseError`, as `parse` does.
+    without an ISA raises `ParseError`, as `parse` does. It does not check the
+    transaction set: an 837 whose version no built-in declares gives the
+    default 835.
     """
 
 def run_kit(manifest: builtins.str, stack: Valid, files: typing.Mapping[builtins.str, builtins.bytes]) -> KitReport:

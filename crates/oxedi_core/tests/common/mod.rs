@@ -52,6 +52,59 @@ pub const FIXTURES: &[&str] = &[
     "syntax_rules_5010.835",
 ];
 
+/// Absolute path to `tests/fixtures/837p`: the synthetic 837P files, kept
+/// apart so that the suites reading every fixture as an 835 do not see them.
+pub fn fixtures_837p_dir() -> PathBuf {
+    fixtures_dir().join("837p")
+}
+
+/// Read an 837P fixture's raw bytes by file name. Panics with a clear message if missing.
+pub fn load_fixture_837p(name: &str) -> Vec<u8> {
+    load_fixture(&format!("837p/{name}"))
+}
+
+/// The synthetic 837P fixtures, in the order the suites list them.
+pub const FIXTURES_837P: &[&str] = &[
+    "subscriber_claims.837",
+    "patient_claims.837",
+    "two_subscribers.837",
+    "service_lines.837",
+    "several_codes.837",
+    "two_transactions.837",
+    "two_billing_providers.837",
+];
+
+/// Each 837P fixture's name and bytes, with the delimiters its ISA declares.
+pub fn fixtures_837p() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
+    FIXTURES_837P
+        .iter()
+        .map(|&name| {
+            let bytes = load_fixture_837p(name);
+            let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            (name, bytes, delims)
+        })
+        .collect()
+}
+
+/// The spec of the built-in the 837P fixture `name` declares; fails unless
+/// that built-in is the 837P's guide.
+pub fn builtin_837p(
+    name: &str,
+    bytes: &[u8],
+    delims: oxedi_core::delimiters::Delimiters,
+) -> &'static oxedi_core::spec::Spec {
+    let builtin = oxedi_core::spec_load::Builtin::select(
+        oxedi_core::tokenizer::Tokenizer::with_delimiters(bytes, delims),
+    );
+    assert_eq!(
+        builtin.id.to_string(),
+        "oxedi/guide/005010/837/X222A1",
+        "{name}: the built-in the file declares"
+    );
+    &builtin.spec
+}
+
 /// The synthetic fixture with no ISA, which takes the delimiters from the caller.
 pub const NO_ISA_FIXTURE: &str = "blue_cross_nc_sample.txt";
 

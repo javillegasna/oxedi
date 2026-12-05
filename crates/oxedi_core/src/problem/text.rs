@@ -1,5 +1,6 @@
 //! The pieces the texts of the problems are written from: a count and its
-//! noun (`Counted`), a trigger's conditions (`Conditions`), a list of names
+//! noun (`Counted`), a trigger's conditions (`Conditions`, and with its
+//! choices `TriggerConditions`), a list of names
 //! (`render_names`), the phrases of a delimiter's role and a header place
 //! (`role_phrase`, `place_phrase`), the longest code list a text spells out
 //! (`MAX_LISTED_CODES`), element positions as X12 names (`Elements`) and a
@@ -9,7 +10,7 @@ use std::fmt;
 
 use crate::delimiters::{DelimiterRole, HeaderPlace};
 use crate::message::ElementRef;
-use crate::spec::SyntaxKind;
+use crate::spec::{SyntaxKind, Trigger};
 
 /// What a delimiter is called in a message, by its role.
 pub(crate) const fn role_phrase(role: DelimiterRole) -> &'static str {
@@ -53,22 +54,57 @@ pub(crate) struct Conditions<'a, V>(pub(crate) &'a [(usize, V)]);
 
 impl<V: AsRef<[u8]>> fmt::Display for Conditions<'_, V> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.0.is_empty() {
-            return Ok(());
-        }
-        f.write_str(" where {")?;
-        for (index, (position, value)) in self.0.iter().enumerate() {
-            if index > 0 {
-                f.write_str(", ")?;
-            }
-            write!(
-                f,
-                "{position}: {:?}",
-                String::from_utf8_lossy(value.as_ref())
-            )?;
-        }
-        f.write_str("}")
+        let values = self
+            .0
+            .iter()
+            .map(|(position, value)| (*position, Written::One(value.as_ref())));
+        write_where(f, values)
     }
+}
+
+/// A trigger's conditions and choices merged in position order, as
+/// [`Conditions`] writes them, a choice as its list:
+/// ` where {1: ["DN", "P3"], 3: "X"}`.
+pub(crate) struct TriggerConditions<'a>(pub(crate) &'a Trigger);
+
+impl fmt::Display for TriggerConditions<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let conditions =
+            (self.0.conditions.iter()).map(|(position, value)| (*position, Written::One(value)));
+        let choices =
+            (self.0.choices.iter()).map(|(position, codes)| (*position, Written::Listed(codes)));
+        let mut values: Vec<_> = conditions.chain(choices).collect();
+        values.sort_by_key(|(position, _)| *position);
+        write_where(f, values.into_iter())
+    }
+}
+
+/// One value a trigger tests at a position: a code, or a list of codes.
+enum Written<'a> {
+    One(&'a [u8]),
+    Listed(&'a [String]),
+}
+
+impl fmt::Display for Written<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Written::One(value) => write!(f, "{:?}", String::from_utf8_lossy(value)),
+            Written::Listed(codes) => write!(f, "[{}]", render_names(codes)),
+        }
+    }
+}
+
+// ` where {<position>: <value>, ...}`, or nothing for no values.
+fn write_where<'a>(
+    f: &mut fmt::Formatter<'_>,
+    mut values: impl Iterator<Item = (usize, Written<'a>)>,
+) -> fmt::Result {
+    let Some((position, value)) = values.next() else {
+        return Ok(());
+    };
+    write!(f, " where {{{position}: {value}")?;
+    values.try_for_each(|(position, value)| write!(f, ", {position}: {value}"))?;
+    f.write_str("}")
 }
 
 /// Names quoted and joined with commas.

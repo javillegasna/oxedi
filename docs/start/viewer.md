@@ -30,7 +30,8 @@ Tick **Hide patient data** to replace the patient's name, ids and dates with tok
 The tables, the diagnostics and the CSV export show the masked values; the Text and Loops views
 still show the original file, so do not share a screenshot of them. The key is random, made when
 the page loads and never leaves it, so tokens match within one visit only. Untick it to see the
-original values again.
+original values again. For a file whose spec has no tables, such as an 837P, every value the
+diagnostics quote becomes a token, as nothing says which of them is patient data.
 
 A diagnostic links to its segment in the Text view, with the element it names highlighted. A
 `segment` cell in a table does the same. Every byte of the file is shown, including line breaks

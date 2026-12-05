@@ -1,6 +1,7 @@
 //! The place of every declared column: its type, what of a segment it reads
 //! and which loops and occurrences it reads.
 
+use super::columns::readers;
 use crate::spec::{
     ColumnPlace, ColumnSource, LoopId, LoopRead, OccurrencePlace, Reading, Relation, Spec,
     TableDef, Target, column_type,
@@ -64,7 +65,7 @@ fn reading(spec: &Spec, def: &TableDef, source: &ColumnSource, carried: &mut usi
     if def.segment.is_some() {
         return Reading::Anchor;
     }
-    let readers = loop_id.map_or_else(|| def.loops.clone(), |id| vec![id]);
+    let readers = readers(spec, *loop_id, &def.loops);
     let reads = readers
         .into_iter()
         .filter_map(|id| {
@@ -84,15 +85,16 @@ fn reading(spec: &Spec, def: &TableDef, source: &ColumnSource, carried: &mut usi
     }
 }
 
-/// How the loop a column names sits against its table's anchor loops.
+/// How the loop a column names, through any of its copies, sits against its
+/// table's anchor loops.
 fn relation(spec: &Spec, def: &TableDef, named: Option<LoopId>, carried: &mut usize) -> Relation {
     let Some(id) = named else {
         return Relation::Anchor;
     };
-    let above = def
-        .loops
-        .iter()
-        .any(|&anchor| spec.ancestors(anchor).contains(&id));
+    let above = def.loops.iter().any(|&anchor| {
+        spec.copies(id)
+            .any(|copy| spec.ancestors(anchor).contains(&copy))
+    });
     if !above {
         return Relation::Inside;
     }

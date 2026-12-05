@@ -157,7 +157,8 @@ fn compile_rule(spec: &Spec, name: &str, def: &BalanceModel) -> Result<BalanceRu
 }
 
 /// The loop a term reads, written at `{at}.loop`: `per` when the term names
-/// none, otherwise the named loop, which must be `per` or one below it.
+/// none, otherwise the named loop, as its first copy, which must have a copy
+/// that is a copy of `per` or sits below one.
 fn term_loop(
     spec: &Spec,
     per: LoopId,
@@ -174,7 +175,12 @@ fn term_loop(
             key: key.clone(),
             name: name.to_string(),
         })?;
-    if id != per && !spec.ancestors(id).contains(&per) {
+    let under_per = |copy: LoopId| {
+        let above = spec.ancestors(copy);
+        spec.copies(per)
+            .any(|per| copy == per || above.contains(&per))
+    };
+    if !spec.copies(id).any(under_per) {
         return Err(BalanceError::LoopOutsidePer {
             key,
             loop_name: name.to_string(),

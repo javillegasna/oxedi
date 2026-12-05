@@ -298,3 +298,14 @@ fn each_node_counts_its_loops_instances() {
     assert_eq!(ordinals, vec![Some(1), Some(2)]);
     assert_eq!(tree.node(tree.root()).ordinal, None);
 }
+
+#[test]
+fn the_instances_of_one_copy_are_those_of_that_copy_alone() {
+    let spec = crate::spec::test_support::two_parents();
+    let input = b"ST~AA~BB~CM*A~LN~CC~CM*B~LN~CM*C~SE~";
+    let segments = Tokenizer::with_delimiters(input, Delimiters::new(b'*', b':', b'~'));
+    let tree = LoopTree::build(&spec, segments);
+    let count = |id| tree.nodes_of(LoopId(id)).count();
+    // The subscriber's claim, then the patient's two.
+    assert_eq!((count(3), count(4)), (1, 2));
+}

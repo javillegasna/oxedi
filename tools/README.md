@@ -38,7 +38,7 @@ dictionary of the maps' release and each map's transaction set and guide under `
 line per finding and their count (findings do not fail it; an error exits 2). What no map holds (a
 guide's `version` and `balancing`, a dictionary element's `scale`) comes from a `--supplement`
 file: a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`, each an RFC 7386
-patch of that package's `spec` that must say why, merged in file order. Every package, supplemented
+patch of that package's `spec` that must say why, merged in file order; a member a removal leaves empty goes with it. Every package, supplemented
 or not, is written in the layout of the built-in packages. An empty list, an entry without a
 reason or patch, a package the run does not generate, and a patch leaf that changes nothing (a
 value the package already holds, a `null` for a key it lacks, an empty object), a leaf that changes
@@ -49,8 +49,9 @@ applying is noticed. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it
 of the pyx12 installed in `.venv`, which it finds without importing pyx12. With `--envelope FILE`
 (`ENVELOPE=file` for make), a full envelope package, each guide leaves out what that package
 already states of the envelope segments' elements, and writes only what goes beyond it. The built-in
-5010 835 dictionary, transaction set and guide are this command's output: `make builtin-packages`
-regenerates them from pyx12's 835 map and `packages/supplements/005010-835.json`, and a Python test fails
+5010 dictionary and the 835 and 837P transaction sets and guides are this command's output: `make builtin-packages`
+regenerates them from pyx12's 835 and 837P maps together, so the one dictionary holds the segments of both,
+with `packages/supplements/005010-835.json` and `005010-837.json`, and a Python test fails
 when the committed files differ from what it writes.
 The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
 four-digit space) and composites without an xid (named by their reference). The built-in 4010 is not

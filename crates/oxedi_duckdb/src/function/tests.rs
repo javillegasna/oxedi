@@ -40,7 +40,7 @@ fn nul_bytes_are_written_out() {
 #[test]
 fn without_table_name_the_spec_default_table_is_read() {
     let builtins = Builtins::load();
-    for builtin in builtins.iter() {
+    for builtin in builtins.of_the_fallback_set() {
         let expected = builtin.spec().default_table();
         assert!(
             expected.is_some(),

@@ -12,6 +12,7 @@ from tools.packages.model import (
     Guide,
     GuideLoop,
     GuideOccurrence,
+    GuideUnder,
     GuideUsage,
     Narrowing,
     Header,
@@ -37,6 +38,11 @@ HEADER = Header(
     ("dictionary",),
     (PackageId("oxedi", "envelope", "005010", None, None),),
 )
+
+
+def layer_header(layer: str, format: int) -> Header:
+    """A header of a package of `layer` for the 835, to write it in that layer's layout."""
+    return Header(format, PackageId("oxedi", layer, "005010", "835", None), (layer,), ())
 
 
 def tiny() -> Dictionary:
@@ -70,10 +76,10 @@ def tiny_transaction_set() -> TransactionSet:
     return TransactionSet(
         (Occurrence("financial_information", "BPR", 10200), Occurrence("provider_adjustment", "PLB", 30100)),
         (
-            Loop("1000A", "transaction", Trigger("N1", ((1, "PR"),)), (Occurrence("payer_identification", "N1", 10800),)),
+            Loop("1000A", ("transaction",), Trigger("N1", ((1, ("PR",)),)), (Occurrence("payer_identification", "N1", 10800),)),
             Loop(
                 "2000",
-                "transaction",
+                ("transaction",),
                 Trigger("LX", ()),
                 (Occurrence("header_number", "LX", 20030), Occurrence("provider_summary_information", "TS3", 20050)),
             ),
@@ -95,6 +101,7 @@ def tiny_guide() -> Guide:
                 "1000A",
                 required,
                 Bounded(1),
+                (),
                 (
                     GuideOccurrence(
                         "payer_identification",
@@ -109,6 +116,7 @@ def tiny_guide() -> Guide:
                 "2000",
                 situational,
                 Unbounded(),
+                (),
                 (
                     GuideOccurrence("header_number", required, Bounded(1), None, ()),
                     GuideOccurrence("diagnosis", situational, Bounded(1), Qualifier(1, 1, ("ABK", "BK")), ()),
@@ -155,6 +163,21 @@ class EmitTest(unittest.TestCase):
         elements = loops["1000A"]["occurrences"]["payer_identification"]["elements"]
         self.assertEqual(elements, {"1": {"codes": ["PR"]}, "4-1": {"usage": "required"}})
 
+    def test_a_parent_list_and_a_code_list_are_written_as_lists_and_one_item_as_a_text(self):
+        listed = Loop("2310A", ("2300", "2400"), Trigger("NM1", ((1, ("DN", "P3")),)), ())
+        single = Loop("2310B", ("2300",), Trigger("NM1", ((1, ("82",)),)), ())
+        text = emit(layer_header("transaction-set", 1), TransactionSet((), (listed, single)))
+        self.assertIn('"parent": ["2300", "2400"],\n      "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} }', text)
+        self.assertIn('"parent": "2300",\n      "trigger": { "segment": "NM1", "where": {"1": "82"} }', text)
+
+    def test_under_is_written_on_one_line_after_max_and_only_what_differs(self):
+        under = (GuideUnder("2000C", GuideUsage.REQUIRED, Bounded(2)), GuideUnder("2000D", None, Bounded(5)))
+        loop = GuideLoop("2300", GuideUsage.SITUATIONAL, Bounded(100), under, ())
+        text = emit(layer_header("guide", 5), Guide((), (loop,), ()))
+        self.assertIn(
+            '"max": 100,\n      "under": {"2000C": {"usage": "required", "max": 2}, "2000D": {"max": 5}},\n      "occurrences"', text
+        )
+
     def test_a_transaction_set_without_table_segments_leaves_the_transaction_loop_out(self):
         loops = json.loads(emit(HEADER, TransactionSet((), tiny_transaction_set().loops)))["spec"]["loops"]
         self.assertEqual(list(loops), ["1000A", "2000"])
@@ -189,6 +212,7 @@ class EmitTest(unittest.TestCase):
         part = Simple(1, "q", "ID", 2, 2)
         said = GuideOccurrence("a", GuideUsage.REQUIRED, Bounded(1), None, ())
         codes = Narrowing(4, False, ("X",), ())
+        under = GuideUnder("b", GuideUsage.REQUIRED, None)
         cases = [
             ("segment", Dictionary(tiny().segments * 2), "/spec/segments", "N1"),
             (
@@ -199,18 +223,19 @@ class EmitTest(unittest.TestCase):
             ),
             (
                 "loop named as the transaction",
-                TransactionSet((occurrence,), (Loop("transaction", "x", Trigger("N1", ()), ()),)),
+                TransactionSet((occurrence,), (Loop("transaction", ("x",), Trigger("N1", ()), ()),)),
                 "/spec/loops",
                 "transaction",
             ),
             (
                 "trigger position",
-                TransactionSet((), (Loop("L", "x", Trigger("N1", ((1, "A"), (1, "B"))), ()),)),
+                TransactionSet((), (Loop("L", ("x",), Trigger("N1", ((1, ("A",)), (1, ("B",)))), ()),)),
                 "/spec/loops/L/trigger/where",
                 "1",
             ),
-            ("occurrence", TransactionSet((), (Loop("L", "x", loop.trigger, (occurrence, occurrence)),)), "/spec/loops/L/occurrences", "a"),
-            ("guide loop", Guide((), (GuideLoop("L", GuideUsage.REQUIRED, Bounded(1), ()),) * 2, ()), "/spec/loops", "L"),
+            ("occurrence", TransactionSet((), (Loop("L", ("x",), loop.trigger, (occurrence, occurrence)),)), "/spec/loops/L/occurrences", "a"),
+            ("guide loop", Guide((), (GuideLoop("L", GuideUsage.REQUIRED, Bounded(1), (), ()),) * 2, ()), "/spec/loops", "L"),
+            ("guide under", Guide((), (GuideLoop("L", GuideUsage.REQUIRED, Bounded(1), (under, under), ()),), ()), "/spec/loops/L/under", "b"),
             ("guide occurrence", Guide((said, said), (), ()), "/spec/loops/transaction/occurrences", "a"),
             ("narrowed segment", Guide((), (), tiny_guide().segments[:1] * 2), "/spec/segments", "N1"),
             ("narrowing", Guide((), (), (SegmentNarrowing("N1", (codes, codes)),)), "/spec/segments/N1/elements", "4"),

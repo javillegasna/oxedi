@@ -47,12 +47,15 @@ fn builtin_835_defines_every_segment_its_loops_name() {
         .segments()
         .map(|(id, _)| String::from_utf8_lossy(id).into_owned())
         .collect();
+    // The 005010 dictionary is shared with the 837P, so it defines the 837P's segments too.
     assert_eq!(
         ids,
         vec![
-            "AMT", "BPR", "CAS", "CLP", "CUR", "DTM", "GE", "GS", "IEA", "ISA", "LQ", "LX", "MIA",
-            "MOA", "N1", "N3", "N4", "NM1", "PER", "PLB", "QTY", "RDM", "REF", "SE", "ST", "SVC",
-            "TA1", "TRN", "TS2", "TS3"
+            "AMT", "BHT", "BPR", "CAS", "CLM", "CLP", "CN1", "CR1", "CR2", "CR3", "CRC", "CTP",
+            "CUR", "DMG", "DTM", "DTP", "FRM", "GE", "GS", "HCP", "HI", "HL", "IEA", "ISA", "K3",
+            "LIN", "LQ", "LX", "MEA", "MIA", "MOA", "N1", "N3", "N4", "NM1", "NTE", "OI", "PAT",
+            "PER", "PLB", "PRV", "PS1", "PWK", "QTY", "RDM", "REF", "SBR", "SE", "ST", "SV1",
+            "SV5", "SVC", "SVD", "TA1", "TRN", "TS2", "TS3"
         ]
     );
 }
@@ -289,7 +292,7 @@ fn a_misspelt_loop_key_is_named_with_the_loop() {
     .unwrap_err();
     assert_eq!(
         err.to_string(),
-        "spec: at loops.2100.segmnts: unknown field `segmnts`, expected one of `parent`, `end`, `max`, `usage`, `occurrences`, `trigger`, `control`"
+        "spec: at loops.2100.segmnts: unknown field `segmnts`, expected one of `parent`, `end`, `max`, `usage`, `under`, `occurrences`, `trigger`, `control`"
     );
 }
 

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<transaction xid="996W1">
+  <name>Invented Listing 005010X996A1</name>
+  <loop xid="GS_LOOP" type="explicit">
+    <name>Group</name><usage>R</usage><pos>0200</pos><repeat>&gt;1</repeat>
+    <segment xid="GS">
+      <name>Group Header</name><usage>R</usage><pos>0100</pos><max_use>1</max_use>
+      <element xid="GS08"><data_ele>480</data_ele><name>Version</name><usage>R</usage><seq>08</seq>
+        <valid_codes><code>005010X996A1</code></valid_codes></element>
+    </segment>
+    <loop xid="ST_LOOP" type="explicit">
+      <name>Set</name><usage>R</usage><pos>0300</pos><repeat>&gt;1</repeat>
+      <segment xid="ST">
+        <name>Set Header</name><usage>R</usage><pos>0100</pos><max_use>1</max_use>
+        <element xid="ST01"><data_ele>143</data_ele><name>Set Id</name><usage>R</usage><seq>01</seq>
+          <valid_codes><code>996</code></valid_codes></element>
+      </segment>
+      <loop xid="DETAIL" type="wrapper">
+        <name>Detail</name><usage>S</usage><pos>0120</pos><repeat>&gt;1</repeat>
+        <loop xid="2000">
+          <name>Line</name><usage>S</usage><pos>0030</pos><repeat>&gt;1</repeat>
+          <segment xid="LX"><name>Line Number</name><usage>R</usage><pos>0030</pos><max_use>1</max_use>
+            <element xid="LX01"><data_ele>554</data_ele><name>Number</name><usage>R</usage><seq>01</seq></element>
+          </segment>
+          <loop xid="2100A">
+            <name>Provider</name><usage>S</usage><pos>0300</pos><repeat>1</repeat>
+            <segment xid="NM1"><name>Provider Name</name><usage>R</usage><pos>0300</pos><max_use>1</max_use>
+              <element xid="NM101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+                <valid_codes><code>DN</code><code>P3</code></valid_codes></element>
+            </segment>
+          </loop>
+          <loop xid="2100B">
+            <name>Billing</name><usage>S</usage><pos>0300</pos><repeat>1</repeat>
+            <segment xid="NM1"><name>Billing Name</name><usage>R</usage><pos>0300</pos><max_use>1</max_use>
+              <element xid="NM101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+                <valid_codes><code>82</code></valid_codes></element>
+            </segment>
+          </loop>
+          <loop xid="2100C">
+            <name>Rendering</name><usage>S</usage><pos>0300</pos><repeat>1</repeat>
+            <segment xid="NM1"><name>Rendering Name</name><usage>R</usage><pos>0300</pos><max_use>1</max_use>
+              <element xid="NM101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+                <valid_codes><code>77</code></valid_codes></element>
+            </segment>
+          </loop>
+          <loop xid="2200">
+            <name>Date</name><usage>S</usage><pos>0500</pos><repeat>1</repeat>
+            <segment xid="DTP"><name>Service Date</name><usage>R</usage><pos>0500</pos><max_use>1</max_use>
+              <element xid="DTP01"><data_ele>374</data_ele><name>Qualifier</name><usage>R</usage><seq>01</seq>
+                <valid_codes><code>1</code></valid_codes></element>
+            </segment>
+          </loop>
+        </loop>
+      </loop>
+    </loop>
+  </loop>
+</transaction>

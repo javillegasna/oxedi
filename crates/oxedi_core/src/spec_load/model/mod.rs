@@ -7,6 +7,7 @@
 //! emits each object's model.
 
 mod declare;
+mod listed;
 mod loops;
 mod rules;
 mod segments;
@@ -24,8 +25,10 @@ use crate::message::render_key;
 use crate::spec::Spec;
 use declare::spec_object;
 
+pub use listed::TextOrList;
 pub use loops::{
     ControlModel, ElementEntryModel, LoopModel, OccurrenceModel, QualifierModel, TriggerModel,
+    UnderModel,
 };
 pub use rules::{
     BalanceModel, SummaryColumnModel, SummaryFieldModel, SummaryModel, SummaryRowModel,

@@ -7,7 +7,7 @@ use crate::problem::text::{Counted, render_names};
 use crate::write::{LoopWriter, PlanError, Refusal};
 
 use super::syntax::{Unkept, WhichWrites};
-use super::wording::{Matches, Numbered, Source, WrittenBy};
+use super::wording::{Matches, Numbered, Source, WrittenBy, WrittenLoop};
 
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -120,6 +120,24 @@ impl fmt::Display for Refusal {
                 loops.len(),
                 render_names(loops)
             ),
+            Refusal::LoopUnderSeveralParents {
+                table,
+                column,
+                loop_name,
+                inside,
+                parents,
+            } => write!(
+                f,
+                "{}, which sits under several parents ({}); writing a loop under several \
+                 parents is not supported yet",
+                WrittenLoop {
+                    table,
+                    column: column.as_deref(),
+                    loop_name,
+                    inside: inside.as_deref(),
+                },
+                render_names(parents)
+            ),
             Refusal::RepeatWithoutInstances {
                 table,
                 loop_name,
@@ -218,6 +236,17 @@ impl Refusal {
                 "anchor one of the two tables on a segment of the loop, or remove one of them"
             }
             Refusal::SeveralAnchorLoops { .. } => "anchor the table on one loop",
+            Refusal::LoopUnderSeveralParents { column: None, .. } => {
+                "anchor the table on a loop that neither sits under several parents nor inside \
+                 one that does, or use the spec only to read"
+            }
+            Refusal::LoopUnderSeveralParents {
+                column: Some(_), ..
+            } => {
+                "anchor the table on a loop under which the column reads one copy, such as a \
+                 parent in the loop's list that no other parent in it sits under; or remove the \
+                 column; or use the spec only to read"
+            }
             Refusal::RepeatWithoutInstances { .. } => {
                 "anchor a table on the loop or add a column that reads it"
             }

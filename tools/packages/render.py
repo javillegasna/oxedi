@@ -283,7 +283,7 @@ GUIDE = Layout(
     (
         *_PACKAGE_ORDERS,
         (("spec",), ("version", "loops", "segments", "balancing")),
-        (("spec", "loops", "*"), ("usage", "max", "occurrences")),
+        (("spec", "loops", "*"), ("usage", "max", "under", "occurrences")),
         (("spec", "loops", "*", "occurrences", "*"), ("segment", "pos", "usage", "max", "qualifier", "elements")),
         (("spec", "loops", "*", "occurrences", "*", "elements", "*"), _NARROWING),
         (("spec", "segments", "*"), ("elements",)),

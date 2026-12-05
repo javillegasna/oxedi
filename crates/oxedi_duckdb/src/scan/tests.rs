@@ -1,11 +1,14 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use oxedi_core::api::{Builtin, ChosenSpec, Document, ReadOptions, Spec, SpecChoice, read};
+use oxedi_core::api::{
+    Builtin, ChosenSpec, Diagnostic, Document, ReadOptions, Spec, SpecChoice, read,
+};
 
 use super::write::{cell_bytes, hugeint};
-use super::{BoundSpec, project};
+use super::{BoundSpec, chosen_builtin, of_bound_transaction, project};
 use crate::builtins::Builtins;
+use crate::error::ReadError;
 use crate::options::VersionOption;
 use crate::packages::stack_of;
 
@@ -131,4 +134,85 @@ fn a_given_stack_reads_a_file_as_its_builtin_does() {
         panic!("the sample reads");
     };
     assert_eq!(given.tables, declared.tables);
+}
+
+#[test]
+fn an_837_file_is_refused_whether_the_version_comes_from_the_file_or_the_call() {
+    let professional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*:~\
+        GS*HC*SENDER*RECEIVER*20240101*1200*1*X*005010X222A1~ST*837*0001*005010X222A1~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let Ok(document) = Document::parse(professional.to_vec()) else {
+        panic!("the interchange indexes");
+    };
+    let builtins = Builtins::load();
+    let options = [
+        VersionOption::FromFile,
+        VersionOption::Named("5010".to_owned()),
+        VersionOption::Named("4010".to_owned()),
+    ];
+    for option in options {
+        let Ok(schema) = builtins.by_option(&option) else {
+            panic!("{option:?} names a built-in");
+        };
+        let bound = option.bound_spec(schema);
+        let refused = bound_check(&bound, "a.837", &document);
+        let Err(ReadError::OtherTransaction { source, .. }) = refused else {
+            panic!("{option:?}: an 837 file is refused: {refused:?}");
+        };
+        assert_eq!(source.found, "837", "{option:?}");
+    }
+}
+
+#[test]
+fn an_835_file_of_another_version_is_not_refused_as_another_transaction_set() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../oxedi_core/tests/fixtures/balanced_4010_sample.txt");
+    let Ok(document) = Document::parse(std::fs::read(path).unwrap()) else {
+        panic!("the sample indexes");
+    };
+    let bound = VersionOption::FromFile.bound_spec(Builtins::load().fallback());
+    assert!(bound_check(&bound, "a.835", &document).is_ok());
+}
+
+#[test]
+fn a_wrong_transaction_code_under_the_bound_version_is_read() {
+    let typo = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*:~\
+        GS*HP*SENDER*RECEIVER*20240101*1200*1*X*005010X221A1~ST*853*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let Ok(document) = Document::parse(typo.to_vec()) else {
+        panic!("the interchange indexes");
+    };
+    let bound = VersionOption::FromFile.bound_spec(Builtins::load().fallback());
+    assert!(bound_check(&bound, "a.835", &document).is_ok());
+}
+
+/// The transaction check of `read_835` bound with `bound`, over the built-in
+/// the file chooses.
+fn bound_check(bound: &BoundSpec, file: &str, document: &Document<'_>) -> Result<(), ReadError> {
+    let chosen = bound.choice().choose(document.segments());
+    of_bound_transaction(bound, chosen_builtin(&chosen), file, document)
+}
+
+#[test]
+fn a_4010_file_with_a_wrong_transaction_code_is_read_when_no_version_is_named() {
+    let typo = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*U*00401*000000001*0*P*:~\
+        GS*HP*SENDER*RECEIVER*20240101*1200*1*X*004010X091A1~ST*853*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let Ok(document) = Document::parse(typo.to_vec()) else {
+        panic!("the interchange indexes");
+    };
+    let builtins = Builtins::load();
+    let from_file = VersionOption::FromFile.bound_spec(builtins.fallback());
+    assert!(bound_check(&from_file, "a.835", &document).is_ok());
+    let Ok(reading) = read(typo.as_slice(), ReadOptions::<Arc<Spec>>::default()) else {
+        panic!("the interchange reads");
+    };
+    let at_st01 = |d: &Diagnostic| d.segment == Some(2) && d.element == Some(1);
+    assert!(
+        reading.diagnostics.iter().any(at_st01),
+        "{:?}",
+        reading.diagnostics
+    );
+    let Ok(five) = builtins.by_option(&VersionOption::Named("5010".to_owned())) else {
+        panic!("5010 is a built-in");
+    };
+    let named = VersionOption::Named("5010".to_owned()).bound_spec(five);
+    assert!(bound_check(&named, "a.835", &document).is_err());
 }

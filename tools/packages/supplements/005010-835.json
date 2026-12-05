@@ -180,18 +180,6 @@
     }}
   },
   {
-    "package": "oxedi/dictionary/005010",
-    "reason": "the 835 map marks REF04 not used and gives it no components; X12 composite C040 defines them",
-    "patch": {"segments": {"REF": {"elements": {"4": {"name": "reference_identifier", "type": "AN", "composite": {
-      "1": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
-      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
-      "3": {"name": "reference_identification_qualifier_2", "type": "ID", "min": 2, "max": 3},
-      "4": {"name": "reference_identification_2", "type": "AN", "min": 1, "max": 50},
-      "5": {"name": "reference_identification_qualifier_3", "type": "ID", "min": 2, "max": 3},
-      "6": {"name": "reference_identification_3", "type": "AN", "min": 1, "max": 50}
-    }}}}}}
-  },
-  {
     "package": "oxedi/guide/005010/835/X221A1",
     "reason": "no map declares which element selects the guide",
     "patch": {

@@ -20,6 +20,8 @@ pub use instance::{Instance, InstanceId};
 pub use lineage::{lineage, named_lineage};
 pub use paths::loop_paths;
 
+use std::cmp::Reverse;
+
 use crate::segment::Segment;
 use crate::spec::{LoopId, OccurrenceId, Spec};
 
@@ -89,7 +91,7 @@ impl Event {
         }
     }
 
-    /// Whether this event closes an occurrence of `loop_id`.
+    /// Whether this event closes an occurrence of `loop_id`, that copy only for a copied loop.
     pub fn closes(&self, loop_id: LoopId) -> bool {
         matches!(self, Self::LoopClosed { instance } if instance.loop_id == loop_id)
     }
@@ -100,7 +102,8 @@ impl Event {
 pub struct LoopEngine<'s> {
     spec: &'s Spec,
     stack: Vec<Instance>,
-    /// Occurrences opened so far per loop, indexed by [`LoopId::index`].
+    /// Occurrences opened so far per loop name, indexed by the
+    /// [`LoopId::index`] of the name's first copy.
     counters: Vec<usize>,
     /// Instances opened so far: the next [`InstanceId`].
     next_id: usize,
@@ -198,27 +201,17 @@ impl<'s> LoopEngine<'s> {
     }
 
     /// A trigger whose ancestors are not all open: keeps the nearest open
-    /// ancestor, opens the missing ones implicitly, then the target.
+    /// ancestor, opens the missing ones implicitly, then the target. Of the
+    /// copies of the matched loop, the target is the one
+    /// [`copy_to_open`](Self::copy_to_open) picks.
     fn open_with_ancestors(&mut self, segment: &Segment<'_>) -> bool {
-        let Some(target) = self.spec.matching_any(segment) else {
+        let Some(matched) = self.spec.matching_any(segment) else {
             return false;
         };
         let index = segment.index;
         let mut chain = std::mem::take(&mut self.chain);
-        self.spec.ancestors_into(target, &mut chain);
-        // Keep the stack down to the nearest open ancestor; everything in
-        // the chain after it is missing and opens implicitly.
-        let (depth, first_missing) = chain
-            .iter()
-            .enumerate()
-            .rev()
-            .find_map(|(i, ancestor)| {
-                self.stack
-                    .iter()
-                    .position(|open| open.loop_id == *ancestor)
-                    .map(|pos| (pos + 1, i + 1))
-            })
-            .unwrap_or((0, 0));
+        let target = self.copy_to_open(matched, &mut chain);
+        let (depth, first_missing) = self.nearest_open(&chain);
         self.close_to(depth);
         for &ancestor in &chain[first_missing..] {
             self.open(ancestor, true, index);
@@ -229,10 +222,47 @@ impl<'s> LoopEngine<'s> {
         true
     }
 
+    /// The copy of `matched` whose nearest open ancestor is deepest, with its
+    /// ancestor chain written into `chain`. A tie goes to the copy with the
+    /// fewest ancestors left to open implicitly, so the order of a parent
+    /// list does not decide which loops a file holds, then to the lower id.
+    /// A loop with one copy is itself, with no comparison.
+    fn copy_to_open(&self, matched: LoopId, chain: &mut Vec<LoopId>) -> LoopId {
+        let spec = self.spec;
+        let target = match spec.copies(matched).nth(1) {
+            None => matched,
+            Some(_) => (spec.copies(matched))
+                .max_by_key(|&copy| {
+                    spec.ancestors_into(copy, chain);
+                    let (depth, first_missing) = self.nearest_open(chain);
+                    (depth, Reverse(chain.len() - first_missing), Reverse(copy))
+                })
+                .unwrap_or(matched),
+        };
+        spec.ancestors_into(target, chain);
+        target
+    }
+
+    /// Of an ancestor chain (root-most first), the stack depth that keeps
+    /// its nearest open member and the chain index of the first member after
+    /// it, which is missing; `(0, 0)` when none is open.
+    fn nearest_open(&self, chain: &[LoopId]) -> (usize, usize) {
+        (chain.iter().enumerate().rev())
+            .find_map(|(i, ancestor)| {
+                self.stack
+                    .iter()
+                    .position(|open| open.loop_id == *ancestor)
+                    .map(|pos| (pos + 1, i + 1))
+            })
+            .unwrap_or((0, 0))
+    }
+
     /// Pushes a new occurrence of `id` and reports it.
     fn open(&mut self, id: LoopId, implicit: bool, segment: usize) -> Instance {
-        // The counters are sized from the spec that made every `LoopId`.
-        let count = &mut self.counters[id.index()];
+        // The counters are sized from the spec that made every `LoopId`;
+        // every copy of a name counts on its first copy, so ordinals run per
+        // name.
+        let count = &mut self.counters[self.spec.first_copy(id).index()];
         *count = count.saturating_add(1);
         let ordinal = *count;
         let instance = Instance {

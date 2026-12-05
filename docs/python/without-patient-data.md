@@ -45,6 +45,10 @@ about a `DTM*405` date or a payer `REF02`. Amounts a diagnostic quotes stay as t
 A `LengthOutOfRange` diagnostic still states the length of the original value. With
 `dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
+A spec that flags no column, such as the 837P built-in, which has no tables yet, says nothing
+about where patient data sits. With a mask, every value its diagnostics quote is then masked
+as a token, codes and amounts included. Only the control numbers and counts of the envelope and the segment ids still print as written, as they do for an 835.
+
 ## Choose what happens to dates
 
 | `dates` | Result |

@@ -1,6 +1,7 @@
 //! Unit tests of the spec schema, one file per topic.
 
 mod codes;
+mod copies;
 mod envelope_fields;
 mod id_map;
 mod occurrence_index;

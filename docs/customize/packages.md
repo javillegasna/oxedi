@@ -57,7 +57,7 @@ Each part has its own rule:
 - guide: uppercase ASCII letters and digits, starting with a letter, at most 16 (`X221A1`).
 
 The text must be exactly that: no other spelling is read. A stack's spec name is its top package's
-transaction set, or its release when the id names none, so every built-in stack is named `835`.
+transaction set, or its release when the id names none, so the 835 stacks are named `835` and the 837P stack `837`.
 
 These are the shipped packages:
 
@@ -71,12 +71,19 @@ These are the shipped packages:
 | `oxedi/envelope/004010` | envelope | `oxedi/envelope/005010` |
 | `oxedi/dictionary/004010` | dictionary | `oxedi/dictionary/005010`, `oxedi/envelope/004010` |
 | `oxedi/guide/004010/835/X091A1` | transaction-set, guide | `oxedi/views/005010/835/X221A1`, `oxedi/dictionary/004010` |
+| `oxedi/transaction-set/005010/837` | transaction-set | `oxedi/dictionary/005010` |
+| `oxedi/guide/005010/837/X222A1` | guide | `oxedi/transaction-set/005010/837` |
 
 The 5010 spec is the stack topped by `oxedi/views/005010/835/X221A1`, and the 4010 spec the stack
-topped by `oxedi/guide/004010/835/X091A1`. The edi_835_parser compatibility tables are the patch
+topped by `oxedi/guide/004010/835/X091A1`. The 837P is the stack topped by
+`oxedi/guide/005010/837/X222A1`, on the same 5010 envelope and dictionary as the 835. It has no
+views package, so it has no tables yet. These two packages are generated from pyx12's 837P map and a
+supplement of two entries, each with its reason: the element that selects the guide, which no map
+declares, and the removal of the 4010 code list the map keeps for ISA11. The 5010 dictionary is
+generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
 package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
-`oxedi.Spec.builtin_packages()` returns the eight texts: the 5010 first, then the three 4010
-packages.
+`oxedi.Spec.builtin_packages()` returns the ten texts: the 835's five 5010 packages first, then the three 4010
+packages, then the two of the 837P.
 
 ## The layers
 
@@ -103,7 +110,7 @@ them owns.
 | `version` | guide |
 | `balancing` | guide |
 | `loops.<loop>.parent`, `.trigger`, `.end`, `.control` | transaction-set |
-| `loops.<loop>.usage`, `.max` | guide |
+| `loops.<loop>.usage`, `.max`, `.under` | guide |
 | `loops.<loop>.occurrences.<name>.segment`, `.pos` | transaction-set |
 | `loops.<loop>.occurrences.<name>.usage`, `.max`, `.qualifier`, `.elements` | guide |
 | `segments.<id>.elements.<pos>.name`, `.type`, `.scale` | dictionary |
@@ -119,6 +126,11 @@ them owns.
   defines the element, and a guide may make it stricter for every occurrence of the segment
   without naming one. `elements` of an occurrence makes it stricter in that occurrence only
   ([the occurrence's `elements`](spec.md#loopsnameoccurrencesname)).
+- `under`, written by a guide, gives a loop with a parent list its own `usage` and `max` under one
+  parent, keyed by the parent's name: `"under": {"2000C": {"usage": "required", "max": 1}}`. Each
+  is the loop's plain `usage` and `max` where `under` leaves it out, and those apply under every
+  other parent. A key that is not one of the loop's parents, `under` on a loop with one parent or
+  none, and a `max` of 0 are refused.
 - An empty object (`{}`) or `null` (a deletion) needs the layers of every key beneath it: a guide
   cannot add an empty segment, loop, element or occurrence, nor remove one.
 - A key the format does not have is left to the spec's own strict read, which refuses it as an
@@ -195,6 +207,8 @@ refused.
   smaller `max` for a loop or an occurrence;
 - `required` where the base had `situational` (an occurrence's element entry without `usage`
   counts as situational);
+- for each parent `under` names, before or after, the `usage` and `max` its copy gets (the entry's,
+  or else the loop's own) judged as a loop's: a new entry that loosens the copy is a widening;
 - a qualifier's codes inside the base's.
 
 A segment's `syntax` list is a list of rules, and a package that changes it writes the whole list:
@@ -272,20 +286,24 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 
 ## The format number
 
-- This version of oxedi reads format 4, its newest. A reader reads its own number and every lower
+- This version of oxedi reads format 5, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
   Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax); the built-in
-  dictionary packages declare format 4.
+  dictionary packages declare format 4. Format 5 lets a trigger's `where` list several codes at one
+  element, a loop's `parent` list several loops, and a guide give such a loop its `usage` and `max`
+  per parent with `under`.
+- A package states the lowest format that reads it: the shipped dictionaries declare 4, the 837P
+  packages 5, and the 835's other packages the lower number their keys need.
 - A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: `package format 5 is newer than 4, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 4`.
+  shows up as unknown. The error names both numbers: `package format 6 is newer than 5, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 5`.
 - When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes `syntax` under format 1 still loads here.
 - A kit manifest has its own format number, under the same rule.
-- The format is stable from format 3: a later oxedi reads every package of format 1 to 4 as this
+- The format is stable from format 3: a later oxedi reads every package of format 1 to 5 as this
   one does, and a new key comes only as an optional key under a higher number.
 
 ## Check a stack and run its kit

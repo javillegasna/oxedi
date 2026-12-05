@@ -6,18 +6,27 @@ mod common;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-/// The names of the files in `dir`, but the README.
-fn files_in(dir: &Path) -> BTreeSet<String> {
+/// The entries of `dir`, as `(name, is a file)`.
+fn entries_in(dir: &Path) -> Vec<(String, bool)> {
     std::fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("cannot list {}: {e}", dir.display()))
         .map(|entry| {
-            entry
+            let entry = entry.unwrap_or_else(|e| panic!("cannot list {}: {e}", dir.display()));
+            let is_file = entry
+                .file_type()
                 .unwrap_or_else(|e| panic!("cannot list {}: {e}", dir.display()))
-                .file_name()
-                .to_string_lossy()
-                .into_owned()
+                .is_file();
+            (entry.file_name().to_string_lossy().into_owned(), is_file)
         })
-        .filter(|name| name != "README.md")
+        .collect()
+}
+
+/// The names of the files in `dir`, but the README; a folder has its own list.
+fn files_in(dir: &Path) -> BTreeSet<String> {
+    entries_in(dir)
+        .into_iter()
+        .filter(|(name, is_file)| *is_file && name != "README.md")
+        .map(|(name, _)| name)
         .collect()
 }
 
@@ -25,31 +34,55 @@ fn listed(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|name| (*name).to_string()).collect()
 }
 
-#[test]
-fn every_fixture_is_in_the_list() {
-    let mut names = common::FIXTURES.to_vec();
-    names.push(common::NO_ISA_FIXTURE);
-    let expected = listed(&names);
-    let on_disk = files_in(&common::fixtures_dir());
+/// Fails naming the files of `dir` that `names` leaves out and the names that
+/// are not on disk; `what` says which folder and which list.
+fn assert_lists_every_file(dir: &Path, names: &[&str], what: &str) {
+    let expected = listed(names);
+    let on_disk = files_in(dir);
     let missing: Vec<_> = on_disk.difference(&expected).collect();
     let stale: Vec<_> = expected.difference(&on_disk).collect();
     assert!(
         missing.is_empty() && stale.is_empty(),
-        "tests/fixtures files missing from common::FIXTURES: {missing:?}; \
-         listed but not on disk: {stale:?}"
+        "{what}: files missing from the list: {missing:?}; listed but not on disk: {stale:?}"
+    );
+}
+
+#[test]
+fn every_fixture_is_in_the_list() {
+    let mut names = common::FIXTURES.to_vec();
+    names.push(common::NO_ISA_FIXTURE);
+    assert_lists_every_file(
+        &common::fixtures_dir(),
+        &names,
+        "tests/fixtures and common::FIXTURES",
+    );
+}
+
+#[test]
+fn every_837p_fixture_is_in_its_list() {
+    assert_lists_every_file(
+        &common::fixtures_837p_dir(),
+        common::FIXTURES_837P,
+        "tests/fixtures/837p and common::FIXTURES_837P",
+    );
+    let folders: Vec<String> = entries_in(&common::fixtures_dir())
+        .into_iter()
+        .filter(|(_, is_file)| !is_file)
+        .map(|(name, _)| name)
+        .collect();
+    assert_eq!(
+        folders,
+        ["837p"],
+        "tests/fixtures holds a folder no list covers"
     );
 }
 
 #[test]
 fn every_sample_is_in_the_list() {
-    let expected = listed(common::SAMPLES);
-    let on_disk = files_in(&common::samples_dir());
-    let missing: Vec<_> = on_disk.difference(&expected).collect();
-    let stale: Vec<_> = expected.difference(&on_disk).collect();
-    assert!(
-        missing.is_empty() && stale.is_empty(),
-        "tests/samples files missing from common::SAMPLES: {missing:?}; \
-         listed but not on disk: {stale:?}"
+    assert_lists_every_file(
+        &common::samples_dir(),
+        common::SAMPLES,
+        "tests/samples and common::SAMPLES",
     );
 }
 

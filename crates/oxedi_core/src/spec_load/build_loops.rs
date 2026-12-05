@@ -1,19 +1,26 @@
-//! The compilation of one loop: the checks of its own keys, its parent, its
-//! trigger and its control, why a control is rejected, the parent cycle check
-//! over every loop, and the segments its occurrences hold.
+//! The compilation of one loop: the checks of its own keys, its trigger and
+//! its control, why a control is rejected, and the segments its occurrences
+//! hold.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use super::error::SpecError;
-use super::model::{ControlModel, LoopModel};
+use super::build_copies::LoopCopy;
+use super::error::{ListProblem, SpecError, UnderProblem};
+use super::model::{ControlModel, LoopModel, TextOrList, TriggerModel};
 use crate::delimiters::{DelimiterRole, HeaderPlace, HeaderPositions};
-use crate::spec::{Control, EnvelopeField, EnvelopeFields, LoopDef, LoopId, Spec, Trigger};
+use crate::spec::{Control, EnvelopeField, EnvelopeFields, LoopDef, Spec, Trigger};
 
 /// A check of a loop's own keys: the error when the loop breaks it.
 type HeaderRule = fn(&str, &LoopModel) -> Option<SpecError>;
 
 /// The checks of a loop's keys that need nothing but the loop, in the order they run.
-const HEADER_RULES: [HeaderRule; 4] = [empty_trigger, empty_end, zero_max, end_is_trigger];
+const HEADER_RULES: [HeaderRule; 5] = [
+    empty_trigger,
+    empty_end,
+    zero_max,
+    bad_under,
+    end_is_trigger,
+];
 
 fn empty_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     def.trigger
@@ -39,6 +46,36 @@ fn zero_max(name: &str, def: &LoopModel) -> Option<SpecError> {
     })
 }
 
+fn bad_under(name: &str, def: &LoopModel) -> Option<SpecError> {
+    under_problem(def).map(|problem| SpecError::BadUnder {
+        loop_name: name.to_string(),
+        problem,
+    })
+}
+
+/// What is wrong with a loop's `under`, when it has one: it needs a parent
+/// list, keys among its parents and no `max` of 0.
+fn under_problem(def: &LoopModel) -> Option<UnderProblem> {
+    if def.under.is_empty() {
+        return None;
+    }
+    let parents = def.parent.as_ref().map_or(&[][..], TextOrList::texts);
+    if let [] | [_] = parents {
+        let parent = parents.first().cloned();
+        return Some(UnderProblem::OneParent { parent });
+    }
+    def.under.iter().find_map(|(key, entry)| {
+        if !parents.contains(key) {
+            let parents = parents.to_vec();
+            let key = key.clone();
+            return Some(UnderProblem::NotAParent { key, parents });
+        }
+        (entry.max == Some(0)).then(|| UnderProblem::ZeroMax {
+            parent: key.clone(),
+        })
+    })
+}
+
 fn end_is_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     (def.end.as_deref() == Some(def.trigger.segment.as_str())).then(|| SpecError::EndIsTrigger {
         loop_name: name.to_string(),
@@ -46,30 +83,22 @@ fn end_is_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     })
 }
 
-/// A loop as written, without its occurrences and children, which later steps add.
-pub(super) fn compile_loop(
-    name: &str,
-    def: &LoopModel,
-    ids: &BTreeMap<&str, LoopId>,
-) -> Result<LoopDef, SpecError> {
+/// A copy of a loop as written, under its parent's copy, without its
+/// occurrences and children, which later steps add. Its usage and maximum
+/// are those `under` sets for its parent, each the loop's own when absent.
+pub(super) fn compile_loop(def: &LoopModel, copy: LoopCopy<'_>) -> Result<LoopDef, SpecError> {
+    let name = copy.name;
     if let Some(error) = HEADER_RULES.iter().find_map(|rule| rule(name, def)) {
         return Err(error);
     }
+    let under = copy.under.and_then(|parent| def.under.get(parent));
     Ok(LoopDef {
         name: name.to_string(),
-        parent: parent_id(name, def, ids)?,
-        trigger: Trigger {
-            segment: def.trigger.segment.as_bytes().to_vec(),
-            conditions: def
-                .trigger
-                .conditions
-                .iter()
-                .map(|(&position, value)| (position, value.as_bytes().to_vec()))
-                .collect(),
-        },
+        parent: copy.parent,
+        trigger: compile_trigger(name, &def.trigger)?,
         occurrences: Vec::new(),
-        usage: def.usage,
-        max: def.max,
+        usage: under.and_then(|under| under.usage).unwrap_or(def.usage),
+        max: under.and_then(|under| under.max).or(def.max),
         segments: Vec::new(),
         end: def.end.as_ref().map(|s| s.as_bytes().to_vec()),
         control: loop_control(name, def)?,
@@ -77,20 +106,43 @@ pub(super) fn compile_loop(
     })
 }
 
-fn parent_id(
-    name: &str,
-    def: &LoopModel,
-    ids: &BTreeMap<&str, LoopId>,
-) -> Result<Option<LoopId>, SpecError> {
-    let Some(parent) = &def.parent else {
-        return Ok(None);
+/// A loop's trigger: each `where` position written as one code is a
+/// condition, each written as a list of two or more codes a choice.
+fn compile_trigger(name: &str, model: &TriggerModel) -> Result<Trigger, SpecError> {
+    let mut trigger = Trigger {
+        segment: model.segment.as_bytes().to_vec(),
+        conditions: Vec::new(),
+        choices: Vec::new(),
     };
-    match ids.get(parent.as_str()) {
-        Some(&id) => Ok(Some(id)),
-        None => Err(SpecError::UnknownParent {
+    for (&position, value) in &model.conditions {
+        let codes = sorted_once(value).map_err(|problem| SpecError::BadList {
             loop_name: name.to_string(),
-            parent: parent.clone(),
-        }),
+            key: format!("trigger.where.{position}"),
+            problem,
+        })?;
+        match <[String; 1]>::try_from(codes) {
+            Ok([code]) => trigger.conditions.push((position, code.into_bytes())),
+            Err(codes) => trigger.choices.push((position, codes)),
+        }
+    }
+    Ok(trigger)
+}
+
+/// The texts of `value` sorted by bytes, refused when there are none or one
+/// is written twice.
+pub(super) fn sorted_once(value: &TextOrList) -> Result<Vec<String>, ListProblem> {
+    let mut texts = value.texts().to_vec();
+    texts.sort_unstable();
+    if texts.is_empty() {
+        return Err(ListProblem::Empty);
+    }
+    let repeated = texts.windows(2).find_map(|pair| match pair {
+        [first, second] if first == second => Some(first.clone()),
+        _ => None,
+    });
+    match repeated {
+        Some(value) => Err(ListProblem::Repeated { value }),
+        None => Ok(texts),
     }
 }
 
@@ -264,25 +316,4 @@ fn field_fault(
             field,
             segment,
         })
-}
-
-/// Fails with the first parent cycle found, walking from each loop in spec
-/// order. The members start at the loop the walk reaches twice.
-pub(super) fn check_cycles(loops: &[LoopDef]) -> Result<(), SpecError> {
-    for start in 0..loops.len() {
-        let mut walk: Vec<LoopId> = Vec::new();
-        let mut current = Some(LoopId(start));
-        while let Some(id) = current {
-            if let Some(repeat) = walk.iter().position(|&seen| seen == id) {
-                let members = walk[repeat..]
-                    .iter()
-                    .map(|&member| loops[member.0].name.clone())
-                    .collect();
-                return Err(SpecError::Cycle { members });
-            }
-            walk.push(id);
-            current = loops[id.0].parent;
-        }
-    }
-    Ok(())
 }

@@ -1,7 +1,7 @@
 use super::*;
 use crate::delimiters::Delimiters;
 use crate::spec::Spec;
-use crate::spec::test_support::nested;
+use crate::spec::test_support::{TWO_PARENTS, nested, two_parents};
 use crate::tokenizer::Tokenizer;
 
 fn segs(input: &[u8]) -> Vec<Segment<'_>> {
@@ -741,4 +741,167 @@ fn a_named_lineage_gives_loop_names_and_ordinals() {
     );
     let empty = Event::Empty { segment: 0 };
     assert!(named_lineage(&spec, &empty, &open, &events).is_empty());
+}
+
+#[test]
+fn a_listed_trigger_counts_as_one_tested_position() {
+    let spec = Spec::from_json(
+        r#"{"name":"t","loops":{
+                "p":{"trigger":{"segment":"ST"}},
+                "x":{"parent":"p","trigger":{"segment":"NM1","where":{"1":["DN","P3"]}}},
+                "c":{"parent":"p","trigger":{"segment":"NM1"}}
+            }}"#,
+    )
+    .unwrap();
+    // The catch-all comes first in spec order, so only the tested count lets
+    // the listed trigger win.
+    assert_run(
+        &spec,
+        b"ST~NM1*DN~",
+        vec![opened(&spec, "x", false, 1), captured(&spec, "x", 1)],
+        vec!["p", "x"],
+    );
+    assert_run(
+        &spec,
+        b"ST~NM1*XX~",
+        vec![opened(&spec, "c", false, 1), captured(&spec, "c", 1)],
+        vec!["p", "c"],
+    );
+}
+
+/// Every loop a run over `input` opens, in order: its id, its ordinal and
+/// whether it opened implicitly. Fails on an unmatched segment.
+fn openings(spec: &Spec, input: &[u8]) -> Vec<(LoopId, usize, bool)> {
+    let mut engine = LoopEngine::new(spec);
+    let events: Vec<Event> = (segs(input).iter())
+        .flat_map(|segment| engine.feed(segment).to_vec())
+        .collect();
+    assert!(
+        !events.iter().any(|e| matches!(e, Event::Unmatched { .. })),
+        "{events:?}"
+    );
+    (events.iter())
+        .filter_map(|event| match *event {
+            Event::LoopOpened {
+                instance, implicit, ..
+            } => Some((instance.loop_id, instance.ordinal_in_stream, implicit)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The openings of the copies of the loop `name`.
+fn openings_of(spec: &Spec, input: &[u8], name: &str) -> Vec<(LoopId, usize, bool)> {
+    let mut all = openings(spec, input);
+    all.retain(|(id, ..)| spec.loop_name(*id) == name);
+    all
+}
+
+#[test]
+fn a_claim_after_a_patient_opens_the_copy_under_the_patient() {
+    let spec = two_parents();
+    let input = b"ST~AA~BB~CM*A~LN~CC~CM*B~LN~CM*C~SE~";
+    assert_eq!(
+        openings_of(&spec, input, "claim"),
+        [
+            (LoopId(3), 1, false),
+            (LoopId(4), 2, false),
+            (LoopId(4), 3, false)
+        ]
+    );
+    assert_eq!(
+        openings_of(&spec, input, "line"),
+        [(LoopId(5), 1, false), (LoopId(6), 2, false)]
+    );
+}
+
+#[test]
+fn a_line_without_its_claim_opens_the_claim_under_the_open_patient() {
+    let spec = two_parents();
+    let (events, path) = last_events(&spec, b"ST~AA~BB~CC~LN~");
+    let opened: Vec<_> = (events.iter())
+        .filter_map(|event| match *event {
+            Event::LoopOpened {
+                instance, implicit, ..
+            } => Some((instance.loop_id, implicit)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(opened, [(LoopId(4), true), (LoopId(6), false)]);
+    assert!(!events.iter().any(|e| matches!(e, Event::LoopClosed { .. })));
+    assert_eq!(path, ["top", "a", "b", "c", "claim", "line"]);
+}
+
+#[test]
+fn with_only_a_subscriber_open_the_claim_opens_under_it() {
+    let spec = two_parents();
+    assert_eq!(
+        openings(&spec, b"ST~AA~BB~LN~")[3..],
+        [(LoopId(3), 1, true), (LoopId(5), 1, false)]
+    );
+}
+
+/// The loops a run over `input` opens (`+`, `*` when implicit) and closes
+/// (`-`) in order, each as `name<parent>`; `?` for an unmatched segment.
+fn moves(spec: &Spec, input: &[u8]) -> Vec<String> {
+    let mut engine = LoopEngine::new(spec);
+    let name = |id: LoopId| match spec.get(id).parent {
+        Some(parent) => format!("{}<{}", spec.loop_name(id), spec.loop_name(parent)),
+        None => spec.loop_name(id).to_string(),
+    };
+    (segs(input).iter())
+        .flat_map(|segment| engine.feed(segment).to_vec())
+        .filter_map(|event| match event {
+            Event::LoopOpened {
+                instance, implicit, ..
+            } => Some(format!(
+                "{}{}",
+                if implicit { "*" } else { "+" },
+                name(instance.loop_id)
+            )),
+            Event::LoopClosed { instance } => Some(format!("-{}", name(instance.loop_id))),
+            Event::Unmatched { .. } => Some("?".to_string()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_new_subscriber_closes_the_patient_claim_and_holds_the_next_claim() {
+    let moves = moves(&two_parents(), b"ST~AA~BB~CC~CM~LN~BB~CM~");
+    assert_eq!(
+        moves[4..],
+        [
+            "+claim<c",
+            "+line<claim",
+            "-line<claim",
+            "-claim<c",
+            "-c<b",
+            "-b<a",
+            "+b<a",
+            "+claim<b"
+        ]
+    );
+}
+
+#[test]
+fn a_new_a_closes_the_patient_claim_and_the_next_claim_opens_under_a_new_subscriber() {
+    let moves = moves(&two_parents(), b"ST~AA~BB~CC~CM~AA~CM~");
+    assert_eq!(
+        moves,
+        [
+            "+top", "+a<top", "+b<a", "+c<b", "+claim<c", "-claim<c", "-c<b", "-b<a", "-a<top",
+            "+a<top", "*b<a", "+claim<b"
+        ]
+    );
+}
+
+#[test]
+fn an_implicit_open_takes_the_copy_with_fewest_missing_ancestors_in_either_parent_order() {
+    let reversed = TWO_PARENTS.replace(r#"["b","c"]"#, r#"["c","b"]"#);
+    assert_ne!(reversed, TWO_PARENTS);
+    let reversed = Spec::from_json(&reversed).unwrap();
+    let expected = ["+top", "+a<top", "*b<a", "+claim<b"];
+    assert_eq!(moves(&two_parents(), b"ST~AA~CM~"), expected);
+    assert_eq!(moves(&reversed, b"ST~AA~CM~"), expected);
 }

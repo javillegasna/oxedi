@@ -8,6 +8,16 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Changed
+- `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it
+  as an 835 before: a file whose first GS08 is none of the versions of the spec it is checked
+  against, and whose `ST01` holds a code outside that spec's, is an error naming the file, the
+  segment, the code, the codes and the versions, for the `diagnostics` table too, so it fails the
+  query, also with `ignore_errors := true`. Without `version :=`, a file is checked against the 835
+  built-in its first GS08 chooses (a 4010 file against the 4010), else against the default 835;
+  with `version :=` or `packages :=`, against the spec named or given. A wrong `ST01` under that
+  spec's own GS08 is read with a diagnostic, as before.
+- With `mask_key`, a `packages :=` stack whose spec flags no column as patient data (one with no
+  tables) masks every value the `diagnostics` table quotes as a token, instead of none.
 - The `diagnostics` table of `read_835` reports a broken syntax rule of the 835 (a pair, a required
   one, an exclusion, a conditional or a list conditional of elements of a segment) as a SNIP 2 row.
 

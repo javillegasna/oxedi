@@ -11,6 +11,7 @@ use crate::spec::{
 use crate::vocabulary::Pick;
 
 use super::codes::{implied_rest, landing};
+use super::parents::listed_parents;
 use super::plan::{
     ElementPlan, Instances, LoopPlan, SegmentPlan, SegmentSource, ValueSource, WritePlan,
 };
@@ -44,7 +45,7 @@ pub(super) struct Builder<'s> {
     pub(super) groups: Groups,
     pub(super) refusals: Vec<Refusal>,
     /// Tables refused for their anchor: their columns are not placed.
-    refused: Vec<usize>,
+    pub(super) refused: Vec<usize>,
     /// `(table, anchor loop, segment)` of every table anchored on a segment.
     pub(super) repeats: Vec<(usize, LoopId, Vec<u8>)>,
 }
@@ -56,7 +57,7 @@ impl WritePlan {
         let mut builder = Builder::new(spec);
         builder.envelope();
         for (index, table) in spec.tables().iter().enumerate() {
-            if table.segment.is_none() {
+            if builder.anchors_under_one_parent(index, table) && table.segment.is_none() {
                 builder.anchor(index, table);
             }
         }
@@ -259,6 +260,14 @@ impl Builder<'_> {
         write: &ColumnWrite<'_>,
     ) -> Result<(), Refused> {
         let reader = write.read.loop_id;
+        // A column that reads one copy writes the lineage it reads; one that
+        // reads several has no row value that says which copy it goes in.
+        if write.copies > 1
+            && let Some((listed, parents)) = listed_parents(self.spec, reader)
+        {
+            let refusal = self.several_parents(table, Some(write.name), reader, listed, parents);
+            return Err(Box::new(refusal));
+        }
         let (at, codes) = self.occurrence_of(table, write)?;
         self.not_the_envelope(table, write, at)?;
         if let Some(kind) = instances(write.relation, index) {
@@ -327,6 +336,9 @@ impl Builder<'_> {
         let Some(segment) = &table.segment else {
             return;
         };
+        if self.refused.contains(&index) {
+            return;
+        }
         let from = table.repeat.map_or(1, |repeat| repeat.from);
         let elements: Vec<ElementPlan> = self
             .spec
@@ -400,6 +412,9 @@ struct ColumnWrite<'s> {
     column: usize,
     name: &'s str,
     read: &'s LoopRead,
+    /// How many copies of the loop the column reads, one per lineage in
+    /// line with the anchor.
+    copies: usize,
     relation: Relation,
     segment: &'s [u8],
     conditions: &'s [(usize, Vec<u8>)],
@@ -436,6 +451,7 @@ impl<'s> ColumnWrite<'s> {
             column,
             name,
             read: reads.first()?,
+            copies: reads.len(),
             relation: *relation,
             segment,
             conditions,

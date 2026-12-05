@@ -11,6 +11,7 @@ fn trigger(segment: &[u8], conditions: &[(usize, &[u8])]) -> Selector {
             .iter()
             .map(|&(position, value)| (position, value.to_vec()))
             .collect(),
+        choices: Vec::new(),
     })
 }
 

@@ -54,6 +54,9 @@ and 999. The plan:
 
 ## Available now
 
+- **Read an 837P**: a file declaring `005010X222A1` reads with its own built-in, generated from
+  pyx12's map, into loops and diagnostics. Tables come next. See
+  [Reading](python/reading.md).
 - **Syntax rules between elements**: a spec declares the five X12 kinds (paired, required,
   exclusion, conditional and list conditional) per segment. Reading reports a broken rule as a
   diagnostic, and writing refuses a spec that cannot keep one. The 835 declares its own. See

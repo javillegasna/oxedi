@@ -7,7 +7,8 @@
 use std::collections::BTreeMap;
 
 use super::balance::compile_balancing;
-use super::build_loops::{check_control_fields, check_cycles, compile_loop, held_segments};
+use super::build_copies::plan_copies;
+use super::build_loops::{check_control_fields, compile_loop, held_segments};
 use super::build_occurrences::{check_trigger, compile_occurrences};
 use super::compile::compile_tables;
 use super::error::SpecError;
@@ -16,37 +17,93 @@ use super::places::place_columns;
 use super::segments::compile_elements;
 use super::summaries::{compile_default_table, compile_summaries};
 use super::syntax::compile_syntax;
-use crate::spec::{DeclaredVersion, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger};
+use crate::spec::{
+    DeclaredVersion, LoopDef, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger,
+};
 
 /// How two sibling triggers relate.
-enum Relation {
-    /// Different segments, a position both test with different values, or
-    /// conditions one trigger's contain: the engine prefers the trigger with
-    /// more conditions and the other is the catch-all.
+enum Relation<'t> {
+    /// Different segments, a position both test whose code sets are disjoint,
+    /// or tested positions one trigger's contain: the engine prefers the
+    /// trigger testing more positions and the other is the catch-all.
     Apart,
+    /// At `element`, a position both test, the code sets share `code` (the
+    /// first by bytes) but differ: a segment with that code opens either.
+    SharedCode { element: usize, code: &'t [u8] },
     /// The same trigger.
     Same,
     /// One segment can satisfy both and neither is more specific.
     Overlap,
 }
 
-impl Relation {
-    fn of(a: &Trigger, b: &Trigger) -> Relation {
-        let contains = |big: &Trigger, small: &Trigger| {
-            small.conditions.iter().all(|c| big.conditions.contains(c))
-        };
-        let excluded = |a: &Trigger, b: &Trigger| {
-            a.conditions.iter().any(|(position, value)| {
-                b.conditions
-                    .iter()
-                    .any(|(p, v)| p == position && v != value)
+/// The codes two siblings select at one position both test, each sorted by
+/// bytes.
+struct Shared<'t> {
+    element: usize,
+    a: Vec<&'t [u8]>,
+    b: Vec<&'t [u8]>,
+}
+
+impl<'t> Shared<'t> {
+    /// The code sets of `a` and `b` at every position both test, in position
+    /// order.
+    fn between(a: &'t Trigger, b: &'t Trigger) -> Vec<Shared<'t>> {
+        (a.positions().into_iter())
+            .filter_map(|element| {
+                let (codes_a, codes_b) = (a.codes_at(element)?, b.codes_at(element)?);
+                Some(Shared {
+                    element,
+                    a: codes_a,
+                    b: codes_b,
+                })
             })
-        };
+            .collect()
+    }
+
+    /// The first code, by bytes, both sets hold; `None` when they are disjoint.
+    fn first_common(&self) -> Option<&'t [u8]> {
+        self.a.iter().copied().find(|code| self.b.contains(code))
+    }
+
+    /// `true` when no code is in both sets.
+    fn disjoint(&self) -> bool {
+        self.first_common().is_none()
+    }
+
+    /// The first common code of two sets that share one but differ.
+    fn overlap(&self) -> Option<Relation<'t>> {
+        let code = self.first_common().filter(|_| self.a != self.b)?;
+        let element = self.element;
+        Some(Relation::SharedCode { element, code })
+    }
+}
+
+impl<'t> Relation<'t> {
+    /// Compares the code sets at each position both triggers test (a
+    /// condition is a set of one): a disjoint position keeps them apart,
+    /// sets that share a code but differ are an error, and when every shared
+    /// set is equal the tested positions decide.
+    fn of(a: &'t Trigger, b: &'t Trigger) -> Relation<'t> {
         if a.segment != b.segment {
-            Relation::Apart
-        } else if a == b {
+            return Relation::Apart;
+        }
+        let shared = Shared::between(a, b);
+        if shared.iter().any(Shared::disjoint) {
+            return Relation::Apart;
+        }
+        (shared.iter().find_map(Shared::overlap)).unwrap_or_else(|| Relation::by_positions(a, b))
+    }
+
+    /// Two triggers that select the same codes wherever both test: the same
+    /// trigger, one whose tested positions the other's contain (the other is
+    /// the catch-all), or neither, so one segment can satisfy both.
+    fn by_positions(a: &Trigger, b: &Trigger) -> Relation<'t> {
+        let covers = |big: &Trigger, small: &Trigger| {
+            (small.positions().into_iter()).all(|element| big.codes_at(element).is_some())
+        };
+        if a == b {
             Relation::Same
-        } else if excluded(a, b) || contains(a, b) || contains(b, a) {
+        } else if covers(a, b) || covers(b, a) {
             Relation::Apart
         } else {
             Relation::Overlap
@@ -118,14 +175,19 @@ impl Spec {
         let parent = || a.parent.map(|parent| self.loops[parent.0].name.clone());
         match Relation::of(&a.trigger, &b.trigger) {
             Relation::Apart => None,
+            Relation::SharedCode { element, code } => Some(SpecError::OverlappingCodes {
+                parent: parent(),
+                a: a.name.clone(),
+                b: b.name.clone(),
+                segment: lossy(&a.trigger.segment).into(),
+                element,
+                code: lossy(code).into(),
+            }),
             Relation::Same => Some(SpecError::AmbiguousTrigger {
                 first: a.name.clone(),
                 second: b.name.clone(),
                 parent: parent(),
-                segment: lossy(&a.trigger.segment),
-                conditions: (a.trigger.conditions.iter())
-                    .map(|(position, value)| (*position, lossy(value)))
-                    .collect(),
+                trigger: Box::new(a.trigger.clone()),
             }),
             Relation::Overlap => Some(SpecError::OverlappingTriggers {
                 parent: parent(),
@@ -155,6 +217,7 @@ impl<'m> Build<'m> {
             spec: Spec {
                 name: model.name.clone(),
                 loops: Vec::new(),
+                first_copies: Vec::new(),
                 occurrence_index: OccurrenceIndex::default(),
                 roots: Vec::new(),
                 segments: BTreeMap::new(),
@@ -170,23 +233,29 @@ impl<'m> Build<'m> {
     }
 }
 
+/// Compiles each copy the plan lists, in id order. A copy's name is a key of
+/// the model's loops, so the lookup by name holds.
 fn compile_loop_headers(build: &mut Build<'_>) -> Result<(), SpecError> {
-    let ids: BTreeMap<&str, LoopId> = build
-        .model
-        .loops
-        .keys()
-        .enumerate()
-        .map(|(index, name)| (name.as_str(), LoopId(index)))
-        .collect();
-    let loops = build
-        .model
-        .loops
-        .iter()
-        .map(|(name, def)| compile_loop(name, def, &ids))
-        .collect::<Result<Vec<_>, _>>()?;
-    check_cycles(&loops)?;
-    build.spec.loops = loops;
+    let model = build.model;
+    build.spec.loops = plan_copies(model)?
+        .into_iter()
+        .map(|copy| compile_loop(&model.loops[copy.name], copy))
+        .collect::<Result<_, _>>()?;
+    build.spec.first_copies = first_copies(&build.spec.loops);
     Ok(())
+}
+
+/// Per loop, the first id of the contiguous run of copies its name belongs to.
+fn first_copies(loops: &[LoopDef]) -> Vec<LoopId> {
+    let mut first = 0;
+    (loops.iter().enumerate())
+        .map(|(index, def)| {
+            if loops[first].name != def.name {
+                first = index;
+            }
+            LoopId(first)
+        })
+        .collect()
 }
 
 /// Gives each loop its children and the spec its top-level loops.
@@ -226,7 +295,8 @@ fn compile_segment(id: &str, def: &SegmentModel) -> Result<(Vec<u8>, SegmentDef)
 
 fn compile_loop_occurrences(build: &mut Build<'_>) -> Result<(), SpecError> {
     let spec = &mut build.spec;
-    for ((name, def), compiled) in build.model.loops.iter().zip(spec.loops.iter_mut()) {
+    for compiled in &mut spec.loops {
+        let (name, def) = (&compiled.name, &build.model.loops[&compiled.name]);
         compiled.occurrences = compile_occurrences(name, &def.occurrences, &spec.segments)?;
         check_trigger(name, &compiled.occurrences, &compiled.trigger)?;
         compiled.segments = held_segments(compiled);

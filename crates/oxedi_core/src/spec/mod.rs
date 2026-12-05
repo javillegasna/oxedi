@@ -27,7 +27,7 @@
 //! `syntax` the rules on which elements of a segment are present; `rule` what an element
 //! allows where a segment is read or written;
 //! `version` the version a compiled spec declares and the choice of a spec by
-//! it; `test_support` (test builds only) the small specs and helpers the tests
+//! it; `transaction` the refusal of a file of another transaction set; `test_support` (test builds only) the small specs and helpers the tests
 //! of the spec, of its loading, of the projector, of the engine and of the
 //! tree share.
 
@@ -49,6 +49,7 @@ mod tables;
 pub(crate) mod test_support;
 #[cfg(test)]
 mod tests;
+mod transaction;
 mod unknown;
 mod version;
 
@@ -64,6 +65,7 @@ pub use schema::{
 pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
 pub use tables::{ColumnSource, Repeat, Summary, TableDef};
+pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 
@@ -89,6 +91,9 @@ use crate::segment::Segment;
 pub struct Spec {
     pub(crate) name: String,
     pub(crate) loops: Vec<LoopDef>,
+    /// Per loop id, the first copy of its name: the copies of one name are
+    /// contiguous ids, so a name's copies run from it while the name holds.
+    pub(crate) first_copies: Vec<LoopId>,
     pub(crate) occurrence_index: OccurrenceIndex,
     pub(crate) roots: Vec<LoopId>,
     pub(crate) segments: BTreeMap<Vec<u8>, SegmentDef>,
@@ -107,11 +112,26 @@ impl Spec {
         &self.name
     }
 
-    /// Every loop, in spec order. Spec order is alphabetical by loop name
-    /// (the JSON map is read into a `BTreeMap`), and it breaks ties between
-    /// equally specific triggers.
+    /// Every loop, in spec order, every copy of a loop under several parents
+    /// included. Spec order is alphabetical by loop name (the JSON map is read
+    /// into a `BTreeMap`), and it breaks ties between equally specific
+    /// triggers; the copies of one name are contiguous.
     pub fn loops(&self) -> &[LoopDef] {
         &self.loops
+    }
+
+    /// The first copy of the name of `id`: `id` itself for a loop with one
+    /// parent or none.
+    pub(crate) fn first_copy(&self, id: LoopId) -> LoopId {
+        self.first_copies[id.0]
+    }
+
+    /// Every copy of the name of `id`, in id order, `id` among them.
+    pub(crate) fn copies(&self, id: LoopId) -> impl Iterator<Item = LoopId> + '_ {
+        let first = self.first_copy(id);
+        (first.0..self.loops.len())
+            .map(LoopId)
+            .take_while(move |&copy| self.first_copy(copy) == first)
     }
 
     /// The loop behind an id.
@@ -119,7 +139,8 @@ impl Spec {
         &self.loops[id.0]
     }
 
-    /// The id of a loop by name.
+    /// The id of a loop by name: its first copy when it sits under several
+    /// parents.
     pub fn loop_id(&self, name: &str) -> Option<LoopId> {
         self.loops
             .iter()
@@ -251,7 +272,7 @@ impl Spec {
     }
 
     /// The child of `parent` that `segment` triggers, preferring the trigger
-    /// with the most conditions; ties go to spec order.
+    /// that tests the most positions; ties go to spec order.
     pub fn matching_child(&self, parent: Option<LoopId>, segment: &Segment<'_>) -> Option<LoopId> {
         self.best_match(self.children(parent).iter().copied(), segment)
     }
@@ -268,6 +289,6 @@ impl Spec {
     ) -> Option<LoopId> {
         candidates
             .filter(|&id| self.loops[id.0].trigger.matches(segment))
-            .min_by_key(|&id| Reverse(self.loops[id.0].trigger.conditions.len()))
+            .min_by_key(|&id| Reverse(self.loops[id.0].trigger.tested()))
     }
 }

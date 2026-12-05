@@ -90,6 +90,7 @@ const LOOP_KEYS: &[Key] = &[
     Key::layers("control", TRANSACTION_SET),
     Key::layers("usage", GUIDE),
     Key::layers("max", GUIDE),
+    Key::layers("under", GUIDE),
     Key {
         name: Name::Is("occurrences"),
         owner: Owner::Keys(OCCURRENCES),

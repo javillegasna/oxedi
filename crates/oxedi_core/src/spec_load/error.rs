@@ -47,6 +47,15 @@ pub enum SpecError {
         /// `occurrences.<name>.segment`, `end`, or `segments.""` for the section.
         key: String,
     },
+    /// A list a loop writes is empty or holds a value twice.
+    BadList {
+        /// The loop.
+        loop_name: String,
+        /// Where the list sits, as written: `trigger.where.<position>` or `parent`.
+        key: String,
+        /// What is wrong with the list.
+        problem: ListProblem,
+    },
     /// A loop's `end` is the segment that opens it.
     EndIsTrigger {
         /// The loop.
@@ -169,6 +178,20 @@ pub enum SpecError {
         /// The first code the trigger does not select.
         code: String,
     },
+    /// The qualifier of the occurrence a loop's trigger opens on leaves out a
+    /// code the trigger selects: a segment with that code would open the loop
+    /// and match none of its occurrences.
+    TriggerQualifierNarrower {
+        /// The loop.
+        loop_name: String,
+        /// The trigger's occurrence.
+        occurrence: String,
+        /// The trigger, e.g. `"NM1" where {1: ["DN", "P3"]}`. Boxed so the
+        /// error stays small to return.
+        trigger: Box<Selector>,
+        /// The first code the qualifier does not accept.
+        code: String,
+    },
     /// Another occurrence of a loop has a position at or before the
     /// occurrence its trigger opens on, which must come first.
     TriggerNotFirst {
@@ -183,6 +206,34 @@ pub enum SpecError {
         /// That occurrence's position.
         other_pos: usize,
     },
+    /// Copying each loop under each copy of each of its parents would take
+    /// the compiled spec past `limit` loops.
+    TooManyCopies {
+        /// The first loop, each counted after its parents, whose copies take
+        /// the total past the limit.
+        loop_name: String,
+        /// The most loops a compiled spec holds.
+        limit: usize,
+    },
+    /// Copying each loop under each copy of each of its parents would take
+    /// the compiled spec past `limit` in weight: a copy weighs one, plus one
+    /// for each occurrence, element entry and code its trigger and
+    /// occurrences list.
+    CopiesTooLarge {
+        /// The first loop, each counted after its parents, whose copies take
+        /// the weight past the limit.
+        loop_name: String,
+        /// The most a compiled spec's loops weigh.
+        limit: usize,
+    },
+    /// A loop's `under` sets a usage or maximum the loop's parents cannot
+    /// take.
+    BadUnder {
+        /// The loop.
+        loop_name: String,
+        /// What is wrong with it.
+        problem: UnderProblem,
+    },
     /// A loop's `max` is 0.
     ZeroLoopMax {
         /// The loop.
@@ -196,10 +247,26 @@ pub enum SpecError {
         second: String,
         /// Their common parent; `None` for top-level loops.
         parent: Option<String>,
-        /// The shared trigger segment id.
-        segment: String,
-        /// The shared trigger conditions, sorted by position.
-        conditions: Vec<(usize, String)>,
+        /// The shared trigger, boxed to keep the error small.
+        trigger: Box<Trigger>,
+    },
+    /// Two loops with the same parent trigger on the same segment id and, at
+    /// a position both test, select code sets that share a code but differ:
+    /// a segment with that code would open either.
+    OverlappingCodes {
+        /// Their common parent; `None` for top-level loops.
+        parent: Option<String>,
+        /// First loop, in spec order.
+        a: String,
+        /// Second loop, in spec order.
+        b: String,
+        /// The trigger segment id both open on, boxed with `code` to keep the
+        /// error small.
+        segment: Box<str>,
+        /// 1-based position of the element whose code sets overlap.
+        element: usize,
+        /// The first code, by bytes, both select there.
+        code: Box<str>,
     },
     /// Two loops with the same parent trigger on the same segment id, no
     /// position tested by both requires different values, and neither set of
@@ -233,6 +300,40 @@ pub enum SpecError {
     },
 }
 
+/// What is wrong with a list a spec writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListProblem {
+    /// The list holds nothing.
+    Empty,
+    /// The list holds `value` more than once.
+    Repeated {
+        /// The value written twice.
+        value: String,
+    },
+}
+
+/// What is wrong with a loop's `under`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnderProblem {
+    /// A key that is not one of the loop's parents.
+    NotAParent {
+        /// The key as written.
+        key: String,
+        /// The loop's parents, as its `parent` lists them.
+        parents: Vec<String>,
+    },
+    /// `under` on a loop with one parent or none.
+    OneParent {
+        /// The loop's parent; `None` for a top loop.
+        parent: Option<String>,
+    },
+    /// A `max` of 0 under one parent.
+    ZeroMax {
+        /// The parent.
+        parent: String,
+    },
+}
+
 impl std::error::Error for SpecError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         // Every variant that holds an inner error prints it in full, so the
@@ -244,6 +345,7 @@ impl std::error::Error for SpecError {
             | SpecError::Cycle { .. }
             | SpecError::NoLoops { .. }
             | SpecError::EmptySegmentId { .. }
+            | SpecError::BadList { .. }
             | SpecError::EndIsTrigger { .. }
             | SpecError::Format { .. }
             | SpecError::BadElementDef { .. }
@@ -259,9 +361,14 @@ impl std::error::Error for SpecError {
             | SpecError::BadBalance { .. }
             | SpecError::UnmatchedTrigger { .. }
             | SpecError::TriggerQualifierWider { .. }
+            | SpecError::TriggerQualifierNarrower { .. }
             | SpecError::TriggerNotFirst { .. }
+            | SpecError::TooManyCopies { .. }
+            | SpecError::CopiesTooLarge { .. }
+            | SpecError::BadUnder { .. }
             | SpecError::ZeroLoopMax { .. }
             | SpecError::AmbiguousTrigger { .. }
+            | SpecError::OverlappingCodes { .. }
             | SpecError::OverlappingTriggers { .. }
             | SpecError::BadSummary { .. }
             | SpecError::UnknownDefaultTable { .. } => None,

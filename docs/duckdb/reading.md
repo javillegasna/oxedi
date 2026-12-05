@@ -60,10 +60,18 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
 | `binary` | `false` | return text columns as `BLOB` (the raw bytes) instead of `VARCHAR` |
-| `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on |
+| `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on. A file of another transaction set still fails the query |
 | `mask_key` | none | hide patient data: a key of at least 16 bytes. NULL is refused. See [Sharing data without patient information](../python/without-patient-data.md) |
 | `mask_dates` | `'year'` | with `mask_key`, how masked dates change: `'year'`, `'shift'` or `'keep'`. An error without `mask_key` |
 | `delimiters` | the ISA's | the delimiters to read every file with, the struct [`COPY`](writing.md#options) takes, such as `{'release': '?'}`: a field left out is `*`, `:`, `~`, repetition `^`, no release. NULL is refused. Give it for a file written with a release character, which the ISA cannot declare |
+
+`read_835` refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
+the file, the segment and the codes: its first `GS08` declares no version of the spec it is checked
+against and its `ST01` holds a code outside that spec's. Without `version`, the spec is the 835
+built-in the file's `GS08` chooses, or the default 835 when it chooses none, as for an 837P. A
+wrong `ST01` under the spec's own `GS08` is a diagnostic. The refusal fails the query, also with
+`ignore_errors := true` and for the `diagnostics` table: read a folder that mixes transaction sets
+with a glob that matches only the 835s.
 
 !!! note "Forwarding a macro parameter"
     Inside a macro with a literal path, forward the parameter with `=`, as in

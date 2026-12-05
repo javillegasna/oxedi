@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::text::{Conditions, MAX_LISTED_CODES, render_names};
+use super::text::{Conditions, MAX_LISTED_CODES, TriggerConditions, render_names};
 use crate::message::{ElementRef, render_key};
 use crate::spec::{NamedTerm, Selector, Terms};
 
@@ -11,10 +11,10 @@ impl fmt::Display for Selector {
         match self {
             Selector::Trigger(trigger) => {
                 let segment = String::from_utf8_lossy(&trigger.segment);
-                if trigger.conditions.is_empty() {
+                if trigger.tested() == 0 {
                     return write!(f, "{segment:?} with no conditions");
                 }
-                write!(f, "{segment:?}{}", Conditions(&trigger.conditions))
+                write!(f, "{segment:?}{}", TriggerConditions(trigger))
             }
             Selector::Where {
                 segment,

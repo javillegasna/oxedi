@@ -31,8 +31,8 @@ pub struct Instance {
     pub id: InstanceId,
     /// The loop it is an occurrence of.
     pub loop_id: LoopId,
-    /// 1-based position among the occurrences of `loop_id` over the whole
-    /// stream, whatever the parent.
+    /// 1-based position among the occurrences of the loop's name over the
+    /// whole stream, whatever the parent or the copy.
     pub ordinal_in_stream: usize,
     /// The enclosing occurrence; `None` at the top level.
     pub parent: Option<InstanceId>,

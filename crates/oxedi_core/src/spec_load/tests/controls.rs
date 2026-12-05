@@ -285,7 +285,7 @@ fn a_value_of_the_wrong_kind_is_refused_at_its_path() {
         ),
         (
             loop_json(r#"{"trigger":{"segment":"HD","where":{"1":"X","2":5}}}"#),
-            "spec: at loops.env.trigger.where.2: invalid type: integer `5`, expected a string",
+            "spec: at loops.env.trigger.where.2: invalid type: integer `5`, expected a text or a list of texts",
         ),
         (
             loop_json(r#"{"trigger":{"segment":7}}"#),

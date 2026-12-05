@@ -3,7 +3,8 @@
 //! the full stream; the two large samples keep a count summary. Regenerate
 //! with `UPDATE_GOLDEN=1 cargo test --test engine_golden`, inspect the diff,
 //! commit. Goldens of other suites live in subdirectories, which this one
-//! leaves alone.
+//! leaves alone; the 837P fixtures' goldens live in `837p/`, their openings
+//! with the path of the instance they open.
 
 mod common;
 
@@ -11,7 +12,12 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use oxedi_core::{engine::Event, spec::Spec, tokenizer::Tokenizer};
+use oxedi_core::{
+    engine::{Event, LoopEngine, named_lineage},
+    segment::Segment,
+    spec::Spec,
+    tokenizer::Tokenizer,
+};
 
 fn golden_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden")
@@ -40,24 +46,58 @@ fn line(spec: &Spec, event: Event, segment_id: &[u8]) -> String {
     }
 }
 
+/// The id of the segment `event` names, empty for an event that names none.
+fn segment_id<'a>(segments: &'a [Segment<'_>], event: Event) -> &'a [u8] {
+    match event {
+        Event::Captured { segment, .. }
+        | Event::Unmatched { segment, .. }
+        | Event::Empty { segment } => segments.get(segment).map(|s| s.id).unwrap_or(b""),
+        Event::LoopOpened { .. } | Event::LoopClosed { .. } => b"",
+    }
+}
+
 /// One line per engine event, in order, with the id of the segment the event
 /// names.
 fn lines(spec: &Spec, bytes: &[u8], delims: oxedi_core::delimiters::Delimiters) -> Vec<String> {
     let segments: Vec<_> = Tokenizer::with_delimiters(bytes, delims).collect();
     common::run_engine(spec, segments.iter().cloned())
         .into_iter()
-        .map(|event| {
-            let segment_id = match event {
-                oxedi_core::engine::Event::Captured { segment, .. }
-                | oxedi_core::engine::Event::Unmatched { segment, .. }
-                | oxedi_core::engine::Event::Empty { segment } => {
-                    segments.get(segment).map(|s| s.id).unwrap_or(b"")
-                }
-                _ => b"",
-            };
-            line(spec, event, segment_id)
-        })
+        .map(|event| line(spec, event, segment_id(&segments, event)))
         .collect()
+}
+
+/// The lines of [`full_stream`], each opening followed by ` at ` and the path
+/// of the instance it opens as a diagnostic writes it
+/// (`interchange#1/group#1/transaction#1/2000A#1/2000B#1/2000C#1/2300#1`), so
+/// the copies of a loop under several parents, and its instances, are told
+/// apart. An ordinal counts the instances of its loop name from the start of
+/// the file, across transactions and copies.
+fn stream_with_paths(
+    spec: &Spec,
+    bytes: &[u8],
+    delims: oxedi_core::delimiters::Delimiters,
+) -> String {
+    let segments: Vec<_> = Tokenizer::with_delimiters(bytes, delims).collect();
+    let mut engine = LoopEngine::new(spec);
+    let mut out = String::new();
+    for step in segments.iter().map(Some).chain([None]) {
+        let events = match step {
+            Some(segment) => engine.feed(segment).to_vec(),
+            None => engine.finish().to_vec(),
+        };
+        for &event in &events {
+            let _ = write!(out, "{}", line(spec, event, segment_id(&segments, event)));
+            if let Event::LoopOpened { .. } = event {
+                let path = named_lineage(spec, &event, engine.path(), &events);
+                let path: Vec<String> = (path.iter())
+                    .map(|(name, ordinal)| format!("{name}#{ordinal}"))
+                    .collect();
+                let _ = write!(out, " at {}", path.join("/"));
+            }
+            out.push('\n');
+        }
+    }
+    out
 }
 
 fn full_stream(spec: &Spec, bytes: &[u8], delims: oxedi_core::delimiters::Delimiters) -> String {
@@ -102,7 +142,23 @@ fn event_streams_match_the_golden_files() {
             )
         });
     }
-    let failures = common::compare_goldens(&golden_dir(), &outputs, &["project", "spec"]);
+    let failures = common::compare_goldens(&golden_dir(), &outputs, &["project", "spec", "837p"]);
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+#[test]
+fn event_streams_of_the_837p_fixtures_match_the_golden_files() {
+    let dir = golden_dir().join("837p");
+    let outputs: Vec<_> = (common::fixtures_837p().into_iter())
+        .map(|(name, bytes, delims)| {
+            let spec = common::builtin_837p(name, &bytes, delims);
+            (
+                dir.join(format!("{name}.events.txt")),
+                stream_with_paths(spec, &bytes, delims),
+            )
+        })
+        .collect();
+    let failures = common::compare_goldens(&dir, &outputs, &[]);
     assert!(failures.is_empty(), "{failures:#?}");
 }
 

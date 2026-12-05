@@ -309,8 +309,10 @@ impl PySpec {
         }
     }
 
-    /// The package texts the library ships: the 5010 stack, then the 4010
-    /// editions. They are the pool of `Spec.from_packages` and `validate_stack`.
+    /// The package texts the library ships: the 835 5010 stack, then the 4010
+    /// editions, then the 837P's transaction set and guide over the 5010
+    /// envelope and dictionary. They are the pool of `Spec.from_packages` and
+    /// `validate_stack`.
     #[staticmethod]
     fn builtin_packages() -> Vec<&'static str> {
         Builtin::packages().to_vec()
@@ -367,13 +369,13 @@ impl PySpec {
         Ok(schemas)
     }
 
-    /// The loop names, in spec order.
+    /// The loop names, in spec order, each once: the copies of a loop under
+    /// several parents are contiguous and share its name.
     fn loops(&self) -> Vec<String> {
-        self.inner
-            .loops()
-            .iter()
-            .map(|def| def.name.clone())
-            .collect()
+        let defs = self.inner.loops().iter();
+        let mut names: Vec<String> = defs.map(|def| def.name.clone()).collect();
+        names.dedup();
+        names
     }
 
     /// Where column `column` of table `table` reads its value, as the spec
@@ -394,8 +396,9 @@ impl PySpec {
     }
 
     /// The id of the segment that opens loop `name`, such as `b"CLP"`, without
-    /// the element conditions the trigger may add. Raises `KeyError` for a loop
-    /// the spec does not declare.
+    /// the element conditions the trigger may add; the copies of a loop under
+    /// several parents share it, so the first is read. Raises `KeyError` for a
+    /// loop the spec does not declare.
     fn trigger_segment<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyBytes>> {
         let Some(id) = self.inner.loop_id(name) else {
             let known = self
@@ -436,7 +439,7 @@ impl PySpec {
         format!(
             "Spec(name='{}', loops={}, tables={})",
             self.inner.name(),
-            self.inner.loops().len(),
+            self.loops().len(),
             self.inner.tables().len()
         )
     }

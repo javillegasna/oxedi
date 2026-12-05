@@ -9,9 +9,9 @@ from tools.packages.findings import Finding, FindingKind
 from tools.packages.guide import guide
 from tools.packages.maps.codes import read_code_sets
 from tools.packages.maps.dataele import read_data_elements
-from tools.packages.maps.model import Bounded, Unbounded
+from tools.packages.maps.model import Bounded, Unbounded, Usage
 from tools.packages.maps.reader import read_map
-from tools.packages.model import GuideOccurrence, GuideUsage, Narrowing, Qualifier
+from tools.packages.model import GuideOccurrence, GuideUnder, GuideUsage, Narrowing, Qualifier
 
 MAPS = pathlib.Path(__file__).parent / "maps"
 REQUIRED, SITUATIONAL = GuideUsage.REQUIRED, GuideUsage.SITUATIONAL
@@ -28,7 +28,11 @@ def changed(segment, without, numeric):
 def generated(name="qualified.xml", without="", numeric=""):
     """The guide of map `name` over its own dictionary, the segment `without` given no element
     there and the elements of the segment `numeric` typed as numbers."""
-    model = read_map(MAPS / name)
+    return guided(read_map(MAPS / name), without, numeric)
+
+
+def guided(model, without="", numeric=""):
+    """The same for a map already read."""
     base, _ = dictionary([model], read_data_elements(MAPS / "dataele.xml"))
     segments = tuple(changed(s, without, numeric) for s in base.spec.segments)
     base = dataclasses.replace(base, spec=dataclasses.replace(base.spec, segments=segments))
@@ -47,7 +51,36 @@ def occurrence(occurrences, name):
     return next(said for said in occurrences if said.name == name)
 
 
+def under_b(model, **values):
+    """`model` with the loop 2300 under 2000B given `values`."""
+
+    def edit(node):
+        loops = tuple(edit(child) for child in node.loops)
+        if node.xid == "2000B":
+            loops = tuple(dataclasses.replace(child, **values) for child in loops)
+        return dataclasses.replace(node, loops=loops)
+
+    return dataclasses.replace(model, root=edit(model.root))
+
+
 class GuideTest(unittest.TestCase):
+    def test_a_loop_under_two_parents_says_under_the_second_what_differs(self):
+        package, findings = generated("twice_nested.xml")
+        claim = loop(package, "2300")
+        self.assertEqual((claim.usage, claim.max, claim.under), (SITUATIONAL, Bounded(100), (GuideUnder("2000B", REQUIRED, None),)))
+        self.assertEqual(package.header.format, 5)
+        self.assertEqual(loop(package, "2000B").under, ())
+        self.assertNotIn(FindingKind.LOOP_UNDER_TWO_PARENTS, [finding.kind for finding in findings])
+
+    def test_under_says_only_what_differs_and_a_guide_without_it_keeps_its_format(self):
+        model = read_map(MAPS / "twice_nested.xml")
+        same, _ = guided(under_b(model, usage=Usage.SITUATIONAL))
+        self.assertEqual((loop(same, "2300").under, same.header.format), ((), 2))
+        fewer, _ = guided(under_b(model, usage=Usage.SITUATIONAL, repeat=Bounded(5)))
+        self.assertEqual(loop(fewer, "2300").under, (GuideUnder("2000B", None, Bounded(5)),))
+        both, _ = guided(under_b(model, repeat=Bounded(5)))
+        self.assertEqual(loop(both, "2300").under, (GuideUnder("2000B", REQUIRED, Bounded(5)),))
+
     def test_usage_and_repeat_are_written_per_loop_and_occurrence(self):
         package, _ = generated()
         self.assertEqual(

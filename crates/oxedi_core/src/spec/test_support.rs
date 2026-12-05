@@ -84,6 +84,35 @@ pub(crate) fn nested() -> Spec {
     Spec::from_json(NESTED).unwrap()
 }
 
+/// `top` holds `a`, `a` holds `b`, `b` holds `c`, and `claim` sits under `b`
+/// and under `c`, holding `line`. The ids: `a` 0, `b` 1, `c` 2, `claim` 3
+/// (under `b`) and 4 (under `c`), `line` 5 (under 3) and 6 (under 4), `top` 7.
+/// `b` and `c` play a subscriber and a patient, both of which may hold a claim.
+pub(crate) const TWO_PARENTS: &str = r#"{"name":"t","loops":{
+    "top":{"trigger":{"segment":"ST"},"end":"SE"},
+    "a":{"parent":"top","trigger":{"segment":"AA"}},
+    "b":{"parent":"a","trigger":{"segment":"BB"}},
+    "c":{"parent":"b","trigger":{"segment":"CC"}},
+    "claim":{"parent":["b","c"],"trigger":{"segment":"CM"},
+        "occurrences":{"cm":{"segment":"CM","pos":1,"max":1}}},
+    "line":{"parent":"claim","trigger":{"segment":"LN"},"occurrences":{"ln":{"segment":"LN","pos":2}}}
+}}"#;
+
+pub(crate) fn two_parents() -> Spec {
+    Spec::from_json(TWO_PARENTS).unwrap()
+}
+
+/// [`TWO_PARENTS`] with the keys `extra` writes after its loops, each after a comma.
+pub(crate) fn two_parents_json(extra: &str) -> String {
+    let open = TWO_PARENTS.strip_suffix('}').unwrap();
+    format!("{open}{extra}}}")
+}
+
+/// [`two_parents_json`], compiled.
+pub(crate) fn two_parents_with(extra: &str) -> Spec {
+    Spec::from_json(&two_parents_json(extra)).unwrap()
+}
+
 /// The built-in 835 at `version`, its model beside its spec.
 pub(crate) fn builtin(version: Version) -> LoadedSpec {
     Builtin::find("835", version)
@@ -123,4 +152,11 @@ pub(crate) fn declared(name: &str, version: &str) -> String {
 /// [`declared`], compiled.
 pub(crate) fn declaring(name: &str, version: &str) -> Spec {
     Spec::from_json(&declared(name, version)).unwrap()
+}
+
+/// [`TWO_PARENTS`] with the keys `keys` writes, each before a comma, at the
+/// start of the claim's loop.
+pub(crate) fn two_parents_claim(keys: &str) -> String {
+    let claim = r#""claim":{"parent":["b","c"],"#;
+    TWO_PARENTS.replace(claim, &format!("{claim}{keys},"))
 }

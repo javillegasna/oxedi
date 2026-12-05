@@ -16,12 +16,12 @@ crates/oxedi_core/src/problem/diagnostic/rule.rs	fmt	22	0	flat
 crates/oxedi_core/src/problem/load/element.rs	fmt	13	0	flat
 crates/oxedi_core/src/problem/load/occurrence.rs	fmt	14	0	flat
 crates/oxedi_core/src/problem/load/rules.rs	fmt	9	0	flat
-crates/oxedi_core/src/problem/load/spec.rs	fmt	30	0	flat
+crates/oxedi_core/src/problem/load/spec.rs	fmt	37	0	flat
 crates/oxedi_core/src/problem/load/table.rs	fmt	32	0	flat
 crates/oxedi_core/src/problem/value.rs	fmt	10	0	flat
 crates/oxedi_core/src/problem/write/finding.rs	fmt	9	0	flat
-crates/oxedi_core/src/problem/write/refusal.rs	fmt	14	0	flat
-crates/oxedi_core/src/problem/write/refusal.rs	remedy	15	0	flat
+crates/oxedi_core/src/problem/write/refusal.rs	fmt	15	0	flat
+crates/oxedi_core/src/problem/write/refusal.rs	remedy	17	0	flat
 crates/oxedi_core/src/project/fill.rs	append	8	2
 crates/oxedi_core/src/project/mask.rs	seed	8	1
 crates/oxedi_core/src/project/quote.rs	unquoted	11	4
@@ -41,7 +41,7 @@ crates/oxedi_duckdb/src/copy/read.rs	option_value	12	0	flat
 crates/oxedi_duckdb/src/copy/sink.rs	append_table	9	3
 crates/oxedi_duckdb/src/copy/sink.rs	convert	12	0	flat
 crates/oxedi_duckdb/src/copy/sink.rs	raw	22	0	flat
-crates/oxedi_duckdb/src/error/mod.rs	fmt	24	0	flat
+crates/oxedi_duckdb/src/error/mod.rs	fmt	25	0	flat
 crates/oxedi_duckdb/src/files/glob.rs	open	10	1
 crates/oxedi_duckdb/src/files/glob.rs	resolve	9	2
 crates/oxedi_duckdb/src/files/write.rs	write_all	11	3

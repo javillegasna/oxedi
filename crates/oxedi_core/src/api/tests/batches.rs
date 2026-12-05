@@ -1,7 +1,9 @@
+use std::sync::Arc;
+
 use crate::api::{Batch, BatchBy, Batches, ChosenSpec, DelimiterChoice, SpecChoice};
-use crate::delimiters::IsaError;
+use crate::delimiters::{Delimiters, IsaError};
 use crate::process::Processor;
-use crate::spec::test_support::{builtin, nested};
+use crate::spec::test_support::{builtin, nested, two_parents_with};
 use crate::spec::{BatchLoopError, BatchesError};
 use crate::spec_load::Builtin;
 use crate::tokenizer::Tokenizer;
@@ -150,4 +152,28 @@ fn a_batches_error_chains_no_source_its_text_already_prints() {
     for error in batches_errors() {
         assert!(std::error::Error::source(&error).is_none(), "{error}");
     }
+}
+
+#[test]
+fn batches_cut_when_any_copy_closes() {
+    let spec = Arc::new(two_parents_with(
+        r#","tables":{"claims":{"loops":["claim"],"columns":{"id":{"segment":"CM","element":1}}}}"#,
+    ));
+    let bytes = b"ST~AA~BB~CM*A~LN~CC~CM*B~LN~CM*C~SE~";
+    let delimiters = DelimiterChoice::Given(Delimiters::new(b'*', b':', b'~'));
+    let by = BatchBy::Loop("claim".into());
+    let batches = Batches::new(bytes, SpecChoice::Given(&spec), delimiters, &by, None).unwrap();
+    let rows = |batch: Batch| batch.tables.get("claims").map_or(0, |claims| claims.len());
+    // One batch per claim, under either parent.
+    assert_eq!(batches.map(rows).collect::<Vec<_>>(), [1, 1, 1]);
+}
+
+#[test]
+fn an_unknown_batch_loop_lists_each_name_once() {
+    let by = "zz".to_string();
+    let error = BatchBy::Loop(by.clone()).resolve(&two_parents_with(""));
+    let loops = ["a", "b", "c", "claim", "line", "top"]
+        .map(String::from)
+        .into();
+    assert_eq!(error, Err(BatchLoopError::Unknown { by, loops }));
 }

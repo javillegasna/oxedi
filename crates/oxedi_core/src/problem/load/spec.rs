@@ -2,9 +2,9 @@
 
 use std::fmt;
 
-use super::text::{Under, write_ambiguous, write_cycle};
+use super::text::{Under, write_ambiguous, write_cycle, write_under};
 use crate::spec::Selector;
-use crate::spec_load::SpecError;
+use crate::spec_load::{ListProblem, SpecError};
 
 impl fmt::Display for SpecError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -26,6 +26,25 @@ impl fmt::Display for SpecError {
                 loop_name: None,
                 key,
             } => write!(f, "the spec has an empty segment id at {key}"),
+            SpecError::BadList {
+                loop_name,
+                key,
+                problem: ListProblem::Empty,
+            } => write!(
+                f,
+                "loop {loop_name:?} has an empty list at {key}: write one {} as a text, or two \
+                 or more as a list",
+                listed(key)
+            ),
+            SpecError::BadList {
+                loop_name,
+                key,
+                problem: ListProblem::Repeated { value },
+            } => write!(
+                f,
+                "loop {loop_name:?} lists {value:?} twice at {key}: write each {} once",
+                listed(key)
+            ),
             SpecError::EndIsTrigger { loop_name, segment } => write!(
                 f,
                 "loop {loop_name:?} has \"end\" {segment:?}, the same segment as its \
@@ -101,6 +120,17 @@ impl fmt::Display for SpecError {
                  accepts code {code:?}: a segment with that code would match the occurrence \
                  without opening the loop"
             ),
+            SpecError::TriggerQualifierNarrower {
+                loop_name,
+                occurrence,
+                trigger,
+                code,
+            } => write!(
+                f,
+                "loop {loop_name:?} opens on {trigger}, but its occurrence {occurrence:?} does \
+                 not accept code {code:?}: a segment with that code would open the loop and \
+                 match none of its occurrences; add the code to the occurrence's qualifier"
+            ),
             SpecError::TriggerNotFirst {
                 loop_name,
                 occurrence,
@@ -112,6 +142,21 @@ impl fmt::Display for SpecError {
                 "loop {loop_name:?}: occurrence {other:?} has \"pos\" {other_pos}, at or before \
                  {pos} of {occurrence:?}, the occurrence the loop opens on, which must come first"
             ),
+            SpecError::TooManyCopies { loop_name, limit } => write!(
+                f,
+                "loop {loop_name:?} would take the spec past {limit} loops, counting one copy of \
+                 each loop under each copy of each parent: give it, or the loops above it, fewer \
+                 parents"
+            ),
+            SpecError::CopiesTooLarge { loop_name, limit } => write!(
+                f,
+                "loop {loop_name:?} would take the spec past a weight of {limit}, counting each \
+                 copy of a loop under each copy of each parent as one, plus one for each \
+                 occurrence, element entry and code its trigger and occurrences list: give it, \
+                 or the loops above it, fewer parents, or the copied loops fewer occurrences, \
+                 entries and codes"
+            ),
+            SpecError::BadUnder { loop_name, problem } => write_under(f, loop_name, problem),
             SpecError::ZeroLoopMax { loop_name } => write!(
                 f,
                 "loop {loop_name:?} has \"max\" 0; a loop that may appear appears at least once"
@@ -120,9 +165,22 @@ impl fmt::Display for SpecError {
                 first,
                 second,
                 parent,
+                trigger,
+            } => write_ambiguous(f, [first, second], parent.as_deref(), trigger),
+            SpecError::OverlappingCodes {
+                parent,
+                a,
+                b,
                 segment,
-                conditions,
-            } => write_ambiguous(f, [first, second], parent.as_deref(), segment, conditions),
+                element,
+                code,
+            } => write!(
+                f,
+                "loops {a:?} and {b:?} under {} both open on {segment:?} where element \
+                 {element} is {code:?}: a code opens one sibling only, so give each code to one \
+                 of them",
+                Under(parent.as_deref())
+            ),
             SpecError::OverlappingTriggers {
                 parent,
                 a,
@@ -147,4 +205,10 @@ impl fmt::Display for SpecError {
             ),
         }
     }
+}
+
+/// What a loop's list at `key` holds: the loops of its `parent`, or the codes
+/// of a trigger's `where` position.
+fn listed(key: &str) -> &'static str {
+    if key == "parent" { "parent" } else { "code" }
 }

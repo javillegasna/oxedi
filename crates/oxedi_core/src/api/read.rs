@@ -4,14 +4,16 @@ use std::borrow::Cow;
 use std::ops::Deref;
 use std::sync::Arc;
 
+use super::batches::innermost_envelope;
 use super::choice::{ChosenSpec, DelimiterChoice, SpecChoice};
 use crate::column::Tables;
 use crate::diagnostic::Diagnostic;
 use crate::document::{Document, DocumentError};
+use crate::element::Element;
 use crate::mask::Mask;
 use crate::process::Processor;
 use crate::segment::Segment;
-use crate::spec::{Spec, UnknownTable};
+use crate::spec::{DeclaredVersion, OtherTransaction, Spec, UnknownTable};
 use crate::tree::LoopTree;
 
 /// What a read takes besides the bytes.
@@ -62,6 +64,73 @@ pub fn read<'a, G: Deref<Target = Spec>>(
         spec,
         tables,
         diagnostics,
+    })
+}
+
+/// Refuses `document` as another transaction set or guide than `spec` reads
+/// when both of the file's marks disagree with the spec: it does not declare
+/// a version the spec covers (the first segment the declaration names, as
+/// the choice of a spec reads it), and a transaction header (the trigger of
+/// the innermost envelope loop) holds, at an element `spec` restricts to
+/// codes, a non-empty code outside them. A file that declares the spec's
+/// version is read, a wrong header code then being an element diagnostic; a
+/// spec that declares no version, or restricts no element of its header,
+/// refuses nothing. Only the declaration and the headers are parsed.
+pub fn check_transaction(spec: &Spec, document: &Document<'_>) -> Result<(), OtherTransaction> {
+    let Some(version) = spec.version() else {
+        return Ok(());
+    };
+    let declared = (0..document.len())
+        .find(|&index| document.segment_id(index) == Some(version.segment.as_slice()))
+        .and_then(|index| document.segment(index))
+        .and_then(|segment| version.matches(&segment));
+    let Some(header) = innermost_envelope(spec).map(|id| spec.get(id).trigger.segment.as_slice())
+    else {
+        return Ok(());
+    };
+    let coded: Vec<(usize, &[String])> = spec.segment(header).map_or(Vec::new(), |def| {
+        let coded = def.elements.iter().filter(|(_, def)| !def.codes.is_empty());
+        coded.map(|(&at, def)| (at, def.codes.as_slice())).collect()
+    });
+    if declared == Some(true) || coded.is_empty() {
+        return Ok(());
+    }
+    let refusal = (0..document.len())
+        .filter(|&index| document.segment_id(index) == Some(header))
+        .filter_map(|index| document.segment(index))
+        .find_map(|segment| refusal(&segment, &coded, version));
+    refusal.map_or(Ok(()), Err)
+}
+
+// The first element of the header `segment` that holds a code outside the
+// spec's; an empty or absent element is left to the element checks.
+fn refusal(
+    segment: &Segment<'_>,
+    coded: &[(usize, &[String])],
+    version: &DeclaredVersion,
+) -> Option<OtherTransaction> {
+    coded.iter().find_map(|&(position, codes)| {
+        let Some(Element::Simple(value)) = segment.element(position) else {
+            return None;
+        };
+        let value: &[u8] = value.as_ref();
+        let known = codes.iter().any(|code| code.as_bytes() == value);
+        (!value.is_empty() && !known).then(|| OtherTransaction {
+            segment: segment.index,
+            at: format!("{}{position:02}", String::from_utf8_lossy(segment.id)),
+            found: String::from_utf8_lossy(value).into_owned(),
+            codes: codes.into(),
+            version_at: format!(
+                "{}{:02}",
+                String::from_utf8_lossy(&version.segment),
+                version.element
+            ),
+            versions: version
+                .values
+                .iter()
+                .map(|value| String::from_utf8_lossy(value).into_owned())
+                .collect(),
+        })
     })
 }
 

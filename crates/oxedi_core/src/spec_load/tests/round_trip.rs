@@ -36,8 +36,8 @@ const EXPLICIT_DEFAULTS: &str = r#"{"name":"explicit",
 }"#;
 
 fn round_trip_specs() -> Vec<(&'static str, LoadedSpec)> {
-    let [five, four] = Builtin::all() else {
-        panic!("the registry ships two built-in specs");
+    let [five, four, professional] = Builtin::all() else {
+        panic!("the registry ships three built-in specs");
     };
     let loaded = |b: &Builtin| ok("builtin", "model", b.loaded());
     let load = |name, text| ok(name, "load", LoadedSpec::from_json(text));
@@ -45,6 +45,7 @@ fn round_trip_specs() -> Vec<(&'static str, LoadedSpec)> {
     vec![
         ("5010", loaded(five)),
         ("4010", loaded(four)),
+        ("837p_5010", loaded(professional)),
         ("edi_835_parser", parser),
         ("test_support", load("test_support", test_support::SPEC)),
         ("clp_only", load("clp_only", CLP_ONLY)),

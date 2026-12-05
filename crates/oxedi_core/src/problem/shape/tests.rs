@@ -408,6 +408,15 @@ fn refusal_places() {
         writer: LoopWriter::Envelope,
     };
     assert_eq!(written.kind(), "WrittenByAnotherTable");
+    let several = |column: Option<&str>| Refusal::LoopUnderSeveralParents {
+        table: "t".into(),
+        column: column.map(String::from),
+        loop_name: "claim".into(),
+        inside: None,
+        parents: vec!["b".into(), "c".into()],
+    };
+    assert_eq!(several(Some("c")).place(), table("t", Some("c")));
+    assert_eq!(several(None).place(), table("t", None));
 }
 
 #[test]
@@ -483,6 +492,13 @@ fn refusal_kinds() {
             table: s("t"),
             loops: Vec::new(),
         },
+        Refusal::LoopUnderSeveralParents {
+            table: s("t"),
+            column: None,
+            loop_name: s("l"),
+            inside: None,
+            parents: Vec::new(),
+        },
         Refusal::RepeatWithoutInstances {
             table: s("t"),
             loop_name: s("l"),
@@ -522,6 +538,7 @@ fn refusal_kinds() {
             "EnvelopeWithoutOccurrence",
             "AnchoredByAnotherTable",
             "SeveralAnchorLoops",
+            "LoopUnderSeveralParents",
             "RepeatWithoutInstances",
             "CodeOutsideList",
             "SyntaxRuleWithoutSource"
@@ -643,6 +660,10 @@ fn spec_error_kinds_name_their_variants() {
             loop_name: "l".into(),
             segment: "S".into(),
         },
+        SpecError::BadUnder {
+            loop_name: "l".into(),
+            problem: crate::spec_load::UnderProblem::OneParent { parent: None },
+        },
     ]
     .map(|e| e.kind());
     assert_eq!(
@@ -653,7 +674,8 @@ fn spec_error_kinds_name_their_variants() {
             "Cycle",
             "ZeroLoopMax",
             "UnknownDefaultTable",
-            "EndIsTrigger"
+            "EndIsTrigger",
+            "BadUnder"
         ]
     );
 }

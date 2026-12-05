@@ -56,7 +56,8 @@ fn every_builtin_projects_the_same_tables_with_the_same_columns() {
     let mut names = default.table_names();
     names.sort();
     assert_eq!(names, TABLES);
-    for builtin in builtins.iter() {
+    assert_eq!(builtins.of_the_fallback_set().count(), 2);
+    for builtin in builtins.of_the_fallback_set() {
         assert_eq!(
             builtin.tables,
             default.tables,

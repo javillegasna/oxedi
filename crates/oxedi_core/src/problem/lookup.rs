@@ -5,7 +5,7 @@ use std::fmt;
 use super::text::render_names;
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
-use crate::spec::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
+use crate::spec::{BatchLoopError, BatchesError, OtherTransaction, UnknownColumn, UnknownTable};
 use crate::summary::SummaryError;
 use crate::vocabulary::{DateMode, words_text};
 
@@ -28,6 +28,23 @@ impl fmt::Display for UnknownColumn {
             self.table,
             self.column,
             render_names(&self.columns)
+        )
+    }
+}
+
+impl fmt::Display for OtherTransaction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "segment #{} {} holds {:?}, not a code the spec reads there ({}), and the file \
+             declares no version the spec covers at {} ({}): it is another transaction set or \
+             guide than the spec reads; read it with a spec of its own",
+            self.segment,
+            self.at,
+            self.found,
+            render_names(&self.codes),
+            self.version_at,
+            render_names(&self.versions)
         )
     }
 }

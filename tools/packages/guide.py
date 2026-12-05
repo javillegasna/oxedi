@@ -1,7 +1,7 @@
 """The guide package of a map: how often each loop and occurrence of the transaction set may be
-present and whether it must be, and what it narrows of each segment's elements. It names the
-loops and occurrences through the same walk as the transaction-set package, so both packages name
-them alike.
+present and whether it must be (per parent for a loop under several), and what it narrows of each
+segment's elements. It names the loops and occurrences through the same walk as the
+transaction-set package, so both packages name them alike.
 
 A segment's element is narrowed over every used place of the segment in the map: it is required
 when every place requires it, and it takes the union of the places' codes when every place that
@@ -28,6 +28,7 @@ from .maps.places import group_by
 from .maps.refs import pos, ref
 from .model import (
     AUTHOR,
+    LISTS_FORMAT,
     TRANSACTION,
     Composite,
     DictionaryPackage,
@@ -35,6 +36,7 @@ from .model import (
     GuideLoop,
     GuideOccurrence,
     GuidePackage,
+    GuideUnder,
     GuideUsage,
     Header,
     Narrowing,
@@ -288,14 +290,30 @@ class _Occurrences:
         return tuple(self._occurrence(named, qualifiers.get(named.name)) for named in places)
 
     def loop(self, loop: WrittenLoop) -> GuideLoop:
-        return GuideLoop(loop.node.xid, _USAGES[loop.node.usage], loop.node.repeat, self.of(loop.places, loop.path))
+        usage, repeat = _USAGES[loop.node.usage], loop.node.repeat
+        return GuideLoop(loop.node.xid, usage, repeat, _under(loop), self.of(loop.places, loop.path))
 
 
-def _header(model: TransactionMap) -> Header:
+def _under(loop: WrittenLoop) -> tuple[GuideUnder, ...]:
+    """What each copy of the loop under a later parent says that its first parent's does not;
+    a copy that says nothing more is left out."""
+    node = loop.node
+    said = (
+        GuideUnder(
+            copy.parent,
+            _USAGES[copy.usage] if copy.usage is not node.usage else None,
+            copy.repeat if copy.repeat != node.repeat else None,
+        )
+        for copy in loop.copies
+    )
+    return tuple(under for under in said if under.usage is not None or under.max is not None)
+
+
+def _header(model: TransactionMap, loops: Sequence[GuideLoop]) -> Header:
     """The guide's id is the part of the map's version after its release (`X221A1`)."""
     guide = model.guide[len(model.release) :]
     return Header(
-        FORMAT,
+        LISTS_FORMAT if any(loop.under for loop in loops) else FORMAT,
         PackageId(AUTHOR, "guide", model.release, model.transaction_set, guide),
         ("guide",),
         (PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None),),
@@ -327,4 +345,4 @@ def guide(
     occurrences = _Occurrences(narrower, whole)
     transaction = occurrences.of(walked.transaction, (TRANSACTION,))
     spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments)
-    return GuidePackage(_header(model), spec), tuple(narrower.findings)
+    return GuidePackage(_header(model, spec.loops), spec), tuple(narrower.findings)

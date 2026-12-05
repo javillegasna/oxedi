@@ -11,6 +11,9 @@ AUTHOR = "oxedi"
 # The envelope package's loop of one transaction set: a transaction-set package adds the
 # segments of its tables to it as occurrences, and its top loops name it as their parent.
 TRANSACTION = "transaction"
+# The format number of a package that holds a parent list, a code list or a guide's `under`: the
+# core reads those from this number on, so a package that needs none keeps its lower number.
+LISTS_FORMAT = 5
 _AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _RELEASE = re.compile(r"[0-9]{6}")
 _TRANSACTION_SET = re.compile(r"[0-9]{3}")
@@ -133,17 +136,20 @@ class Occurrence:
 
 @dataclass(frozen=True, slots=True)
 class Trigger:
-    """The segment a loop opens on. `where` pairs a 1-based element position with the value it
-    must hold; empty, the segment alone opens the loop."""
+    """The segment a loop opens on. `where` pairs a 1-based element position with the codes it
+    may hold, one at least and sorted; empty, the segment alone opens the loop."""
 
     segment: str
-    where: tuple[tuple[int, str], ...]
+    where: tuple[tuple[int, tuple[str, ...]], ...]
 
 
 @dataclass(frozen=True, slots=True)
 class Loop:
+    """A loop of the transaction set; `parent` names the loops it opens in, one at least, in map
+    order."""
+
     name: str
-    parent: str
+    parent: tuple[str, ...]
     trigger: Trigger
     occurrences: tuple[Occurrence, ...]
 
@@ -221,10 +227,24 @@ class GuideOccurrence:
 
 
 @dataclass(frozen=True, slots=True)
+class GuideUnder:
+    """What differs under one parent of a loop with several: its `usage` and its `max`, each
+    absent when the loop's own applies there. An absent `max` is never an unbounded one."""
+
+    parent: str
+    usage: GuideUsage | None
+    max: Repeat | None
+
+
+@dataclass(frozen=True, slots=True)
 class GuideLoop:
+    """`under` lists, for each parent after the first, what differs there from `usage` and `max`,
+    which are the first parent's."""
+
     name: str
     usage: GuideUsage
     max: Repeat
+    under: tuple[GuideUnder, ...]
     occurrences: tuple[GuideOccurrence, ...]
 
 

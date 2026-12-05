@@ -87,6 +87,7 @@ mod by_module {
     use oxedi_core::spec::LoopId;
     use oxedi_core::spec::NamedTerm;
     use oxedi_core::spec::OccurrenceId;
+    use oxedi_core::spec::OtherTransaction;
     use oxedi_core::spec::PositionSet;
     use oxedi_core::spec::ROW_COLUMN;
     use oxedi_core::spec::Repeat;
@@ -136,6 +137,7 @@ mod by_module {
     use oxedi_core::spec_load::KitPath;
     use oxedi_core::spec_load::Layer;
     use oxedi_core::spec_load::Layers;
+    use oxedi_core::spec_load::ListProblem;
     use oxedi_core::spec_load::LoadedSpec;
     use oxedi_core::spec_load::LoopModel;
     use oxedi_core::spec_load::LoopSegments;
@@ -165,8 +167,11 @@ mod by_module {
     use oxedi_core::spec_load::TableDefError;
     use oxedi_core::spec_load::TableModel;
     use oxedi_core::spec_load::TermModel;
+    use oxedi_core::spec_load::TextOrList;
     use oxedi_core::spec_load::TransactionSet;
     use oxedi_core::spec_load::TriggerModel;
+    use oxedi_core::spec_load::UnderModel;
+    use oxedi_core::spec_load::UnderProblem;
     use oxedi_core::spec_load::UnknownVersion;
     use oxedi_core::spec_load::Version;
     use oxedi_core::spec_load::VersionError;
@@ -307,6 +312,7 @@ mod api_door {
     use oxedi_core::api::MaskError;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;
+    use oxedi_core::api::OtherTransaction;
     use oxedi_core::api::Outcome;
     use oxedi_core::api::Place;
     use oxedi_core::api::Problem;
@@ -344,6 +350,7 @@ mod api_door {
     use oxedi_core::api::Version;
     use oxedi_core::api::WriteError;
     use oxedi_core::api::builtin;
+    use oxedi_core::api::check_transaction;
     use oxedi_core::api::date_from_midnight;
     use oxedi_core::api::date_from_millis;
     use oxedi_core::api::decimal_display;

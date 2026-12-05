@@ -256,12 +256,12 @@ fn json<T: serde::Serialize + ?Sized>(value: &T) -> String {
     serde_json::to_string(value).unwrap_or_default()
 }
 
-/// The column's `loop`: `None` when it names none or names the anchor loop
-/// itself; otherwise a loop in line with each anchor loop. Each anchor is
-/// checked on its own here; that the loop is then inside every anchor or
-/// above every one follows from anchors never nesting (`NestedAnchors`) and
-/// from this check rejecting a loop out of line with any anchor
-/// (`UnrelatedLoop`).
+/// The column's `loop`, as its first copy: `None` when it names none or names
+/// the anchor loop itself; otherwise a loop with a copy in line with each
+/// anchor loop. Each anchor is checked on its own here; that the loop is then
+/// inside every anchor or above every one follows from anchors never nesting
+/// (`NestedAnchors`), from this check rejecting a loop out of line with any
+/// anchor (`UnrelatedLoop`), and from parents never forming a cycle.
 fn reading_loop(
     spec: &Spec,
     raw: &ColumnModel,
@@ -273,23 +273,37 @@ fn reading_loop(
     let id = spec
         .loop_id(name)
         .ok_or_else(|| TableDefError::UnknownLoop { name: name.clone() })?;
-    let in_line = |anchor: LoopId| {
-        id == anchor || spec.ancestors(id).contains(&anchor) || spec.ancestors(anchor).contains(&id)
-    };
+    let in_line = |anchor: LoopId| spec.copies(id).any(|copy| in_line(spec, copy, anchor));
     if let Some(&anchor) = anchors.iter().find(|&&anchor| !in_line(anchor)) {
         return Err(TableDefError::UnrelatedLoop {
             loop_name: name.clone(),
             anchor: spec.loop_name(anchor).to_string(),
         });
     }
-    Ok((!anchors.contains(&id)).then_some(id))
+    Ok((!spec.copies(id).any(|copy| anchors.contains(&copy))).then_some(id))
+}
+
+/// Whether `a` and `b` are one loop or one sits inside the other.
+fn in_line(spec: &Spec, a: LoopId, b: LoopId) -> bool {
+    a == b || spec.ancestors(a).contains(&b) || spec.ancestors(b).contains(&a)
+}
+
+/// The loops a column reads: the anchors when it names no loop; otherwise
+/// every copy of the loop it names that is in line with some anchor, so a
+/// loop under several parents is read under each of them.
+pub(super) fn readers(spec: &Spec, named: Option<LoopId>, anchors: &[LoopId]) -> Vec<LoopId> {
+    let Some(id) = named else {
+        return anchors.to_vec();
+    };
+    let meets_a_row = |copy: &LoopId| anchors.iter().any(|&anchor| in_line(spec, *copy, anchor));
+    spec.copies(id).filter(meets_a_row).collect()
 }
 
 /// Rejects a source in loop `id` above an anchor whose segments all come
 /// after the position where the anchor opens: they arrive once the anchor's
 /// rows are appended, so the column would never fill. Positions compare
-/// only when every loop from `id` down to the anchor shares one position
-/// space (each trigger occurrence after its parent's).
+/// only when every loop from the copy of `id` above the anchor down to it
+/// shares one position space (each trigger occurrence after its parent's).
 fn check_reached(spec: &Spec, anchors: &[LoopId], read: &Read) -> Result<(), TableDefError> {
     let Some(id) = read.loop_id else {
         return Ok(());
@@ -307,10 +321,11 @@ fn check_reached(spec: &Spec, anchors: &[LoopId], read: &Read) -> Result<(), Tab
         return Ok(());
     };
     for &anchor in anchors {
-        if !spec.ancestors(anchor).contains(&id) {
+        let above = spec.ancestors(anchor);
+        let Some(copy) = spec.copies(id).find(|copy| above.contains(copy)) else {
             continue;
-        }
-        let Some(anchor_pos) = shared_trigger_pos(spec, id, anchor) else {
+        };
+        let Some(anchor_pos) = shared_trigger_pos(spec, copy, anchor) else {
             continue;
         };
         if earliest.pos > anchor_pos {
@@ -380,8 +395,7 @@ fn by_segment(
         .iter()
         .map(|(&position, value)| (position, value.as_bytes().to_vec()))
         .collect();
-    let readers = loop_id.as_ref().map_or(anchors, std::slice::from_ref);
-    check_held(spec, readers, &segment).map_err(fail)?;
+    check_held(spec, &readers(spec, loop_id, anchors), &segment).map_err(fail)?;
     Ok(Read {
         loop_id,
         segment,

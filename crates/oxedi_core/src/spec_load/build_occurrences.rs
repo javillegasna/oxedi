@@ -12,11 +12,12 @@ use super::model::{OccurrenceModel, QualifierModel};
 use super::occurrence_error::OccurrenceError;
 use super::vocabulary::ElementPosition;
 use crate::message::{ElementRef, render_key};
-use crate::spec::{OccurrenceDef, Qualifier, SegmentDef, Selector, Trigger};
+use crate::spec::{OccurrenceDef, Qualifier, SegmentDef, Selector, Trigger, holds_code};
 
 /// Checks the occurrence a loop's trigger opens on, when the loop declares
-/// occurrences: there is one, its qualifier selects no code the trigger's
-/// conditions leave out, and it comes before every other occurrence.
+/// occurrences: there is one, its qualifier accepts exactly the codes the
+/// trigger's condition or choice selects at that element, and it comes before
+/// every other occurrence.
 pub(super) fn check_trigger(
     loop_name: &str,
     occurrences: &[OccurrenceDef],
@@ -33,21 +34,25 @@ pub(super) fn check_trigger(
         });
     };
     if let Some(qualifier) = &first.qualifier {
-        let selected = trigger
-            .conditions
-            .iter()
-            .find(|(position, _)| *position == qualifier.element)
-            .map(|(_, value)| value.as_slice());
+        let selected = trigger.codes_at(qualifier.element).unwrap_or_default();
         if let Some(code) = qualifier
             .codes
             .iter()
-            .find(|code| Some(code.as_bytes()) != selected)
+            .find(|code| !selected.contains(&code.as_bytes()))
         {
             return Err(SpecError::TriggerQualifierWider {
                 loop_name: loop_name.to_string(),
                 occurrence: first.name.clone(),
                 trigger: Box::new(Selector::trigger(trigger)),
                 code: code.clone(),
+            });
+        }
+        if let Some(code) = selected.iter().find(|c| !holds_code(&qualifier.codes, c)) {
+            return Err(SpecError::TriggerQualifierNarrower {
+                loop_name: loop_name.to_string(),
+                occurrence: first.name.clone(),
+                trigger: Box::new(Selector::trigger(trigger)),
+                code: String::from_utf8_lossy(code).into_owned(),
             });
         }
     }

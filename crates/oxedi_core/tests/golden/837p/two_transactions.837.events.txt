@@ -1,0 +1,104 @@
+open interchange #0 at interchange#1
+cap interchange ISA #0
+open group #1 at interchange#1/group#1
+cap group GS #1
+open transaction #2 at interchange#1/group#1/transaction#1
+cap transaction ST #2
+cap transaction BHT #3
+open 1000A #4 at interchange#1/group#1/transaction#1/1000A#1
+cap 1000A NM1 #4
+cap 1000A PER #5
+close 1000A
+open 1000B #6 at interchange#1/group#1/transaction#1/1000B#1
+cap 1000B NM1 #6
+close 1000B
+open 2000A #7 at interchange#1/group#1/transaction#1/2000A#1
+cap 2000A HL #7
+open 2010AA #8 at interchange#1/group#1/transaction#1/2000A#1/2010AA#1
+cap 2010AA NM1 #8
+cap 2010AA N3 #9
+cap 2010AA N4 #10
+cap 2010AA REF #11
+close 2010AA
+open 2000B #12 at interchange#1/group#1/transaction#1/2000A#1/2000B#1
+cap 2000B HL #12
+cap 2000B SBR #13
+open 2010BA #14 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2010BA#1
+cap 2010BA NM1 #14
+cap 2010BA N3 #15
+cap 2010BA N4 #16
+cap 2010BA DMG #17
+close 2010BA
+open 2010BB #18 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2010BB#1
+cap 2010BB NM1 #18
+close 2010BB
+open 2300 #19 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1
+cap 2300 CLM #19
+cap 2300 HI #20
+open 2400 #21 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2400#1
+cap 2400 LX #21
+cap 2400 SV1 #22
+cap 2400 DTP #23
+close 2400
+close 2300
+close 2000B
+close 2000A
+cap transaction SE #24
+close transaction
+open transaction #25 at interchange#1/group#1/transaction#2
+cap transaction ST #25
+cap transaction BHT #26
+open 1000A #27 at interchange#1/group#1/transaction#2/1000A#2
+cap 1000A NM1 #27
+cap 1000A PER #28
+close 1000A
+open 1000B #29 at interchange#1/group#1/transaction#2/1000B#2
+cap 1000B NM1 #29
+close 1000B
+open 2000A #30 at interchange#1/group#1/transaction#2/2000A#2
+cap 2000A HL #30
+open 2010AA #31 at interchange#1/group#1/transaction#2/2000A#2/2010AA#2
+cap 2010AA NM1 #31
+cap 2010AA N3 #32
+cap 2010AA N4 #33
+cap 2010AA REF #34
+close 2010AA
+open 2000B #35 at interchange#1/group#1/transaction#2/2000A#2/2000B#2
+cap 2000B HL #35
+cap 2000B SBR #36
+open 2010BA #37 at interchange#1/group#1/transaction#2/2000A#2/2000B#2/2010BA#2
+cap 2010BA NM1 #37
+cap 2010BA N3 #38
+cap 2010BA N4 #39
+close 2010BA
+open 2010BB #40 at interchange#1/group#1/transaction#2/2000A#2/2000B#2/2010BB#2
+cap 2010BB NM1 #40
+close 2010BB
+open 2000C #41 at interchange#1/group#1/transaction#2/2000A#2/2000B#2/2000C#1
+cap 2000C HL #41
+cap 2000C PAT #42
+open 2010CA #43 at interchange#1/group#1/transaction#2/2000A#2/2000B#2/2000C#1/2010CA#1
+cap 2010CA NM1 #43
+cap 2010CA N3 #44
+cap 2010CA N4 #45
+cap 2010CA DMG #46
+close 2010CA
+open 2300 #47 at interchange#1/group#1/transaction#2/2000A#2/2000B#2/2000C#1/2300#2
+cap 2300 CLM #47
+cap 2300 HI #48
+open 2400 #49 at interchange#1/group#1/transaction#2/2000A#2/2000B#2/2000C#1/2300#2/2400#2
+cap 2400 LX #49
+cap 2400 SV1 #50
+cap 2400 DTP #51
+close 2400
+close 2300
+close 2000C
+close 2000B
+close 2000A
+cap transaction SE #52
+close transaction
+cap group GE #53
+close group
+cap interchange IEA #54
+close interchange
+empty #55

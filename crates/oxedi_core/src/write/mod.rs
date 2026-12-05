@@ -50,7 +50,7 @@ mod writer;
 
 pub use checked::{EnvelopeValueError, GroupCode};
 pub use envelope::{Envelope, Field as EnvelopeSource};
-pub use finding::{Finding, ValueOrigin, WriteError};
+pub use finding::{EdgeFault, Finding, ValueOrigin, WriteError};
 pub use plan::{
     ElementPlan, Instances, LoopPlan, SegmentPlan, SegmentSource, ValueSource, WritePlan,
 };

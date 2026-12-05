@@ -17,7 +17,7 @@ crates/oxedi_core/src/problem/load/rules.rs	fmt	9	0	flat
 crates/oxedi_core/src/problem/load/spec.rs	fmt	38	0	flat
 crates/oxedi_core/src/problem/load/table.rs	fmt	34	0	flat
 crates/oxedi_core/src/problem/value.rs	fmt	10	0	flat
-crates/oxedi_core/src/problem/write/finding.rs	fmt	9	0	flat
+crates/oxedi_core/src/problem/write/finding.rs	fmt	11	0	flat
 crates/oxedi_core/src/problem/write/refusal.rs	fmt	15	0	flat
 crates/oxedi_core/src/problem/write/refusal.rs	remedy	17	0	flat
 crates/oxedi_core/src/project/mask.rs	seed	8	1

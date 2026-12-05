@@ -67,3 +67,114 @@ fn every_piece_says_its_branches_in_full() {
         assert_eq!(text, expected);
     }
 }
+
+#[test]
+fn edge_errors_display_their_full_text() {
+    use crate::spec::EdgeColumn;
+    use crate::write::{EdgeFault, WriteError};
+    let edge = |row, fault| WriteError::Edge { row, fault }.to_string();
+    let first = "the first fault in row order: table \"edges\"";
+    let cases = [
+        (
+            edge(
+                5,
+                EdgeFault::Null {
+                    column: EdgeColumn::ParentOrdinal,
+                },
+            ),
+            "row index 5: column \"parent_ordinal\" is null; an edge names its child and its parent: fill it, or drop the row",
+        ),
+        (
+            edge(
+                6,
+                EdgeFault::NotAnOrdinal {
+                    column: EdgeColumn::ChildOrdinal,
+                    value: 0,
+                },
+            ),
+            "row index 6: column \"child_ordinal\" is 0; ordinals count from 1: write the instance's ordinal",
+        ),
+        (
+            edge(
+                6,
+                EdgeFault::UnknownLoop {
+                    column: EdgeColumn::ChildLoop,
+                    name: b"2999".to_vec(),
+                },
+            ),
+            "row index 6: column \"child_loop\" names loop \"2999\", which the spec does not define: name one of its loops",
+        ),
+        (
+            edge(
+                0,
+                EdgeFault::UnknownKind {
+                    value: b"sibling".to_vec(),
+                },
+            ),
+            "row index 0: column \"kind\" is \"sibling\"; the only kind is \"nesting\": write \"nesting\"",
+        ),
+        (
+            edge(
+                6,
+                EdgeFault::NotAParent {
+                    child: "2110".into(),
+                    parent: "transaction".into(),
+                    parents: vec!["2100".into()],
+                },
+            ),
+            "row index 6: loop \"2110\" does not sit in loop \"transaction\" in the spec, only in \"2100\": name the instance it sits in",
+        ),
+        (
+            edge(
+                0,
+                EdgeFault::NotAParent {
+                    child: "interchange".into(),
+                    parent: "group".into(),
+                    parents: Vec::new(),
+                },
+            ),
+            "row index 0: loop \"interchange\" does not sit in loop \"group\" in the spec, which puts it in no loop: drop the row",
+        ),
+        (
+            edge(
+                14,
+                EdgeFault::DuplicateChild {
+                    loop_name: "2110".into(),
+                    ordinal: 1,
+                    first: 6,
+                },
+            ),
+            "row index 14: instance \"2110\"#1 already has its parent in row index 6; an instance has one parent: drop one of the rows",
+        ),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(text, format!("{first} {expected}"));
+    }
+    let long = edge(
+        3,
+        EdgeFault::UnknownLoop {
+            column: EdgeColumn::ParentLoop,
+            name: [b'x'; 40].to_vec(),
+        },
+    );
+    assert_eq!(
+        long,
+        format!(
+            "{first} row index 3: column \"parent_loop\" names loop \"{}\"..., which the spec does not define: name one of its loops",
+            "x".repeat(32)
+        )
+    );
+    let missing = WriteError::EdgesColumnMissing {
+        column: EdgeColumn::Kind,
+    };
+    assert_eq!(
+        missing.to_string(),
+        "table \"edges\" has no column \"kind\"; its columns are \"child_loop\", \"child_ordinal\", \"parent_loop\", \"parent_ordinal\", \"kind\": add the column, or leave the edges table out"
+    );
+    assert!(std::error::Error::source(&missing).is_none());
+    let error = WriteError::Edge {
+        row: 0,
+        fault: EdgeFault::UnknownKind { value: Vec::new() },
+    };
+    assert!(std::error::Error::source(&error).is_none());
+}

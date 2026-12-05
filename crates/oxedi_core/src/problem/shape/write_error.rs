@@ -1,9 +1,10 @@
 //! The shape of a write error.
 
 use super::{Place, Problem};
-use crate::write::WriteError;
+use crate::spec::{EDGES_TABLE, EdgeColumn};
+use crate::write::{EdgeFault, WriteError};
 
-problem!(WriteError [Plan, UnknownTable, UnknownColumn, ColumnType, SameDelimiter, DelimiterNotAllowed, NoRepetition, Unreadable, Findings] this => {
+problem!(WriteError [Plan, UnknownTable, UnknownColumn, ColumnType, SameDelimiter, DelimiterNotAllowed, NoRepetition, Unreadable, Findings, EdgesColumnMissing, Edge] this => {
         match this {
             WriteError::UnknownTable(unknown) => Place::Cell {
                 table: &unknown.name,
@@ -21,6 +22,16 @@ problem!(WriteError [Plan, UnknownTable, UnknownColumn, ColumnType, SameDelimite
                 column: Some(column),
             },
             WriteError::Unreadable(error) => error.place(),
+            WriteError::EdgesColumnMissing { column } => Place::Cell {
+                table: EDGES_TABLE,
+                row: None,
+                column: Some(column.name()),
+            },
+            WriteError::Edge { row, fault } => Place::Cell {
+                table: EDGES_TABLE,
+                row: Some(*row),
+                column: fault_column(fault).map(EdgeColumn::name),
+            },
             WriteError::Plan(_)
             | WriteError::SameDelimiter { .. }
             | WriteError::DelimiterNotAllowed { .. }
@@ -28,3 +39,16 @@ problem!(WriteError [Plan, UnknownTable, UnknownColumn, ColumnType, SameDelimite
             | WriteError::Findings(_) => Place::Nowhere,
         }
 });
+
+/// The column of the `edges` row a fault is about; none when the row as a
+/// whole is at fault.
+fn fault_column(fault: &EdgeFault) -> Option<EdgeColumn> {
+    match fault {
+        EdgeFault::Null { column }
+        | EdgeFault::NotAnOrdinal { column, .. }
+        | EdgeFault::UnknownLoop { column, .. } => Some(*column),
+        EdgeFault::UnknownKind { .. } => Some(EdgeColumn::Kind),
+        EdgeFault::NotAParent { .. } => Some(EdgeColumn::ParentLoop),
+        EdgeFault::DuplicateChild { .. } => None,
+    }
+}

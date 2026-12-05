@@ -245,6 +245,7 @@ mod by_module {
     use oxedi_core::vocabulary::DateMode;
     use oxedi_core::vocabulary::Phi;
     use oxedi_core::vocabulary::Pick;
+    use oxedi_core::write::EdgeFault;
     use oxedi_core::write::ElementPlan;
     use oxedi_core::write::Envelope;
     use oxedi_core::write::EnvelopeSource;

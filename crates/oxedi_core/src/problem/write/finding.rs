@@ -6,8 +6,10 @@ use std::fmt;
 use crate::delimiters::{HeaderPositions, ISA_ID};
 use crate::message::Quoted;
 use crate::problem::text::{Counted, RowIndex, RowValue, role_phrase};
+use crate::spec::EDGES_TABLE;
 use crate::write::{Finding, ValueOrigin, WriteError};
 
+use super::edge::EdgeColumns;
 use super::wording::{Numbered, ReadBackOrigin, Reference};
 
 impl fmt::Display for ValueOrigin {
@@ -158,6 +160,17 @@ impl fmt::Display for WriteError {
                 "the tables do not make a valid file ({}); nothing was written{}",
                 Counted(findings.len(), "finding", "findings"),
                 Numbered(findings)
+            ),
+            WriteError::EdgesColumnMissing { column } => write!(
+                f,
+                "table {EDGES_TABLE:?} has no column {:?}; its columns are {EdgeColumns}: add the \
+                 column, or leave the edges table out",
+                column.name()
+            ),
+            WriteError::Edge { row, fault } => write!(
+                f,
+                "the first fault in row order: table {EDGES_TABLE:?} {}: {fault}",
+                RowIndex(*row)
             ),
         }
     }

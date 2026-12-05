@@ -1,7 +1,7 @@
 # Tables and columns
 
-oxedi reads every 835 into the same five tables. This page shows how they link and lists every
-column, with its type, the element it comes from and what it holds.
+oxedi reads every 835 into the same five tables and an `edges` table. This page shows how they
+link and lists every column, with its type, the element it comes from and what it holds.
 
 New to the 835? [The 835 in five minutes](../start/the-835.md) explains payments, claims and
 adjustments first.
@@ -17,7 +17,10 @@ erDiagram
     services ||--o{ adjustments : "service"
 ```
 
-- `row` numbers the rows of a table, from 0.
+- `row` numbers the rows of a table from 1, counted from the start of the file. In a table of
+  loops (`payments`, `claims`, `services`) it is the ordinal of the row's loop instance: 1 for the
+  first claim of the file, 2 for the second. In a table of segments (`adjustments`,
+  `provider_adjustments`) it counts the table's rows, and `edges` lists no row of those tables.
 - `payment`, `claim` and `service` hold the `row` of the parent.
 - A service joins to its claim on `services.claim = claims.row`.
 - An adjustment of a claim has a null `service`. An adjustment of a service line has the
@@ -32,13 +35,14 @@ erDiagram
 
 ??? note "Details: row numbers in one file"
     `row` counts across the whole file, not per transaction. In a file with two payments, the
-    claims of the second payment carry on from the last claim of the first.
+    claims of the second payment carry on from the last claim of the first. A table anchored on
+    loops of several names has a `loop` column after `row`; no built-in table has one.
 
 ## Columns every table has
 
 | Column | Type | Holds |
 |---|---|---|
-| `row` | int64 | The row's number in its table, from 0. |
+| `row` | int64 | From 1. In a table of loops, the ordinal of the row's loop instance. In `adjustments` and `provider_adjustments`, the count of the table's rows. |
 | `segment` | int64 | The index of the segment the row starts at: its `CLP` for a claim, its `CAS` for an adjustment. `result.document[segment]` gives that segment. |
 | `payment` | int64 | The `row` of the payment the row belongs to. Not in `payments`. |
 | `claim` | int64 | The `row` of the claim. In `services` and `adjustments`. |
@@ -189,10 +193,45 @@ and fiscal period: an identifier and an amount each. Each becomes its own row.
 Adjustments that share a `segment` came from the same `PLB`. The writer keeps them together, as
 [Writing from your own tables](../python/own-tables.md) explains.
 
+## edges
+
+Every reading has an `edges` table, the sixth table, listed last. It has one row for each loop
+instance that has a parent, so it covers the loops that have no table of their own. It lists loop
+instances only: `adjustments` and `provider_adjustments` have no row in it.
+
+| Column | Type | Holds |
+|---|---|---|
+| `child_loop` | text | The loop of the child, as the spec names it: `2100`, `2110`, `transaction`. |
+| `child_ordinal` | int64 | The child's ordinal, counted per loop from 1. |
+| `parent_loop` | text | The loop of the parent. |
+| `parent_ordinal` | int64 | The parent's ordinal. |
+| `kind` | text | `nesting`, the only kind today. |
+
+The interchange is the root and has no row. Ordinals and edges are not masked. Some rows of the
+`edges` of `remittance.835`:
+
+```text
+child_loop  child_ordinal  parent_loop  parent_ordinal  kind
+2100        1              2000         1               nesting
+2100        2              2000         1               nesting
+2110        1              2100         1               nesting
+2110        4              2100         3               nesting
+```
+
+A claim's parent loop is `2000`, the group of claims, so one edge does not join a claim to its
+payment. The `payment` column of `claims` does. The `edges` table is what the writer checks when
+you give it one: [Let the edges fill the references](../python/own-tables.md#let-the-edges-fill-the-references).
+
+A batch from `oxedi.stream` counts its ordinals from the start of the file, not of the batch. Its
+`edges` table holds the edges of the loop instances that opened since the previous batch. An
+edge's parent opened in the same batch or an earlier one. The parent's own row can come later,
+because a row is added when its loop closes: the edges that name the payment come in the first
+batches and its row in the last. See [Reading large files](../python/large-files.md).
+
 ## diagnostics (DuckDB only)
 
 In DuckDB, `read_835(..., table_name := 'diagnostics')` returns the diagnostics of the parse as a
-sixth table, one row per diagnostic:
+table of its own, one row per diagnostic:
 
 | Column | Type | Holds |
 |---|---|---|

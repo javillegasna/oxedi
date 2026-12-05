@@ -46,8 +46,8 @@ Result(segments=63, tables=6, diagnostics=0)
 ACME HEALTH PLAN paid SUNRISE CLINIC
 ```
 
-The file has 63 segments, the lines of an 835. oxedi read them into five tables and found no
-problems. `summary("sum_payments")` is a `Decimal`, so money is exact.
+The file has 63 segments, the lines of an 835. oxedi read them into five tables, plus an `edges` table that lists each loop instance that has a
+parent, and found no problems. `summary("sum_payments")` is a `Decimal`, so money is exact.
 
 ## Look at the claims
 
@@ -76,14 +76,14 @@ print(claims.select("row", "claim_id", "claim_status", "charge_amount", "payment
 │ --- ┆ ---      ┆ ---          ┆ ---           ┆ ---            │
 │ i64 ┆ str      ┆ str          ┆ decimal[38,2] ┆ decimal[38,2]  │
 ╞═════╪══════════╪══════════════╪═══════════════╪════════════════╡
-│ 0   ┆ CLM1001  ┆ 1            ┆ 300.00        ┆ 200.00         │
-│ 1   ┆ CLM1002  ┆ 2            ┆ 700.00        ┆ 400.00         │
-│ 2   ┆ CLM2001  ┆ 1            ┆ 150.00        ┆ 120.00         │
-│ 3   ┆ CLM2002  ┆ 4            ┆ 80.00         ┆ 0.00           │
+│ 1   ┆ CLM1001  ┆ 1            ┆ 300.00        ┆ 200.00         │
+│ 2   ┆ CLM1002  ┆ 2            ┆ 700.00        ┆ 400.00         │
+│ 3   ┆ CLM2001  ┆ 1            ┆ 150.00        ┆ 120.00         │
+│ 4   ┆ CLM2002  ┆ 4            ┆ 80.00         ┆ 0.00           │
 └─────┴──────────┴──────────────┴───────────────┴────────────────┘
 ```
 
-- Each row is one claim the provider sent to the payer.
+- Each row is one claim the provider sent to the payer. `row` counts the claims of the file from 1.
 - `charge_amount` is what the provider billed. `payment_amount` is what the payer paid.
 - Claim status `4` is a denial: CLM2002 billed 80.00 and got nothing.
 

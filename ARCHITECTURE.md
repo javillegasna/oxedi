@@ -122,7 +122,7 @@ Each stage has one module. Look one up here:
 | Instance | `Instance`, `InstanceId` | `engine/` | One numbered occurrence of a loop, with its ordinal in the stream and its parent. Each `Event` names the `Instance` it concerns. `Captured` also names the occurrence of the loop the segment matched (`Spec::occurrence_of`, through the index of `spec/occurrence_index.rs`). `LoopEngine::path` lists the instances open now. |
 | Lineage | `lineage`, `named_lineage` | `engine/lineage.rs` | `lineage` gives the path of an instance from the open instances and the events of one step. `named_lineage` gives it as loop names and ordinals. |
 | Processor | `Processor`, `Processor::run` | `process/` | Feeds each segment to the engine, then hands the events to the projector and the checker. `Processor::run` does this over a whole `Document`. |
-| Projector | `Projector` | `project/` | Reads the occurrence of the captured segment from the event and the loop path of its diagnostics from `named_lineage` over the engine's open path. |
+| Projector | `Projector` | `project/` | Reads the occurrence of the captured segment from the event and the loop path of its diagnostics from `named_lineage` over the engine's open path. A row of a table of loops has the ordinal of its loop instance as `row`; a table of segments counts its rows from 1. It also keeps a stack of the open instances (`project/edges.rs`), so each instance that opens inside another adds one row to the `edges` table. |
 | Element checks | | `project/check.rs` | Checks every element the spec defines: required, type, length, code list, components; then the segment's syntax rules on which elements are present. |
 | Table fill | | `project/fill.rs`, `spec/read_index.rs` | Fills the spec's tables through the spec's read index: per segment id and loop, the columns the captured segment feeds, each with its place, conditions and pick, and the elements some column reads. An element no column reads is checked but not kept. |
 | Structure checker | `StructureChecker` | `check/` | Reports unknown segments, implicit and unterminated loops. It takes the loop path of its diagnostics from `named_lineage` over the engine's open path. |
@@ -130,7 +130,7 @@ Each stage has one module. Look one up here:
 | Occurrences | | `check/occurrences.rs` | Occurrence counts and order. |
 | Balance | | `check/balance.rs` | Amounts that do not balance. |
 | Hierarchy | | `check/hierarchy.rs` | The ids and parent pointers of hierarchical levels against the nesting, checked as each level opens. |
-| Result | `Tables`, `Vec<Diagnostic>` | `column/`, `diagnostic/` | `Tables` are Arrow-shaped columns, each row pointing at the row of the table that encloses it. |
+| Result | `Tables`, `Vec<Diagnostic>` | `column/`, `diagnostic/` | `Tables` are Arrow-shaped columns, each row pointing at the `row` of the table that encloses it. The `edges` table comes last and relates every loop instance that has a parent to its parent; its loop and kind columns are coded (`Coded`). |
 | Summaries | `summarize`, `Spec::summaries` | `summary/` | Computes the summaries the spec declares over the tables. |
 
 **The order inside `Processor::feed` is a contract.** Both consumers read the events alone, so the
@@ -215,6 +215,7 @@ each call. A spec that cannot be written is refused with a `PlanError` holding e
 | Step | Function | File | What it can raise |
 |---|---|---|---|
 | Bind | `bind` | `write/data.rs` | Matches the caller's tables and columns to the spec's. A table the spec does not define comes from `Spec::require_table` as `UnknownTable`. A column it does not have is an `UnknownColumn` from `spec::require_column` over `table_columns`. Both errors are in `spec/unknown.rs`, held by `WriteError`. `TableDef::require_column` is the same lookup over the declared columns only; the bindings call these instead of searching. |
+| Edges | `read_edges`, `Lineage`, `checked_edges` | `write/edges.rs`, `write/lineage.rs`, `write/settle.rs` | Reads a given `edges` table and checks it against the spec (`edges.rs`), keeps the edges of the rows the tables hold (`lineage.rs`) and checks them against the reference columns (`settle.rs`), in this order: its shape, the rows it names, its agreement with the columns. The first fault of the first check that fails is a `WriteError`. An empty reference column of a table anchored on a loop takes its value from the edges. |
 | Nest | `nest` | `write/nest.rs` | Nests the rows under their parent rows by their reference columns. |
 | Layout | `Layout::new` | `write/layout.rs` | Works out the order of segments and loops. |
 | Emit | `Emitter::run` | `write/emit.rs` | Walks the loops and writes the bytes, recording which cell each written element came from. |
@@ -596,6 +597,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | hierarchical level | A loop whose trigger segment declares a `hierarchy` (the X12 `HL`): its id counts up from 1 within the nearest enclosing loop that is not a level, and its parent pointer names the level it opens under. | `spec/elements.rs` (`Hierarchy`), `check/hierarchy.rs` |
 | loop tree | The tree of loop instances built from events; node 0 is the root. | `tree/` |
 | instance / ordinal | One occurrence of a loop in the file, numbered by the engine in opening order (`InstanceId`) / its 1-based number among the occurrences of that loop (`ordinal_in_stream`, the `2` of `2100#2`). | `engine/` (`Instance`), `LoopRef` |
+| edges table | One row for each loop instance that has a parent: its loop and ordinal, its parent's, and the kind of link (`nesting`). The interchange is the root and has no row. The projector builds it; the writer accepts and checks one. | `project/`, `write/` |
 | projection / projector | Filling the spec's tables from the event stream through the read index, with element checks. | `project/` |
 | place | Where one declared column reads, compiled once with the spec (`ColumnPlace`): its target, type, the loops it reads and in each the occurrence (`OccurrencePlace`: named, chosen by its segment and where, or unplaced with the reason). The reader reads it and the writer writes it. | `spec/places.rs`, `spec_load/places.rs` |
 | read index | Per loop and segment id, what reading a file needs from the places: the tables a loop anchors, the values that start over, the elements some column reads and the columns each captured segment feeds (`Watcher`). | `spec/read_index.rs` |

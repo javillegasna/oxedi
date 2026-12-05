@@ -53,6 +53,8 @@ and 999. The plan:
 
 ## Available now
 
+- **Every reading has an `edges` table** that relates each loop instance to its parent, and rows
+  are numbered by their loop's ordinal. See [Tables and columns](reference/tables.md#edges).
 - **Hierarchical (HL) ids and parent pointers are checked against the nesting.** A spec declares
   which elements are a level's id and parent; the 837P does. See
   [Diagnostics](python/diagnostics.md).

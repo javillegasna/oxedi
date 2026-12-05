@@ -1,0 +1,15 @@
+{
+  "package": {"format": 3, "id": "oxedi/envelope/005010", "layers": ["envelope"], "bases": []},
+  "spec": {
+    "segments": {
+      "GS": {"elements": {
+        "1": {"name": "functional_identifier_code", "type": "ID", "usage": "required", "min": 2, "max": 2},
+        "8": {"name": "version_release_industry_identifier_code", "type": "AN", "usage": "required", "min": 1, "max": 12}
+      }},
+      "ST": {"elements": {
+        "1": {"name": "transaction_set_identifier_code", "type": "ID", "usage": "required", "min": 3, "max": 3},
+        "3": {"name": "implementation_convention_reference", "type": "AN", "min": 1, "max": 35}
+      }}
+    }
+  }
+}

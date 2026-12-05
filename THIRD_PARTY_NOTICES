@@ -41,7 +41,7 @@ https://github.com/azoner/pyx12
 
 Used in: the package files under crates/oxedi_core/specs/oxedi/
 (element usage, lengths and code lists derived from its 835 transaction maps,
-dataele.xml and codes.xml), and every package that tools/packages generates from
+its 837 professional map 837.5010.X222.A1.xml, dataele.xml and codes.xml), and every package that tools/packages generates from
 its maps. The maps themselves are read from the installed package by
 tools/packages and are not copied into the repository.
 

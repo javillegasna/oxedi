@@ -24,12 +24,12 @@ fn at_finds_the_fallbacks_set_at_a_version() {
 #[test]
 fn an_unknown_set_is_unknown_version() {
     let identity = Identity {
-        transaction: "837",
+        transaction: "277",
         version: Version::V5010,
     };
     assert_eq!(
         builtin(identity).unwrap_err().to_string(),
-        r#"unknown version "5010"; no built-in spec covers transaction "837""#
+        r#"unknown version "5010"; no built-in spec covers transaction "277""#
     );
 }
 

@@ -35,8 +35,17 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
   that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
   refused. Package format 5 carries it.
+- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map, is chosen
+  when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
+  `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops
+  and report its diagnostics, where they read it as an 835 before. It has no tables yet:
+  `result.tables` is empty, a table asked for by name raises `KeyError`, and the viewer shows no
+  table. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
+  `Spec.builtin` still names the 835.
 
 ### Changed
+- The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
+  spec built on it, the 835 included, also defines the 837P's segments.
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required
   rule's elements (a rule whose elements have no column and no code to write), is now refused for
   writing, with a remedy that says which columns to add or remove.

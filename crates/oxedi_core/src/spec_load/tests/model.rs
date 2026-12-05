@@ -279,8 +279,8 @@ fn every_shipped_spec_reads_into_its_model() {
         .map(|builtin| builtin.model().unwrap())
         .chain([SpecModel::from_json(test_support::SPEC).unwrap()])
         .collect();
-    assert_eq!(models.len(), 3);
-    for (model, name) in models.iter().zip(["835", "835", "t"]) {
+    assert_eq!(models.len(), 4);
+    for (model, name) in models.iter().zip(["835", "835", "837", "t"]) {
         assert_eq!(model.name, name);
     }
 }

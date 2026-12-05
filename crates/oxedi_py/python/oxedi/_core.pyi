@@ -858,8 +858,10 @@ class Spec:
     @staticmethod
     def builtin_packages() -> builtins.list[builtins.str]:
         r"""
-        The package texts the library ships: the 5010 stack, then the 4010
-        editions. They are the pool of `Spec.from_packages` and `validate_stack`.
+        The package texts the library ships: the 835 5010 stack, then the 4010
+        editions, then the 837P's transaction set and guide over the 5010
+        envelope and dictionary. They are the pool of `Spec.from_packages` and
+        `validate_stack`.
         """
     def patch(self, patch: builtins.str | _json.JsonObject) -> Spec:
         r"""

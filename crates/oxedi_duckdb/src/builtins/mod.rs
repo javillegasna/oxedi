@@ -169,6 +169,19 @@ impl Builtins {
         self.schemas.iter()
     }
 
+    /// The schema of every built-in of the default built-in's transaction
+    /// set: the ones `read_835` binds.
+    #[cfg(test)]
+    pub fn of_the_fallback_set(&self) -> impl Iterator<Item = &SpecSchema> {
+        let set = Identity::fallback().transaction;
+        self.schemas
+            .iter()
+            .filter(move |schema| match schema.origin {
+                Origin::Builtin(builtin) => builtin.transaction.as_str() == set,
+                Origin::Packages { .. } => false,
+            })
+    }
+
     /// The schema of the registry's default built-in.
     #[cfg(test)]
     pub fn fallback(&self) -> &SpecSchema {

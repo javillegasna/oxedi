@@ -100,7 +100,9 @@ impl Builtin {
 }
 
 impl Builtin {
-    /// Every package text the crate ships: the 5010 stack, then the 4010 editions.
+    /// Every package text the crate ships: the 835 5010 stack, then the 4010
+    /// editions, then the 837P's transaction set and guide over the 5010
+    /// envelope and dictionary.
     pub fn packages() -> &'static [&'static str] {
         &PACKAGES
     }
@@ -123,8 +125,9 @@ impl Spec {
     }
 }
 
-/// Every package the crate ships: the 5010 stack, then the 4010's.
-pub(in crate::spec_load) const PACKAGES: [&str; 8] = [
+/// Every package the crate ships: the 835 5010 stack, then the 4010's, then
+/// the 837P's own two.
+pub(in crate::spec_load) const PACKAGES: [&str; 10] = [
     include_str!("../../specs/oxedi/envelope/005010.json"),
     include_str!("../../specs/oxedi/dictionary/005010.json"),
     include_str!("../../specs/oxedi/transaction-set/005010/835.json"),
@@ -133,14 +136,23 @@ pub(in crate::spec_load) const PACKAGES: [&str; 8] = [
     include_str!("../../specs/oxedi/envelope/004010.json"),
     include_str!("../../specs/oxedi/dictionary/004010.json"),
     include_str!("../../specs/oxedi/guide/004010/835/X091A1.json"),
+    include_str!("../../specs/oxedi/transaction-set/005010/837.json"),
+    include_str!("../../specs/oxedi/guide/005010/837/X222A1.json"),
 ];
 
-/// The 5010 stack is the first `FIVE` of `PACKAGES`.
+/// The 835 5010 stack is the first `FIVE` of `PACKAGES`.
 const FIVE: usize = 5;
+
+/// The 835 4010 is its editions over the 5010 stack: the first `EIGHT` of
+/// `PACKAGES`.
+const EIGHT: usize = 8;
+
+/// The 837P: its transaction set and guide over the 5010 envelope and dictionary.
+const P837: [&str; 4] = [PACKAGES[0], PACKAGES[1], PACKAGES[8], PACKAGES[9]];
 
 /// The package texts of each built-in, bases first and the top last; the
 /// fallback comes first.
-const BUILTINS: [&[&str]; 2] = [PACKAGES.split_at(FIVE).0, &PACKAGES];
+const BUILTINS: [&[&str]; 3] = [PACKAGES.split_at(FIVE).0, PACKAGES.split_at(EIGHT).0, &P837];
 
 // The value a built-in is: the spec of each package merged in order under the
 // name the top package's id gives. The packages' headers are not checked here;

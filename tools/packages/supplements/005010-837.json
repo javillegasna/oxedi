@@ -1,0 +1,16 @@
+[
+  {
+    "package": "oxedi/guide/005010/837/X222A1",
+    "reason": "no map declares which element selects the guide",
+    "patch": {
+      "version": {"segment": "GS", "element": 8}
+    }
+  },
+  {
+    "package": "oxedi/guide/005010/837/X222A1",
+    "reason": "the 837P map's ISA loop keeps the 4010 code list of ISA11 (U, the standards identifier); in 5010 ISA11 is the repetition separator, which pyx12 checks against its 00501 control map with no code list",
+    "patch": {
+      "segments": {"ISA": {"elements": {"11": {"codes": null}}}}
+    }
+  }
+]

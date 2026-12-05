@@ -224,10 +224,53 @@ fn get_finds_no_builtin_for_another_id() {
 #[test]
 fn the_shipped_packages_are_the_texts_of_the_built_ins_stacks() {
     let packages = Builtin::packages();
-    assert_eq!(packages.len(), 8);
+    assert_eq!(packages.len(), 10);
     for builtin in Builtin::all() {
         for text in builtin.chain() {
             assert!(packages.contains(text), "{}", builtin.id);
         }
     }
+}
+
+#[test]
+fn the_837p_is_chosen_from_gs08() {
+    let header = |gs08: &str, st01: &str| {
+        format!(
+            "ISA*00*          *00*          *ZZ*A              *ZZ*B              *200101*1200*^*00501*000000001*0*P*:~GS*HC*S*R*20260101*1200*1*X*{gs08}~ST*{st01}*0001*{gs08}~"
+        )
+    };
+    let chosen = |text: String| {
+        let document = Document::parse(text.into_bytes()).unwrap();
+        Builtin::select(document.segments()).id.to_string()
+    };
+    assert_eq!(
+        chosen(header("005010X222A1", "837")),
+        "oxedi/guide/005010/837/X222A1"
+    );
+    assert_eq!(
+        chosen(header("005010X221A1", "835")),
+        Builtin::all()[0].id.to_string()
+    );
+}
+
+#[test]
+fn the_registry_keeps_its_order() {
+    let ids: Vec<&str> = Builtin::all().iter().map(|b| b.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "oxedi/views/005010/835/X221A1",
+            "oxedi/guide/004010/835/X091A1",
+            "oxedi/guide/005010/837/X222A1",
+        ]
+    );
+    let found = Builtin::find("837", Version::V5010).unwrap();
+    assert_eq!(found.id.as_str(), "oxedi/guide/005010/837/X222A1");
+    assert_eq!(Builtin::versions("837"), [Version::V5010]);
+    let four = Builtin::find("835", Version::V4010).unwrap();
+    let in_837 = |text: &&str| {
+        let id = Package::from_json(text).unwrap().id().to_string();
+        id.contains("/837")
+    };
+    assert!(!four.chain().iter().any(in_837));
 }

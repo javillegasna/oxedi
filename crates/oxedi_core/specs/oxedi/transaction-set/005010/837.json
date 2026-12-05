@@ -1,0 +1,456 @@
+{
+  "package": {
+    "format": 5,
+    "id": "oxedi/transaction-set/005010/837",
+    "layers": ["transaction-set"],
+    "bases": ["oxedi/dictionary/005010"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_of_hierarchical_transaction": {"segment": "BHT", "pos": 10100}
+      }
+    },
+    "1000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "NM1", "where": {"1": "41"} },
+      "occurrences": {
+        "submitter_name": {"segment": "NM1", "pos": 10200},
+        "submitter_edi_contact_information": {"segment": "PER", "pos": 10450}
+      }
+    },
+    "1000B": {
+      "parent": "transaction",
+      "trigger": { "segment": "NM1", "where": {"1": "40"} },
+      "occurrences": {
+        "receiver_name": {"segment": "NM1", "pos": 10200}
+      }
+    },
+    "2000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "HL", "where": {"3": "20"} },
+      "occurrences": {
+        "billing_provider_hierarchical_level": {"segment": "HL", "pos": 20010},
+        "billing_provider_specialty_information": {"segment": "PRV", "pos": 20030},
+        "foreign_currency_information": {"segment": "CUR", "pos": 20100}
+      }
+    },
+    "2010AA": {
+      "parent": "2000A",
+      "trigger": { "segment": "NM1", "where": {"1": "85"} },
+      "occurrences": {
+        "billing_provider_name": {"segment": "NM1", "pos": 20150},
+        "billing_provider_address": {"segment": "N3", "pos": 20250},
+        "billing_provider_city_state_zip_code": {"segment": "N4", "pos": 20300},
+        "billing_provider_tax_identification": {"segment": "REF", "pos": 20350},
+        "billing_provider_upin_license_information": {"segment": "REF", "pos": 20350},
+        "billing_provider_contact_information": {"segment": "PER", "pos": 20400}
+      }
+    },
+    "2010AB": {
+      "parent": "2000A",
+      "trigger": { "segment": "NM1", "where": {"1": "87"} },
+      "occurrences": {
+        "pay_to_address_name": {"segment": "NM1", "pos": 20150},
+        "pay_to_address_address": {"segment": "N3", "pos": 20250},
+        "pay_to_address_city_state_zip_code": {"segment": "N4", "pos": 20300}
+      }
+    },
+    "2010AC": {
+      "parent": "2000A",
+      "trigger": { "segment": "NM1", "where": {"1": "PE"} },
+      "occurrences": {
+        "pay_to_plan_name": {"segment": "NM1", "pos": 20150},
+        "pay_to_plan_address": {"segment": "N3", "pos": 20250},
+        "pay_to_plan_city_state_zip_code": {"segment": "N4", "pos": 20300},
+        "pay_to_plan_secondary_identification": {"segment": "REF", "pos": 20350},
+        "pay_to_plan_tax_identification_number": {"segment": "REF", "pos": 20350}
+      }
+    },
+    "2000B": {
+      "parent": "2000A",
+      "trigger": { "segment": "HL", "where": {"3": "22"} },
+      "occurrences": {
+        "subscriber_hierarchical_level": {"segment": "HL", "pos": 20010},
+        "subscriber_information": {"segment": "SBR", "pos": 20050},
+        "patient_information": {"segment": "PAT", "pos": 20070}
+      }
+    },
+    "2010BA": {
+      "parent": "2000B",
+      "trigger": { "segment": "NM1", "where": {"1": "IL"} },
+      "occurrences": {
+        "subscriber_name": {"segment": "NM1", "pos": 20150},
+        "subscriber_address": {"segment": "N3", "pos": 20250},
+        "subscriber_city_state_zip_code": {"segment": "N4", "pos": 20300},
+        "subscriber_demographic_information": {"segment": "DMG", "pos": 20320},
+        "subscriber_secondary_identification": {"segment": "REF", "pos": 20350},
+        "property_and_casualty_claim_number": {"segment": "REF", "pos": 20350},
+        "property_and_casualty_subscriber_contact_information": {"segment": "PER", "pos": 20400}
+      }
+    },
+    "2010BB": {
+      "parent": "2000B",
+      "trigger": { "segment": "NM1", "where": {"1": "PR"} },
+      "occurrences": {
+        "payer_name": {"segment": "NM1", "pos": 20150},
+        "payer_address": {"segment": "N3", "pos": 20250},
+        "payer_city_state_zip_code": {"segment": "N4", "pos": 20300},
+        "payer_secondary_identification": {"segment": "REF", "pos": 20350},
+        "billing_provider_secondary_identification": {"segment": "REF", "pos": 20350}
+      }
+    },
+    "2300": {
+      "parent": ["2000B", "2000C"],
+      "trigger": { "segment": "CLM" },
+      "occurrences": {
+        "claim_information": {"segment": "CLM", "pos": 21300},
+        "date_onset_of_current_illness_or_symptom": {"segment": "DTP", "pos": 21350},
+        "date_initial_treatment_date": {"segment": "DTP", "pos": 21350},
+        "date_last_seen_date": {"segment": "DTP", "pos": 21350},
+        "date_acute_manifestation": {"segment": "DTP", "pos": 21350},
+        "date_accident": {"segment": "DTP", "pos": 21350},
+        "date_last_menstrual_period": {"segment": "DTP", "pos": 21350},
+        "date_last_x_ray_date": {"segment": "DTP", "pos": 21350},
+        "date_hearing_and_vision_prescription_date": {"segment": "DTP", "pos": 21350},
+        "date_disability_dates": {"segment": "DTP", "pos": 21350},
+        "date_last_worked": {"segment": "DTP", "pos": 21350},
+        "date_authorized_return_to_work": {"segment": "DTP", "pos": 21350},
+        "date_admission": {"segment": "DTP", "pos": 21350},
+        "date_discharge": {"segment": "DTP", "pos": 21350},
+        "date_assumed_and_relinquished_care_dates": {"segment": "DTP", "pos": 21350},
+        "date_property_and_casualty_date_of_first_contact": {"segment": "DTP", "pos": 21350},
+        "date_repricer_received_date": {"segment": "DTP", "pos": 21350},
+        "claim_supplemental_information": {"segment": "PWK", "pos": 21550},
+        "contract_information": {"segment": "CN1", "pos": 21600},
+        "patient_amount_paid": {"segment": "AMT", "pos": 21750},
+        "service_authorization_exception_code": {"segment": "REF", "pos": 21800},
+        "mandatory_medicare_section_4081_crossover_indicator": {"segment": "REF", "pos": 21800},
+        "mammography_certification_number": {"segment": "REF", "pos": 21800},
+        "referral_number": {"segment": "REF", "pos": 21800},
+        "prior_authorization": {"segment": "REF", "pos": 21800},
+        "payer_claim_control_number": {"segment": "REF", "pos": 21800},
+        "clinical_laboratory_improvement_amendment_clia_number": {"segment": "REF", "pos": 21800},
+        "repriced_claim_number": {"segment": "REF", "pos": 21800},
+        "adjusted_repriced_claim_number": {"segment": "REF", "pos": 21800},
+        "investigational_device_exemption_number": {"segment": "REF", "pos": 21800},
+        "claim_identifier_for_transmission_intermediaries": {"segment": "REF", "pos": 21800},
+        "medical_record_number": {"segment": "REF", "pos": 21800},
+        "demonstration_project_identifier": {"segment": "REF", "pos": 21800},
+        "care_plan_oversight": {"segment": "REF", "pos": 21800},
+        "file_information": {"segment": "K3", "pos": 21850},
+        "claim_note": {"segment": "NTE", "pos": 21900},
+        "ambulance_transport_information": {"segment": "CR1", "pos": 21950},
+        "spinal_manipulation_service_information": {"segment": "CR2", "pos": 22000},
+        "ambulance_certification": {"segment": "CRC", "pos": 22200},
+        "patient_condition_information_vision": {"segment": "CRC", "pos": 22200},
+        "homebound_indicator": {"segment": "CRC", "pos": 22200},
+        "epsdt_referral": {"segment": "CRC", "pos": 22200},
+        "health_care_diagnosis_code": {"segment": "HI", "pos": 22310},
+        "anesthesia_related_procedure": {"segment": "HI", "pos": 22310},
+        "condition_information": {"segment": "HI", "pos": 22310},
+        "claim_pricing_repricing_information": {"segment": "HCP", "pos": 22410}
+      }
+    },
+    "2310A": {
+      "parent": "2300",
+      "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} },
+      "occurrences": {
+        "referring_provider_name": {"segment": "NM1", "pos": 22500},
+        "referring_provider_secondary_identification": {"segment": "REF", "pos": 22710}
+      }
+    },
+    "2310B": {
+      "parent": "2300",
+      "trigger": { "segment": "NM1", "where": {"1": "82"} },
+      "occurrences": {
+        "rendering_provider_name": {"segment": "NM1", "pos": 22500},
+        "rendering_provider_specialty_information": {"segment": "PRV", "pos": 22550},
+        "rendering_provider_secondary_identification": {"segment": "REF", "pos": 22710}
+      }
+    },
+    "2310C": {
+      "parent": "2300",
+      "trigger": { "segment": "NM1", "where": {"1": "77"} },
+      "occurrences": {
+        "service_facility_location_name": {"segment": "NM1", "pos": 22500},
+        "service_facility_location_address": {"segment": "N3", "pos": 22650},
+        "service_facility_location_city_state_zip_code": {"segment": "N4", "pos": 22700},
+        "service_facility_location_secondary_identification": {"segment": "REF", "pos": 22710},
+        "service_facility_contact_information": {"segment": "PER", "pos": 22750}
+      }
+    },
+    "2310D": {
+      "parent": "2300",
+      "trigger": { "segment": "NM1", "where": {"1": "DQ"} },
+      "occurrences": {
+        "supervising_provider_name": {"segment": "NM1", "pos": 22500},
+        "supervising_provider_secondary_identification": {"segment": "REF", "pos": 22710}
+      }
+    },
+    "2310E": {
+      "parent": "2300",
+      "trigger": { "segment": "NM1", "where": {"1": "PW"} },
+      "occurrences": {
+        "ambulance_pick_up_location": {"segment": "NM1", "pos": 22500},
+        "ambulance_pick_up_location_address": {"segment": "N3", "pos": 22650},
+        "ambulance_pick_up_location_city_state_zip_code": {"segment": "N4", "pos": 22700}
+      }
+    },
+    "2310F": {
+      "parent": "2300",
+      "trigger": { "segment": "NM1", "where": {"1": "45"} },
+      "occurrences": {
+        "ambulance_drop_off_location": {"segment": "NM1", "pos": 22500},
+        "ambulance_drop_off_location_address": {"segment": "N3", "pos": 22650},
+        "ambulance_drop_off_location_city_state_zip_code": {"segment": "N4", "pos": 22700}
+      }
+    },
+    "2320": {
+      "parent": "2300",
+      "trigger": { "segment": "SBR" },
+      "occurrences": {
+        "other_subscriber_information": {"segment": "SBR", "pos": 22900},
+        "claim_level_adjustments": {"segment": "CAS", "pos": 22950},
+        "coordination_of_benefits_cob_payer_paid_amount": {"segment": "AMT", "pos": 23000},
+        "coordination_of_benefits_cob_total_non_covered_amount": {"segment": "AMT", "pos": 23000},
+        "remaining_patient_liability": {"segment": "AMT", "pos": 23000},
+        "other_insurance_coverage_information": {"segment": "OI", "pos": 23100},
+        "outpatient_adjudication_information": {"segment": "MOA", "pos": 23200}
+      }
+    },
+    "2330A": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": "IL"} },
+      "occurrences": {
+        "other_subscriber_name": {"segment": "NM1", "pos": 23250},
+        "other_subscriber_address": {"segment": "N3", "pos": 23320},
+        "other_subscriber_city_state_zip_code": {"segment": "N4", "pos": 23400},
+        "other_subscriber_secondary_identification": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2330B": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": "PR"} },
+      "occurrences": {
+        "other_payer_name": {"segment": "NM1", "pos": 23250},
+        "other_payer_address": {"segment": "N3", "pos": 23320},
+        "other_payer_city_state_zip_code": {"segment": "N4", "pos": 23400},
+        "claim_check_or_remittance_date": {"segment": "DTP", "pos": 23450},
+        "other_payer_secondary_identifier": {"segment": "REF", "pos": 23550},
+        "other_payer_prior_authorization_number": {"segment": "REF", "pos": 23550},
+        "other_payer_referral_number": {"segment": "REF", "pos": 23550},
+        "other_payer_claim_adjustment_indicator": {"segment": "REF", "pos": 23550},
+        "other_payer_claim_control_number": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2330C": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} },
+      "occurrences": {
+        "other_payer_referring_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_referring_provider_secondary_identification": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2330D": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": "82"} },
+      "occurrences": {
+        "other_payer_rendering_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_rendering_provider_secondary_identification": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2330E": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": "77"} },
+      "occurrences": {
+        "other_payer_service_facility_location": {"segment": "NM1", "pos": 23250},
+        "other_payer_service_facility_location_secondary_identification": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2330F": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": "DQ"} },
+      "occurrences": {
+        "other_payer_supervising_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_supervising_provider_secondary_identification": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2330G": {
+      "parent": "2320",
+      "trigger": { "segment": "NM1", "where": {"1": "85"} },
+      "occurrences": {
+        "other_payer_billing_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_billing_provider_secondary_identification": {"segment": "REF", "pos": 23550}
+      }
+    },
+    "2400": {
+      "parent": "2300",
+      "trigger": { "segment": "LX" },
+      "occurrences": {
+        "service_line_number": {"segment": "LX", "pos": 23650},
+        "professional_service": {"segment": "SV1", "pos": 23700},
+        "durable_medical_equipment_service": {"segment": "SV5", "pos": 24000},
+        "line_supplemental_information": {"segment": "PWK", "pos": 24200},
+        "durable_medical_equipment_certificate_of_medical_necessity_indicator": {"segment": "PWK", "pos": 24200},
+        "ambulance_transport_information": {"segment": "CR1", "pos": 24250},
+        "durable_medical_equipment_certification": {"segment": "CR3", "pos": 24350},
+        "ambulance_certification": {"segment": "CRC", "pos": 24500},
+        "hospice_employee_indicator": {"segment": "CRC", "pos": 24500},
+        "condition_indicator_durable_medical_equipment": {"segment": "CRC", "pos": 24500},
+        "date_service_date": {"segment": "DTP", "pos": 24550},
+        "date_prescription_date": {"segment": "DTP", "pos": 24550},
+        "date_certification_revision_recertification_date": {"segment": "DTP", "pos": 24550},
+        "date_begin_therapy_date": {"segment": "DTP", "pos": 24550},
+        "date_last_certification_date": {"segment": "DTP", "pos": 24550},
+        "date_last_seen_date": {"segment": "DTP", "pos": 24550},
+        "date_test_date": {"segment": "DTP", "pos": 24550},
+        "date_shipped_date": {"segment": "DTP", "pos": 24550},
+        "date_last_x_ray_date": {"segment": "DTP", "pos": 24550},
+        "date_initial_treatment_date": {"segment": "DTP", "pos": 24550},
+        "ambulance_patient_count": {"segment": "QTY", "pos": 24600},
+        "obstetric_anesthesia_additional_units": {"segment": "QTY", "pos": 24600},
+        "test_result": {"segment": "MEA", "pos": 24620},
+        "contract_information": {"segment": "CN1", "pos": 24650},
+        "repriced_line_item_reference_number": {"segment": "REF", "pos": 24700},
+        "adjusted_repriced_line_item_reference_number": {"segment": "REF", "pos": 24700},
+        "prior_authorization": {"segment": "REF", "pos": 24700},
+        "line_item_control_number": {"segment": "REF", "pos": 24700},
+        "mammography_certification_number": {"segment": "REF", "pos": 24700},
+        "clinical_laboratory_improvement_amendment_clia_number": {"segment": "REF", "pos": 24700},
+        "referring_clinical_laboratory_improvement_amendment_clia_facility_identification": {"segment": "REF", "pos": 24700},
+        "immunization_batch_number": {"segment": "REF", "pos": 24700},
+        "referral_number": {"segment": "REF", "pos": 24700},
+        "sales_tax_amount": {"segment": "AMT", "pos": 24750},
+        "postage_claimed_amount": {"segment": "AMT", "pos": 24750},
+        "file_information": {"segment": "K3", "pos": 24800},
+        "line_note": {"segment": "NTE", "pos": 24850},
+        "third_party_organization_notes": {"segment": "NTE", "pos": 24850},
+        "purchased_service_information": {"segment": "PS1", "pos": 24880},
+        "line_pricing_repricing_information": {"segment": "HCP", "pos": 24920}
+      }
+    },
+    "2410": {
+      "parent": "2400",
+      "trigger": { "segment": "LIN" },
+      "occurrences": {
+        "drug_identification": {"segment": "LIN", "pos": 24930},
+        "drug_quantity": {"segment": "CTP", "pos": 24940},
+        "prescription_or_compound_drug_association_number": {"segment": "REF", "pos": 24950}
+      }
+    },
+    "2420A": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "82"} },
+      "occurrences": {
+        "rendering_provider_name": {"segment": "NM1", "pos": 25000},
+        "rendering_provider_specialty_information": {"segment": "PRV", "pos": 25050},
+        "rendering_provider_secondary_identification": {"segment": "REF", "pos": 25250}
+      }
+    },
+    "2420B": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "QB"} },
+      "occurrences": {
+        "purchased_service_provider_name": {"segment": "NM1", "pos": 25000},
+        "purchased_service_provider_secondary_identification": {"segment": "REF", "pos": 25250}
+      }
+    },
+    "2420C": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "77"} },
+      "occurrences": {
+        "service_facility_location_name": {"segment": "NM1", "pos": 25000},
+        "service_facility_location_address": {"segment": "N3", "pos": 25140},
+        "service_facility_location_city_state_zip_code": {"segment": "N4", "pos": 25200},
+        "service_facility_location_secondary_identification": {"segment": "REF", "pos": 25250}
+      }
+    },
+    "2420D": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "DQ"} },
+      "occurrences": {
+        "supervising_provider_name": {"segment": "NM1", "pos": 25000},
+        "supervising_provider_secondary_identification": {"segment": "REF", "pos": 25250}
+      }
+    },
+    "2420E": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "DK"} },
+      "occurrences": {
+        "ordering_provider_name": {"segment": "NM1", "pos": 25000},
+        "ordering_provider_address": {"segment": "N3", "pos": 25140},
+        "ordering_provider_city_state_zip_code": {"segment": "N4", "pos": 25200},
+        "ordering_provider_secondary_identification": {"segment": "REF", "pos": 25250},
+        "ordering_provider_contact_information": {"segment": "PER", "pos": 25300}
+      }
+    },
+    "2420F": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} },
+      "occurrences": {
+        "referring_provider_name": {"segment": "NM1", "pos": 25000},
+        "referring_provider_secondary_identification": {"segment": "REF", "pos": 25250}
+      }
+    },
+    "2420G": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "PW"} },
+      "occurrences": {
+        "ambulance_pick_up_location": {"segment": "NM1", "pos": 25000},
+        "ambulance_pick_up_location_address": {"segment": "N3", "pos": 25140},
+        "ambulance_pick_up_location_city_state_zip_code": {"segment": "N4", "pos": 25200}
+      }
+    },
+    "2420H": {
+      "parent": "2400",
+      "trigger": { "segment": "NM1", "where": {"1": "45"} },
+      "occurrences": {
+        "ambulance_drop_off_location": {"segment": "NM1", "pos": 25000},
+        "ambulance_drop_off_location_address": {"segment": "N3", "pos": 25140},
+        "ambulance_drop_off_location_city_state_zip_code": {"segment": "N4", "pos": 25200}
+      }
+    },
+    "2430": {
+      "parent": "2400",
+      "trigger": { "segment": "SVD" },
+      "occurrences": {
+        "line_adjudication_information": {"segment": "SVD", "pos": 25400},
+        "line_adjustment": {"segment": "CAS", "pos": 25450},
+        "line_check_or_remittance_date": {"segment": "DTP", "pos": 25500},
+        "remaining_patient_liability": {"segment": "AMT", "pos": 25505}
+      }
+    },
+    "2440": {
+      "parent": "2400",
+      "trigger": { "segment": "LQ" },
+      "occurrences": {
+        "form_identification_code": {"segment": "LQ", "pos": 25510},
+        "supporting_documentation": {"segment": "FRM", "pos": 25520}
+      }
+    },
+    "2000C": {
+      "parent": "2000B",
+      "trigger": { "segment": "HL", "where": {"3": "23"} },
+      "occurrences": {
+        "patient_hierarchical_level": {"segment": "HL", "pos": 20010},
+        "patient_information": {"segment": "PAT", "pos": 20070}
+      }
+    },
+    "2010CA": {
+      "parent": "2000C",
+      "trigger": { "segment": "NM1", "where": {"1": "QC"} },
+      "occurrences": {
+        "patient_name": {"segment": "NM1", "pos": 20150},
+        "patient_address": {"segment": "N3", "pos": 20250},
+        "patient_city_state_zip_code": {"segment": "N4", "pos": 20300},
+        "patient_demographic_information": {"segment": "DMG", "pos": 20320},
+        "property_and_casualty_claim_number": {"segment": "REF", "pos": 20350},
+        "property_and_casualty_patient_identifier": {"segment": "REF", "pos": 20350},
+        "property_and_casualty_patient_contact_information": {"segment": "PER", "pos": 20400}
+      }
+    }
+  }
+}
+}

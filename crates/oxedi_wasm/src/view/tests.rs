@@ -217,6 +217,15 @@ fn a_4010_file_uses_the_4010_spec() {
 }
 
 #[test]
+fn an_837p_file_uses_the_837p_spec_and_shows_no_table() {
+    let professional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~\
+        GS*HC*SENDER*RECEIVER*20260101*1200*1*X*005010X222A1~ST*837*0001*005010X222A1~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let view = view(professional).expect("view");
+    assert_eq!(view.spec_version.as_deref(), Some("005010X222A1"));
+    assert!(view.tables.is_empty(), "{:?}", view.tables);
+}
+
+#[test]
 fn a_null_cell_is_none_and_a_value_is_its_text() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../oxedi_core/tests/fixtures/balanced_5010_sample.txt");

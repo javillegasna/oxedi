@@ -17,13 +17,13 @@ class NamesTest(unittest.TestCase):
         ]
         for text, name in cases:
             with self.subTest(text=text):
-                self.assertEqual(snake(text), name)
+                self.assertEqual(snake(text, "here"), name)
 
     def test_a_name_without_letters_or_digits_is_refused(self):
         with self.assertRaises(PackageError) as raised:
-            snake(" / ")
+            snake(" / ", "here · occurrence name")
         self.assertEqual(
-            str(raised.exception), 'name " / " · it holds no ASCII letter or digit · give it letters or digits'
+            str(raised.exception), 'here · occurrence name · " / " holds no ASCII letter or digit · give it letters or digits'
         )
 
     def test_unique_numbers_repeated_names_in_order(self):

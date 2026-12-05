@@ -74,6 +74,37 @@ pub const FIXTURES_837P: &[&str] = &[
     "two_billing_providers.837",
 ];
 
+/// Each 837P fixture's name and bytes, with the delimiters its ISA declares.
+pub fn fixtures_837p() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
+    FIXTURES_837P
+        .iter()
+        .map(|&name| {
+            let bytes = load_fixture_837p(name);
+            let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            (name, bytes, delims)
+        })
+        .collect()
+}
+
+/// The spec of the built-in the 837P fixture `name` declares; fails unless
+/// that built-in is the 837P's guide.
+pub fn builtin_837p(
+    name: &str,
+    bytes: &[u8],
+    delims: oxedi_core::delimiters::Delimiters,
+) -> &'static oxedi_core::spec::Spec {
+    let builtin = oxedi_core::spec_load::Builtin::select(
+        oxedi_core::tokenizer::Tokenizer::with_delimiters(bytes, delims),
+    );
+    assert_eq!(
+        builtin.id.to_string(),
+        "oxedi/guide/005010/837/X222A1",
+        "{name}: the built-in the file declares"
+    );
+    &builtin.spec
+}
+
 /// The synthetic fixture with no ISA, which takes the delimiters from the caller.
 pub const NO_ISA_FIXTURE: &str = "blue_cross_nc_sample.txt";
 

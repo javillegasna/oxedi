@@ -36,6 +36,7 @@ produced, and on a produced one that is missing.
 | Directory | Written by | Content |
 |-----------|------------|---------|
 | `golden/*.events.txt`, `*.summary.txt` | `engine_golden` | Engine events per file. Small files keep every event; the two large samples (`SUMMARY_ONLY` in `common/mod.rs`) keep a count summary. |
+| `golden/837p/` | `engine_golden` | Engine events per 837P fixture under the 837P built-in, each opening with the path of the instance it opens (`interchange#1/.../2000C#1/2300#1`). An ordinal counts the instances of its loop name from the start of the file, across transactions and copies. |
 | `golden/spec/` | `spec_golden` | The compiled definitions of each built-in spec and of the compat patch package (`edi_835_parser.json`, data of `oxedi.edi_835_parser`) (loops, segments, tables with each column's place, balancing, summaries, version, default table), one Debug line each. |
 | `golden/project/` | `project_golden` | Tables (`*.tables.txt`, or `*.tables.summary.txt` for the large samples) and diagnostics (`*.diagnostics.txt`) under the built-in spec. |
 | `golden/project/edi_835_parser/` | `project_golden` | The same tables under the compat patch package (`edi_835_parser.json`, data of `oxedi.edi_835_parser`). |
@@ -61,13 +62,14 @@ the ISA-less fragment and every sample.
 | `document_fixtures` | `Document` equals the tokenizer, borrowed and owned. | The five original fixtures |
 | `document_props` | The document yields what the tokenizer yields; its spans partition the input, and the spans derived from its compact index equal the ones recorded from framing. | Random bytes and all files |
 | `samples_fixtures` | The samples are lossless, identical through document and tokenizer, and write back byte for byte. | Samples |
+| `fixtures_837p` | The 837P fixtures are lossless and write back byte for byte; the engine captures each segment once with nothing unmatched or implicit; the loop tree gives the file back in order; no diagnostic; a claim under a patient sits under the patient. | The 837P fixtures |
 | `byte_order_mark` | A leading UTF-8 mark is trivia of segment 0 and changes nothing else but one informational diagnostic. | All files and random input |
 
 ### Structure: segments become a loop tree
 
 | Suite | Pins | Data |
 |-------|------|------|
-| `engine_golden` | The event stream per file, under the built-in spec of the version the file declares. | All files, `golden/` |
+| `engine_golden` | The event stream per file, under the built-in spec of the version the file declares. | All files, `golden/`; the 837P fixtures, `golden/837p/` |
 | `engine_invariants` | Properties of the engine that hold on any real-shaped file. | All files |
 | `engine_custom_spec` | A patch captures a segment the built-in spec does not know, and a proprietary loop opens, with no code. | Two fixtures (`trizetto_sample.rmt`, `multi_claim_sample.txt`) |
 | `check_envelope` | The known envelope anomalies, rendered in full, and nothing else. | All files |

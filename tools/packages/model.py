@@ -1,10 +1,13 @@
-"""The typed model of a package: its id, its header and the dictionary it holds, plus the
-findings a generator reports about what it could not carry over."""
+"""The typed model of a package: its id, its header and the spec it holds."""
 
 import re
 from dataclasses import dataclass
-from enum import Enum
 
+# The author of the packages this tool writes.
+AUTHOR = "oxedi"
+# The envelope package's loop of one transaction set: a transaction-set package adds the
+# segments of its tables to it as occurrences, and its top loops name it as their parent.
+TRANSACTION = "transaction"
 _AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _RELEASE = re.compile(r"[0-9]{6}")
 _TRANSACTION_SET = re.compile(r"[0-9]{3}")
@@ -106,21 +109,3 @@ class DictionaryPackage:
     header: Header
     spec: Dictionary
 
-
-class FindingKind(Enum):
-    DROPPED_RULE = "dropped syntax rule"
-    UNSTATED_RULE = "syntax rule not stated at every place"
-    CONFLICTING_DATA_ELEMENTS = "conflicting data elements"
-    CONFLICTING_NAMES = "conflicting names"
-    COMPOSITE_WITHOUT_COMPONENTS = "composite without components"
-    SEGMENT_WITHOUT_ELEMENTS = "segment without elements"
-
-
-@dataclass(frozen=True, slots=True)
-class Finding:
-    """What a generator did not carry over as the maps state it. `where` is the segment, then the
-    element or rule."""
-
-    kind: FindingKind
-    where: tuple[str, ...]
-    detail: str

@@ -1,0 +1,26 @@
+"""The findings a generator reports about what a map states and a package could not carry over
+as stated."""
+
+from dataclasses import dataclass
+from enum import Enum
+
+
+class FindingKind(Enum):
+    DROPPED_RULE = "dropped syntax rule"
+    UNSTATED_RULE = "syntax rule not stated at every place"
+    CONFLICTING_DATA_ELEMENTS = "conflicting data elements"
+    CONFLICTING_NAMES = "conflicting names"
+    COMPOSITE_WITHOUT_COMPONENTS = "composite without components"
+    SEGMENT_WITHOUT_ELEMENTS = "segment without elements"
+    LOOP_UNDER_TWO_PARENTS = "loop under two parents"
+    TRIGGER_ON_SEVERAL_CODES = "trigger on several codes"
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """What a generator did not carry over as the maps state it. `where` is the segment, then the
+    element or rule, for a dictionary finding, and the map path of the loop for a loop's."""
+
+    kind: FindingKind
+    where: tuple[str, ...]
+    detail: str

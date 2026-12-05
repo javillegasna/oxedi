@@ -3,32 +3,18 @@ union of its places over every map; what a map states per place and a package st
 taken as the model's rules say, and what is not carried over is a finding. Code lists are not
 written: a map's codes narrow the standard, which is the guide's work."""
 
-import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
+from .findings import Finding, FindingKind
 from .maps.dataele import DataElement, check
 from .maps.errors import MapError
 from .maps.model import ElementPlace, LoopKind, LoopNode, TransactionMap
 from .maps.syntax import Located, SegmentSyntax, syntax_of
-from .model import (
-    Composite,
-    Dictionary,
-    DictionaryPackage,
-    Finding,
-    FindingKind,
-    Header,
-    PackageId,
-    Segment,
-    Simple,
-)
+from .model import AUTHOR, Composite, Dictionary, DictionaryPackage, Header, PackageId, Segment, Simple
+from .names import snake, unique
 
 FORMAT = 4
-AUTHOR = "oxedi"
-
-
-def _snake(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
 def _release(maps: Sequence[TransactionMap]) -> str:
@@ -56,16 +42,6 @@ def _segments(loop: LoopNode, file: str, trail: tuple[str, ...] = ()) -> Iterato
         yield from (Located(file, here, place) for place in loop.segments)
     for child in loop.loops:
         yield from _segments(child, file, here)
-
-
-def _unique(names: Sequence[str]) -> list[str]:
-    """`name`, then `name_2`, `name_3` for a name written again."""
-    seen: dict[str, int] = {}
-    result = []
-    for name in names:
-        seen[name] = seen.get(name, 0) + 1
-        result.append(name if seen[name] == 1 else f"{name}_{seen[name]}")
-    return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,12 +78,12 @@ class _Reader:
         numbers = sorted({one.place.data_element for one in seen})
         self._conflict(FindingKind.CONFLICTING_DATA_ELEMENTS, where, "the data elements", seen, numbers)
         element = self.data_elements[numbers[0]]
-        return Simple(seen[0].place.position, _snake(element.name), element.type, element.min_length, element.max_length)
+        return Simple(seen[0].place.position, snake(element.name), element.type, element.min_length, element.max_length)
 
     def _parts(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> tuple[Simple, ...]:
         groups = _by_position([_Seen(one.located, part) for one in seen for part in one.place.parts])
         parts = [self._simple(group, (*where, f"{group[0].place.position:02d}")) for group in groups]
-        names = _unique([part.name for part in parts])
+        names = unique([part.name for part in parts])
         return tuple(Simple(p.position, name, p.type, p.min, p.max) for p, name in zip(parts, names))
 
     def _composite(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> Composite | None:
@@ -121,7 +97,7 @@ class _Reader:
                 Finding(FindingKind.COMPOSITE_WITHOUT_COMPONENTS, where, f"no place gives it components, so it is not written, at: {_labels(seen)}")
             )
             return None
-        return Composite(seen[0].place.position, _snake(names[0]), parts)
+        return Composite(seen[0].place.position, snake(names[0]), parts)
 
     def element(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> Simple | Composite | None:
         """The element of one position over its places; None for a composite no place breaks
@@ -178,7 +154,7 @@ def _syntax_findings(segment_id: str, syntax: SegmentSyntax) -> list[Finding]:
 
 
 def _renamed(elements: Sequence[Simple | Composite]) -> tuple[Simple | Composite, ...]:
-    names = _unique([e.name for e in elements])
+    names = unique([e.name for e in elements])
     return tuple(_rename(e, name) for e, name in zip(elements, names))
 
 

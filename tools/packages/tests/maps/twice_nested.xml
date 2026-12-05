@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<transaction xid="998W1">
+  <name>Invented Claim 005010X998A1</name>
+  <loop xid="GS_LOOP" type="explicit">
+    <name>Group</name><usage>R</usage><pos>0200</pos><repeat>&gt;1</repeat>
+    <segment xid="GS">
+      <name>Group Header</name><usage>R</usage><pos>0100</pos><max_use>1</max_use>
+      <element xid="GS08"><data_ele>480</data_ele><name>Version</name><usage>R</usage><seq>08</seq>
+        <valid_codes><code>005010X998A1</code></valid_codes></element>
+    </segment>
+    <loop xid="ST_LOOP" type="explicit">
+      <name>Set</name><usage>R</usage><pos>0300</pos><repeat>&gt;1</repeat>
+      <segment xid="ST">
+        <name>Set Header</name><usage>R</usage><pos>0100</pos><max_use>1</max_use>
+        <element xid="ST01"><data_ele>143</data_ele><name>Set Id</name><usage>R</usage><seq>01</seq>
+          <valid_codes><code>998</code></valid_codes></element>
+      </segment>
+      <loop xid="HEADER" type="wrapper">
+        <name>Header</name><usage>R</usage><pos>0110</pos><repeat>1</repeat>
+        <segment xid="BGN"><name>Beginning</name><usage>R</usage><pos>0200</pos><max_use>1</max_use></segment>
+        <segment xid="REF"><name>Reference</name><usage>S</usage><pos>0300</pos><max_use>1</max_use></segment>
+        <segment xid="REF"><name>Reference</name><usage>S</usage><pos>0300</pos><max_use>1</max_use></segment>
+        <segment xid="NTE"><name>Unused Note</name><usage>N</usage><pos>0400</pos><max_use>1</max_use></segment>
+      </loop>
+      <loop xid="DETAIL" type="wrapper">
+        <name>Detail</name><usage>S</usage><pos>0120</pos><repeat>&gt;1</repeat>
+        <loop xid="2000A">
+          <name>Billing</name><usage>R</usage><pos>0010</pos><repeat>&gt;1</repeat>
+          <segment xid="HL"><name>Billing Level</name><usage>R</usage><pos>0010</pos><max_use>1</max_use></segment>
+          <loop xid="2300">
+            <name>Claim</name><usage>S</usage><pos>1300</pos><repeat>100</repeat>
+            <segment xid="CLM"><name>Claim</name><usage>R</usage><pos>1300</pos><max_use>1</max_use></segment>
+          </loop>
+          <loop xid="2000B">
+            <name>Patient</name><usage>S</usage><pos>0010</pos><repeat>&gt;1</repeat>
+            <segment xid="HL"><name>Patient Level</name><usage>R</usage><pos>0010</pos><max_use>1</max_use></segment>
+            <loop xid="2300">
+              <name>Claim</name><usage>R</usage><pos>1300</pos><repeat>100</repeat>
+              <segment xid="CLM"><name>Claim</name><usage>R</usage><pos>1300</pos><max_use>1</max_use></segment>
+            </loop>
+          </loop>
+        </loop>
+      </loop>
+    </loop>
+  </loop>
+</transaction>

@@ -12,7 +12,8 @@ from tools.packages.maps.model import (
     TransactionMap,
     Usage,
 )
-from tools.packages.model import Composite, Finding, FindingKind, Simple
+from tools.packages.findings import Finding, FindingKind
+from tools.packages.model import Composite, Simple
 
 DATA = {
     "98": DataElement("98", "Entity Code", "ID", 2, 3),

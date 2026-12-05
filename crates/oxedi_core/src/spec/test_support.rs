@@ -84,6 +84,23 @@ pub(crate) fn nested() -> Spec {
     Spec::from_json(NESTED).unwrap()
 }
 
+/// `top` holds `a`, `a` holds `b`, `b` holds `c`, and `claim` sits under `b`
+/// and under `c`, holding `line`. The ids: `a` 0, `b` 1, `c` 2, `claim` 3
+/// (under `b`) and 4 (under `c`), `line` 5 (under 3) and 6 (under 4), `top` 7.
+/// `b` and `c` play a subscriber and a patient, both of which may hold a claim.
+pub(crate) const TWO_PARENTS: &str = r#"{"name":"t","loops":{
+    "top":{"trigger":{"segment":"ST"},"end":"SE"},
+    "a":{"parent":"top","trigger":{"segment":"AA"}},
+    "b":{"parent":"a","trigger":{"segment":"BB"}},
+    "c":{"parent":"b","trigger":{"segment":"CC"}},
+    "claim":{"parent":["b","c"],"trigger":{"segment":"CM"}},
+    "line":{"parent":"claim","trigger":{"segment":"LN"}}
+}}"#;
+
+pub(crate) fn two_parents() -> Spec {
+    Spec::from_json(TWO_PARENTS).unwrap()
+}
+
 /// The built-in 835 at `version`, its model beside its spec.
 pub(crate) fn builtin(version: Version) -> LoadedSpec {
     Builtin::find("835", version)

@@ -8,7 +8,9 @@ use super::occurrences::{OccurrenceDef, Usage};
 use crate::element::Element;
 use crate::segment::Segment;
 
-/// Index of a loop definition inside a [`Spec`]. A `LoopId` is only
+/// Index of a loop definition inside a [`Spec`]: one copy of a loop, since a
+/// loop under several parents compiles to one definition per parent copy,
+/// each keeping the name. A `LoopId` is only
 /// meaningful for the `Spec` that produced it: using it with another spec,
 /// including one produced by [`LoadedSpec::merge_patch`](crate::spec_load::LoadedSpec::merge_patch),
 /// indexes a different loop or panics.

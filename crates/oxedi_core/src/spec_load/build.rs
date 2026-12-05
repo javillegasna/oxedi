@@ -17,7 +17,9 @@ use super::places::place_columns;
 use super::segments::compile_elements;
 use super::summaries::{compile_default_table, compile_summaries};
 use super::syntax::compile_syntax;
-use crate::spec::{DeclaredVersion, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger};
+use crate::spec::{
+    DeclaredVersion, LoopDef, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger,
+};
 
 /// How two sibling triggers relate.
 enum Relation<'t> {
@@ -215,6 +217,7 @@ impl<'m> Build<'m> {
             spec: Spec {
                 name: model.name.clone(),
                 loops: Vec::new(),
+                first_copies: Vec::new(),
                 occurrence_index: OccurrenceIndex::default(),
                 roots: Vec::new(),
                 segments: BTreeMap::new(),
@@ -238,7 +241,21 @@ fn compile_loop_headers(build: &mut Build<'_>) -> Result<(), SpecError> {
         .into_iter()
         .map(|copy| compile_loop(copy.name, &model.loops[copy.name], copy.parent))
         .collect::<Result<_, _>>()?;
+    build.spec.first_copies = first_copies(&build.spec.loops);
     Ok(())
+}
+
+/// Per loop, the first id of the contiguous run of copies its name belongs to.
+fn first_copies(loops: &[LoopDef]) -> Vec<LoopId> {
+    let mut first = 0;
+    (loops.iter().enumerate())
+        .map(|(index, def)| {
+            if loops[first].name != def.name {
+                first = index;
+            }
+            LoopId(first)
+        })
+        .collect()
 }
 
 /// Gives each loop its children and the spec its top-level loops.

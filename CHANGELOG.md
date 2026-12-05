@@ -24,7 +24,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   equal is refused, naming the shared code.
 - A loop's `parent` can list several loops (`"parent": ["2000B", "2000C"]`): the loop, with every
   loop under it, sits under each of them. A single parent stays a text. A spec whose parent lists
-  would compile to more than 4,096 loops is refused.
+  would compile to more than 4,096 loops is refused. Reading opens such a loop under the innermost
+  open parent that holds it, also when it opens implicitly, and numbers its instances across every
+  parent (`claim#3` is the third claim of the file).
 
 ### Changed
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

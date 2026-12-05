@@ -482,3 +482,15 @@ fn a_diagnostic_raised_at_the_end_of_the_stream_names_its_loop() {
     assert_eq!(found[0].path, vec![loop_ref("A"), loop_ref("B")]);
     assert_eq!(found[1].path, vec![loop_ref("A")]);
 }
+
+#[test]
+fn a_diagnostic_inside_a_patient_claim_names_its_lineage() {
+    let spec = crate::spec::test_support::two_parents();
+    let input = "ST~AA~BB~CM*A~LN~CC~CM*B~XX*1~LN~CM*C~SE~";
+    let unknown = check(&spec, input)
+        .into_iter()
+        .find(|d| matches!(d.rule, Rule::UnknownSegment { .. }))
+        .expect("XX is unknown");
+    let path: Vec<String> = unknown.path.iter().map(ToString::to_string).collect();
+    assert_eq!(path.join("/"), "top#1/a#1/b#1/c#1/claim#2");
+}

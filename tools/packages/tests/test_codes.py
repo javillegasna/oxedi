@@ -1,4 +1,5 @@
 import pathlib
+import tempfile
 import unittest
 
 from tools.packages.maps.codes import read_code_sets
@@ -46,11 +47,17 @@ class CodeSetTest(unittest.TestCase):
             "no_name.xml · codesets/codeset/places · 0 <name> children, wanted 1 · write one <name>",
         )
 
-    def test_a_code_set_with_two_versions_is_an_error(self):
-        version = "<version><code>A</code></version>"
+    def test_a_code_set_with_two_versions_holds_their_union(self):
+        versions = "<version><code>A</code><code>B</code></version><version><code>B</code><code>C</code></version>"
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "versions.xml"
+            path.write_text(f"<codesets>{code_set(HEAD + versions)}</codesets>")
+            self.assertEqual(dict(read_code_sets(path)), {"places": frozenset({"A", "B", "C"})})
+
+    def test_a_code_set_without_a_version_is_an_error(self):
         self.assertEqual(
-            broken("versions.xml", code_set(HEAD + version + version)),
-            "versions.xml · codesets/codeset/places · 2 <version> children, wanted 1 · write one <version>",
+            broken("versionless.xml", code_set(HEAD)),
+            "versionless.xml · codesets/codeset/places · 0 <version> children, wanted at least 1 · write a <version>",
         )
 
     def test_an_id_defined_twice_is_an_error(self):

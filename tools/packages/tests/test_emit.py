@@ -1,9 +1,11 @@
 import json
 import pathlib
 import unittest
+from dataclasses import replace
 
-from tools.packages.emit import emit
+from tools.packages.emit import emit, package_value
 from tools.packages.maps.model import Bounded, Unbounded
+from tools.packages.render import GUIDE, layout_of, render
 from tools.packages.model import (
     Composite,
     Dictionary,
@@ -171,6 +173,104 @@ class EmitTest(unittest.TestCase):
     def test_the_text_ends_with_one_newline(self):
         text = emit(HEADER, tiny())
         self.assertTrue(text.endswith("}\n") and not text.endswith("\n\n"))
+
+    def test_a_key_met_twice_in_one_object_is_refused(self):
+        twice = Dictionary((Segment("N1", (Simple(1, "a", "AN", 1, 2), Simple(1, "b", "AN", 1, 2)), ()),))
+        with self.assertRaises(PackageError) as raised:
+            package_value(HEADER, twice)
+        self.assertEqual(
+            str(raised.exception),
+            'package oxedi/dictionary/005010 · /spec/segments/N1/elements holds "1" twice, as its entries 1 and 2 '
+            "· make the maps give each its own key",
+        )
+
+    def test_no_builder_lets_one_entry_hide_another(self):
+        occurrence, loop = Occurrence("a", "N1", 1), tiny_transaction_set().loops[0]
+        part = Simple(1, "q", "ID", 2, 2)
+        said = GuideOccurrence("a", GuideUsage.REQUIRED, Bounded(1), None, ())
+        codes = Narrowing(4, False, ("X",), ())
+        cases = [
+            ("segment", Dictionary(tiny().segments * 2), "/spec/segments", "N1"),
+            (
+                "composite part",
+                Dictionary((Segment("C", (Composite(1, "c", (part, part)),), ()),)),
+                "/spec/segments/C/elements/1/composite",
+                "1",
+            ),
+            (
+                "loop named as the transaction",
+                TransactionSet((occurrence,), (Loop("transaction", "x", Trigger("N1", ()), ()),)),
+                "/spec/loops",
+                "transaction",
+            ),
+            (
+                "trigger position",
+                TransactionSet((), (Loop("L", "x", Trigger("N1", ((1, "A"), (1, "B"))), ()),)),
+                "/spec/loops/L/trigger/where",
+                "1",
+            ),
+            ("occurrence", TransactionSet((), (Loop("L", "x", loop.trigger, (occurrence, occurrence)),)), "/spec/loops/L/occurrences", "a"),
+            ("guide loop", Guide((), (GuideLoop("L", GuideUsage.REQUIRED, Bounded(1), ()),) * 2, ()), "/spec/loops", "L"),
+            ("guide occurrence", Guide((said, said), (), ()), "/spec/loops/transaction/occurrences", "a"),
+            ("narrowed segment", Guide((), (), tiny_guide().segments[:1] * 2), "/spec/segments", "N1"),
+            ("narrowing", Guide((), (), (SegmentNarrowing("N1", (codes, codes)),)), "/spec/segments/N1/elements", "4"),
+            (
+                "narrowing component",
+                Guide((), (), (SegmentNarrowing("N1", (Narrowing(4, False, (), (codes, codes)),)),)),
+                "/spec/segments/N1/elements/4/composite",
+                "4",
+            ),
+            (
+                "occurrence element",
+                Guide((replace(said, elements=(codes, codes)),), (), ()),
+                "/spec/loops/transaction/occurrences/a/elements",
+                "4",
+            ),
+            (
+                "occurrence component",
+                Guide((replace(said, elements=(Narrowing(1, False, (), (codes, codes)),)),), (), ()),
+                "/spec/loops/transaction/occurrences/a/elements",
+                "1-4",
+            ),
+        ]
+        for name, spec, path, key in cases:
+            with self.subTest(case=name):
+                with self.assertRaises(PackageError) as raised:
+                    package_value(HEADER, spec)
+                self.assertIn(f'{path} holds "{key}" twice', raised.exception.problem)
+
+    def test_the_guide_layout_orders_what_a_supplement_adds(self):
+        value = {
+            "spec": {
+                "balancing": {
+                    "r": {"sum": [{"sign": "-", "elements": [4], "occurrence": "b", "loop": "2100"}], "target": [], "per": "2000"}
+                },
+                "version": {"element": 8, "segment": "GS"},
+            }
+        }
+        self.assertEqual(
+            render(value, GUIDE).splitlines()[1:9],
+            [
+                '  "spec": {',
+                '  "version": {"segment": "GS", "element": 8},',
+                '  "balancing": {',
+                '    "r": {',
+                '      "per": "2000",',
+                '      "target": [',
+                "      ],",
+                '      "sum": [',
+            ],
+        )
+        self.assertIn('        {"loop": "2100", "occurrence": "b", "elements": [4], "sign": "-"}\n', render(value, GUIDE))
+
+    def test_a_layer_without_a_layout_is_refused(self):
+        with self.assertRaises(PackageError) as raised:
+            layout_of("oxedi/envelope/005010")
+        self.assertEqual(
+            str(raised.exception),
+            'package oxedi/envelope/005010 · its layer "envelope" has no layout '
+            "· give it one of the layers dictionary, transaction-set, guide",
+        )
 
     def test_an_id_is_written_in_the_id_grammar(self):
         self.assertEqual(str(PackageId("oxedi", "guide", "005010", "835", "X221A1")), "oxedi/guide/005010/835/X221A1")

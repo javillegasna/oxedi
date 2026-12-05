@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .model import PackageError
@@ -260,3 +261,48 @@ TRANSACTION_SET = Layout(
         (("spec", "loops", "*", "occurrences", "*"), ("segment", "pos")),
     ),
 )
+
+_NARROWING = ("usage", "codes", "composite")
+
+GUIDE = Layout(
+    (
+        *_PACKAGE_FORMS,
+        (("spec", "loops"), Block()),
+        (("spec", "loops", "*"), Block()),
+        (("spec", "loops", "*", "occurrences"), Block()),
+        (("spec", "segments"), Block()),
+        (("spec", "segments", "*"), Headed("elements")),
+        (("spec", "segments", "*", "elements", "*"), Tailed("composite")),
+        (("spec", "balancing"), Block()),
+        (("spec", "balancing", "*"), Block()),
+        (("spec", "balancing", "*", "target"), Rows()),
+        (("spec", "balancing", "*", "sum"), Rows()),
+    ),
+    (
+        *_PACKAGE_ORDERS,
+        (("spec",), ("version", "loops", "segments", "balancing")),
+        (("spec", "loops", "*"), ("usage", "max", "occurrences")),
+        (("spec", "loops", "*", "occurrences", "*"), ("segment", "pos", "usage", "max", "qualifier", "elements")),
+        (("spec", "loops", "*", "occurrences", "*", "elements", "*"), _NARROWING),
+        (("spec", "segments", "*"), ("elements",)),
+        (("spec", "segments", "*", "elements", "*"), _NARROWING),
+        (("spec", "segments", "*", "elements", "*", "composite", "*"), _NARROWING),
+        (("spec", "version"), ("segment", "element")),
+        (("spec", "balancing", "*"), ("per", "target", "sum")),
+        (("spec", "balancing", "*", "*", "*"), ("loop", "occurrence", "elements", "sign")),
+    ),
+)
+
+# The layout of each package layer, the second part of a package id.
+LAYOUTS: Mapping[str, Layout] = {"dictionary": DICTIONARY, "transaction-set": TRANSACTION_SET, "guide": GUIDE}
+
+
+def layout_of(package_id: str) -> Layout:
+    """The layout of the package `package_id` names, by its layer; raises `PackageError` for a
+    layer no layout writes."""
+    layer = package_id.partition("/")[2].partition("/")[0]
+    layout = LAYOUTS.get(layer)
+    if layout is None:
+        known = ", ".join(LAYOUTS)
+        raise PackageError(f"package {package_id}", f'its layer "{layer}" has no layout', f"give it one of the layers {known}")
+    return layout

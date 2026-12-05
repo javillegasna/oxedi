@@ -20,6 +20,7 @@ from .model import (
     Narrowing,
     Occurrence,
     PackageId,
+    Qualifier,
     Segment,
     SegmentNarrowing,
     Simple,
@@ -117,11 +118,6 @@ def _max(repeat: Repeat) -> list[str]:
     return [f'"max": {repeat.count}'] if isinstance(repeat, Bounded) else []
 
 
-def _said(occurrence: GuideOccurrence) -> str:
-    fields = [f'"usage": {_QUOTE(occurrence.usage.value)}', *_max(occurrence.max)]
-    return f"{_QUOTE(occurrence.name)}: {{{', '.join(fields)}}}"
-
-
 def _guide_head(loop: GuideLoop) -> list[str]:
     return [f'      "usage": {_QUOTE(loop.usage.value)},', *[f"      {field}," for field in _max(loop.max)]]
 
@@ -131,11 +127,40 @@ def _facets(narrowing: Narrowing) -> list[str]:
     return usage + ([f'"codes": {_list(narrowing.codes)}'] if narrowing.codes else [])
 
 
+def _entries(narrowings: Sequence[Narrowing]) -> str:
+    """Narrowings on one line, each under its position."""
+    return ", ".join(f"{_key(n.position)}: {_inline(n)}" for n in narrowings)
+
+
 def _inline(narrowing: Narrowing) -> str:
     """A narrowing on one line, a composite's components inside it."""
-    parts = ", ".join(f"{_key(part.position)}: {_inline(part)}" for part in narrowing.parts)
-    composite = [f'"composite": {{{parts}}}'] if narrowing.parts else []
+    composite = [f'"composite": {{{_entries(narrowing.parts)}}}'] if narrowing.parts else []
     return "{" + ", ".join(_facets(narrowing) + composite) + "}"
+
+
+def _qualifier(qualifier: Qualifier | None) -> list[str]:
+    if qualifier is None:
+        return []
+    component = f'"component": {qualifier.component}, ' if qualifier.component is not None else ""
+    return [f'"qualifier": {{"element": {qualifier.element}, {component}"codes": {_list(qualifier.codes)}}}']
+
+
+def _flat(narrowings: Sequence[Narrowing]) -> Iterator[tuple[str, Narrowing]]:
+    """An occurrence's narrowings keyed as the core reads them: an element under its position when
+    it narrows itself, then each component under `<element>-<component>`."""
+    for narrowing in narrowings:
+        if narrowing.required or narrowing.codes:
+            yield str(narrowing.position), narrowing
+        yield from ((f"{narrowing.position}-{part.position}", part) for part in narrowing.parts)
+
+
+def _said(occurrence: GuideOccurrence) -> str:
+    """An occurrence on one line: usage, max, qualifier, then what it narrows, each entry only its
+    usage and codes."""
+    entries = ", ".join(f"{_key(key)}: {{{', '.join(_facets(n))}}}" for key, n in _flat(occurrence.elements))
+    narrowed = [f'"elements": {{{entries}}}'] if occurrence.elements else []
+    fields = [f'"usage": {_QUOTE(occurrence.usage.value)}', *_max(occurrence.max), *_qualifier(occurrence.qualifier)]
+    return f"{_QUOTE(occurrence.name)}: {{{', '.join(fields + narrowed)}}}"
 
 
 def _narrowing_lines(narrowing: Narrowing) -> list[str]:

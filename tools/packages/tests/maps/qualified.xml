@@ -104,6 +104,30 @@
               <element xid="N101"><data_ele>98</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
                 <valid_codes><code>PR</code><code>PE</code></valid_codes></element>
             </segment>
+            <segment xid="AMT">
+              <name>Amount</name><usage>S</usage><pos>0050</pos><max_use>1</max_use>
+              <element xid="AMT01"><data_ele>93</data_ele><name>Value</name><usage>R</usage><seq>01</seq></element>
+            </segment>
+            <segment xid="AMT">
+              <name>Other Amount</name><usage>S</usage><pos>0060</pos><max_use>1</max_use>
+              <element xid="AMT01"><data_ele>93</data_ele><name>Value</name><usage>R</usage><seq>01</seq></element>
+            </segment>
+            <segment xid="HI">
+              <name>Diagnosis</name><usage>S</usage><pos>0070</pos><max_use>1</max_use>
+              <composite xid="HI01"><data_ele>C022</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+                <element xid="HI01-01"><data_ele>235</data_ele><name>Kind</name><usage>R</usage><seq>01</seq>
+                  <valid_codes><code>BK</code><code>ABK</code></valid_codes></element>
+                <element xid="HI01-02"><data_ele>234</data_ele><name>Value</name><usage>R</usage><seq>02</seq></element>
+              </composite>
+            </segment>
+            <segment xid="HI">
+              <name>Condition</name><usage>S</usage><pos>0080</pos><max_use>1</max_use>
+              <composite xid="HI01"><data_ele>C022</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+                <element xid="HI01-01"><data_ele>235</data_ele><name>Kind</name><usage>R</usage><seq>01</seq>
+                  <valid_codes><code>BG</code></valid_codes></element>
+                <element xid="HI01-02"><data_ele>234</data_ele><name>Value</name><usage>R</usage><seq>02</seq></element>
+              </composite>
+            </segment>
           </loop>
         </loop>
       </loop>

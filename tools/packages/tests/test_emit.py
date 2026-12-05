@@ -17,6 +17,7 @@ from tools.packages.model import (
     Occurrence,
     PackageError,
     PackageId,
+    Qualifier,
     Segment,
     SegmentNarrowing,
     Simple,
@@ -82,12 +83,35 @@ def tiny_guide() -> Guide:
     required, situational = GuideUsage.REQUIRED, GuideUsage.SITUATIONAL
     return Guide(
         (
-            GuideOccurrence("financial_information", required, Bounded(1)),
-            GuideOccurrence("provider_adjustment", situational, Unbounded()),
+            GuideOccurrence("financial_information", required, Bounded(1), None, ()),
+            GuideOccurrence("receiver_identification", situational, Bounded(1), Qualifier(1, None, ("EV",)), ()),
+            GuideOccurrence("production_date", situational, Bounded(1), None, (Narrowing(1, False, ("405",), ()),)),
+            GuideOccurrence("provider_adjustment", situational, Unbounded(), None, ()),
         ),
         (
-            GuideLoop("1000A", required, Bounded(1), (GuideOccurrence("payer_identification", required, Bounded(1)),)),
-            GuideLoop("2000", situational, Unbounded(), (GuideOccurrence("header_number", required, Bounded(1)),)),
+            GuideLoop(
+                "1000A",
+                required,
+                Bounded(1),
+                (
+                    GuideOccurrence(
+                        "payer_identification",
+                        required,
+                        Bounded(1),
+                        None,
+                        (Narrowing(1, False, ("PR",), ()), Narrowing(4, False, (), (Narrowing(1, True, (), ()),))),
+                    ),
+                ),
+            ),
+            GuideLoop(
+                "2000",
+                situational,
+                Unbounded(),
+                (
+                    GuideOccurrence("header_number", required, Bounded(1), None, ()),
+                    GuideOccurrence("diagnosis", situational, Bounded(1), Qualifier(1, 1, ("ABK", "BK")), ()),
+                ),
+            ),
         ),
         (
             SegmentNarrowing("N1", (Narrowing(1, True, ("PE", "PR"), ()), Narrowing(3, False, ("FI", "XV"), ()))),
@@ -123,6 +147,11 @@ class EmitTest(unittest.TestCase):
             (PackageId("oxedi", "transaction-set", "005010", "835", None),),
         )
         self.assertEqual(emit(header, tiny_guide()), EXPECTED_GUIDE.read_text())
+
+    def test_an_occurrence_narrows_a_component_under_its_element_and_component_key(self):
+        loops = json.loads(emit(HEADER, tiny_guide()))["spec"]["loops"]
+        elements = loops["1000A"]["occurrences"]["payer_identification"]["elements"]
+        self.assertEqual(elements, {"1": {"codes": ["PR"]}, "4-1": {"usage": "required"}})
 
     def test_a_transaction_set_without_table_segments_leaves_the_transaction_loop_out(self):
         loops = json.loads(emit(HEADER, TransactionSet((), tiny_transaction_set().loops)))["spec"]["loops"]

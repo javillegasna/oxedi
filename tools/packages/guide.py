@@ -7,15 +7,24 @@ A segment's element is narrowed over every used place of the segment in the map:
 when every place requires it, and it takes the union of the places' codes when every place that
 uses it lists codes and none names an external code set (an external set leaves it open). A place
 that does not use the element holds no value, so its codes do not count. The map gives no lengths
-per place, so a guide narrows no length."""
+per place, so a guide narrows no length.
 
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+An occurrence says what its place narrows beyond its segment. When a loop holds several places of
+one segment, an element or component at which every place lists codes and no two places share one
+is their qualifier: each occurrence is told apart by its codes there. Places nothing tells apart
+are written without a qualifier and reported, as the core refuses such a loop."""
+
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import replace
+from typing import TypeVar
 
 from .findings import Finding, FindingKind
 from .loops import Loops, NamedPlace, WrittenLoop, loops
 from .maps.model import ElementPlace, SegmentPlace, TransactionMap, Usage
 from .model import (
     AUTHOR,
+    TRANSACTION,
     DictionaryPackage,
     Guide,
     GuideLoop,
@@ -25,24 +34,14 @@ from .model import (
     Header,
     Narrowing,
     PackageId,
+    Qualifier,
     SegmentNarrowing,
 )
 
 FORMAT = 2
+_Place = TypeVar("_Place")
 # The walk keeps only the loops and places a map uses, so every usage it gives is one of these.
 _USAGES = {Usage.REQUIRED: GuideUsage.REQUIRED, Usage.SITUATIONAL: GuideUsage.SITUATIONAL}
-
-
-def _occurrence(named: NamedPlace) -> GuideOccurrence:
-    return GuideOccurrence(named.name, _USAGES[named.place.usage], named.place.max_use)
-
-
-def _occurrences(places: Sequence[NamedPlace]) -> tuple[GuideOccurrence, ...]:
-    return tuple(_occurrence(named) for named in places)
-
-
-def _loop(loop: WrittenLoop) -> GuideLoop:
-    return GuideLoop(loop.node.xid, _USAGES[loop.node.usage], loop.node.repeat, _occurrences(loop.places))
 
 
 def _used(places: Sequence[Sequence[ElementPlace]], position: int) -> list[ElementPlace]:
@@ -69,6 +68,90 @@ def _narrowings(places: Sequence[Sequence[ElementPlace]]) -> tuple[Narrowing, ..
     return tuple(n for n in built if n.narrows())
 
 
+def _beyond(own: Narrowing, base: Narrowing | None) -> Narrowing:
+    """What `own` narrows that `base`, the segment's narrowing of the same element, does not."""
+    if base is None:
+        return own
+    codes = own.codes if own.codes != base.codes else ()
+    return Narrowing(own.position, own.required and not base.required, codes, _beyond_all(own.parts, base.parts))
+
+
+def _beyond_all(own: Sequence[Narrowing], base: Sequence[Narrowing]) -> tuple[Narrowing, ...]:
+    by_position = {n.position: n for n in base}
+    built = (_beyond(n, by_position.get(n.position)) for n in own)
+    return tuple(n for n in built if n.narrows())
+
+
+# Where a qualifier sits: an element's 1-based position, then a component's when it is one.
+_Path = tuple[int, ...]
+_Listing = list[tuple[_Path, tuple[tuple[str, ...], ...]]]
+
+
+def _at(elements: Sequence[ElementPlace], path: _Path) -> list[ElementPlace]:
+    """The used element or component at `path` among `elements`."""
+    used = _used([elements], path[0])
+    return used if len(path) == 1 else [part for e in used for part in _at(e.parts, path[1:])]
+
+
+def _listed(places: Sequence[NamedPlace], path: _Path) -> tuple[tuple[str, ...], ...]:
+    """The codes each place lists at `path`; empty for a place that leaves it open."""
+    return tuple(_codes(_at(named.place.elements, path)) for named in places)
+
+
+def _paths(places: Sequence[NamedPlace]) -> list[_Path]:
+    """Every element position in order, then every component position of each element."""
+    elements = [e for named in places for e in named.place.elements]
+    components = {(e.position, part.position) for e in elements for part in e.parts}
+    return [(position,) for position in sorted({e.position for e in elements})] + sorted(components)
+
+
+def _listing(places: Sequence[NamedPlace]) -> _Listing:
+    """The paths at which every place lists codes, elements first, with each place's codes."""
+    return [(path, listed) for path in _paths(places) if all(listed := _listed(places, path))]
+
+
+def _disjoint(listed: Sequence[tuple[str, ...]]) -> bool:
+    return sum(len(codes) for codes in listed) == len({code for codes in listed for code in codes})
+
+
+def _qualifier(path: _Path, codes: tuple[str, ...]) -> Qualifier:
+    return Qualifier(path[0], path[1] if len(path) > 1 else None, codes)
+
+
+def _trimmed(narrowing: Narrowing, path: _Path) -> Narrowing:
+    """`narrowing` without its component at `path` when it is the element `path` names."""
+    return replace(narrowing, parts=_without(narrowing.parts, path[1:])) if narrowing.position == path[0] else narrowing
+
+
+def _without(narrowings: Sequence[Narrowing], path: _Path) -> tuple[Narrowing, ...]:
+    """`narrowings` without the one at `path`; a composite whose other parts say nothing goes too."""
+    if len(path) == 1:
+        return tuple(n for n in narrowings if n.position != path[0])
+    return tuple(n for n in (_trimmed(n, path) for n in narrowings) if n.narrows())
+
+
+def _shared(listed: Sequence[tuple[str, ...]]) -> list[str]:
+    """The codes more than one place lists."""
+    counted = Counter(code for codes in listed for code in codes)
+    return sorted(code for code, places_listing in counted.items() if places_listing > 1)
+
+
+_REFUSED = (
+    "written without a qualifier, so the core refuses the loop until a qualifier tells them apart"
+)
+
+
+def _overlap(segment: str, places: Sequence[NamedPlace], listing: _Listing) -> str:
+    """Why nothing tells `places` apart: the codes the first listing path shares, or that no
+    element or component lists codes at every place."""
+    names = ", ".join(named.name for named in places)
+    if not listing:
+        return f"no element of {segment} lists codes at every one of {names}; {_REFUSED}"
+    path, listed = listing[0]
+    ref = segment + "-".join(f"{position:02d}" for position in path)
+    return f"{ref} lists {', '.join(_shared(listed))} at more than one of {names}; {_REFUSED}"
+
+
 def _externals(elements: Sequence[ElementPlace], ref: str) -> Iterator[tuple[str, str]]:
     """The external code sets the elements name, each with the reference of its element."""
     for element in elements:
@@ -78,11 +161,11 @@ def _externals(elements: Sequence[ElementPlace], ref: str) -> Iterator[tuple[str
         yield from _externals(element.parts, f"{here}-")
 
 
-def _by_segment(places: Iterable[SegmentPlace]) -> dict[str, list[SegmentPlace]]:
+def _by_segment(places: Iterable[_Place], segment: Callable[[_Place], str]) -> dict[str, list[_Place]]:
     """The places of each segment, the segments in the order the map first holds them."""
-    found: dict[str, list[SegmentPlace]] = {}
+    found: dict[str, list[_Place]] = {}
     for place in places:
-        found.setdefault(place.segment, []).append(place)
+        found.setdefault(segment(place), []).append(place)
     return found
 
 
@@ -99,6 +182,7 @@ class _Segments:
         self.defined = {s.id: frozenset(e.position for e in s.elements) for s in dictionary.spec.segments}
         self.code_sets = code_sets
         self.findings: list[Finding] = []
+        self.reported: set[tuple[str, int]] = set()
 
     def _unknown(self, segment: str, places: Sequence[SegmentPlace]) -> None:
         named = sorted({pair for place in places for pair in _externals(place.elements, segment)})
@@ -108,20 +192,64 @@ class _Segments:
                 self.findings.append(Finding(FindingKind.UNKNOWN_CODE_SET, (segment, ref), detail))
 
     def kept(self, segment: str, narrowed: Sequence[Narrowing]) -> tuple[Narrowing, ...]:
-        """`narrowed` without the elements the dictionary does not define, each reported. A segment
-        the dictionary does not hold is the envelope's, whose elements this package cannot see."""
+        """`narrowed` without the elements the dictionary does not define, each reported once. A
+        segment the dictionary does not hold is the envelope's, whose elements this package cannot
+        see."""
         defined = self.defined.get(segment)
         if defined is None:
             return tuple(narrowed)
-        undefined = [n for n in narrowed if n.position not in defined]
-        for n in undefined:
+        undefined = {(segment, n.position) for n in narrowed if n.position not in defined} - self.reported
+        for _, position in sorted(undefined):
             detail = "the dictionary does not define it, so the guide does not narrow it"
-            self.findings.append(Finding(FindingKind.NARROWS_AN_UNDEFINED_ELEMENT, (segment, f"{n.position:02d}"), detail))
+            self.findings.append(Finding(FindingKind.NARROWS_AN_UNDEFINED_ELEMENT, (segment, f"{position:02d}"), detail))
+        self.reported |= undefined
         return tuple(n for n in narrowed if n.position in defined)
 
     def segment(self, segment: str, places: Sequence[SegmentPlace]) -> SegmentNarrowing:
         self._unknown(segment, places)
         return SegmentNarrowing(segment, self.kept(segment, _narrowings([place.elements for place in places])))
+
+
+class _Occurrences:
+    """What the guide says of each occurrence: its usage and max, the qualifier that tells it from
+    the other places of its segment in its loop, and what its place narrows beyond its segment."""
+
+    def __init__(self, segments: _Segments, narrowed: Sequence[SegmentNarrowing]) -> None:
+        self.segments = segments
+        self.base = {said.segment: said.elements for said in narrowed}
+
+    def _qualifiers(self, segment: str, places: Sequence[NamedPlace], loop_path: tuple[str, ...]) -> dict[str, Qualifier]:
+        """Each place's qualifier by occurrence name: the first path at which every place lists
+        codes and no two places share one, elements before components, each by position. None
+        found, the mapping is empty and that is reported."""
+        separating = [(path, listed) for path, listed in _listing(places) if _disjoint(listed)]
+        if separating:
+            path, listed = separating[0]
+            return {named.name: _qualifier(path, codes) for named, codes in zip(places, listed)}
+        detail = _overlap(segment, places, _listing(places))
+        overlap = Finding(FindingKind.QUALIFIER_OVERLAPS, (*loop_path, segment), detail)
+        self.segments.findings.append(overlap)
+        return {}
+
+    def _occurrence(self, named: NamedPlace, qualifier: Qualifier | None) -> GuideOccurrence:
+        """The qualifier's element is not narrowed again."""
+        place = named.place
+        own = self.segments.kept(place.segment, _narrowings([place.elements]))
+        elements = _beyond_all(own, self.base.get(place.segment, ()))
+        if qualifier is not None:
+            elements = _without(elements, qualifier.path)
+        return GuideOccurrence(named.name, _USAGES[place.usage], place.max_use, qualifier, elements)
+
+    def of(self, places: Sequence[NamedPlace], path: tuple[str, ...]) -> tuple[GuideOccurrence, ...]:
+        """The occurrences of one loop; `path` is the loop's map path, for a finding."""
+        qualifiers: dict[str, Qualifier] = {}
+        for segment, group in _by_segment(places, lambda named: named.place.segment).items():
+            if len(group) > 1:
+                qualifiers |= self._qualifiers(segment, group, path)
+        return tuple(self._occurrence(named, qualifiers.get(named.name)) for named in places)
+
+    def loop(self, loop: WrittenLoop) -> GuideLoop:
+        return GuideLoop(loop.node.xid, _USAGES[loop.node.usage], loop.node.repeat, self.of(loop.places, loop.path))
 
 
 def _header(model: TransactionMap) -> Header:
@@ -144,7 +272,10 @@ def guide(
     own findings are the transaction-set package's, so they are not reported again."""
     walked = loops(model)
     narrower = _Segments(dictionary, code_sets)
-    built = [narrower.segment(segment, places) for segment, places in _by_segment(_every_place(walked)).items()]
+    by_segment = _by_segment(_every_place(walked), lambda place: place.segment)
+    built = [narrower.segment(segment, places) for segment, places in by_segment.items()]
     segments = tuple(narrowed for narrowed in built if narrowed.elements)
-    spec = Guide(_occurrences(walked.transaction), tuple(_loop(loop) for loop in walked.loops), segments)
+    occurrences = _Occurrences(narrower, segments)
+    transaction = occurrences.of(walked.transaction, (TRANSACTION,))
+    spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments)
     return GuidePackage(_header(model), spec), tuple(narrower.findings)

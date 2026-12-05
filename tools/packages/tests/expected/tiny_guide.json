@@ -10,6 +10,8 @@
     "transaction": {
       "occurrences": {
         "financial_information": {"usage": "required", "max": 1},
+        "receiver_identification": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["EV"]}},
+        "production_date": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["405"]}}},
         "provider_adjustment": {"usage": "situational"}
       }
     },
@@ -17,13 +19,14 @@
       "usage": "required",
       "max": 1,
       "occurrences": {
-        "payer_identification": {"usage": "required", "max": 1}
+        "payer_identification": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PR"]}, "4-1": {"usage": "required"}}}
       }
     },
     "2000": {
       "usage": "situational",
       "occurrences": {
-        "header_number": {"usage": "required", "max": 1}
+        "header_number": {"usage": "required", "max": 1},
+        "diagnosis": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "component": 1, "codes": ["ABK", "BK"]}}
       }
     }
   },

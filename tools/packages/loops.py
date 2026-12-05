@@ -1,11 +1,12 @@
 """The loops a map writes into a package, walked once so that every package names them alike.
 
 An explicit loop (interchange, group, transaction) and its segments belong to the envelope
-package, so they are not written. A wrapper loop is a table of the transaction set: it is not
-written either, its segments are occurrences of the envelope's transaction loop and its loops
-have that loop as their parent. Every other loop is written under its xid, with its used places
-named once inside it. Positions share one space: a place in the n-th table is at
-n * 10000 plus its map position, and a place outside any table at its map position."""
+package, so they are not written; its used places are kept apart, as a guide narrows them. A
+wrapper loop is a table of the transaction set: it is not written either, its segments are
+occurrences of the envelope's transaction loop and its loops have that loop as their parent.
+Every other loop is written under its xid, with its used places named once inside it. Positions
+share one space: a place in the n-th table is at n * 10000 plus its map position, and a place
+outside any table at its map position."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field, fields
@@ -43,10 +44,13 @@ class WrittenLoop:
 
 @dataclass(frozen=True, slots=True)
 class Loops:
-    """The places of the envelope's transaction loop, then the written loops in map order."""
+    """The places of the envelope's transaction loop, then the written loops in map order.
+    `envelope` holds the used places of the explicit loops, which no package of a map writes as
+    occurrences but whose elements a guide narrows."""
 
     transaction: tuple[NamedPlace, ...]
     loops: tuple[WrittenLoop, ...]
+    envelope: tuple[SegmentPlace, ...]
     findings: tuple[Finding, ...]
 
 
@@ -83,6 +87,7 @@ def _difference(written: LoopNode, again: LoopNode) -> str:
 class _Walk:
     source: str
     transaction: list[tuple[Located, int]] = field(default_factory=list)
+    envelope: list[SegmentPlace] = field(default_factory=list)
     loops: list[WrittenLoop] = field(default_factory=list)
     written: dict[str, tuple[tuple[str, ...], LoopNode]] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
@@ -102,6 +107,8 @@ class _Walk:
         elif node.kind is LoopKind.PLAIN:
             self.write(node, parent, here, table)
             parent = node.xid
+        else:
+            self.envelope += [place for place in node.segments if place.usage is not Usage.NOT_USED]
         self.children(node, parent, here, table)
 
     def write(self, node: LoopNode, parent: str, here: tuple[str, ...], table: int) -> None:
@@ -123,4 +130,4 @@ def loops(model: TransactionMap) -> Loops:
     """The loops `model` writes, its top loop's parent the envelope's transaction loop."""
     walk = _Walk(model.source)
     walk.visit(model.root, TRANSACTION, (), 0)
-    return Loops(_named(walk.transaction), tuple(walk.loops), tuple(walk.findings))
+    return Loops(_named(walk.transaction), tuple(walk.loops), tuple(walk.envelope), tuple(walk.findings))

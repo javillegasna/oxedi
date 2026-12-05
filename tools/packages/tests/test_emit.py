@@ -11,12 +11,14 @@ from tools.packages.model import (
     GuideLoop,
     GuideOccurrence,
     GuideUsage,
+    Narrowing,
     Header,
     Loop,
     Occurrence,
     PackageError,
     PackageId,
     Segment,
+    SegmentNarrowing,
     Simple,
     TransactionSet,
     Trigger,
@@ -86,6 +88,16 @@ def tiny_guide() -> Guide:
         (
             GuideLoop("1000A", required, Bounded(1), (GuideOccurrence("payer_identification", required, Bounded(1)),)),
             GuideLoop("2000", situational, Unbounded(), (GuideOccurrence("header_number", required, Bounded(1)),)),
+        ),
+        (
+            SegmentNarrowing("N1", (Narrowing(1, True, ("PE", "PR"), ()), Narrowing(3, False, ("FI", "XV"), ()))),
+            SegmentNarrowing(
+                "SVC",
+                (
+                    Narrowing(1, True, (), (Narrowing(1, True, ("AD", "HC"), ()), Narrowing(2, True, (), ()))),
+                    Narrowing(6, False, (), (Narrowing(1, False, ("HC",), ()),)),
+                ),
+            ),
         ),
     )
 

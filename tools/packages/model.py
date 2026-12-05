@@ -160,6 +160,30 @@ class GuideUsage(Enum):
 
 
 @dataclass(frozen=True, slots=True)
+class Narrowing:
+    """What a guide narrows of one element: `required` when every place must hold it, `codes` the
+    values it may take (empty: as its base says) and `parts` a composite's components.
+    `position` is the element's 1-based position."""
+
+    position: int
+    required: bool
+    codes: tuple[str, ...]
+    parts: tuple["Narrowing", ...]
+
+    def narrows(self) -> bool:
+        """Whether it says anything its base does not: a narrowing that does not is not written."""
+        return self.required or bool(self.codes) or bool(self.parts)
+
+
+@dataclass(frozen=True, slots=True)
+class SegmentNarrowing:
+    """What a guide narrows of a segment wherever it occurs."""
+
+    segment: str
+    elements: tuple[Narrowing, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class GuideOccurrence:
     """What a guide says of an occurrence; a `max` that is `Unbounded` is not written."""
 
@@ -179,10 +203,12 @@ class GuideLoop:
 @dataclass(frozen=True, slots=True)
 class Guide:
     """`transaction` holds what the guide says of the envelope's transaction loop's occurrences,
-    `loops` the loops of the transaction set, in map order."""
+    `loops` the loops of the transaction set, in map order, and `segments` what it narrows of each
+    segment, in the order the map first holds them."""
 
     transaction: tuple[GuideOccurrence, ...]
     loops: tuple[GuideLoop, ...]
+    segments: tuple[SegmentNarrowing, ...]
 
 
 @dataclass(frozen=True, slots=True)

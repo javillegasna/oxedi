@@ -15,6 +15,8 @@ class FindingKind(Enum):
     LOOP_UNDER_TWO_PARENTS = "loop under two parents"
     TRIGGER_ON_SEVERAL_CODES = "trigger on several codes"
     TRIGGERS_OVERLAP = "triggers one segment meets both"
+    UNKNOWN_CODE_SET = "unknown code set"
+    NARROWS_AN_UNDEFINED_ELEMENT = "narrows an undefined element"
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,12 +1,13 @@
 //! What a written loop requires: its required child loops, occurrences and
 //! elements, the single codes that fill an element no column writes, and the
-//! refusals for the rest.
+//! refusals for the rest and for the syntax rules its segments cannot keep.
 
 use crate::spec::{ElementRule, LoopDef, OccurrenceDef, SegmentDef, Selector, Spec, Usage};
 
 use super::build::Builder;
 use super::plan::{ElementPlan, Instances, SegmentPlan, Spot, ValueSource};
 use super::refusal::Refusal;
+use super::syntax::unkept_rules;
 use crate::message::ElementRef;
 
 impl Builder<'_> {
@@ -73,7 +74,8 @@ impl Builder<'_> {
     }
 
     /// Gives the required elements of the segments loop `index` writes their
-    /// single allowed code, and refuses the ones that allow none or several.
+    /// single allowed code, and refuses the ones that allow none or several,
+    /// then the syntax rules the written elements, codes included, break.
     fn fill_elements(&mut self, index: usize, def: &LoopDef) -> Vec<Refusal> {
         let spec = self.spec;
         let Some(plan) = self.loops.get_mut(index) else {
@@ -95,6 +97,17 @@ impl Builder<'_> {
                     occurrence: occurrence.name.clone(),
                     place: ElementRef::new(occurrence.segment.clone(), element, component),
                     name,
+                },
+            ));
+            refusals.extend(unkept_rules(spec, segment, occurrence).into_iter().map(
+                |(rule, without_source)| Refusal::SyntaxRuleWithoutSource {
+                    table: Some(table.clone()),
+                    loop_name: def.name.clone(),
+                    occurrence: occurrence.name.clone(),
+                    segment: occurrence.segment.clone(),
+                    kind: rule.kind,
+                    positions: rule.positions.clone(),
+                    without_source,
                 },
             ));
         }

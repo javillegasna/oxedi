@@ -8,7 +8,8 @@
 //! once its qualifier is taken out, and the refusal of a fixed qualifier
 //! code its code list does not allow), `segments.rs` (the segments the
 //! columns write, by repeat), `required.rs` (what a written loop requires and
-//! the codes that fill it), `refusal.rs` (why a spec cannot be written);
+//! the codes that fill it), `syntax.rs` (the syntax rules a written segment
+//! cannot keep), `refusal.rs` (why a spec cannot be written);
 //! `writer.rs` (the entry points [`write()`] and [`write_with_findings`]),
 //! `envelope.rs` (the caller's [`Envelope`] and the envelope segments'
 //! values), `checked.rs` (the group codes and the checked date and time),
@@ -38,6 +39,7 @@ mod refusal;
 mod render;
 mod required;
 mod segments;
+mod syntax;
 #[cfg(test)]
 mod tests;
 mod trace;

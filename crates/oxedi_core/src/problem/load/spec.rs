@@ -137,9 +137,22 @@ impl fmt::Display for SpecError {
                 first,
                 second,
                 parent,
+                trigger,
+            } => write_ambiguous(f, [first, second], parent.as_deref(), trigger),
+            SpecError::OverlappingCodes {
+                parent,
+                a,
+                b,
                 segment,
-                conditions,
-            } => write_ambiguous(f, [first, second], parent.as_deref(), segment, conditions),
+                element,
+                code,
+            } => write!(
+                f,
+                "loops {a:?} and {b:?} under {} both open on {segment:?} where element \
+                 {element} is {code:?}: a code opens one sibling only, so give each code to one \
+                 of them",
+                Under(parent.as_deref())
+            ),
             SpecError::OverlappingTriggers {
                 parent,
                 a,

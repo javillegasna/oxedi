@@ -205,10 +205,26 @@ pub enum SpecError {
         second: String,
         /// Their common parent; `None` for top-level loops.
         parent: Option<String>,
-        /// The shared trigger segment id.
-        segment: String,
-        /// The shared trigger conditions, sorted by position.
-        conditions: Vec<(usize, String)>,
+        /// The shared trigger, boxed to keep the error small.
+        trigger: Box<Trigger>,
+    },
+    /// Two loops with the same parent trigger on the same segment id and, at
+    /// a position both test, select code sets that share a code but differ:
+    /// a segment with that code would open either.
+    OverlappingCodes {
+        /// Their common parent; `None` for top-level loops.
+        parent: Option<String>,
+        /// First loop, in spec order.
+        a: String,
+        /// Second loop, in spec order.
+        b: String,
+        /// The trigger segment id both open on, boxed with `code` to keep the
+        /// error small.
+        segment: Box<str>,
+        /// 1-based position of the element whose code sets overlap.
+        element: usize,
+        /// The first code, by bytes, both select there.
+        code: Box<str>,
     },
     /// Two loops with the same parent trigger on the same segment id, no
     /// position tested by both requires different values, and neither set of
@@ -284,6 +300,7 @@ impl std::error::Error for SpecError {
             | SpecError::TriggerNotFirst { .. }
             | SpecError::ZeroLoopMax { .. }
             | SpecError::AmbiguousTrigger { .. }
+            | SpecError::OverlappingCodes { .. }
             | SpecError::OverlappingTriggers { .. }
             | SpecError::BadSummary { .. }
             | SpecError::UnknownDefaultTable { .. } => None,

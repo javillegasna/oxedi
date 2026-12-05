@@ -133,8 +133,11 @@ fn ambiguous_trigger_displays_parent_segment_and_conditions() {
         first: "a".into(),
         second: "b".into(),
         parent: Some("transaction".into()),
-        segment: "N1".into(),
-        conditions: vec![(1, "PR".into()), (3, "XX".into())],
+        trigger: Box::new(Trigger {
+            segment: b"N1".to_vec(),
+            conditions: vec![(1, b"PR".to_vec()), (3, b"XX".to_vec())],
+            choices: Vec::new(),
+        }),
     };
     assert_eq!(
         err.to_string(),
@@ -144,8 +147,11 @@ fn ambiguous_trigger_displays_parent_segment_and_conditions() {
         first: "a".into(),
         second: "b".into(),
         parent: None,
-        segment: "AA".into(),
-        conditions: Vec::new(),
+        trigger: Box::new(Trigger {
+            segment: b"AA".to_vec(),
+            conditions: Vec::new(),
+            choices: Vec::new(),
+        }),
     };
     assert_eq!(
         err.to_string(),

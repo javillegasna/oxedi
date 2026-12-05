@@ -19,7 +19,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   the element at fault, also when its cell is null. The 4010 edition drops the rules of `N4` and
   `NM1` that name an element it removes.
 - A loop's trigger can list several codes at one element (`"where": {"1": ["DN", "P3"]}`): any of
-  them opens the loop. A single code stays a text. Package format 5 carries the lists.
+  them opens the loop. A single code stays a text. Package format 5 carries the lists. A spec
+  whose sibling loops select, at one element of the same segment, codes that overlap without being
+  equal is refused, naming the shared code.
 
 ### Changed
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

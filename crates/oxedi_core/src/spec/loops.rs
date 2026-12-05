@@ -56,6 +56,28 @@ impl Trigger {
     pub fn tested(&self) -> usize {
         self.conditions.len() + self.choices.len()
     }
+
+    /// The positions the trigger tests, conditions and choices together, in
+    /// position order.
+    pub(crate) fn positions(&self) -> Vec<usize> {
+        let conditions = self.conditions.iter().map(|(position, _)| *position);
+        let choices = self.choices.iter().map(|(position, _)| *position);
+        let mut positions: Vec<usize> = conditions.chain(choices).collect();
+        positions.sort_unstable();
+        positions
+    }
+
+    /// The codes the trigger selects at `position`, sorted by bytes: a
+    /// condition's value as a list of one, or a choice's codes; `None` when
+    /// the trigger does not test the position.
+    pub(crate) fn codes_at(&self, position: usize) -> Option<Vec<&[u8]>> {
+        let condition = self.conditions.iter().find(|(at, _)| *at == position);
+        let condition = condition.map(|(_, value)| vec![value.as_slice()]);
+        condition.or_else(|| {
+            let (_, codes) = self.choices.iter().find(|(at, _)| *at == position)?;
+            Some(codes.iter().map(String::as_bytes).collect())
+        })
+    }
 }
 
 /// One loop of the structure.

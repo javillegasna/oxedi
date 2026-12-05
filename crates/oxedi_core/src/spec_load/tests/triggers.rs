@@ -78,7 +78,7 @@ fn ambiguous_sibling_triggers_are_rejected() {
     )
     .unwrap_err();
     assert!(
-        matches!(&err, SpecError::AmbiguousTrigger { first, second, parent: None, segment, .. } if first == "a" && second == "b" && segment == "AA"),
+        matches!(&err, SpecError::AmbiguousTrigger { first, second, parent: None, trigger } if first == "a" && second == "b" && trigger.segment == b"AA"),
         "{err}"
     );
     let ok = Spec::from_json(
@@ -338,4 +338,60 @@ fn a_listed_trigger_reads_as_its_json() {
         Selector::trigger(&single).to_string(),
         "\"N1\" where {1: \"PR\"}"
     );
+}
+
+/// The error of a spec whose loop `p` holds `a` and `b`, both opening on
+/// `NM1` with the given `where` values at element 1.
+fn siblings_error(a: &str, b: &str) -> SpecError {
+    Spec::from_json(&under_p(&format!(
+        r#""a":{{"parent":"p","trigger":{{"segment":"NM1","where":{{"1":{a}}}}}}},
+           "b":{{"parent":"p","trigger":{{"segment":"NM1","where":{{"1":{b}}}}}}}"#
+    )))
+    .unwrap_err()
+}
+
+#[test]
+fn overlapping_code_lists_are_refused() {
+    let err = siblings_error(r#"["DN","P3"]"#, r#"["P3","82"]"#);
+    assert!(
+        matches!(&err, SpecError::OverlappingCodes { parent: Some(parent), a, b, segment, element: 1, code } if parent == "p" && a == "a" && b == "b" && &**segment == "NM1" && &**code == "P3"),
+        "{err:?}"
+    );
+    assert_eq!(
+        err.to_string(),
+        "loops \"a\" and \"b\" under \"p\" both open on \"NM1\" where element 1 is \"P3\": a code opens one sibling only, so give each code to one of them"
+    );
+    assert!(std::error::Error::source(&err).is_none());
+}
+
+#[test]
+fn a_code_inside_a_siblings_list_is_refused() {
+    let err = siblings_error(r#"["DN","P3"]"#, r#""P3""#);
+    assert!(
+        matches!(&err, SpecError::OverlappingCodes { code, .. } if &**code == "P3"),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn equal_code_lists_are_the_same_trigger() {
+    let err = siblings_error(r#"["DN","P3"]"#, r#"["DN","P3"]"#);
+    assert!(
+        matches!(&err, SpecError::AmbiguousTrigger { .. }),
+        "{err:?}"
+    );
+    assert_eq!(
+        err.to_string(),
+        "loops \"a\" and \"b\" under \"p\" share the identical trigger \"NM1\" where {1: [\"DN\", \"P3\"]}"
+    );
+}
+
+#[test]
+fn disjoint_lists_and_a_catch_all_load() {
+    let spec = Spec::from_json(&under_p(
+        r#""a":{"parent":"p","trigger":{"segment":"NM1","where":{"1":["DN","P3"]}}},
+           "b":{"parent":"p","trigger":{"segment":"NM1","where":{"1":"82"}}},
+           "c":{"parent":"p","trigger":{"segment":"NM1"}}"#,
+    ));
+    assert!(spec.is_ok(), "{spec:?}");
 }

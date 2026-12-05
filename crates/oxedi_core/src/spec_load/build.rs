@@ -19,34 +19,88 @@ use super::syntax::compile_syntax;
 use crate::spec::{DeclaredVersion, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger};
 
 /// How two sibling triggers relate.
-enum Relation {
-    /// Different segments, a position both test with different values, or
-    /// conditions one trigger's contain: the engine prefers the trigger with
-    /// more conditions and the other is the catch-all.
+enum Relation<'t> {
+    /// Different segments, a position both test whose code sets are disjoint,
+    /// or tested positions one trigger's contain: the engine prefers the
+    /// trigger testing more positions and the other is the catch-all.
     Apart,
+    /// At `element`, a position both test, the code sets share `code` (the
+    /// first by bytes) but differ: a segment with that code opens either.
+    SharedCode { element: usize, code: &'t [u8] },
     /// The same trigger.
     Same,
     /// One segment can satisfy both and neither is more specific.
     Overlap,
 }
 
-impl Relation {
-    fn of(a: &Trigger, b: &Trigger) -> Relation {
-        let contains = |big: &Trigger, small: &Trigger| {
-            small.conditions.iter().all(|c| big.conditions.contains(c))
-        };
-        let excluded = |a: &Trigger, b: &Trigger| {
-            a.conditions.iter().any(|(position, value)| {
-                b.conditions
-                    .iter()
-                    .any(|(p, v)| p == position && v != value)
+/// The codes two siblings select at one position both test, each sorted by
+/// bytes.
+struct Shared<'t> {
+    element: usize,
+    a: Vec<&'t [u8]>,
+    b: Vec<&'t [u8]>,
+}
+
+impl<'t> Shared<'t> {
+    /// The code sets of `a` and `b` at every position both test, in position
+    /// order.
+    fn between(a: &'t Trigger, b: &'t Trigger) -> Vec<Shared<'t>> {
+        (a.positions().into_iter())
+            .filter_map(|element| {
+                let (codes_a, codes_b) = (a.codes_at(element)?, b.codes_at(element)?);
+                Some(Shared {
+                    element,
+                    a: codes_a,
+                    b: codes_b,
+                })
             })
-        };
+            .collect()
+    }
+
+    /// The first code, by bytes, both sets hold; `None` when they are disjoint.
+    fn first_common(&self) -> Option<&'t [u8]> {
+        self.a.iter().copied().find(|code| self.b.contains(code))
+    }
+
+    /// `true` when no code is in both sets.
+    fn disjoint(&self) -> bool {
+        self.first_common().is_none()
+    }
+
+    /// The first common code of two sets that share one but differ.
+    fn overlap(&self) -> Option<Relation<'t>> {
+        let code = self.first_common().filter(|_| self.a != self.b)?;
+        let element = self.element;
+        Some(Relation::SharedCode { element, code })
+    }
+}
+
+impl<'t> Relation<'t> {
+    /// Compares the code sets at each position both triggers test (a
+    /// condition is a set of one): a disjoint position keeps them apart,
+    /// sets that share a code but differ are an error, and when every shared
+    /// set is equal the tested positions decide.
+    fn of(a: &'t Trigger, b: &'t Trigger) -> Relation<'t> {
         if a.segment != b.segment {
-            Relation::Apart
-        } else if a == b {
+            return Relation::Apart;
+        }
+        let shared = Shared::between(a, b);
+        if shared.iter().any(Shared::disjoint) {
+            return Relation::Apart;
+        }
+        (shared.iter().find_map(Shared::overlap)).unwrap_or_else(|| Relation::by_positions(a, b))
+    }
+
+    /// Two triggers that select the same codes wherever both test: the same
+    /// trigger, one whose tested positions the other's contain (the other is
+    /// the catch-all), or neither, so one segment can satisfy both.
+    fn by_positions(a: &Trigger, b: &Trigger) -> Relation<'t> {
+        let covers = |big: &Trigger, small: &Trigger| {
+            (small.positions().into_iter()).all(|element| big.codes_at(element).is_some())
+        };
+        if a == b {
             Relation::Same
-        } else if excluded(a, b) || contains(a, b) || contains(b, a) {
+        } else if covers(a, b) || covers(b, a) {
             Relation::Apart
         } else {
             Relation::Overlap
@@ -118,14 +172,19 @@ impl Spec {
         let parent = || a.parent.map(|parent| self.loops[parent.0].name.clone());
         match Relation::of(&a.trigger, &b.trigger) {
             Relation::Apart => None,
+            Relation::SharedCode { element, code } => Some(SpecError::OverlappingCodes {
+                parent: parent(),
+                a: a.name.clone(),
+                b: b.name.clone(),
+                segment: lossy(&a.trigger.segment).into(),
+                element,
+                code: lossy(code).into(),
+            }),
             Relation::Same => Some(SpecError::AmbiguousTrigger {
                 first: a.name.clone(),
                 second: b.name.clone(),
                 parent: parent(),
-                segment: lossy(&a.trigger.segment),
-                conditions: (a.trigger.conditions.iter())
-                    .map(|(position, value)| (*position, lossy(value)))
-                    .collect(),
+                trigger: Box::new(a.trigger.clone()),
             }),
             Relation::Overlap => Some(SpecError::OverlappingTriggers {
                 parent: parent(),

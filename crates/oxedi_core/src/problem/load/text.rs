@@ -2,7 +2,8 @@
 
 use std::fmt;
 
-use crate::problem::text::Conditions;
+use crate::problem::text::TriggerConditions;
+use crate::spec::Trigger;
 
 /// The parent of sibling loops as a message names it: quoted, or `the root`.
 pub(super) struct Under<'a>(pub(super) Option<&'a str>);
@@ -24,18 +25,19 @@ pub(super) fn write_cycle(f: &mut fmt::Formatter<'_>, members: &[String]) -> fmt
     write!(f, "loops form a parent cycle: {}", walk.join(" -> "))
 }
 
-/// Two sibling loops that share one trigger, with its conditions when it has any.
+/// Two sibling loops that share one trigger, with its conditions and code
+/// lists when it has any.
 pub(super) fn write_ambiguous(
     f: &mut fmt::Formatter<'_>,
     [first, second]: [&String; 2],
     parent: Option<&str>,
-    segment: &str,
-    conditions: &[(usize, String)],
+    trigger: &Trigger,
 ) -> fmt::Result {
     write!(
         f,
-        "loops {first:?} and {second:?} under {} share the identical trigger {segment:?}",
-        Under(parent)
+        "loops {first:?} and {second:?} under {} share the identical trigger {:?}",
+        Under(parent),
+        String::from_utf8_lossy(&trigger.segment)
     )?;
-    write!(f, "{}", Conditions(conditions))
+    write!(f, "{}", TriggerConditions(trigger))
 }

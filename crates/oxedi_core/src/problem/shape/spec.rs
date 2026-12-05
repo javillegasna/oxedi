@@ -4,7 +4,7 @@ use super::{FilePosition, Place, Problem, SpecPlace};
 use crate::spec::{BatchLoopError, BatchesError};
 use crate::spec_load::SpecError;
 
-problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerNotFirst, ZeroLoopMax, AmbiguousTrigger, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
+problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerNotFirst, ZeroLoopMax, AmbiguousTrigger, OverlappingCodes, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
         let in_loop = |name, occurrence| Place::Spec(SpecPlace::Loop { name, occurrence });
         let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
         match this {
@@ -39,6 +39,7 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
                 ..
             } => in_loop(loop_name, Some(occurrence)),
             SpecError::AmbiguousTrigger { first: name, .. }
+            | SpecError::OverlappingCodes { a: name, .. }
             | SpecError::OverlappingTriggers { a: name, .. } => in_loop(name, None),
             SpecError::Cycle { members } => members
                 .first()

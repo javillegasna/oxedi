@@ -110,6 +110,16 @@ def _listing(places: Sequence[NamedPlace]) -> _Listing:
     return [(path, listed) for path in _paths(places) if all(listed := _listed(places, path))]
 
 
+def _required(elements: Sequence[ElementPlace], path: _Path) -> bool:
+    """Whether the element at `path`, and each composite on the way to it, is required."""
+    found = [e for e in _used([elements], path[0]) if e.usage is Usage.REQUIRED]
+    return any(len(path) == 1 or _required(e.parts, path[1:]) for e in found)
+
+
+def _required_everywhere(places: Sequence[NamedPlace], path: _Path) -> bool:
+    return all(_required(named.place.elements, path) for named in places)
+
+
 def _disjoint(listed: Sequence[tuple[str, ...]]) -> bool:
     return sum(len(codes) for codes in listed) == len({code for codes in listed for code in codes})
 
@@ -219,12 +229,14 @@ class _Occurrences:
         self.base = {said.segment: said.elements for said in narrowed}
 
     def _qualifiers(self, segment: str, places: Sequence[NamedPlace], loop_path: tuple[str, ...]) -> dict[str, Qualifier]:
-        """Each place's qualifier by occurrence name: the first path at which every place lists
-        codes and no two places share one, elements before components, each by position. None
-        found, the mapping is empty and that is reported."""
+        """Each place's qualifier by occurrence name, at a path where every place lists codes and
+        no two places share one. Of those, the first that every place requires wins, as a segment
+        that may leave its qualifier out could match no occurrence; else the first: elements come
+        before components, each by position. None found, the mapping is empty and that is
+        reported."""
         separating = [(path, listed) for path, listed in _listing(places) if _disjoint(listed)]
         if separating:
-            path, listed = separating[0]
+            path, listed = min(separating, key=lambda item: not _required_everywhere(places, item[0]))
             return {named.name: _qualifier(path, codes) for named, codes in zip(places, listed)}
         detail = _overlap(segment, places, _listing(places))
         overlap = Finding(FindingKind.QUALIFIER_OVERLAPS, (*loop_path, segment), detail)

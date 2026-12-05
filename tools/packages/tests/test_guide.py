@@ -79,7 +79,7 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(narrowed(package, "REF"), (Narrowing(1, True, ("EV", "F2"), ()), Narrowing(2, True, (), ())))
         self.assertEqual(narrowed(package, "DTM"), (Narrowing(1, True, ("150", "151", "405"), ()),))
         self.assertEqual(
-            [said.segment for said in package.spec.segments], ["GS", "ST", "BGN", "REF", "DTM", "N1", "PER", "SVC", "AMT", "HI"]
+            [said.segment for said in package.spec.segments], ["GS", "ST", "BGN", "REF", "DTM", "N1", "PER", "SVC", "TRN", "HI", "AMT"]
         )
         self.assertEqual(narrowed(package, "GS"), (Narrowing(8, True, ("005010X998A1",), ()),))
 
@@ -149,10 +149,24 @@ class GuideTest(unittest.TestCase):
         said = {o.name: (o.qualifier, o.elements) for o in loop(package, "2100").occurrences}
         self.assertEqual(said["diagnosis"], (Qualifier(1, 1, ("ABK", "BK")), ()))
         self.assertEqual(said["condition"], (Qualifier(1, 1, ("BG",)), ()))
-        self.assertNotIn("HI", [finding.where[-1] for finding in findings])
+        self.assertNotIn(("GS_LOOP", "ST_LOOP", "DETAIL", "2000", "2100", "HI"), [finding.where for finding in findings])
         loops = json.loads(emit(package.header, package.spec))["spec"]["loops"]
         self.assertEqual(
             loops["2100"]["occurrences"]["condition"],
             {"usage": "situational", "max": 1, "qualifier": {"element": 1, "component": 1, "codes": ["BG"]}},
         )
 
+    def test_a_qualifier_every_place_requires_is_preferred(self):
+        package, _ = generated()
+        said = {o.name: o.qualifier for o in loop(package, "2000").occurrences}
+        self.assertEqual(said["line_trace"], Qualifier(2, None, ("XX",)))
+        self.assertEqual(said["line_other_trace"], Qualifier(2, None, ("YY",)))
+
+    def test_places_whose_component_codes_overlap_are_reported(self):
+        _, findings = generated()
+        detail = (
+            "HI01-01 lists BK at more than one of line_diagnosis, line_other_diagnosis; written without a qualifier, "
+            "so the core refuses the loop until a qualifier tells them apart"
+        )
+        where = ("GS_LOOP", "ST_LOOP", "DETAIL", "2000", "HI")
+        self.assertIn(Finding(FindingKind.QUALIFIER_OVERLAPS, where, detail), findings)

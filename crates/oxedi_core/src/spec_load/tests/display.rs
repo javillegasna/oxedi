@@ -444,3 +444,15 @@ fn a_code_listed_twice_is_refused() {
         "loop \"a\" lists \"DN\" twice at trigger.where.1: write each code once",
     );
 }
+
+#[test]
+fn copies_too_large_displays_the_loop_and_the_limit() {
+    let err = SpecError::CopiesTooLarge {
+        loop_name: "claim".into(),
+        limit: 65_536,
+    };
+    assert_displays_without_source(
+        &err,
+        "loop \"claim\" would take the spec past a weight of 65536, counting each copy of a loop under each copy of each parent as one, plus one for each occurrence, element entry and code its trigger and occurrences list: give it, or the loops above it, fewer parents, or the copied loops fewer occurrences, entries and codes",
+    );
+}

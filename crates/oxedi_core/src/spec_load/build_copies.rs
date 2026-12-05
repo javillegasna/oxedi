@@ -7,12 +7,18 @@ use std::collections::BTreeMap;
 
 use super::build_loops::sorted_once;
 use super::error::SpecError;
-use super::model::{LoopModel, SpecModel};
+use super::model::{ElementEntryModel, LoopModel, OccurrenceModel, SpecModel};
 use crate::spec::LoopId;
 
 /// The most loops a compiled spec holds, copies included. Copies multiply
 /// down the tree, so a few parent lists can ask for millions of loops.
 pub(super) const MAX_COMPILED_LOOPS: usize = 4_096;
+
+/// The most a compiled spec's loops may weigh, copies included, each copy
+/// weighing what it compiles again (see [`copy_weight`]). Copies multiply
+/// what a loop carries, so a spec under [`MAX_COMPILED_LOOPS`] can still ask
+/// for millions of occurrences. The built-in 837P weighs under 2,000.
+pub(super) const MAX_COMPILED_WEIGHT: usize = 65_536;
 
 /// One compiled loop: the model loop it copies and, for a loop with a
 /// parent, the copy of the parent it sits under.
@@ -31,13 +37,56 @@ pub(super) struct LoopCopy<'m> {
 struct ParentGraph<'m> {
     names: Vec<&'m str>,
     parents: Vec<Vec<usize>>,
+    weights: Vec<usize>,
+}
+
+/// The loops and the weight the copies counted so far take.
+#[derive(Default)]
+struct Budget {
+    loops: usize,
+    weight: usize,
+}
+
+impl Budget {
+    /// Takes `count` copies of a loop that weighs `weight` each, `None` when
+    /// their sum passed `usize`, and gives the count back; the error for
+    /// `loop_name` when that takes the loops past [`MAX_COMPILED_LOOPS`] or
+    /// the weight past [`MAX_COMPILED_WEIGHT`]. Every sum and product is
+    /// checked, so none can wrap.
+    fn take(
+        &mut self,
+        loop_name: &str,
+        count: Option<usize>,
+        weight: usize,
+    ) -> Result<usize, SpecError> {
+        let loops = count.and_then(|count| self.loops.checked_add(count));
+        let (Some(count), Some(loops @ ..=MAX_COMPILED_LOOPS)) = (count, loops) else {
+            return Err(SpecError::TooManyCopies {
+                loop_name: loop_name.to_string(),
+                limit: MAX_COMPILED_LOOPS,
+            });
+        };
+        let weighed = count.checked_mul(weight);
+        let total = weighed.and_then(|weighed| self.weight.checked_add(weighed));
+        let Some(total @ ..=MAX_COMPILED_WEIGHT) = total else {
+            return Err(SpecError::CopiesTooLarge {
+                loop_name: loop_name.to_string(),
+                limit: MAX_COMPILED_WEIGHT,
+            });
+        };
+        *self = Budget {
+            loops,
+            weight: total,
+        };
+        Ok(count)
+    }
 }
 
 /// Every compiled loop of `model`, in id order: the names in name order, the
 /// copies of one name contiguous, in the order of its parent list and, under
 /// one parent, of that parent's copies. Refused when a parent list is empty,
 /// repeats or names an unknown loop, when parents form a cycle, and when the
-/// copies pass [`MAX_COMPILED_LOOPS`].
+/// copies pass [`MAX_COMPILED_LOOPS`] or [`MAX_COMPILED_WEIGHT`].
 pub(super) fn plan_copies(model: &SpecModel) -> Result<Vec<LoopCopy<'_>>, SpecError> {
     let graph = ParentGraph::of(model)?;
     let order = graph.parents_first()?;
@@ -52,7 +101,12 @@ impl<'m> ParentGraph<'m> {
         let parents = (model.loops.iter())
             .map(|(name, def)| parent_indexes(name, def, &index))
             .collect::<Result<_, _>>()?;
-        Ok(ParentGraph { names, parents })
+        let weights = model.loops.values().map(copy_weight).collect();
+        Ok(ParentGraph {
+            names,
+            parents,
+            weights,
+        })
     }
 
     /// Every loop, each after all of its parents; the first parent cycle
@@ -96,24 +150,17 @@ impl<'m> ParentGraph<'m> {
 
     /// How many copies each loop compiles to: one for a top loop, else the
     /// sum of its parents' copies. `order` puts each loop after its parents.
-    /// Refused at the first loop, in that order, whose copies take the total
-    /// past [`MAX_COMPILED_LOOPS`]; every sum is checked, so none can wrap.
+    /// Refused, before anything is compiled, at the first loop in that order
+    /// whose copies take the [`Budget`] past a limit.
     fn copy_counts(&self, order: &[usize]) -> Result<Vec<usize>, SpecError> {
         let mut counts = vec![0; self.names.len()];
-        let mut total: usize = 0;
+        let mut budget = Budget::default();
         for &loop_index in order {
             let parents = &self.parents[loop_index];
             let summed = (parents.iter().map(|&p| counts[p])).try_fold(0, usize::checked_add);
             let count = if parents.is_empty() { Some(1) } else { summed };
-            let next = count.and_then(|count| total.checked_add(count));
-            let (Some(count), Some(next @ ..=MAX_COMPILED_LOOPS)) = (count, next) else {
-                return Err(SpecError::TooManyCopies {
-                    loop_name: self.names[loop_index].to_string(),
-                    limit: MAX_COMPILED_LOOPS,
-                });
-            };
-            counts[loop_index] = count;
-            total = next;
+            let (name, weight) = (self.names[loop_index], self.weights[loop_index]);
+            counts[loop_index] = budget.take(name, count, weight)?;
         }
         Ok(counts)
     }
@@ -148,6 +195,25 @@ impl<'m> ParentGraph<'m> {
         }
         copies
     }
+}
+
+/// What one copy of a loop compiles again: the loop, each of its occurrences
+/// and element entries, and each code its trigger, its qualifiers and its
+/// element entries list. The counts are lengths of collections the model
+/// holds, so their sum fits.
+fn copy_weight(def: &LoopModel) -> usize {
+    let trigger: usize = def
+        .trigger
+        .conditions
+        .values()
+        .map(|codes| codes.texts().len())
+        .sum();
+    let entry = |entry: &ElementEntryModel| 1 + entry.codes.as_ref().map_or(0, Vec::len);
+    let occurrence = |occurrence: &OccurrenceModel| {
+        let qualifier = occurrence.qualifier.as_ref().map_or(0, |q| q.codes.len());
+        1 + qualifier + occurrence.elements.values().map(entry).sum::<usize>()
+    };
+    1 + trigger + def.occurrences.values().map(occurrence).sum::<usize>()
 }
 
 /// The name indexes of a loop's parents, in the order its `parent` lists

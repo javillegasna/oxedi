@@ -148,6 +148,14 @@ impl fmt::Display for SpecError {
                  each loop under each copy of each parent: give it, or the loops above it, fewer \
                  parents"
             ),
+            SpecError::CopiesTooLarge { loop_name, limit } => write!(
+                f,
+                "loop {loop_name:?} would take the spec past a weight of {limit}, counting each \
+                 copy of a loop under each copy of each parent as one, plus one for each \
+                 occurrence, element entry and code its trigger and occurrences list: give it, \
+                 or the loops above it, fewer parents, or the copied loops fewer occurrences, \
+                 entries and codes"
+            ),
             SpecError::BadUnder { loop_name, problem } => write_under(f, loop_name, problem),
             SpecError::ZeroLoopMax { loop_name } => write!(
                 f,

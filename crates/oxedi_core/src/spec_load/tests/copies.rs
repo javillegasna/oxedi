@@ -245,3 +245,41 @@ fn a_partial_or_empty_under_falls_back_to_the_loop() {
             .all(|def| def.usage == Usage::Situational)
     );
 }
+
+#[test]
+fn copies_whose_weight_passes_the_limit_are_refused_under_the_loop_limit() {
+    let level = |i: usize| {
+        let parent = match i {
+            1 => r#""top""#.to_string(),
+            _ => format!(r#"["p{0}", "q{0}"]"#, i - 1),
+        };
+        format!(
+            r#","p{i}":{{"parent":{parent},"trigger":{{"segment":"P{i}"}}}},"q{i}":{{"parent":{parent},"trigger":{{"segment":"Q{i}"}}}}"#
+        )
+    };
+    let levels: String = (1..=6).map(level).collect();
+    // 64 copies of a leaf whose trigger lists 5,000 codes: 254 loops, a
+    // weight past 65,536.
+    let codes: Vec<String> = (0..5_000).map(|code| format!(r#""{code}""#)).collect();
+    let leaf = format!(
+        r#","w":{{"parent":["p6","q6"],"trigger":{{"segment":"W","where":{{"1":[{}]}}}}}}"#,
+        codes.join(",")
+    );
+    let err = load_error(&hl(r#""b""#, &format!("{levels}{leaf}")));
+    assert!(
+        matches!(&err, SpecError::CopiesTooLarge { loop_name, limit: 65_536 } if loop_name == "w"),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn every_built_in_loads_within_the_copy_limits() {
+    for (transaction, version) in [
+        ("835", Version::V5010),
+        ("835", Version::V4010),
+        ("837", Version::V5010),
+    ] {
+        let spec = &Builtin::find(transaction, version).unwrap().spec;
+        assert!(!spec.loops().is_empty(), "{transaction} {version:?}");
+    }
+}

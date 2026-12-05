@@ -4,7 +4,7 @@ use super::{FilePosition, Place, Problem, SpecPlace};
 use crate::spec::{BatchLoopError, BatchesError};
 use crate::spec_load::SpecError;
 
-problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerQualifierNarrower, TriggerNotFirst, TooManyCopies, BadUnder, ZeroLoopMax, AmbiguousTrigger, OverlappingCodes, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
+problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerQualifierNarrower, TriggerNotFirst, TooManyCopies, CopiesTooLarge, BadUnder, ZeroLoopMax, AmbiguousTrigger, OverlappingCodes, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
         let in_loop = |name, occurrence| Place::Spec(SpecPlace::Loop { name, occurrence });
         let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
         match this {
@@ -23,6 +23,7 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
             | SpecError::BadControl { loop_name, .. }
             | SpecError::UnmatchedTrigger { loop_name, .. }
             | SpecError::TooManyCopies { loop_name, .. }
+            | SpecError::CopiesTooLarge { loop_name, .. }
             | SpecError::BadUnder { loop_name, .. }
             | SpecError::ZeroLoopMax { loop_name } => in_loop(loop_name, None),
             SpecError::BadOccurrence {

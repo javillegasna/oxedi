@@ -215,6 +215,17 @@ pub enum SpecError {
         /// The most loops a compiled spec holds.
         limit: usize,
     },
+    /// Copying each loop under each copy of each of its parents would take
+    /// the compiled spec past `limit` in weight: a copy weighs one, plus one
+    /// for each occurrence, element entry and code its trigger and
+    /// occurrences list.
+    CopiesTooLarge {
+        /// The first loop, each counted after its parents, whose copies take
+        /// the weight past the limit.
+        loop_name: String,
+        /// The most a compiled spec's loops weigh.
+        limit: usize,
+    },
     /// A loop's `under` sets a usage or maximum the loop's parents cannot
     /// take.
     BadUnder {
@@ -353,6 +364,7 @@ impl std::error::Error for SpecError {
             | SpecError::TriggerQualifierNarrower { .. }
             | SpecError::TriggerNotFirst { .. }
             | SpecError::TooManyCopies { .. }
+            | SpecError::CopiesTooLarge { .. }
             | SpecError::BadUnder { .. }
             | SpecError::ZeroLoopMax { .. }
             | SpecError::AmbiguousTrigger { .. }

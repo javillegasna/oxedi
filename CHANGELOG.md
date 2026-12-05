@@ -24,13 +24,15 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   equal is refused, naming the shared code.
 - A loop's `parent` can list several loops (`"parent": ["2000B", "2000C"]`): the loop, with every
   loop under it, sits under each of them. A single parent stays a text. A spec whose parent lists
-  would compile to more than 4,096 loops is refused. Reading opens such a loop under the innermost
-  open parent that holds it, also when it opens implicitly, and numbers its instances across every
-  parent (`claim#3` is the third claim of the file). `Spec.loops()` lists it once. A table on it,
-  balancing rules and batches read every copy; tables on a listed parent that sits under another
-  parent, together with tables on the loop and below it, are not supported yet. Writing it is not
-  supported yet: a table anchored on it or on a loop inside it, or a column that reads it under
-  several parents at once, is refused with the loop and its parents.
+  would compile to more than 4,096 loops, or whose copies weigh more than 65,536 (one per copy,
+  plus one per occurrence, element entry and code each copy lists), is refused. Reading opens such
+  a loop under the innermost open parent that holds it, also when it opens implicitly, and numbers
+  its instances across every parent (`2300#3` is the third `2300` of the file, whichever parent holds it). `Spec.loops()`
+  lists it once. A table on it, balancing rules and batches read every copy; tables on a listed
+  parent that sits under another parent, together with tables on the loop and below it, are not
+  supported yet. Writing it is not supported yet: a table anchored on it or on a loop inside it,
+  or a column that reads it under several parents at once, is refused with the loop and its
+  parents.
 - A guide can give a loop under several parents its own `usage` and `max` under one of them
   (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
   that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
@@ -68,8 +70,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - The built-in dictionary packages declare format 4.
 - Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
   hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList`,
-  `SpecError::TooManyCopies` and `Refusal::LoopUnderSeveralParents` are new. `LoopModel` has an
-  `under` map of the new `UnderModel`; `SpecError::BadUnder` and `UnderProblem` are new.
+  `SpecError::TooManyCopies`, `SpecError::CopiesTooLarge` and `Refusal::LoopUnderSeveralParents` are
+  new. `LoopModel` has an `under` map of the new `UnderModel`; `SpecError::BadUnder` and
+  `UnderProblem` are new.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
 - Rust: `SpecError::OverlappingCodes`, `SpecError::TriggerQualifierNarrower` and `Trigger::tested`
   are new, and `SpecError::AmbiguousTrigger` holds the shared `trigger: Box<Trigger>` instead of

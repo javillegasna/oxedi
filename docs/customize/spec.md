@@ -225,7 +225,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 
 | Key | Required | Meaning | Rust |
 |-----|----------|---------|------|
-| `parent` | no | Name of the enclosing loop, or a list of loops (`["2000B", "2000C"]`); none for a top-level loop. A list is read as one copy of the loop, and of every loop under it, under each parent, all under the same name; a list may not be empty, repeat a loop or name one that does not exist, and the copies of a spec may not pass 4,096 loops.  The paragraph after the `trigger` table says how it reads. | `LoopDef::parent`, `spec_load/build_copies.rs` |
+| `parent` | no | Name of the enclosing loop, or a list of loops (`["2000B", "2000C"]`); none for a top-level loop. A list is read as one copy of the loop, and of every loop under it, under each parent, all under the same name; a list may not be empty, repeat a loop or name one that does not exist, and the copies of a spec may not pass 4,096 loops, nor a weight of 65,536, where each copy weighs one plus one for each occurrence, element entry and code it lists. The paragraph after the `trigger` table says how it reads. | `LoopDef::parent`, `spec_load/build_copies.rs` |
 | `trigger` | yes | The segment that opens the loop (see below). | `Trigger`, `spec/loops.rs` |
 | `occurrences` | no | The named places segments take in the loop (see below). | `OccurrenceDef`, `spec/occurrences.rs` |
 | `usage` | no | `required` or `situational` (the default): whether every instance of the parent holds an instance of this loop. | `Usage`, read by `check/occurrences.rs` |

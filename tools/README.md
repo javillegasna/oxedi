@@ -52,6 +52,11 @@ already states of the envelope segments' elements, and writes only what goes bey
 5010 835 dictionary, transaction set and guide are this command's output: `make builtin-packages`
 regenerates them from pyx12's 835 map and `packages/supplements/005010-835.json`, and a Python test fails
 when the committed files differ from what it writes.
+The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
+four-digit space) and composites without an xid (named by their reference). The built-in 4010 is not
+generated: its packages are hand-written deltas over the 5010 ones, and
+`crates/oxedi_py/tests/test_generated_packages.py` compares what they compose to with what the tool
+writes from the 4010 835 map, each difference kept on purpose listed with its reason.
 
 ## sandbox
 

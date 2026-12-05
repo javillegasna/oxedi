@@ -19,8 +19,8 @@ class ReaderTest(unittest.TestCase):
     def test_a_small_map_is_read_whole(self):
         model = read_map(SMALL)
         self.assertEqual(
-            (model.transaction_set, model.release, model.guide, model.source),
-            ("999", "005010", "005010X999A1", "small.xml"),
+            (model.transaction_set, model.release, model.guide, model.source, model.xid),
+            ("999", "005010", "005010X999A1", "small.xml", "999W1"),
         )
         loops = list(loops_in_order(model.root))
         self.assertEqual(
@@ -44,19 +44,140 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual(composite.data_element, "C003")
         self.assertEqual([(p.position, p.name) for p in composite.parts], [(1, "Qualifier"), (2, "Code")])
 
-    def test_an_unknown_child_is_an_error_with_its_path(self):
-        text = SMALL.read_text().replace("<pos>0200</pos><repeat>999", "<bogus/><pos>0200</pos><repeat>999")
+    def read_broken(self, name, old, new):
+        """The error read from small.xml with `old` replaced by `new`, written as `name`."""
+        text = SMALL.read_text()
+        self.assertIn(old, text)
         with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "broken_child.xml"
-            path.write_text(text)
+            path = pathlib.Path(folder) / name
+            path.write_text(text.replace(old, new))
             with self.assertRaises(MapError) as raised:
                 read_map(path)
+        return str(raised.exception)
+
+    def test_a_repeat_written_as_greater_than_one_is_unbounded(self):
+        loops = list(loops_in_order(read_map(SMALL).root))
+        self.assertEqual((loops[0].repeat, loops[4].repeat), (Unbounded(), Unbounded()))
+
+    def test_an_unknown_child_is_an_error_with_its_path(self):
         self.assertEqual(
-            str(raised.exception),
+            self.read_broken("broken_child.xml", "<pos>0200</pos><repeat>999", "<bogus/><pos>0200</pos><repeat>999"),
             "broken_child.xml · 999W1/GS_LOOP/ST_LOOP/2000/2100/bogus · "
             "<bogus> is not a child of <loop> in the model · "
             "remove it, or teach the model: it knows loop, name, pos, repeat, segment, usage",
         )
+
+    def test_a_node_without_xid_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken_noxid.xml", '<loop xid="2100">', "<loop>"),
+            "broken_noxid.xml · 999W1/GS_LOOP/ST_LOOP/2000 · <loop> has no xid · write the xid attribute",
+        )
+
+    def test_a_position_that_is_not_a_number_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken_pos.xml", "<pos>0300</pos><max_use>", "<pos>3rd</pos><max_use>"),
+            "broken_pos.xml · 999W1/GS_LOOP/ST_LOOP/2000/2100/N1/pos · "
+            '<pos> is "3rd", not a number · write digits in <pos>',
+        )
+
+    def test_a_usage_that_is_not_r_s_or_n_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken_usage.xml", "<usage>S</usage><pos>0100", "<usage>Q</usage><pos>0100"),
+            'broken_usage.xml · 999W1/GS_LOOP/ST_LOOP/2000/usage · usage is "Q" · write R, S or N',
+        )
+
+    def test_a_transaction_without_xid_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", '<transaction xid="999W1">', "<transaction>"),
+            "broken.xml · transaction · <transaction> has no xid · write the xid attribute",
+        )
+
+    def test_a_transaction_without_name_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", "<name>Invented Notice 005010X999A1</name>", ""),
+            "broken.xml · 999W1 · 0 <name> children, wanted 1 · write one <name>",
+        )
+
+    def test_an_unknown_child_of_valid_codes_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", "<code>AA</code>", "<bogus>AA</bogus>"),
+            "broken.xml · 999W1/GS_LOOP/ST_LOOP/HEADER/1000A/N1/N101/valid_codes/bogus · "
+            "<bogus> is not a child of <valid_codes> in the model · remove it, or teach the model: it knows code",
+        )
+
+    def test_an_attribute_the_reader_does_not_read_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", '<loop xid="2000">', '<loop xid="2000" foo="1">'),
+            'broken.xml · 999W1/GS_LOOP/ST_LOOP/2000 · attribute "foo" of <loop> is not read by the model · '
+            "remove it, or teach the model: it reads pos, repeat, type, usage, xid",
+        )
+
+    def test_a_value_written_as_attribute_and_child_must_agree(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", '<loop xid="2000">', '<loop xid="2000" usage="N">'),
+            'broken.xml · 999W1/GS_LOOP/ST_LOOP/2000/usage · usage is "N" as an attribute and "S" as a child · '
+            "write usage once, or the same both ways",
+        )
+
+    def test_a_value_written_as_attribute_is_read(self):
+        text = SMALL.read_text().replace("<usage>S</usage><pos>0100", "<pos>0100").replace(
+            '<loop xid="2000">', '<loop xid="2000" usage="S">')
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "small.xml"
+            path.write_text(text)
+            self.assertEqual(read_map(path), read_map(SMALL))
+
+    def test_two_elements_on_one_seq_are_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", "<usage>N</usage><seq>03</seq>", "<usage>N</usage><seq>02</seq>"),
+            "broken.xml · 999W1/GS_LOOP/ST_LOOP/HEADER/1000A/N1 · seq 2 is written twice · "
+            "give each element its own seq",
+        )
+
+    def test_a_file_that_is_not_xml_is_an_error_with_its_position(self):
+        last = len(SMALL.read_text().splitlines()) + 1  # the parser stops after the final line break
+        self.assertEqual(
+            self.read_broken("broken.xml", "</transaction>", ""),
+            f"broken.xml · xml · the file is not valid XML: no element found: line {last}, column 0 · "
+            f"fix the XML at line {last}, column 0",
+        )
+
+    def test_a_file_that_cannot_be_opened_is_an_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaises(MapError) as raised:
+                read_map(pathlib.Path(folder) / "missing.xml")
+        self.assertEqual(
+            str(raised.exception),
+            f"missing.xml · xml · the file cannot be read: [Errno 2] No such file or directory: "
+            f"'{folder}/missing.xml' · check that it exists and can be read",
+        )
+
+    def test_a_syntax_rule_that_is_not_written_as_x12_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", "<syntax>P0304</syntax>", "<syntax>Q0304</syntax>"),
+            "broken.xml · 999W1/GS_LOOP/ST_LOOP/HEADER/1000A/N1/syntax · "
+            'the syntax rule "Q0304" is not a letter of E, P, C, L or R and two or more 2-digit positions · '
+            "write the rule as X12 does, for example P0304",
+        )
+
+    def test_an_empty_syntax_rule_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", "<syntax>P0304</syntax>", "<syntax/>"),
+            "broken.xml · 999W1/GS_LOOP/ST_LOOP/HEADER/1000A/N1/syntax · "
+            'the syntax rule "" is not a letter of E, P, C, L or R and two or more 2-digit positions · '
+            "write the rule as X12 does, for example P0304",
+        )
+
+    def test_the_components_of_a_composite_come_in_seq_order(self):
+        text = SMALL.read_text().replace("<seq>01</seq></element>\n              <element xid=\"SVC01-02\">", "<seq>03</seq></element>\n              <element xid=\"SVC01-02\">")
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "small.xml"
+            path.write_text(text)
+            composite = list(loops_in_order(read_map(path).root))[5].segments[1].elements[0]
+        self.assertEqual([p.position for p in composite.parts], [2, 3])
+
+    def test_reading_twice_gives_equal_models(self):
+        self.assertEqual(read_map(SMALL), read_map(SMALL))
 
 
 if __name__ == "__main__":

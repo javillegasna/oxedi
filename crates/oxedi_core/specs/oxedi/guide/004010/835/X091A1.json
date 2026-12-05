@@ -27,6 +27,7 @@
         "statement_from_or_to_date": null,
         "coverage_expiration_date": null,
         "claim_received_date": null,
+        "patient_name": {"elements": {"3": {"usage": "required"}, "4": {"usage": "required"}}},
         "insured_name": {"elements": {"8": {"codes": ["34", "HN", "MI"]}}},
         "corrected_priority_payer_name": {"max": 2},
         "other_claim_related_identification": {"qualifier": {"codes": ["1L", "1W", "9A", "9C", "A6", "BB", "CE", "EA", "F8", "G1", "G3", "IG", "SY"]}},

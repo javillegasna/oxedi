@@ -37,6 +37,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   (`N103`/`N104` of the payee, `NM108`/`NM109` of the insured, service provider, crossover carrier
   and corrected priority payer names, `NM103` of the last two) and the `CUR04` to `CUR21` checks
   and `CUR` syntax rules; the two `PER` places and the `TS3` positions stay as the 4010 defines them.
+- A 4010 claim's patient name now needs its last and first name (`NM103` and `NM104` of `NM1*QC`),
+  as the 4010 guide states: a file that lacks one gets a diagnostic, and writing refuses an empty
+  one.
 
 ## [0.7.0] - 2026-12-04
 

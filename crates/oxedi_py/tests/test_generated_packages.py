@@ -25,11 +25,14 @@ BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
 BUILTIN_5010_835 = ("dictionary/005010.json", "transaction-set/005010/835.json", "guide/005010/835/X221A1.json")
 
 
-def generate(out: pathlib.Path, maps: list[str]) -> list[str]:
-    """Run the tool over pyx12's maps; its finding lines (the last line, the count, is dropped)."""
+def generate(out: pathlib.Path, maps: list[str], envelope: pathlib.Path | None = None) -> list[str]:
+    """Run the tool over pyx12's maps, leaving out what `envelope` states when it is given; its
+    finding lines (the last line, the count, is dropped)."""
     command = [sys.executable, "-B", "-m", "tools.packages", "--maps", str(MAPS), "--out", str(out)]
     for name in maps:
         command += ["--map", name]
+    if envelope is not None:
+        command += ["--envelope", str(envelope)]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stderr
     return run.stdout.splitlines()[:-1]
@@ -85,22 +88,16 @@ def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
     assert scales == {"CUR03": 6, "CLP12": 4, "CLP13": 4, "MOA01": 4, "TS216": 4}
 
 
-def test_the_837p_map_is_read_and_its_findings_are_the_known_kinds(tmp_path):
-    lines = generate(tmp_path, [MAP_835, MAP_837P])
+def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
+    # The claim loop 2300 sits under the subscriber and the patient in the map, so it is written
+    # once with both as its parents, and the loops that open on several codes list them.
+    lines = generate(tmp_path, [MAP_837P], BUILTIN_DIR / "envelope/005010.json")
     assert finding_kinds(lines) == {
-        "composite without components": 8,
+        "composite without components": 6,
         "dropped syntax rule": 3,
         "syntax rule not stated at every place": 1,
-        "trigger on several codes": 3,
         "codes on a number": 4,
     }
-
-
-def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
-    # Valid means the packages load and resolve. Loop 2300 is written once, with the subscriber
-    # and the patient as its parents; the three loops reported as opening on several codes take
-    # any NM1 their siblings do not name.
-    generate(tmp_path, [MAP_835, MAP_837P])
     report = validate(tmp_path, "837", "837/X222A1")
     assert isinstance(report, Valid), report
     assert report.packages == [
@@ -109,8 +106,14 @@ def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
         "oxedi/transaction-set/005010/837",
         "oxedi/guide/005010/837/X222A1",
     ]
-    transaction_set = json.loads((tmp_path / "transaction-set/005010/837.json").read_text())
-    assert transaction_set["spec"]["loops"]["2300"]["parent"] == ["2000B", "2000C"]
+    names = ("dictionary/005010.json", "transaction-set/005010/837.json", "guide/005010/837/X222A1.json")
+    dictionary, transaction_set, guide = [(tmp_path / name).read_text() for name in names]
+    spec = Spec.from_packages(guide, [builtin_package("oxedi/envelope/005010"), dictionary, transaction_set])
+    claim = json.loads(spec.to_json())["loops"]["2300"]
+    assert claim["parent"] == ["2000B", "2000C"]
+    assert (claim.get("usage", "situational"), claim["under"]) == ("situational", {"2000C": {"usage": "required"}})
+    assert spec.loops().count("2300") == 1
+    assert spec.loops().count("2310A") == 1
 
 
 @dataclass(frozen=True)

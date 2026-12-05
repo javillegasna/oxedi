@@ -88,15 +88,18 @@ def read_supplements(path: pathlib.Path) -> tuple[Supplement, ...]:
 
 
 def merge_patch(target: Json, patch: Json) -> Json:
-    """RFC 7386: an object patch merges key by key, a null removes a key, any other value replaces."""
+    """RFC 7386: an object patch merges key by key, a null removes a key, any other value replaces.
+    A member a removal leaves empty goes too: an empty object in a package states nothing, so the
+    package is written as if the removed fact had never been there."""
     if not isinstance(patch, dict):
         return patch
     merged = dict(target) if isinstance(target, dict) else {}
     for key, value in patch.items():
-        if value is None:
+        child = None if value is None else merge_patch(merged.get(key), value)
+        if child is None or child == {}:
             merged.pop(key, None)
         else:
-            merged[key] = merge_patch(merged.get(key), value)
+            merged[key] = child
     return merged
 
 

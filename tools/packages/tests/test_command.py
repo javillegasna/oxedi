@@ -39,6 +39,20 @@ class CommandTest(unittest.TestCase):
         guide = (self.folder / "out/guide/005010/998/X998A1.json").read_text()
         self.assertEqual(json.loads(guide)["package"]["id"], GUIDE_ID)
 
+    def test_a_loop_under_two_parents_is_written_once_with_both(self):
+        result = run(self.folder / "out", map_name="twice_nested.xml")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("loop under two parents", result.stdout)
+        out = self.folder / "out"
+        transaction_set = json.loads((out / "transaction-set/005010/998.json").read_text())
+        guide = json.loads((out / "guide/005010/998/X998A1.json").read_text())
+        self.assertEqual(transaction_set["spec"]["loops"]["2300"]["parent"], ["2000A", "2000B"])
+        self.assertEqual(
+            {key: guide["spec"]["loops"]["2300"][key] for key in ("usage", "under")},
+            {"usage": "situational", "under": {"2000B": {"usage": "required"}}},
+        )
+        self.assertEqual((transaction_set["package"]["format"], guide["package"]["format"]), (5, 5))
+
     def test_findings_are_printed_and_do_not_fail(self):
         result = run(self.folder / "out")
         self.assertEqual(result.returncode, 0, result.stderr)

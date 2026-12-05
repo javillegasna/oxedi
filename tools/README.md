@@ -38,7 +38,7 @@ dictionary of the maps' release and each map's transaction set and guide under `
 line per finding and their count (findings do not fail it; an error exits 2). What no map holds (a
 guide's `version` and `balancing`, a dictionary element's `scale`) comes from a `--supplement`
 file: a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`, each an RFC 7386
-patch of that package's `spec` that must say why, merged in file order. Every package, supplemented
+patch of that package's `spec` that must say why, merged in file order; a member a removal leaves empty goes with it. Every package, supplemented
 or not, is written in the layout of the built-in packages. An empty list, an entry without a
 reason or patch, a package the run does not generate, and a patch leaf that changes nothing (a
 value the package already holds, a `null` for a key it lacks, an empty object), a leaf that changes

@@ -117,6 +117,11 @@ class SupplementTest(unittest.TestCase):
         loop = apply(self.value, entry(patch), WHERE)["spec"]["loops"]["1000A"]
         self.assertEqual((loop["usage"], "max" in loop), ("situational", False))
 
+    def test_a_member_a_removal_leaves_empty_goes_with_it(self):
+        patch = {"loops": {"transaction": {"occurrences": {"production_date": {"elements": {"1": {"codes": None}}}}}}}
+        held = apply(self.value, entry(patch), WHERE)["spec"]["loops"]["transaction"]["occurrences"]["production_date"]
+        self.assertEqual(held, {"usage": "situational", "max": 1})
+
     def test_entries_apply_in_order_and_each_needs_a_reason(self):
         first = {"package": GUIDE_ID, "reason": "no map holds it", "patch": {"version": {"segment": "GS", "element": 8}}}
         second = {**first, "patch": {"version": {"segment": "ST", "element": 3}}}

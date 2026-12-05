@@ -136,11 +136,11 @@ class Occurrence:
 
 @dataclass(frozen=True, slots=True)
 class Trigger:
-    """The segment a loop opens on. `where` pairs a 1-based element position with the value it
-    must hold; empty, the segment alone opens the loop."""
+    """The segment a loop opens on. `where` pairs a 1-based element position with the codes it
+    may hold, one at least and sorted; empty, the segment alone opens the loop."""
 
     segment: str
-    where: tuple[tuple[int, str], ...]
+    where: tuple[tuple[int, tuple[str, ...]], ...]
 
 
 @dataclass(frozen=True, slots=True)

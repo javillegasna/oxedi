@@ -76,7 +76,7 @@ def tiny_transaction_set() -> TransactionSet:
     return TransactionSet(
         (Occurrence("financial_information", "BPR", 10200), Occurrence("provider_adjustment", "PLB", 30100)),
         (
-            Loop("1000A", ("transaction",), Trigger("N1", ((1, "PR"),)), (Occurrence("payer_identification", "N1", 10800),)),
+            Loop("1000A", ("transaction",), Trigger("N1", ((1, ("PR",)),)), (Occurrence("payer_identification", "N1", 10800),)),
             Loop(
                 "2000",
                 ("transaction",),
@@ -163,6 +163,13 @@ class EmitTest(unittest.TestCase):
         elements = loops["1000A"]["occurrences"]["payer_identification"]["elements"]
         self.assertEqual(elements, {"1": {"codes": ["PR"]}, "4-1": {"usage": "required"}})
 
+    def test_a_parent_list_and_a_code_list_are_written_as_lists_and_one_item_as_a_text(self):
+        listed = Loop("2310A", ("2300", "2400"), Trigger("NM1", ((1, ("DN", "P3")),)), ())
+        single = Loop("2310B", ("2300",), Trigger("NM1", ((1, ("82",)),)), ())
+        text = emit(layer_header("transaction-set", 1), TransactionSet((), (listed, single)))
+        self.assertIn('"parent": ["2300", "2400"],\n      "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} }', text)
+        self.assertIn('"parent": "2300",\n      "trigger": { "segment": "NM1", "where": {"1": "82"} }', text)
+
     def test_under_is_written_on_one_line_after_max_and_only_what_differs(self):
         under = (GuideUnder("2000C", GuideUsage.REQUIRED, Bounded(2)), GuideUnder("2000D", None, Bounded(5)))
         loop = GuideLoop("2300", GuideUsage.SITUATIONAL, Bounded(100), under, ())
@@ -222,7 +229,7 @@ class EmitTest(unittest.TestCase):
             ),
             (
                 "trigger position",
-                TransactionSet((), (Loop("L", ("x",), Trigger("N1", ((1, "A"), (1, "B"))), ()),)),
+                TransactionSet((), (Loop("L", ("x",), Trigger("N1", ((1, ("A",)), (1, ("B",)))), ()),)),
                 "/spec/loops/L/trigger/where",
                 "1",
             ),

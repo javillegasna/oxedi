@@ -92,7 +92,8 @@ def _one_or_many(values: tuple[str, ...]) -> Json:
 
 def _trigger(trigger: Trigger, path: _Path) -> dict[str, Json]:
     at = path.child("where")
-    where = {"where": _keyed(((str(position), value) for position, value in trigger.where), at)} if trigger.where else {}
+    asked = ((str(position), _one_or_many(codes)) for position, codes in trigger.where)
+    where = {"where": _keyed(asked, at)} if trigger.where else {}
     return {"segment": trigger.segment, **where}
 
 

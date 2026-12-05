@@ -1,12 +1,15 @@
 //! The pieces the texts of the problems are written from: a count and its
 //! noun (`Counted`), a trigger's conditions (`Conditions`), a list of names
 //! (`render_names`), the phrases of a delimiter's role and a header place
-//! (`role_phrase`, `place_phrase`) and the longest code list a text spells out
-//! (`MAX_LISTED_CODES`).
+//! (`role_phrase`, `place_phrase`), the longest code list a text spells out
+//! (`MAX_LISTED_CODES`), element positions as X12 names (`Elements`) and a
+//! syntax rule as a spec writes it (`RuleName`).
 
 use std::fmt;
 
 use crate::delimiters::{DelimiterRole, HeaderPlace};
+use crate::message::ElementRef;
+use crate::spec::SyntaxKind;
 
 /// What a delimiter is called in a message, by its role.
 pub(crate) const fn role_phrase(role: DelimiterRole) -> &'static str {
@@ -75,4 +78,53 @@ pub(crate) fn render_names<S: AsRef<str>>(names: &[S]) -> String {
         .map(|name| format!("{:?}", name.as_ref()))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+/// Element positions of one segment as X12 names, joined for a sentence:
+/// `N103`, `N103 and N104`, `N103, N104 and N105`.
+pub(crate) struct Elements<'a> {
+    pub(crate) segment_id: &'a [u8],
+    pub(crate) positions: &'a [usize],
+}
+
+impl fmt::Display for Elements<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = |position: usize| ElementRef::simple(self.segment_id, position);
+        let Some((last, init)) = self.positions.split_last() else {
+            return Ok(());
+        };
+        for (i, &position) in init.iter().enumerate() {
+            let separator = if i == 0 { "" } else { ", " };
+            write!(f, "{separator}{}", name(position))?;
+        }
+        let separator = if init.is_empty() { "" } else { " and " };
+        write!(f, "{separator}{}", name(*last))
+    }
+}
+
+impl Elements<'_> {
+    /// `is` for one element, `are` for any other count.
+    pub(crate) fn verb(&self) -> &'static str {
+        if self.positions.len() == 1 {
+            "is"
+        } else {
+            "are"
+        }
+    }
+}
+
+/// A syntax rule as a spec writes it: its letter, then each position as two
+/// digits, `P0304`.
+pub(crate) struct RuleName<'a> {
+    pub(crate) kind: SyntaxKind,
+    pub(crate) positions: &'a [usize],
+}
+
+impl fmt::Display for RuleName<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.kind.letter())?;
+        self.positions
+            .iter()
+            .try_for_each(|position| write!(f, "{position:02}"))
+    }
 }

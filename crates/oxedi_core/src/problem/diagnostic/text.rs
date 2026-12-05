@@ -6,9 +6,9 @@
 use std::fmt;
 
 use crate::diagnostic::{LoopPath, LoopRef};
-use crate::message::{ElementRef, Quoted};
+use crate::message::Quoted;
 use crate::problem::FilePosition;
-use crate::problem::text::MAX_LISTED_CODES;
+use crate::problem::text::{Elements, MAX_LISTED_CODES, RuleName};
 use crate::spec::SyntaxKind;
 use crate::value::decimal_display;
 
@@ -219,55 +219,6 @@ impl fmt::Display for Within<'_> {
         } else {
             write!(f, "{}", LoopPath(self.0))
         }
-    }
-}
-
-/// Element positions of one segment as X12 names, joined for a sentence:
-/// `N103`, `N103 and N104`, `N103, N104 and N105`.
-struct Elements<'a> {
-    segment_id: &'a [u8],
-    positions: &'a [usize],
-}
-
-impl fmt::Display for Elements<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = |position: usize| ElementRef::simple(self.segment_id, position);
-        let Some((last, init)) = self.positions.split_last() else {
-            return Ok(());
-        };
-        for (i, &position) in init.iter().enumerate() {
-            let separator = if i == 0 { "" } else { ", " };
-            write!(f, "{separator}{}", name(position))?;
-        }
-        let separator = if init.is_empty() { "" } else { " and " };
-        write!(f, "{separator}{}", name(*last))
-    }
-}
-
-impl Elements<'_> {
-    /// `is` for one element, `are` for any other count.
-    fn verb(&self) -> &'static str {
-        if self.positions.len() == 1 {
-            "is"
-        } else {
-            "are"
-        }
-    }
-}
-
-/// A syntax rule as a spec writes it: its letter, then each position as two
-/// digits, `P0304`.
-struct RuleName<'a> {
-    kind: SyntaxKind,
-    positions: &'a [usize],
-}
-
-impl fmt::Display for RuleName<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.kind.letter())?;
-        self.positions
-            .iter()
-            .try_for_each(|position| write!(f, "{position:02}"))
     }
 }
 

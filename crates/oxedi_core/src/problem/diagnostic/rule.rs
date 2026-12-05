@@ -6,7 +6,7 @@ use std::fmt;
 
 use super::text::{
     CodeCount, Cut, InOccurrence, MAX_LISTED_SEGMENTS, OfSegment, OffBy, OpenedAt, Opener, Parent,
-    Reporter, ShortList, debug_name, quoted_code, segment_index,
+    Reporter, ShortList, SyntaxSentence, debug_name, quoted_code, segment_index,
 };
 use crate::diagnostic::Rule;
 use crate::message::{ElementRef, Quoted};
@@ -247,6 +247,21 @@ impl fmt::Display for Rule {
                     items: segments,
                     limit: MAX_LISTED_SEGMENTS,
                     item: segment_index
+                }
+            ),
+            Rule::SyntaxRuleBroken {
+                segment_id,
+                kind,
+                positions,
+                at_fault,
+            } => write!(
+                f,
+                "{}",
+                SyntaxSentence {
+                    segment_id,
+                    kind: *kind,
+                    positions,
+                    at_fault
                 }
             ),
             Rule::External {

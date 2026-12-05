@@ -37,7 +37,8 @@ fn a_position_set_holds_positions_one_to_ninety_nine_only() {
 fn each_kind_is_broken_exactly_when_its_meaning_says() {
     use SyntaxKind::*;
     // (rule, present positions, broken)
-    let cases: [(SyntaxRule, &[usize], bool); 24] = [
+    type Case<'a> = (SyntaxRule, &'a [usize], bool);
+    let cases: [Case; 24] = [
         (rule(Paired, &[3, 4]), &[], false),
         (rule(Paired, &[3, 4]), &[3], true),
         (rule(Paired, &[3, 4]), &[4], true),

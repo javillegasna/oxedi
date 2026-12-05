@@ -6,9 +6,10 @@
 use std::fmt;
 
 use crate::diagnostic::{LoopPath, LoopRef};
-use crate::message::Quoted;
+use crate::message::{ElementRef, Quoted};
 use crate::problem::FilePosition;
 use crate::problem::text::MAX_LISTED_CODES;
+use crate::spec::SyntaxKind;
 use crate::value::decimal_display;
 
 /// The most segment indexes a balancing message spells out; a longer list
@@ -218,5 +219,158 @@ impl fmt::Display for Within<'_> {
         } else {
             write!(f, "{}", LoopPath(self.0))
         }
+    }
+}
+
+/// Element positions of one segment as X12 names, joined for a sentence:
+/// `N103`, `N103 and N104`, `N103, N104 and N105`.
+struct Elements<'a> {
+    segment_id: &'a [u8],
+    positions: &'a [usize],
+}
+
+impl fmt::Display for Elements<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = |position: usize| ElementRef::simple(self.segment_id, position);
+        let Some((last, init)) = self.positions.split_last() else {
+            return Ok(());
+        };
+        for (i, &position) in init.iter().enumerate() {
+            let separator = if i == 0 { "" } else { ", " };
+            write!(f, "{separator}{}", name(position))?;
+        }
+        let separator = if init.is_empty() { "" } else { " and " };
+        write!(f, "{separator}{}", name(*last))
+    }
+}
+
+impl Elements<'_> {
+    /// `is` for one element, `are` for any other count.
+    fn verb(&self) -> &'static str {
+        if self.positions.len() == 1 {
+            "is"
+        } else {
+            "are"
+        }
+    }
+}
+
+/// A syntax rule as a spec writes it: its letter, then each position as two
+/// digits, `P0304`.
+struct RuleName<'a> {
+    kind: SyntaxKind,
+    positions: &'a [usize],
+}
+
+impl fmt::Display for RuleName<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.kind.letter())?;
+        self.positions
+            .iter()
+            .try_for_each(|position| write!(f, "{position:02}"))
+    }
+}
+
+/// The sentence of a broken syntax rule: the rule as its letter and positions
+/// (`P0304`), then what it requires and which elements are at fault.
+pub(super) struct SyntaxSentence<'a> {
+    pub(super) segment_id: &'a [u8],
+    pub(super) kind: SyntaxKind,
+    pub(super) positions: &'a [usize],
+    pub(super) at_fault: &'a [usize],
+}
+
+impl SyntaxSentence<'_> {
+    fn elements<'b>(&'b self, positions: &'b [usize]) -> Elements<'b> {
+        Elements {
+            segment_id: self.segment_id,
+            positions,
+        }
+    }
+
+    /// The condition of a `C` or `L` rule and the positions it governs.
+    fn condition(&self) -> (&[usize], &[usize]) {
+        (
+            self.positions.get(..1).unwrap_or_default(),
+            self.positions.get(1..).unwrap_or_default(),
+        )
+    }
+
+    /// What the rule requires and which elements are at fault.
+    fn requirement(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.kind {
+            SyntaxKind::Paired => self.paired(f),
+            SyntaxKind::Required => write!(
+                f,
+                "at least one of {} must be present",
+                self.elements(self.positions)
+            ),
+            SyntaxKind::Exclusion => self.exclusion(f),
+            SyntaxKind::Conditional => self.conditional(f),
+            SyntaxKind::ListConditional => self.list_conditional(f),
+        }
+    }
+
+    fn paired(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let fault = self.elements(self.at_fault);
+        write!(
+            f,
+            "{} go together, and {fault} {} missing or empty",
+            self.elements(self.positions),
+            fault.verb()
+        )
+    }
+
+    fn exclusion(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "only one of {} may be present, and ",
+            self.elements(self.positions)
+        )?;
+        match self.positions.len() {
+            2 => write!(f, "both are"),
+            _ => write!(f, "{} are present", self.elements(self.at_fault)),
+        }
+    }
+
+    fn conditional(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (first, rest) = self.condition();
+        write!(
+            f,
+            "{} is present, so {} must be, and ",
+            self.elements(first),
+            self.elements(rest)
+        )?;
+        let fault = self.elements(self.at_fault);
+        match (self.at_fault.len() == rest.len(), rest.len()) {
+            (true, 1) => write!(f, "it is missing or empty"),
+            (true, _) => write!(f, "they are missing or empty"),
+            (false, _) => write!(f, "{fault} {} missing or empty", fault.verb()),
+        }
+    }
+
+    fn list_conditional(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (first, rest) = self.condition();
+        write!(
+            f,
+            "{} is present, so at least one of {} must be",
+            self.elements(first),
+            self.elements(rest)
+        )
+    }
+}
+
+impl fmt::Display for SyntaxSentence<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "syntax rule {} of {} is broken: ",
+            RuleName {
+                kind: self.kind,
+                positions: self.positions
+            },
+            String::from_utf8_lossy(self.segment_id)
+        )?;
+        self.requirement(f)
     }
 }

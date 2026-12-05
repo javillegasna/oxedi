@@ -76,7 +76,8 @@ fn share(tables: &Arc<Tables>, table: usize, column: usize, part: Part) -> Buffe
 }
 
 /// The field metadata key that marks a reference column with the table it
-/// points at.
+/// points at; the column holds that table's `row`, the 1-based ordinal of
+/// the row's loop instance.
 const PARENT_KEY: &str = "oxedi.parent";
 
 /// The Arrow type of a column type, and the field metadata that keeps what

@@ -124,8 +124,8 @@ pub enum ReadError {
         table: String,
         /// The column of the cell.
         column: String,
-        /// The value of the table's `row` column for the cell's row, when
-        /// the table has one.
+        /// The value of the table's `row` column for the cell's row, the
+        /// 1-based ordinal of its loop instance, when the table has one.
         row: Option<i64>,
         /// The 0-based position of the cell's row in the file's table.
         index: usize,
@@ -394,7 +394,7 @@ impl fmt::Display for ReadError {
                  a VARCHAR must be valid UTF-8; found b\"{}\"; \
                  pass binary := true to read text columns as BLOB",
                 match row {
-                    Some(row) => format!("row {row}"),
+                    Some(row) => format!("\"row\" {row}"),
                     None => format!("row index {index}"),
                 },
                 bytes.escape_ascii()

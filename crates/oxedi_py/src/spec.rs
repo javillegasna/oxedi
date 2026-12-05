@@ -349,8 +349,9 @@ impl PySpec {
     /// The schema of every table of the spec, by name, in table order: one
     /// `pyarrow.Schema` per table, with the column names and Arrow types the
     /// tables of a parse with this spec have. A reference column (such as
-    /// `claim` in `services`) holds the `row` of a row in another table, and
-    /// its field metadata names that table under the key `oxedi.parent`.
+    /// `claim` in `services`) holds the `row` of a row in another table, the
+    /// 1-based ordinal of that row's loop instance, and its field metadata
+    /// names that table under the key `oxedi.parent`.
     /// Needs pyarrow.
     #[gen_stub(override_return_type(type_repr = "builtins.dict[builtins.str, pyarrow.Schema]", imports = ("builtins", "pyarrow")))]
     fn schema<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {

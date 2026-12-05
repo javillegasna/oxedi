@@ -98,7 +98,7 @@ to their claim through the `claim` column, which holds the claim's `row`:
 
 ```python
 adjustments = result.tables["adjustments"].to_polars().with_columns(pl.col(pl.Binary).cast(pl.String))
-print(adjustments.filter(pl.col("claim") == 0).select("service", "group_code", "reason_code", "amount"))
+print(adjustments.filter(pl.col("claim") == 1).select("service", "group_code", "reason_code", "amount"))
 ```
 
 ```text
@@ -107,11 +107,11 @@ print(adjustments.filter(pl.col("claim") == 0).select("service", "group_code", "
 │ ---     ┆ ---        ┆ ---         ┆ ---           │
 │ i64     ┆ str        ┆ str         ┆ decimal[38,2] │
 ╞═════════╪════════════╪═════════════╪═══════════════╡
-│ 0       ┆ PR         ┆ 1           ┆ 30.00         │
-│ 0       ┆ CO         ┆ 45          ┆ 20.00         │
-│ 1       ┆ PR         ┆ 2           ┆ 20.00         │
-│ 1       ┆ PR         ┆ 3           ┆ 10.00         │
+│ 1       ┆ PR         ┆ 1           ┆ 30.00         │
 │ 1       ┆ CO         ┆ 45          ┆ 20.00         │
+│ 2       ┆ PR         ┆ 2           ┆ 20.00         │
+│ 2       ┆ PR         ┆ 3           ┆ 10.00         │
+│ 2       ┆ CO         ┆ 45          ┆ 20.00         │
 └─────────┴────────────┴─────────────┴───────────────┘
 ```
 

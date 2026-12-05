@@ -529,7 +529,8 @@ def test_a_dictionary_of_dictionaries_writes_as_its_plain_column():
     assert written(nested) == written(plain)
 
 
-def test_a_reference_against_the_parent_chain_is_a_finding():
+def services_moved_to_payment_5():
+    """The emedny tables as polars frames, the first service's payment set to 5."""
     result = parse_named("emedny_sample.txt")
     frames = {name: result.tables[name].to_polars() for name in result.tables.keys()}
     import polars
@@ -541,11 +542,31 @@ def test_a_reference_against_the_parent_chain_is_a_finding():
         .otherwise(polars.col("payment"))
         .alias("payment")
     )
+    return frames
+
+
+def test_a_reference_against_the_parent_chain_is_a_finding():
+    # The edges as read still put the service under payment 1; left out, the
+    # reference columns alone place the row.
+    frames = services_moved_to_payment_5()
+    del frames["edges"]
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write(frames, envelope())
     [finding] = info.value.findings
     assert finding.kind == "MismatchedReference"
     assert (finding.table, finding.row, finding.column) == ("services", 0, "payment")
+
+
+def test_a_reference_against_the_edges_given_is_refused():
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write(services_moved_to_payment_5(), envelope())
+    assert info.value.findings == []
+    assert str(info.value) == (
+        "the edges table is refused at the first fault, in row order, of the first check that "
+        "fails (its cells, the rows it names, the reference columns): the edges from table "
+        '"edges" row index 6 lead table "services" row index 0 to "payment" 1, but its column '
+        '"payment" is 5: make them agree, or leave the column empty to take the edges\' value'
+    )
 
 
 def test_a_malformed_edges_table_is_refused_with_its_first_fault():

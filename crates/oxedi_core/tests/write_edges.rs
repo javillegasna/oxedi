@@ -196,6 +196,32 @@ fn the_first_faulty_row_is_the_one_refused() {
 }
 
 #[test]
+fn the_checks_run_in_order_each_reporting_its_first_fault() {
+    // Row 9 contradicts its service's claim column, and row 12 has an
+    // unknown kind: the cells are checked first, so row 12 is refused.
+    let error = refused(|rows| {
+        set(rows, 9, EdgeColumn::ParentOrdinal, Cell::Int64(1));
+        set(rows, 12, EdgeColumn::Kind, Cell::Binary(b"sibling"));
+    });
+    let fault = EdgeFault::UnknownKind {
+        value: b"sibling".to_vec(),
+    };
+    assert_eq!(error, edge(12, fault));
+    // Row 9 names a claim the tables lack, and row 6 contradicts: the rows
+    // named are checked before the reference columns, so row 9 is refused.
+    let error = refused(|rows| {
+        set(rows, 6, EdgeColumn::ParentOrdinal, Cell::Int64(2));
+        set(rows, 9, EdgeColumn::ParentOrdinal, Cell::Int64(7));
+    });
+    let fault = EdgeFault::NoSuchRow {
+        loop_name: "2100".into(),
+        ordinal: 7,
+        table: "claims".into(),
+    };
+    assert_eq!(error, edge(9, fault));
+}
+
+#[test]
 fn an_edges_table_without_a_column_is_refused_naming_it() {
     let (spec, tables) = read();
     let mut given = tables.clone();
@@ -238,6 +264,51 @@ fn an_edge_naming_a_parent_row_that_does_not_exist_is_refused() {
     assert_eq!(error, edge(9, fault));
 }
 
+#[test]
+fn an_edge_contradicting_an_ancestor_column_is_refused() {
+    let error = refused(|rows| set(rows, 9, EdgeColumn::ParentOrdinal, Cell::Int64(1)));
+    let fault = EdgeFault::Contradicts {
+        table: "services".into(),
+        table_row: 2,
+        column: "claim".into(),
+        value: 2,
+        edges: 1,
+    };
+    assert_eq!(error, edge(9, fault));
+    // A claim's payment is two edges up, through the `2000` loop no table
+    // holds: the claim's own edge is the one refused.
+    let (spec, tables) = read();
+    let moved = rebuilt(&tables, |table, row, cells| {
+        let at = (table.columns().iter()).position(|(name, _)| name == "payment");
+        if let (true, Some(cell)) = (
+            table.name() == "claims" && row == 0,
+            at.and_then(|at| cells.get_mut(at)),
+        ) {
+            *cell = Cell::Int64(2);
+        }
+        true
+    });
+    let fault = EdgeFault::Contradicts {
+        table: "claims".into(),
+        table_row: 0,
+        column: "payment".into(),
+        value: 2,
+        edges: 1,
+    };
+    assert_eq!(write(&spec, &moved, &envelope()), Err(edge(5, fault)));
+}
+
+#[test]
+fn a_row_with_its_reference_and_no_edge_writes() {
+    let (spec, tables) = read();
+    let without = with_edges(&tables, |rows| {
+        rows.remove(12);
+    });
+    let written = write(&spec, &tables, &envelope());
+    assert!(written.is_ok());
+    assert_eq!(write(&spec, &without, &envelope()), written);
+}
+
 /// The `int64` cell of `column` at `row` of `table`.
 fn int(table: &Table, column: &str, row: usize) -> Option<i64> {
     match table.column(column)?.get(row)? {
@@ -246,21 +317,28 @@ fn int(table: &Table, column: &str, row: usize) -> Option<i64> {
     }
 }
 
-/// `tables` without the rows `dropped` picks, each table rebuilt with the
-/// rest.
-fn without_rows(tables: &Tables, dropped: impl Fn(&Table, usize) -> bool) -> Tables {
+/// `tables` rebuilt row by row: `edit` may change a row's cells, and the
+/// row is kept when it returns true.
+fn rebuilt(tables: &Tables, edit: impl Fn(&Table, usize, &mut [Cell<'_>]) -> bool) -> Tables {
     let keep = |table: &Table| {
         let columns = table.columns().iter().cloned();
         let mut kept = Table::with_columns(table.name(), columns);
-        for row in (0..table.len()).filter(|&row| !dropped(table, row)) {
-            let cells: Vec<Cell<'_>> = (table.columns().iter())
+        for row in 0..table.len() {
+            let mut cells: Vec<Cell<'_>> = (table.columns().iter())
                 .map(|(_, data)| data.get(row).expect("a cell per row"))
                 .collect();
-            kept.push_row(&cells).expect("the copied row fits");
+            if edit(table, row, &mut cells) {
+                kept.push_row(&cells).expect("the copied row fits");
+            }
         }
         kept
     };
     Tables::new(tables.iter().map(keep).collect())
+}
+
+/// `tables` without the rows `dropped` picks.
+fn without_rows(tables: &Tables, dropped: impl Fn(&Table, usize) -> bool) -> Tables {
+    rebuilt(tables, |table, row, _| !dropped(table, row))
 }
 
 /// Whether `row` of `table` is claim 2 or a service or adjustment of it.

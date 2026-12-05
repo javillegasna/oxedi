@@ -5,9 +5,9 @@ use crate::column::{Cell, ColumnData, Table, Tables};
 use crate::spec::{ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, require_column, table_columns};
 use crate::value::ColumnType;
 
-use super::edges::read_edges;
 use super::finding::WriteError;
 use super::lineage::Lineage;
+use super::settle::checked_edges;
 
 /// One spec table's data: absent tables have no rows, absent columns are
 /// null.
@@ -73,7 +73,8 @@ impl<'t> Data<'t> {
 
 /// Binds every spec table to the caller's table of the same name, then
 /// reads the `edges` table when the caller gives one, once its columns'
-/// types are checked, and keeps the edges whose child row is given.
+/// types are checked, keeps the edges whose child row is given and checks
+/// the rows' reference columns against them.
 pub(super) fn bind<'t>(
     spec: &Spec,
     tables: &'t Tables,
@@ -84,9 +85,7 @@ pub(super) fn bind<'t>(
     let data: Vec<Data<'t>> = (spec.tables().iter())
         .map(|def| bind_table(spec, def, tables.get(&def.name)))
         .collect::<Result<_, _>>()?;
-    let lineage = (read_edges(spec, tables)?)
-        .map(|lineage| lineage.given_rows(spec, &data))
-        .transpose()?;
+    let lineage = checked_edges(spec, tables, &data)?;
     Ok((data, lineage))
 }
 

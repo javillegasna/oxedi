@@ -125,6 +125,23 @@ impl Lineage {
         Some(start + at)
     }
 
+    /// The index of the link of the parent of link `at`'s child: the next
+    /// step up the chain; `None` when no edge names that parent.
+    pub(super) fn up_from(&self, at: usize) -> Option<usize> {
+        self.up.get(at).copied().flatten()
+    }
+
+    /// The 0-based row, in the given table, of link `at`.
+    pub(super) fn edge_row(&self, at: usize) -> Option<usize> {
+        Some(self.links.get(at)?.row)
+    }
+
+    /// The parent link `at` names: its loop (first copy) and its ordinal.
+    pub(super) fn parent_at(&self, at: usize) -> Option<(LoopId, i64)> {
+        let parent = self.links.get(at)?.parent;
+        Some((parent.loop_id, parent.ordinal))
+    }
+
     /// The parent of instance `ordinal` of the loop whose first copy is
     /// `loop_id`: the parent's loop (first copy), its ordinal and the
     /// 0-based row of the edge; `None` when no edge names that instance.

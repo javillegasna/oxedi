@@ -77,6 +77,16 @@ fn set<'a>(tables: &'a Tables, table: &str, column: &str, row: usize, cell: Cell
     })
 }
 
+/// The tables without the `edges` table read with them. A test that moves a
+/// row under another parent, or renumbers a parent, changes its reference
+/// columns and leaves the edges as read; given together, the writer refuses
+/// the edges that contradict them before it reports the finding the test is
+/// about.
+fn without_edges(mut tables: Tables) -> Tables {
+    assert!(tables.remove(EDGES_TABLE).is_some());
+    tables
+}
+
 fn findings(result: Result<Vec<u8>, WriteError>) -> Vec<String> {
     match result {
         Ok(_) => panic!("written without findings"),
@@ -300,6 +310,7 @@ fn the_release_character_is_checked() {
 #[test]
 fn references_to_no_row_and_rows_out_of_order_are_findings() {
     let (spec, tables) = emedny();
+    let tables = without_edges(tables);
     let lost = set(&tables, "services", "claim", 0, Cell::Int64(99));
     let lost = set(&lost, "adjustments", "claim", 0, Cell::Null);
     let lost = set(&lost, "adjustments", "service", 0, Cell::Null);
@@ -328,15 +339,27 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
 #[test]
 fn two_rows_with_one_row_number_are_a_finding() {
     let (spec, tables) = emedny();
-    // The read edges name claim 2, which the renumbering removes, as the
-    // parent of its service: with them the writer would refuse the edges
-    // before it reports the finding this test is about, so they are left out.
-    let mut twice = set(&tables, "claims", "row", 1, Cell::Int64(1));
-    assert!(twice.remove(EDGES_TABLE).is_some());
+    let twice = without_edges(set(&tables, "claims", "row", 1, Cell::Int64(1)));
     let found = findings(write(&spec, &twice, &envelope()));
     assert_eq!(
         found[0],
         "table \"claims\" row index 1 carries \"row\" 1, which row index 0 already carries; references to it are ambiguous"
+    );
+}
+
+#[test]
+fn an_empty_row_number_takes_its_position_from_1_and_may_collide_with_a_given_one() {
+    let (spec, tables) = emedny();
+    // Row index 1 without its number takes 2, its position plus 1, which no
+    // other row carries.
+    let empty = without_edges(set(&tables, "claims", "row", 1, Cell::Null));
+    assert!(write(&spec, &empty, &envelope()).is_ok());
+    // Row index 0 carrying 2 collides with it.
+    let taken = set(&empty, "claims", "row", 0, Cell::Int64(2));
+    let found = findings(write(&spec, &taken, &envelope()));
+    assert_eq!(
+        found[0],
+        "table \"claims\" row index 1 carries \"row\" 2, which row index 0 already carries; references to it are ambiguous"
     );
 }
 
@@ -645,6 +668,7 @@ fn a_5010_interchange_needs_a_repetition_separator() {
 #[test]
 fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
     let (spec, tables) = emedny();
+    let tables = without_edges(tables);
     let edited = set(&tables, "services", "payment", 0, Cell::Int64(5));
     let found = findings(write(&spec, &edited, &envelope()));
     assert_eq!(
@@ -676,6 +700,7 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
 #[test]
 fn two_payments_write_two_transactions_with_their_own_counts() {
     let (spec, tables) = emedny();
+    let tables = without_edges(tables);
     let row_of = |at: usize| Cell::Int64(i64::try_from(at + 1).unwrap());
     // A second payment, and the last claim (`row` 3) with its rows moved to it.
     let two = rebuild(&tables, "payments", Some(&[0, 0]), |name, at, cell| {

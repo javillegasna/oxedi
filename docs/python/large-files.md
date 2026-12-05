@@ -40,8 +40,36 @@ for batch in oxedi.stream(Path("big.835").read_bytes(), by="2100"):
 ```
 
 A row is added to its table when its loop closes. So the payment, which closes after its
-claims, comes in the last batch. Row numbers count across the whole file, so `claim` and
-`payment` still point at the right rows from one batch to the next.
+claims, comes in the last batch. `row` and the reference columns count from the start of the
+file, not of the batch (the second batch above holds claim 2).
+
+A batch's `edges` table holds the edges of the loop instances that opened since the previous
+batch. An edge's parent opened in the same batch or an earlier one. The parent's own row can
+come later, because a row is added when its loop closes. The payment is that case: the edges
+that name it come in the first two batches and its row in the last.
+
+```python
+import polars as pl
+
+for batch in oxedi.stream(Path("big.835").read_bytes(), by="2100"):
+    edges = batch.tables["edges"].to_polars()
+    edges = edges.with_columns(pl.col("child_loop", "parent_loop").cast(pl.String))
+    to_payment = edges.filter(pl.col("parent_loop") == "transaction")["child_loop"].to_list()
+    print(batch.tables["payments"].to_polars()["row"].to_list(), to_payment)
+```
+
+```text
+[] ['1000A', '1000B', '2000']
+[] ['2000']
+[] []
+[] []
+[1] []
+```
+
+The first list holds the payment rows of the batch, the second the loops whose edges name the
+transaction, which is the payment. The first batch holds the edges of `1000A`, `1000B` and the
+first `2000`, and the second the edge of the second `2000`. The row of payment 1 comes in the last
+batch. To join an edge to a row, keep the edges whose parent row has not come yet.
 
 ## Parse files in parallel
 

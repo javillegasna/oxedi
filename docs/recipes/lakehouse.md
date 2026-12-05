@@ -6,8 +6,9 @@ in DuckDB with the `oxedi` extension (see [DuckDB](../duckdb/index.md) to instal
 ## Read a folder
 
 `read_835` takes a path, a glob or a list. Add `filename := true` to know which file each row
-came from. Row numbers restart in every file, so a child table joins its parent on the file
-name and the row number.
+came from. `row` counts from 1 in every file, so a child table joins its parent on the file
+name and the row number. The `edges` table (`table_name := 'edges'`) joins on the file name, the loop name and
+`child_ordinal` or `parent_ordinal`.
 
 ```sql
 SELECT filename, count(*) AS claims, sum(payment_amount) AS paid

@@ -31,6 +31,9 @@ problems = process(Path("remittance.835").read_bytes(), Path("out"), "remittance
 print("clean" if not problems else problems)
 ```
 
+The step writes one Parquet file per table, `edges` included, so a reader can join an edge's
+`child_ordinal` and `parent_ordinal` to the tables' `row` and follow each row to its parent.
+
 `parse` never raises on questionable data, only on a file that is not an 835. Diagnostics are
 the signal. To triage, filter on `level` (the SNIP level) or `rule`. See
 [Diagnostics](../python/diagnostics.md).

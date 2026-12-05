@@ -61,8 +61,10 @@ adjustment with an empty `service` stays an adjustment of the claim.
 A parse gives you this table with the others (`result.tables["edges"]`), so rows you keep from
 a reading write with their own edges, and you may drop rows and keep the edges whole: an edge
 whose child row is not given is not used. Leave `edges` out to write by the reference columns
-alone. See [When the writer refuses a file](when-write-refuses.md#when-the-edges-are-refused)
-for the errors.
+alone. A table written without its `row` column numbers its rows from 1 by position, so after
+filtering rows of a reading those numbers no longer match the reading's ordinals nor its `edges`:
+keep the `row` column when you pass `edges` with filtered tables. See
+[When the writer refuses a file](when-write-refuses.md#when-the-edges-are-refused) for the errors.
 
 !!! note "Provider adjustments and `PLB`"
     Keep the `segment` column of `provider_adjustments` when you have one. Adjustments with the

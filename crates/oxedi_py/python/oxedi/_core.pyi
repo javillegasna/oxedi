@@ -719,9 +719,10 @@ class Mask:
     r"""
     Hides the patient data of a parse: the columns the spec flags as
     patient data are replaced by keyed tokens or shifted dates, and the
-    diagnostics that quote them are masked the same way. The same key always
-    gives the same token, so rows still join on it; without the key the
-    originals cannot be recovered.
+    diagnostics that quote them are masked the same way. With a spec that
+    flags no column (one with no tables), every value a diagnostic quotes is
+    masked as a token. The same key always gives the same token, so rows still
+    join on it; without the key the originals cannot be recovered.
     """
     def __repr__(self) -> builtins.str: ...
     def __new__(cls, key: builtins.bytes | builtins.str, dates: DateMode = DateMode.YEAR) -> Mask: ...

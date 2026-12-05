@@ -389,3 +389,27 @@ fn a_short_key_gives_the_core_message() {
     let err = view_masked(b"ISA", Some(b"short")).expect_err("short key");
     assert!(err.contains("at least 16 bytes"), "{err}");
 }
+
+#[test]
+fn a_masked_837p_view_shows_no_datum_of_the_file() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../oxedi_core/tests/fixtures/837p/subscriber_claims.837");
+    let file = std::fs::read_to_string(path).expect("read");
+    let long_name = format!("TESTPERSON{}", "Z".repeat(60));
+    let bytes = file
+        .replacen("NM1*IL*1*TESTPERSON", &format!("NM1*IL*1*{long_name}"), 1)
+        .replacen("SBR*P*18*", "SBR*MBR000001*18*", 1)
+        .into_bytes();
+    let texts =
+        |view: View| -> Vec<String> { view.diagnostics.into_iter().map(|d| d.text).collect() };
+    let plain = texts(view(&bytes).expect("view"));
+    let masked = texts(view_masked(&bytes, Some(KEY)).expect("masked"));
+    assert_eq!(plain.len(), masked.len());
+    for datum in [long_name.as_str(), "MBR000001"] {
+        assert!(plain.iter().any(|text| text.contains(datum)), "{plain:?}");
+        assert!(
+            !masked.iter().any(|text| text.contains(datum)),
+            "{masked:?}"
+        );
+    }
+}

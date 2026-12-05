@@ -53,6 +53,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   spec that declares no version or gives the header no codes refuses nothing. `oxedi.stream` and
   `oxedi.parse_document` do not check. Rust: `api::check_transaction` and `OtherTransaction` are
   new.
+- With a mask, a spec that flags no column as patient data (one with no tables, such as the 837P
+  built-in) masks every value its diagnostics quote as a token, instead of none: `mask=` of
+  `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream`, `Mask.diagnostics`,
+  `oxedi.pyx12.validate`, and the viewer's **Hide patient data**. A spec that flags a column masks
+  as before.
 
 ### Changed
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010

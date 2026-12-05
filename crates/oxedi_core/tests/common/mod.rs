@@ -49,6 +49,7 @@ pub const FIXTURES: &[&str] = &[
     "masked_findings_5010_sample.txt",
     "masked_findings_4010_sample.txt",
     "payer_technical_contact_4010_sample.txt",
+    "syntax_rules_5010.835",
 ];
 
 /// The synthetic fixture with no ISA, which takes the delimiters from the caller.

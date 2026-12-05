@@ -288,12 +288,13 @@ fn only_the_synthetic_fixtures_raise_element_findings() {
     assert_eq!(
         found,
         BTreeMap::from([
-            ("blue_cross_nc_sample.txt".to_string(), 5),
+            ("blue_cross_nc_sample.txt".to_string(), 6),
             ("masked_findings_4010_sample.txt".to_string(), 5),
             ("masked_findings_5010_sample.txt".to_string(), 5),
-            ("multi_claim_sample.txt".to_string(), 18),
+            ("multi_claim_sample.txt".to_string(), 19),
             ("payer_technical_contact_4010_sample.txt".to_string(), 1),
-            ("trizetto_sample.rmt".to_string(), 5),
+            ("syntax_rules_5010.835".to_string(), 6),
+            ("trizetto_sample.rmt".to_string(), 6),
         ])
     );
 }

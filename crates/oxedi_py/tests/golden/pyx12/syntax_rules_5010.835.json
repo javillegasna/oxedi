@@ -1,0 +1,47 @@
+[
+ {
+  "level": 2,
+  "code": "8",
+  "segment": 7,
+  "element": null,
+  "component": null,
+  "datum": "N1",
+  "rule": "Syntax Error (P0304): If any of N103 or N104 is present, then all are required (SEG_8_has_data_element_errors) (reported by pyx12, code 8)"
+ },
+ {
+  "level": 2,
+  "code": "8",
+  "segment": 9,
+  "element": null,
+  "component": null,
+  "datum": "N4",
+  "rule": "Syntax Error (E0207): At most one of N402 or N407 may be present (SEG_8_has_data_element_errors) (reported by pyx12, code 8)"
+ },
+ {
+  "level": 2,
+  "code": "1",
+  "segment": 13,
+  "element": 2,
+  "component": null,
+  "datum": "",
+  "rule": "Mandatory data element \"Additional Payee Identifier\" (REF02) is missing (ELE_1_mandatory_missing) (reported by pyx12, code 1)"
+ },
+ {
+  "level": 2,
+  "code": "I10",
+  "segment": 16,
+  "element": 11,
+  "component": null,
+  "datum": "1P",
+  "rule": "Data element \"Entity Identifier Code\" (NM111) is marked as Not Used (ELE_I10_NOT_USED) (reported by pyx12, code I10)"
+ },
+ {
+  "level": 2,
+  "code": "8",
+  "segment": 21,
+  "element": null,
+  "component": null,
+  "datum": "CAS",
+  "rule": "Syntax Error (L050607): If CAS05 is present, then at least one of CAS06 or CAS07 is required (SEG_8_has_data_element_errors) (reported by pyx12, code 8)"
+ }
+]

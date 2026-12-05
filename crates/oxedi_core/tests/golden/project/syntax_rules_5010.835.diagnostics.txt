@@ -1,0 +1,6 @@
+SNIP 2 · syntax rule P0304 of N1 is broken: N103 and N104 go together, and N104 is missing or empty · segment #7, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+SNIP 2 · syntax rule E0207 of N4 is broken: only one of N402 and N407 may be present, and both are · segment #9, element 2 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+SNIP 2 · required element REF02 (reference_identification) is missing or empty · segment #13, element 2 · at interchange#1/group#1/transaction#1/1000B#1 · datum ""
+SNIP 2 · syntax rule R0203 of REF is broken: at least one of REF02 and REF03 must be present · segment #13, element 2 · at interchange#1/group#1/transaction#1/1000B#1 · datum ""
+SNIP 2 · syntax rule C1110 of NM1 is broken: NM111 is present, so NM110 must be, and it is missing or empty · segment #16, element 10 · at interchange#1/group#1/transaction#1/2000#1/2100#1 · datum ""
+SNIP 2 · syntax rule L050607 of CAS is broken: CAS05 is present, so at least one of CAS06 and CAS07 must be · segment #21, element 6 · at interchange#1/group#1/transaction#1/2000#1/2100#1/2110#1 · datum ""

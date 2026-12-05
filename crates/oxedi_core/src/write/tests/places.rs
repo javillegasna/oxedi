@@ -445,7 +445,7 @@ fn every_chosen_occurrence_is_the_one_the_engine_gives() {
 
 /// The refusals the compat spec's tables raise, in order.
 const COMPAT_REFUSALS: &str = concat!(
-    "spec \"edi_835_parser\" cannot be written (17 reasons)\n",
+    "spec \"edi_835_parser\" cannot be written (18 reasons)\n",
     "1. table \"rows_organizations\" is anchored on 2 loops (\"1000A\", \"1000B\"); a written row opens one loop instance and nothing in the row says which\n",
     "2. table \"rows_claim_dates\" anchor segment reads \"DTM\" in loop \"2100\", which matches 3 of its occurrences (\"claim_received_date\", \"coverage_expiration_date\", \"statement_from_or_to_date\")\n",
     "3. table \"rows_claim_entities\" anchor segment reads \"NM1\" in loop \"2100\", which matches 7 of its occurrences (\"corrected_patient_insured_name\", \"corrected_priority_payer_name\", \"crossover_carrier_name\", \"insured_name\", \"other_subscriber_name\", \"patient_name\", \"service_provider_name\")\n",
@@ -462,7 +462,8 @@ const COMPAT_REFUSALS: &str = concat!(
     "14. loop \"1000B\" (trigger \"N1\" where {1: \"PE\"}) is required in every \"transaction\", but no table is anchored on it and no column reads it\n",
     "15. occurrence \"reassociation_trace_number\" (\"TRN\") is required in every loop \"transaction\", but no column writes it\n",
     "16. required element BPR01 (transaction_handling_code) of occurrence \"financial_information\" in loop \"transaction\", written by table \"rows_payments\", has no column and no single code to write\n",
-    "17. required element BPR03 (credit_debit_flag_code) of occurrence \"financial_information\" in loop \"transaction\", written by table \"rows_payments\", has no column and no single code to write",
+    "17. required element BPR03 (credit_debit_flag_code) of occurrence \"financial_information\" in loop \"transaction\", written by table \"rows_payments\", has no column and no single code to write\n",
+    "18. syntax rule P1213 of BPR cannot hold in occurrence \"financial_information\" of loop \"transaction\", which table \"rows_payments\" writes: BPR12 has no column and no code to write",
 );
 
 #[test]

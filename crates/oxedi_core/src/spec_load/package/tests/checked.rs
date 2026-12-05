@@ -292,7 +292,9 @@ const ENVELOPE_CHANGES: &[(&str, &str)] = &[
 const DICTIONARY_CHANGES: &[(&str, &str)] = &[
     ("segments.CLP.elements.14", "removed"),
     ("segments.N4.elements.7", "removed"),
+    ("segments.N4.syntax", "widened"),
     ("segments.NM1.elements.12", "removed"),
+    ("segments.NM1.syntax", "widened"),
     ("segments.RDM", "removed"),
     ("segments.SVC.elements.1.composite.8", "removed"),
     ("segments.SVC.elements.6.composite.8", "removed"),
@@ -496,8 +498,8 @@ fn the_4010_editions_list_their_changes() {
     assert_eq!(listed, expected);
     assert_eq!(
         expected.len(),
-        80,
-        "the three editions list 80 changes in all"
+        82,
+        "the three editions list 82 changes in all"
     );
     let isa = composed
         .changes

@@ -31,6 +31,7 @@ FIXTURES = [
     "masked_findings_5010_sample.txt",
     "masked_findings_4010_sample.txt",
     "payer_technical_contact_4010_sample.txt",
+    "syntax_rules_5010.835",
 ]
 SAMPLES = [
     "edi835_test_davisvision.RMT",

@@ -7,6 +7,10 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+### Changed
+- The `diagnostics` table of `read_835` reports a broken syntax rule of the 835 (a pair, a required
+  one, an exclusion, a conditional or a list conditional of elements of a segment) as a SNIP 2 row.
+
 ## [0.3.2] - 2026-12-04
 
 ### Fixed

@@ -62,6 +62,7 @@ fn fixtures_get_the_spec_of_their_declared_version() {
         ("masked_findings_5010_sample.txt", "5010"),
         ("masked_findings_4010_sample.txt", "4010"),
         ("payer_technical_contact_4010_sample.txt", "4010"),
+        ("syntax_rules_5010.835", "5010"),
     ];
     let named: Vec<&str> = cases.iter().map(|(name, _)| *name).collect();
     common::assert_same_names(

@@ -13,6 +13,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
   five X12 kinds. They are read, checked for form and written back; a file is not yet checked
   against them. Package format 4 carries them.
+- The 835 dictionary declares the syntax rules of BPR, REF, DTM, N1, N4, PER, CAS, NM1, QTY, LQ and
+  PLB. Reading a file reports a rule it breaks as a SNIP 2 diagnostic, and a write plan refuses a
+  table that writes one side of a rule without the other. The 4010 edition drops the rules of
+  `N4` and `NM1` that name an element it removes.
 
 ## [0.7.0] - 2026-12-04
 

@@ -47,15 +47,22 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual((unused.composite, unused.parts, composite.composite), (True, (), True))
         self.assertEqual((sender.elements[1].codes, sender.elements[1].external_codes), ((), "places"))
 
-    def read_broken(self, name, old, new):
-        """The error read from small.xml with `old` replaced by `new`, written as `name`."""
+    def read_changed(self, *replacements, name="small.xml"):
+        """small.xml with each `(old, new)` of `replacements` applied, read as `name`."""
         text = SMALL.read_text()
-        self.assertIn(old, text)
+        for old, new in replacements:
+            self.assertIn(old, text)
+            text = text.replace(old, new)
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / name
-            path.write_text(text.replace(old, new))
-            with self.assertRaises(MapError) as raised:
-                read_map(path)
+            path.write_text(text)
+            return read_map(path)
+
+    def read_broken(self, name, old, new, *more):
+        """The error read from small.xml with `old` replaced by `new`, and each pair of `more`,
+        written as `name`."""
+        with self.assertRaises(MapError) as raised:
+            self.read_changed((old, new), *more, name=name)
         return str(raised.exception)
 
     def test_a_repeat_written_as_greater_than_one_is_unbounded(self):
@@ -74,6 +81,36 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual(
             self.read_broken("broken_noxid.xml", '<loop xid="2100">', "<loop>"),
             "broken_noxid.xml · 999W1/GS_LOOP/ST_LOOP/2000 · <loop> has no xid · write the xid attribute",
+        )
+
+    def test_a_composite_without_xid_is_named_by_its_reference(self):
+        self.assertEqual(
+            self.read_broken(
+                "broken.xml",
+                '<composite xid="SVC01">',
+                "<composite>",
+                ("<name>Qualifier</name><usage>R</usage>", "<name>Qualifier</name><usage>X</usage>"),
+            ),
+            'broken.xml · 999W1/GS_LOOP/ST_LOOP/2000/2100/SVC/SVC01/SVC01-01/usage · usage is "X" · write R, S or N',
+        )
+
+    def test_an_element_without_xid_is_still_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", '<element xid="SVC01-01">', "<element>"),
+            "broken.xml · 999W1/GS_LOOP/ST_LOOP/2000/2100/SVC/SVC01 · <element> has no xid · write the xid attribute",
+        )
+
+    def test_a_three_digit_position_is_scaled_to_four(self):
+        model = self.read_changed(("<pos>0800</pos><max_use>", "<pos>080</pos><max_use>"))
+        sender = list(loops_in_order(model.root))[3].segments[0]
+        self.assertEqual((sender.segment, sender.position), ("N1", 800))
+        self.assertEqual(model, read_map(SMALL))
+
+    def test_a_position_of_another_width_is_an_error(self):
+        self.assertEqual(
+            self.read_broken("broken.xml", "<pos>0800</pos><max_use>", "<pos>08000</pos><max_use>"),
+            "broken.xml · 999W1/GS_LOOP/ST_LOOP/HEADER/1000A/N1 · "
+            '<pos> is "08000", not three or four digits · write the position as pyx12 does: 080 or 0800',
         )
 
     def test_a_position_that_is_not_a_number_is_an_error(self):
@@ -123,12 +160,8 @@ class ReaderTest(unittest.TestCase):
         )
 
     def test_a_value_written_as_attribute_is_read(self):
-        text = SMALL.read_text().replace("<usage>S</usage><pos>0100", "<pos>0100").replace(
-            '<loop xid="2000">', '<loop xid="2000" usage="S">')
-        with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "small.xml"
-            path.write_text(text)
-            self.assertEqual(read_map(path), read_map(SMALL))
+        changed = self.read_changed(("<usage>S</usage><pos>0100", "<pos>0100"), ('<loop xid="2000">', '<loop xid="2000" usage="S">'))
+        self.assertEqual(changed, read_map(SMALL))
 
     def test_two_elements_on_one_seq_are_an_error(self):
         self.assertEqual(
@@ -172,11 +205,9 @@ class ReaderTest(unittest.TestCase):
         )
 
     def test_the_components_of_a_composite_come_in_seq_order(self):
-        text = SMALL.read_text().replace("<seq>01</seq></element>\n              <element xid=\"SVC01-02\">", "<seq>03</seq></element>\n              <element xid=\"SVC01-02\">")
-        with tempfile.TemporaryDirectory() as folder:
-            path = pathlib.Path(folder) / "small.xml"
-            path.write_text(text)
-            composite = list(loops_in_order(read_map(path).root))[5].segments[1].elements[0]
+        component = '<seq>{}</seq></element>\n              <element xid="SVC01-02">'
+        model = self.read_changed((component.format("01"), component.format("03")))
+        composite = list(loops_in_order(model.root))[5].segments[1].elements[0]
         self.assertEqual([p.position for p in composite.parts], [2, 3])
 
     def test_reading_twice_gives_equal_models(self):

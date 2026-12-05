@@ -1,7 +1,7 @@
 use super::super::*;
 use super::{BASE, package};
 use crate::spec_load::tests::{package_of, shipped};
-use crate::spec_load::{SpecError, SyntaxRuleError};
+use crate::spec_load::{HierarchyError, HierarchyRole, SpecError, SyntaxRuleError};
 
 const E: &str = "test/envelope/005010";
 const D: &str = "test/dictionary/005010";
@@ -554,5 +554,44 @@ fn an_edition_that_removes_an_element_keeps_no_rule_naming_it() {
         }
     ));
     let composed = remove(r#"{"segments":{"AA":{"elements":{"4":null},"syntax":[]}}}"#);
+    assert!(composed.is_ok(), "{composed:?}");
+}
+
+#[test]
+fn an_edition_that_drops_a_hierarchy_element_drops_the_hierarchy() {
+    let envelope = package(
+        E,
+        &["envelope"],
+        &[],
+        r#"{"loops":{"a":{"trigger":{"segment":"LV"}}},"segments":{"LV":{"elements":{"1":{"name":"id","type":"AN"},"2":{"name":"parent","type":"AN"}}}}}"#,
+    );
+    let first = dictionary(
+        D,
+        &[E],
+        r#"{"segments":{"LV":{"hierarchy":{"id":1,"parent":2}}}}"#,
+    );
+    let remove = |spec: &str| {
+        let edition = dictionary(D2, &[D], spec);
+        compose(&edition, &[envelope.clone(), first.clone()])
+    };
+    let err = remove(r#"{"segments":{"LV":{"elements":{"2":null}}}}"#).unwrap_err();
+    let SpecError::Package { id, source } = &err else {
+        panic!("expected a package error, got {err:?}");
+    };
+    assert_eq!(id.as_str(), D2);
+    assert!(
+        matches!(
+            &**source,
+            SpecError::BadHierarchy {
+                segment,
+                reason: HierarchyError::UndefinedElement {
+                    role: HierarchyRole::Parent,
+                    position: 2
+                },
+            } if segment == "LV"
+        ),
+        "{source:?}"
+    );
+    let composed = remove(r#"{"segments":{"LV":{"elements":{"2":null},"hierarchy":null}}}"#);
     assert!(composed.is_ok(), "{composed:?}");
 }

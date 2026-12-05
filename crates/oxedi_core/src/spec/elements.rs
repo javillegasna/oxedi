@@ -1,4 +1,5 @@
-//! Element and segment definitions, and the names of the automatic columns.
+//! Element and segment definitions, the elements of a hierarchical level, and
+//! the names of the automatic columns.
 
 use std::collections::BTreeMap;
 
@@ -53,6 +54,16 @@ pub struct SegmentDef {
     /// Rules on which of the elements are present, in the order the spec
     /// writes them; each names positions the segment defines.
     pub syntax: Vec<SyntaxRule>,
+}
+
+/// The elements of a hierarchical level's segment: one holds the level's id,
+/// the other the id of the level it sits under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Hierarchy {
+    /// 1-based element position of the level's id.
+    pub id: usize,
+    /// 1-based element position of the parent level's id.
+    pub parent: usize,
 }
 
 /// Name of the automatic column that numbers a table's rows from 0, across

@@ -3,6 +3,7 @@
 use super::balance_error::BalanceError;
 use super::build::VersionError;
 use super::build_loops::ControlError;
+use super::hierarchy::HierarchyError;
 use super::kit::KitError;
 use super::occurrence_error::OccurrenceError;
 use super::package::{HeaderError, PackageId, StackError};
@@ -93,6 +94,13 @@ pub enum SpecError {
         rule: String,
         /// What is wrong with it.
         reason: SyntaxRuleError,
+    },
+    /// A segment's hierarchy is invalid.
+    BadHierarchy {
+        /// The segment id as written.
+        segment: String,
+        /// What is wrong with it.
+        reason: HierarchyError,
     },
     /// A table definition is invalid.
     BadTable {
@@ -350,6 +358,7 @@ impl std::error::Error for SpecError {
             | SpecError::Format { .. }
             | SpecError::BadElementDef { .. }
             | SpecError::BadSyntaxRule { .. }
+            | SpecError::BadHierarchy { .. }
             | SpecError::BadTable { .. }
             | SpecError::BadHeader { .. }
             | SpecError::BadKit { .. }

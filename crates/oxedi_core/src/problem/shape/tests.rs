@@ -607,6 +607,20 @@ fn spec_error_places() {
             })
         )
     );
+    let hierarchy = SpecError::BadHierarchy {
+        segment: "LV".into(),
+        reason: crate::spec_load::HierarchyError::SamePosition { position: 2 },
+    };
+    assert_eq!(
+        (hierarchy.kind(), hierarchy.place()),
+        (
+            "BadHierarchy",
+            Place::Spec(SpecPlace::Segment {
+                id: "LV",
+                position: None
+            })
+        )
+    );
     let cycle = SpecError::Cycle {
         members: Vec::new(),
     };

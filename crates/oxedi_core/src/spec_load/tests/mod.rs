@@ -8,6 +8,7 @@ mod controls;
 mod copies;
 mod declaration;
 mod display;
+mod hierarchy;
 mod loading;
 mod model;
 mod occurrences;

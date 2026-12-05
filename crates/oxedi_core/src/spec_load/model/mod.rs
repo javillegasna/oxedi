@@ -34,7 +34,7 @@ pub use rules::{
     BalanceModel, SummaryColumnModel, SummaryFieldModel, SummaryModel, SummaryRowModel,
     SummaryTableModel, TermModel, VersionModel,
 };
-pub use segments::{ElementModel, SegmentModel};
+pub use segments::{ElementModel, HierarchyModel, SegmentModel};
 pub use tables::{ColumnModel, RepeatModel, TableModel};
 
 // Read only by the model test that holds the list to the keys the model writes.

@@ -17,8 +17,8 @@
 //! `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
 //! `edges` table read and checked against the spec), `lineage.rs` (its edges
 //! as each instance's parent, kept for the rows the tables hold),
-//! `settle.rs` (the rows' reference columns checked against the edges),
-//! `nest.rs`
+//! `settle.rs` (the rows' reference columns checked against the edges, and
+//! the empty ones filled from them), `nest.rs`
 //! (the rows nested by their references), `layout.rs` (what the walk works
 //! out once per spec), `emit.rs` (the walk that writes the file),
 //! `walk.rs` (the instances a loop takes inside an instance), `cells.rs`

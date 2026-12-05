@@ -1,13 +1,14 @@
 //! The writer on an `edges` table given with the tables: the edges a file
-//! reads into write the same bytes, coded as read or as plain text, and a
-//! malformed edge is refused with the first faulty row.
+//! reads into write the same bytes, coded as read or as plain text, a
+//! reference column left empty takes its value from them, and a malformed
+//! edge is refused with the first faulty row.
 
 mod common;
 
 use oxedi_core::column::{Cell, Table, Tables};
 use oxedi_core::spec::{EDGES_TABLE, EdgeColumn, Spec};
 use oxedi_core::value::ColumnType;
-use oxedi_core::write::{EdgeFault, Envelope, WriteError, write, write_with_findings};
+use oxedi_core::write::{EdgeFault, Envelope, Finding, WriteError, write, write_with_findings};
 use oxedi_core::{document::Document, process::Processor};
 use sha2::{Digest, Sha256};
 
@@ -278,15 +279,8 @@ fn an_edge_contradicting_an_ancestor_column_is_refused() {
     // A claim's payment is two edges up, through the `2000` loop no table
     // holds: the claim's own edge is the one refused.
     let (spec, tables) = read();
-    let moved = rebuilt(&tables, |table, row, cells| {
-        let at = (table.columns().iter()).position(|(name, _)| name == "payment");
-        if let (true, Some(cell)) = (
-            table.name() == "claims" && row == 0,
-            at.and_then(|at| cells.get_mut(at)),
-        ) {
-            *cell = Cell::Int64(2);
-        }
-        true
+    let moved = with_cell(&tables, ("claims", "payment"), Cell::Int64(2), |row| {
+        row == 0
     });
     let fault = EdgeFault::Contradicts {
         table: "claims".into(),
@@ -334,6 +328,25 @@ fn rebuilt(tables: &Tables, edit: impl Fn(&Table, usize, &mut [Cell<'_>]) -> boo
         kept
     };
     Tables::new(tables.iter().map(keep).collect())
+}
+
+/// `tables` with `cell` in column `at.1` of table `at.0`, in the rows `rows`
+/// picks by their 0-based position.
+fn with_cell(
+    tables: &Tables,
+    at: (&str, &str),
+    cell: Cell<'static>,
+    rows: impl Fn(usize) -> bool,
+) -> Tables {
+    let (name, column) = at;
+    rebuilt(tables, |table, row, cells| {
+        let position = (table.columns().iter()).position(|(each, _)| each == column);
+        let slot = position.and_then(|position| cells.get_mut(position));
+        if let (true, Some(slot)) = (table.name() == name && rows(row), slot) {
+            *slot = cell;
+        }
+        true
+    })
 }
 
 /// `tables` without the rows `dropped` picks.
@@ -422,4 +435,42 @@ fn a_payment_dropped_with_its_rows_writes_with_the_edges_whole() {
     let mut without = dropped.clone();
     assert!(without.remove(EDGES_TABLE).is_some());
     assert_eq!(write_with_findings(&spec, &without, &envelope()), written);
+}
+
+#[test]
+fn a_reference_left_empty_takes_its_value_from_the_edges() {
+    let (spec, tables) = read();
+    let written = write(&spec, &tables, &envelope());
+    assert!(written.is_ok());
+    let emptied = with_cell(&tables, ("services", "claim"), Cell::Null, |_| true);
+    assert_eq!(write(&spec, &emptied, &envelope()), written);
+    let mut without = emptied.clone();
+    assert!(without.remove(EDGES_TABLE).is_some());
+    let Err(WriteError::Findings(findings)) = write(&spec, &without, &envelope()) else {
+        panic!("without edges the services have no claim");
+    };
+    let missing: Vec<Finding> = (0..4)
+        .map(|row| Finding::MissingParent {
+            table: "services".into(),
+            row,
+            column: "claim".into(),
+            value: None,
+            parent: "claims".into(),
+        })
+        .collect();
+    let parents: Vec<Finding> = (findings.into_iter())
+        .filter(|finding| matches!(finding, Finding::MissingParent { .. }))
+        .collect();
+    assert_eq!(parents, missing);
+}
+
+#[test]
+fn a_reference_to_a_table_several_edges_up_left_empty_takes_its_value_from_them() {
+    let (spec, tables) = read();
+    let written = write(&spec, &tables, &envelope());
+    assert!(written.is_ok());
+    // A service's payment is three edges up, through its claim and the
+    // `2000` loop no table holds.
+    let emptied = with_cell(&tables, ("services", "payment"), Cell::Null, |_| true);
+    assert_eq!(write(&spec, &emptied, &envelope()), written);
 }

@@ -20,6 +20,11 @@ and the extension has its own version.
   edge that contradicts a row's reference column is refused. The checks run in that order (the
   cells, the rows named, the reference columns), and the first that fails names its first faulty
   row. An edge whose child row is not given is left out.
+- A table anchored on a loop and written by `COPY … (FORMAT edi835)` with an `edges` field may
+  leave its reference columns empty: each row takes its parents from the edges; where both are
+  given they must agree. A table anchored on a segment (`adjustments`, `provider_adjustments`)
+  keeps its reference columns: an adjustment with an empty `service` is a claim-level adjustment,
+  as before.
 
 ### Changed
 - **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the

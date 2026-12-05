@@ -24,6 +24,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   a row's reference column is refused. The checks run in that order (the cells, the rows named,
   the reference columns), and the first that fails names its first faulty row. An edge whose child
   row is not given is left out, so rows can be dropped with the edges kept whole.
+- A table anchored on a loop and written with an `edges` table may leave its reference columns
+  empty: each row takes its parents from the edges; where both are given they must agree. A table
+  anchored on a segment (`adjustments`, `provider_adjustments`) keeps its reference columns: an
+  adjustment with an empty `service` is a claim-level adjustment, as before.
 - A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
   five X12 kinds. They are read, checked for form, checked against a file and written back.
   Package format 4 carries them.

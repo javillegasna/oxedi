@@ -349,6 +349,41 @@ SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_ref.835')) = (SELE
 ----
 true
 
+# With the edges given, a reference column left empty takes its value from them; without
+# them the services have no claim.
+
+statement ok
+COPY (
+    SELECT {'payments': payments, 'claims': claims, 'services': services, 'adjustments': adjustments, 'provider_adjustments': provider_adjustments, 'edges': edges} FROM (
+        SELECT payments, claims,
+               list_transform(services, lambda s: struct_update(s, claim := NULL::BIGINT)) AS services,
+               adjustments, provider_adjustments,
+               (SELECT list(e) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'edges') e) AS edges
+        FROM parts_5010
+    )
+) TO '__TEST_DIR__/copy_from_edges.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+
+query I
+SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_ref.835')) = (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_from_edges.835'));
+----
+true
+
+statement error
+COPY (
+    SELECT {'payments': payments, 'claims': claims, 'services': services, 'adjustments': adjustments, 'provider_adjustments': provider_adjustments} FROM (
+        SELECT payments, claims,
+               list_transform(services, lambda s: struct_update(s, claim := NULL::BIGINT)) AS services,
+               adjustments, provider_adjustments
+        FROM parts_5010
+    )
+) TO '__TEST_DIR__/copy_from_edges.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+----
+edi835: the tables do not make a valid file (6 findings); nothing was written
+1. table "services" row index 0 column "claim" is null, so the row has no place in the file
+2. table "services" row index 1 column "claim" is null, so the row has no place in the file
+3. table "services" row index 2 column "claim" is null, so the row has no place in the file
+4. table "services" row index 3 column "claim" is null, so the row has no place in the file
+
 # A malformed edges field is refused with the fault of its first row.
 
 statement error

@@ -585,6 +585,23 @@ def test_a_malformed_edges_table_is_refused_with_its_first_fault():
     )
 
 
+def test_write_takes_parents_from_edges():
+    tables = parse_named("balanced_5010_sample.txt").tables
+    frames = {name: pyarrow.table(tables[name]) for name in tables.keys()}
+    services = frames["services"]
+    index = services.schema.get_field_index("claim")
+    empty = pyarrow.nulls(len(services), type=services.schema.field(index).type)
+    frames["services"] = services.set_column(index, "claim", empty)
+    assert oxedi.write(frames, envelope()) == oxedi.write(tables, envelope())
+    del frames["edges"]
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write(frames, envelope())
+    missing = [f for f in info.value.findings if f.kind == "MissingParent"]
+    assert [(f.table, f.row, f.column) for f in missing] == [
+        ("services", row, "claim") for row in range(4)
+    ]
+
+
 def test_envelope_defaults_are_the_core_constants():
     envelope_ = oxedi.Envelope(
         sender_id="S", receiver_id="R", date=datetime.date(2024, 1, 1), time=datetime.time(1)

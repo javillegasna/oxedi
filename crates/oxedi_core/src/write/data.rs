@@ -25,6 +25,11 @@ pub(super) struct Data<'t> {
     pub(super) refs: Vec<(usize, Option<&'t ColumnData>)>,
     /// The declared columns, by index into the spec's columns.
     pub(super) columns: Vec<Option<&'t ColumnData>>,
+    /// The references the given edges fill where the row's cell is empty,
+    /// by the index of the table above, then by 0-based row. A table above
+    /// gets its vector when its first value is derived, so a table whose
+    /// reference cells are all given holds none.
+    pub(super) derived: Vec<(usize, Vec<Option<i64>>)>,
 }
 
 impl<'t> Data<'t> {
@@ -43,8 +48,18 @@ impl<'t> Data<'t> {
         self.columns.get(column).copied().flatten()
     }
 
-    /// The reference to table `above` of a row; `None` when null or absent.
+    /// The reference to table `above` of a row: its cell, else the value the
+    /// edges derived; `None` when neither gives one.
     pub(super) fn reference(&self, above: usize, row: usize) -> Option<i64> {
+        self.given_reference(above, row).or_else(|| {
+            let (_, values) = self.derived.iter().find(|(table, _)| *table == above)?;
+            values.get(row).copied().flatten()
+        })
+    }
+
+    /// The cell of the reference to table `above` of a row; `None` when
+    /// null or absent.
+    pub(super) fn given_reference(&self, above: usize, row: usize) -> Option<i64> {
         let data = self
             .refs
             .iter()
@@ -73,8 +88,8 @@ impl<'t> Data<'t> {
 
 /// Binds every spec table to the caller's table of the same name, then
 /// reads the `edges` table when the caller gives one, once its columns'
-/// types are checked, keeps the edges whose child row is given and checks
-/// the rows' reference columns against them.
+/// types are checked, keeps the edges whose child row is given, checks the
+/// rows' reference columns against them and fills the empty ones.
 pub(super) fn bind<'t>(
     spec: &Spec,
     tables: &'t Tables,
@@ -82,10 +97,10 @@ pub(super) fn bind<'t>(
     for table in tables {
         spec.require_table(table.name())?;
     }
-    let data: Vec<Data<'t>> = (spec.tables().iter())
+    let mut data: Vec<Data<'t>> = (spec.tables().iter())
         .map(|def| bind_table(spec, def, tables.get(&def.name)))
         .collect::<Result<_, _>>()?;
-    let lineage = checked_edges(spec, tables, &data)?;
+    let lineage = checked_edges(spec, tables, &mut data)?;
     Ok((data, lineage))
 }
 
@@ -127,6 +142,7 @@ fn bind_table<'t>(
             })
             .collect(),
         columns: def.columns.iter().map(|(name, _)| by_name(name)).collect(),
+        derived: Vec::new(),
     })
 }
 

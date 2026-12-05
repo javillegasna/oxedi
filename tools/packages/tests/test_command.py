@@ -18,8 +18,10 @@ def run(out, *extra, map_name="qualified.xml"):
 
 
 def supplement(folder, **fields):
+    """A supplement file of one entry, the guide's `version`, with `fields` replacing its own."""
     path = pathlib.Path(folder) / "supplement.json"
-    path.write_text(json.dumps({"package": GUIDE_ID, "reason": "no map holds it", "patch": {"version": {"segment": "GS", "element": 8}}, **fields}))
+    entry = {"package": GUIDE_ID, "reason": "no map holds it", "patch": {"version": {"segment": "GS", "element": 8}}, **fields}
+    path.write_text(json.dumps([entry]))
     return path
 
 
@@ -60,20 +62,19 @@ class CommandTest(unittest.TestCase):
     def test_a_supplement_is_merged_and_needs_a_reason(self):
         result = run(self.folder / "out", "--supplement", str(supplement(self.folder)))
         self.assertEqual(result.returncode, 0, result.stderr)
-        merged = json.loads((self.folder / "out/guide/005010/998/X998A1.json").read_text())
-        self.assertEqual(merged["spec"]["version"], {"segment": "GS", "element": 8})
-        self.assertIn("loops", merged["spec"])
+        text = (self.folder / "out/guide/005010/998/X998A1.json").read_text()
+        self.assertIn('\n  "spec": {\n  "version": {"segment": "GS", "element": 8},\n  "loops": {\n', text)
         run(self.folder / "plain")
         for name in ("dictionary/005010.json", "transaction-set/005010/998.json"):
             self.assertEqual((self.folder / "out" / name).read_text(), (self.folder / "plain" / name).read_text())
         refused = run(self.folder / "none", "--supplement", str(supplement(self.folder, reason="  ")))
         self.assertEqual(refused.returncode, 2)
-        self.assertIn("supplement.json · it gives no reason · say in", refused.stderr)
+        self.assertIn("supplement.json · entry 1 gives no reason · say in", refused.stderr)
 
     def test_a_supplement_for_a_package_not_generated_is_an_error(self):
         result = run(self.folder / "out", "--supplement", str(supplement(self.folder, package="oxedi/guide/005010/998/X999A1")))
         self.assertEqual(result.returncode, 2)
-        self.assertIn('"oxedi/guide/005010/998/X999A1" is not a generated package', result.stderr)
+        self.assertIn('entry 1: "oxedi/guide/005010/998/X999A1" is not a generated package', result.stderr)
 
     def test_a_write_that_fails_names_the_path_and_what_to_do(self):
         blocked = self.folder / "out"
@@ -130,11 +131,13 @@ class CommandTest(unittest.TestCase):
         self.assertTrue(result.stdout.splitlines()[-1].startswith("3 packages written"), result.stdout)
 
     def test_a_supplement_with_a_wrong_kind_of_value_is_refused(self):
-        path = self.folder / "supplement.json"
-        path.write_text(json.dumps({"package": GUIDE_ID, "reason": "no map holds it", "patch": [1]}))
-        result = run(self.folder / "out", "--supplement", str(path))
+        result = run(self.folder / "out", "--supplement", str(supplement(self.folder, patch=[1])))
         self.assertEqual(result.returncode, 2)
-        self.assertIn('supplement.json · "patch" is not an object · give the merge patch as an object', result.stderr)
+        self.assertIn(
+            'supplement.json · entry 1 holds a "patch" that is not an object with a key '
+            "· give the merge patch as an object with at least one key",
+            result.stderr,
+        )
 
 
 if __name__ == "__main__":

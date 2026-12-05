@@ -37,8 +37,12 @@ invented maps; `.github/scripts/lint.sh` runs it with the other tool tests.
 dictionary of the maps' release and each map's transaction set and guide under `--out`, prints one
 line per finding and their count (findings do not fail it; an error exits 2). What no map holds (a
 guide's `version` and `balancing`, a dictionary element's `scale`) comes from a `--supplement`
-file, `{"package": id, "reason": text, "patch": {...}}`, an RFC 7386 patch of that package's `spec`
-that must say why. A supplemented package is deterministic but is written with plain JSON layout for now, not in the built-in layout. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
+file: a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`, each an RFC 7386
+patch of that package's `spec` that must say why, merged in file order. Every package, supplemented
+or not, is written in the layout of the built-in packages. An empty list, an entry without a
+reason or patch, a package the run does not generate, and a patch leaf that changes nothing (a
+value the package already holds, a `null` for a key it lacks, an empty object) are refused, so a supplement that stops
+applying is noticed. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
 of the pyx12 installed in `.venv`, which it finds without importing pyx12.
 
 ## sandbox

@@ -550,3 +550,31 @@ fn a_coded_column_equals_a_binary_column_with_the_same_rows() {
         .unwrap();
     assert_ne!(coded, binary, "row 2 holds claim, not head");
 }
+
+#[test]
+fn a_coded_column_spells_out_as_the_binary_column_of_its_texts() {
+    let mut table = coded_table();
+    table
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    table.push_coded(&[Coded::Null, Coded::Int64(8)]).unwrap();
+    let before: Vec<String> = (0..2).filter_map(|row| table.render_row(row)).collect();
+    table.spell_out().unwrap();
+    let loops = table.column("loop").unwrap();
+    assert_eq!(
+        loops.column(),
+        &Column::Binary {
+            offsets: vec![0, 5, 5],
+            data: b"claim".to_vec()
+        }
+    );
+    assert_eq!(loops.null_count(), 1);
+    let after: Vec<String> = (0..2).filter_map(|row| table.render_row(row)).collect();
+    assert_eq!(after, before);
+    let numbers = table.column("n").unwrap();
+    assert_eq!(
+        numbers.spelled(),
+        Ok(None),
+        "only a coded column is spelled"
+    );
+}

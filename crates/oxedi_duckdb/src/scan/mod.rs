@@ -176,11 +176,17 @@ impl Scan {
 /// diagnostics of the file.
 fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
     let bytes = bound.file_system.read_all(file)?;
-    if bound.diagnostics {
-        diagnostics_of(bound, file, &bytes)
+    let mut table = if bound.diagnostics {
+        diagnostics_of(bound, file, &bytes)?
     } else {
-        table_of(bound, file, &bytes)
-    }
+        table_of(bound, file, &bytes)?
+    };
+    // The vectors take binary buffers: a coded column (the loop names of
+    // `edges`) is spelled out once per file.
+    table.spell_out().map_err(|err| ReadError::Internal {
+        message: format!("{file:?}: {err}"),
+    })?;
+    Ok(table)
 }
 
 /// The diagnostics of a file read with every table filled: a text value too

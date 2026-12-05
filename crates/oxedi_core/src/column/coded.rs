@@ -49,6 +49,21 @@ impl ColumnData {
         }
     }
 
+    /// A coded column spelled out as a binary column with the same rows and
+    /// nulls, for a reader that takes binary buffers; `None` for any other
+    /// column. Fails as [`ColumnData::push`] does when the texts would take
+    /// the binary column past what `i32` offsets address.
+    pub fn spelled(&self) -> Result<Option<ColumnData>, CellError> {
+        if !matches!(self.column, Column::Coded { .. }) {
+            return Ok(None);
+        }
+        let mut spelled = ColumnData::new(self.kind());
+        for row in 0..self.len() {
+            spelled.push(self.get(row).unwrap_or(Cell::Null))?;
+        }
+        Ok(Some(spelled))
+    }
+
     /// Whether `value` can be appended: a code the column lists, an integer
     /// in an integer column, or a null.
     fn fits(&self, value: Coded) -> bool {
@@ -76,6 +91,22 @@ impl ColumnData {
 }
 
 impl Table {
+    /// Replaces every coded column by its binary spelling
+    /// ([`ColumnData::spelled`]), for a reader that takes binary buffers.
+    pub fn spell_out(&mut self) -> Result<(), RowError> {
+        for (column, data) in &mut self.columns {
+            let spelled = data.spelled().map_err(|source| RowError::Cell {
+                table: self.name.clone(),
+                column: column.clone(),
+                source,
+            })?;
+            if let Some(spelled) = spelled {
+                *data = spelled;
+            }
+        }
+        Ok(())
+    }
+
     /// Appends one row of codes and integers, one value per column in
     /// column order, without the per-cell checks of [`Table::push_row`]: a
     /// code is checked against its column's list, an integer against its

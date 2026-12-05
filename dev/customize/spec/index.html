@@ -1117,6 +1117,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#segmentsidsyntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        segments.&lt;id&gt;.syntax
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tablesname" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2384,6 +2395,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#segmentsidsyntax" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        segments.&lt;id&gt;.syntax
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tablesname" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2866,7 +2888,8 @@ that identify the occurrence). Two occurrences of one segment in a loop need qua
 same place with no code in common. Occurrences are checked by <code>check/occurrences.rs</code>; columns and
 balancing rules refer to them by name.</p>
 <h3 id="segmentsidelementsposition"><code>segments.&lt;id&gt;.elements.&lt;position&gt;</code><a class="headerlink" href="#segmentsidelementsposition" title="Permanent link">&para;</a></h3>
-<p>The only key of a segment is <code>elements</code>. An element or a component takes these keys:</p>
+<p>A segment takes two keys: <code>elements</code> and <a href="#segmentsidsyntax"><code>syntax</code></a>. An element or a
+component takes these keys:</p>
 <table>
 <thead>
 <tr>
@@ -2922,6 +2945,60 @@ balancing rules refer to them by name.</p>
 </tbody>
 </table>
 <p>The element checks of <code>project</code> and the writer's formatting read these.</p>
+<h3 id="segmentsidsyntax"><code>segments.&lt;id&gt;.syntax</code><a class="headerlink" href="#segmentsidsyntax" title="Permanent link">&para;</a></h3>
+<p>A list of syntax rules between the segment's elements, each a string in X12 notation: one letter
+for the kind, then each element position as two digits (<code>P0304</code> is kind <code>P</code> over elements 3 and 4).
+An element is present when it holds a non-empty value.</p>
+<table>
+<thead>
+<tr>
+<th>Letter</th>
+<th>Kind</th>
+<th>The rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P</code></td>
+<td>paired</td>
+<td>If any of the elements is present, all are.</td>
+</tr>
+<tr>
+<td><code>R</code></td>
+<td>required</td>
+<td>At least one of the elements is present.</td>
+</tr>
+<tr>
+<td><code>E</code></td>
+<td>exclusion</td>
+<td>At most one of the elements is present.</td>
+</tr>
+<tr>
+<td><code>C</code></td>
+<td>conditional</td>
+<td>If the first element is present, every other is.</td>
+</tr>
+<tr>
+<td><code>L</code></td>
+<td>list conditional</td>
+<td>If the first element is present, at least one of the others is.</td>
+</tr>
+</tbody>
+</table>
+<p>A rule names at least two positions, from <code>01</code> to <code>99</code>, none twice. Each position is an element the
+segment defines in <code>elements</code>, and the same rule is not listed twice; a rule that breaks one of
+these is refused with the segment and the rule in the error. In a stack the check runs after each
+package, so the error names the package that left the rule invalid: an edition that removes an
+element also drops the rules that name it.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
+
+<span class="n">spec</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span><span class="o">.</span><span class="n">patch</span><span class="p">({</span><span class="s2">"segments"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"N1"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"syntax"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"R0102"</span><span class="p">,</span> <span class="s2">"P0304"</span><span class="p">]}}})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">to_json</span><span class="p">())[</span><span class="s2">"segments"</span><span class="p">][</span><span class="s2">"N1"</span><span class="p">][</span><span class="s2">"syntax"</span><span class="p">])</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>['R0102', 'P0304']
+</code></pre></div>
+<p>oxedi reads the rules and writes them back. It does not yet check a file against them.</p>
 <h3 id="tablesname"><code>tables.&lt;name&gt;</code><a class="headerlink" href="#tablesname" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

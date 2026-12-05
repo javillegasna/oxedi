@@ -2597,6 +2597,10 @@ them owns.</p>
 <td>as an element's key of the same name</td>
 </tr>
 <tr>
+<td><code>segments.&lt;id&gt;.syntax</code></td>
+<td>dictionary</td>
+</tr>
+<tr>
 <td><code>tables</code>, <code>summaries</code>, <code>default_table</code></td>
 <td>views</td>
 </tr>
@@ -2604,7 +2608,7 @@ them owns.</p>
 </table>
 <ul>
 <li>The envelope, the base of every stack, may also write every key the dictionary, the transaction set
-  and the guide write. It does not write the views' keys.</li>
+  and the guide write, <code>segments.&lt;id&gt;.syntax</code> included. It does not write the views' keys.</li>
 <li>A patch writes every key, <code>name</code> included.</li>
 <li>The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
@@ -2696,8 +2700,14 @@ refused.</p>
   counts as situational);</li>
 <li>a qualifier's codes inside the base's.</li>
 </ul>
+<p>A segment's <code>syntax</code> list is a list of rules, and a package that changes it writes the whole list:
+a merge patch replaces a list, and <code>null</code> removes it. The change is <code>narrowed</code> when the new list
+holds every old rule and more, <code>widened</code> when it keeps only rules of the old list and fewer of
+them (removing the list with <code>null</code> included), and <code>changed</code> otherwise, for example when it drops
+a rule and adds another. A new order of the same rules is no change.</p>
 <p>A change of name, type, parent, trigger, end, control, segment or position, of the version, a
-balancing rule, a table, a summary, the default table, a qualifier's element or component is a change, not a narrowing, and so is any removal.</p>
+balancing rule, a table, a summary, the default table, a qualifier's element or component is a
+change, not a narrowing, and so is any removal.</p>
 <p>The listed changes are <code>Valid.changes</code>: each is a <code>Change</code> with the package, the path and a
 <code>ChangeKind</code> (narrowed, widened, changed, removed or added). A value equal to the base's is no
 change.</p>
@@ -2741,7 +2751,7 @@ line shows it:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 
 <span class="n">swap</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span>
-    <span class="s2">"package"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"acme/patch/005010/835/X221A1"</span><span class="p">,</span> <span class="s2">"layers"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"patch"</span><span class="p">],</span>
+    <span class="s2">"package"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"acme/patch/005010/835/X221A1"</span><span class="p">,</span> <span class="s2">"layers"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"patch"</span><span class="p">],</span>
                 <span class="s2">"bases"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"oxedi/views/005010/835/X221A1"</span><span class="p">]},</span>
     <span class="s2">"spec"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"loops"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"group"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"control"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"fields"</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"application_receiver"</span><span class="p">,</span> <span class="s2">"3"</span><span class="p">:</span> <span class="s2">"application_sender"</span><span class="p">}}}}},</span>
@@ -2766,17 +2776,18 @@ line shows it:</p>
 </code></pre></div>
 <h2 id="the-format-number">The format number<a class="headerlink" href="#the-format-number" title="Permanent link">&para;</a></h2>
 <ul>
-<li>This version of oxedi reads format 3, its newest. A reader reads its own number and every lower
+<li>This version of oxedi reads format 4, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's <code>version</code> leave out <code>values</code>; packages that write <code>values</code> read in
-  both. Format 3 lets an envelope loop's <code>control</code> state <code>fields</code>.</li>
+  both. Format 3 lets an envelope loop's <code>control</code> state <code>fields</code>.
+  Format 4 lets a segment state <code>syntax</code>, its <a href="../spec/#segmentsidsyntax">syntax rules</a>.</li>
 <li>A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: <code>package format 4 is newer than 3, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 3</code>.</li>
+  shows up as unknown. The error names both numbers: <code>package format 5 is newer than 4, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 4</code>.</li>
 <li>Every key the format does not have is refused. When oxedi adds an optional key, the number goes
   up by one: packages that do not use the key keep loading, and one that uses it says the new
   number, so an older oxedi refuses it with that text instead of reading it wrongly.</li>
 <li>A kit manifest has its own format number, under the same rule.</li>
-<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 3 as this
+<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 4 as this
   one does, and a new key comes only as an optional key under a higher number.</li>
 </ul>
 <h2 id="check-a-stack-and-run-its-kit">Check a stack and run its kit<a class="headerlink" href="#check-a-stack-and-run-its-kit" title="Permanent link">&para;</a></h2>
@@ -2824,7 +2835,7 @@ write it.</p>
 <div class="highlight"><pre><span></span><code><span class="n">spec</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span><span class="o">.</span><span class="n">to_json</span><span class="p">())</span>
 <span class="k">del</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
 <span class="n">whole</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span>
-    <span class="s2">"package"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"acme/views/005010/835/X221A1"</span><span class="p">,</span>
+    <span class="s2">"package"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"acme/views/005010/835/X221A1"</span><span class="p">,</span>
                 <span class="s2">"layers"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"envelope"</span><span class="p">,</span> <span class="s2">"dictionary"</span><span class="p">,</span> <span class="s2">"transaction-set"</span><span class="p">,</span> <span class="s2">"guide"</span><span class="p">,</span> <span class="s2">"views"</span><span class="p">],</span>
                 <span class="s2">"bases"</span><span class="p">:</span> <span class="p">[]},</span>
     <span class="s2">"spec"</span><span class="p">:</span> <span class="n">spec</span><span class="p">,</span>

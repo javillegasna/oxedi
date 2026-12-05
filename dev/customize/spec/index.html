@@ -1128,6 +1128,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#segmentsidhierarchy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        segments.&lt;id&gt;.hierarchy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tablesname" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2406,6 +2417,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#segmentsidhierarchy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        segments.&lt;id&gt;.hierarchy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tablesname" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2902,7 +2924,8 @@ that identify the occurrence). Two occurrences of one segment in a loop need qua
 same place with no code in common. Occurrences are checked by <code>check/occurrences.rs</code>; columns and
 balancing rules refer to them by name.</p>
 <h3 id="segmentsidelementsposition"><code>segments.&lt;id&gt;.elements.&lt;position&gt;</code><a class="headerlink" href="#segmentsidelementsposition" title="Permanent link">&para;</a></h3>
-<p>A segment takes two keys: <code>elements</code> and <a href="#segmentsidsyntax"><code>syntax</code></a>. An element or a
+<p>A segment takes three keys: <code>elements</code>, <a href="#segmentsidsyntax"><code>syntax</code></a> and
+<a href="#segmentsidhierarchy"><code>hierarchy</code></a>. An element or a
 component takes these keys:</p>
 <table>
 <thead>
@@ -3025,6 +3048,45 @@ nothing writes the other) is refused, and a row that breaks a rule is a finding 
 <a href="../../python/when-write-refuses/#a-spec-that-cannot-keep-a-syntax-rule">When the writer refuses a file</a>.
 The built-in 835 dictionary declares the rules of its segments, and the 4010 edition drops those that
 name an element it removes.</p>
+<h3 id="segmentsidhierarchy"><code>segments.&lt;id&gt;.hierarchy</code><a class="headerlink" href="#segmentsidhierarchy" title="Permanent link">&para;</a></h3>
+<p>Optional. The two elements that make the segment a hierarchical level, as the X12 <code>HL</code> segment is:
+<code>{"id": &lt;position&gt;, "parent": &lt;position&gt;}</code>, each a 1-based element position.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>The element that holds the level's id.</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>The element that holds the id of the level it sits under, its parent pointer.</td>
+</tr>
+</tbody>
+</table>
+<p>Both are simple elements the segment defines in <code>elements</code>, not a <code>composite</code>, since each holds
+one number, and they are two different elements; a hierarchy that breaks one of these is refused
+with the segment in the error. In a stack the check runs after each package, as for <code>syntax</code>: an
+edition that removes one of the elements also drops the hierarchy.</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"HL"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"hierarchy"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"parent"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">}}}}</span>
+</code></pre></div>
+<p>A loop whose trigger segment declares a hierarchy is a hierarchical level. The levels count from 1
+within each instance of the nearest loop above them that is not a level itself (the transaction, in
+the 837), and each level's parent pointer names the level the file's order nests it under; a top
+level carries none. Reading a file checks each level as it opens, with two <abbr title="Validation level (1, 2 or 3) of a rule, reported as the level of a diagnostic">SNIP</abbr> 2
+<a href="../../python/diagnostics/">diagnostics</a>: <code>HierarchyIdOutOfSequence</code> for an id that is not the level's
+number, and <code>HierarchyParentMismatch</code> for a parent pointer that does not name the level it sits
+under, or one on a top level. Their text names the element and what to write: the id the level
+should carry, or the level the pointer should name, by its loop and ordinal as a loop path writes
+them. The id or pointer as written is only their datum, which a mask rewrites, and the text never
+quotes the id written on another level. An empty id or pointer is left to the
+element's own usage, and a level opened without its trigger has no id to check. Writing reads the
+file back, so a written level that breaks either is a finding on its column.</p>
 <h3 id="tablesname"><code>tables.&lt;name&gt;</code><a class="headerlink" href="#tablesname" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

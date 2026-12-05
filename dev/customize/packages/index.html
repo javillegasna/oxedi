@@ -2616,6 +2616,10 @@ them owns.</p>
 <td>dictionary</td>
 </tr>
 <tr>
+<td><code>segments.&lt;id&gt;.hierarchy</code></td>
+<td>dictionary</td>
+</tr>
+<tr>
 <td><code>tables</code>, <code>summaries</code>, <code>default_table</code></td>
 <td>views</td>
 </tr>
@@ -2623,7 +2627,7 @@ them owns.</p>
 </table>
 <ul>
 <li>The envelope, the base of every stack, may also write every key the dictionary, the transaction set
-  and the guide write, <code>segments.&lt;id&gt;.syntax</code> included. It does not write the views' keys.</li>
+  and the guide write, <code>segments.&lt;id&gt;.syntax</code> and <code>segments.&lt;id&gt;.hierarchy</code> included. It does not write the views' keys.</li>
 <li>A patch writes every key, <code>name</code> included.</li>
 <li>The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
@@ -2798,24 +2802,26 @@ line shows it:</p>
 </code></pre></div>
 <h2 id="the-format-number">The format number<a class="headerlink" href="#the-format-number" title="Permanent link">&para;</a></h2>
 <ul>
-<li>This version of oxedi reads format 5, its newest. A reader reads its own number and every lower
+<li>This version of oxedi reads format 6, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's <code>version</code> leave out <code>values</code>; packages that write <code>values</code> read in
   both. Format 3 lets an envelope loop's <code>control</code> state <code>fields</code>.
-  Format 4 lets a segment state <code>syntax</code>, its <a href="../spec/#segmentsidsyntax">syntax rules</a>; the built-in
-  dictionary packages declare format 4. Format 5 lets a trigger's <code>where</code> list several codes at one
-  element, a loop's <code>parent</code> list several loops, and a guide give such a loop its <code>usage</code> and <code>max</code>
-  per parent with <code>under</code>.</li>
-<li>A package states the lowest format that reads it: the shipped dictionaries declare 4, the 837P
-  packages 5, and the 835's other packages the lower number their keys need.</li>
+  Format 4 lets a segment state <code>syntax</code>, its <a href="../spec/#segmentsidsyntax">syntax rules</a>. Format 5
+  lets a trigger's <code>where</code> list several codes at one element, a loop's <code>parent</code> list several loops,
+  and a guide give such a loop its <code>usage</code> and <code>max</code> per parent with <code>under</code>. Format 6 lets a
+  segment declare its <a href="../spec/#segmentsidhierarchy"><code>hierarchy</code></a>.</li>
+<li>A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
+  declares 6 (its <code>HL</code> segment declares <code>hierarchy</code>), the 4010 dictionary 4, the 837P transaction
+  set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
+  views, the 4010 envelope and the 835's 4010 guide 1.</li>
 <li>A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: <code>package format 6 is newer than 5, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 5</code>.</li>
+  shows up as unknown. The error names both numbers: <code>package format 7 is newer than 6, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 6</code>.</li>
 <li>When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes <code>syntax</code> under format 1 still loads here.</li>
 <li>A kit manifest has its own format number, under the same rule.</li>
-<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 5 as this
+<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 6 as this
   one does, and a new key comes only as an optional key under a higher number.</li>
 </ul>
 <h2 id="check-a-stack-and-run-its-kit">Check a stack and run its kit<a class="headerlink" href="#check-a-stack-and-run-its-kit" title="Permanent link">&para;</a></h2>
@@ -3012,8 +3018,6 @@ write now.</p>
 <li>The 5010 dictionary holds what the 835 uses, not the whole release: some lengths are the
   guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), elements the 835 does not use are absent
   (CUR04 to CUR21, QTY03, part of TS3), and element names are the guide's.</li>
-<li>Hierarchical-level (HL) parent pointers are not handled. They are planned as an optional key,
-  which raises the format number.</li>
 <li>SQL and the browser viewer use the built-in stacks only; packages load from Python and from the Rust core.</li>
 <li>A package file with a key written twice is read with the last one.</li>
 </ul>

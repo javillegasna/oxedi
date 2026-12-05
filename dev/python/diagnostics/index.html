@@ -860,6 +860,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hierarchy-faults-in-an-837p-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hierarchy faults in an 837P file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#report-another-validators-findings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2179,6 +2190,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hierarchy-faults-in-an-837p-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hierarchy faults in an 837P file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#report-another-validators-findings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2292,7 +2314,7 @@ and <code>.span</code> its byte range in your file:</p>
 <tr>
 <td>2, requirements</td>
 <td>Required elements, types, lengths, codes, syntax rules and the loop structure</td>
-<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code></td>
+<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code>, <code>HierarchyIdOutOfSequence</code>, <code>HierarchyParentMismatch</code></td>
 </tr>
 <tr>
 <td>3, balancing</td>
@@ -2392,6 +2414,14 @@ and <code>.span</code> its byte range in your file:</p>
 <td>A segment breaks a syntax rule between its elements: a pair, a required one, an exclusion, a conditional or a list conditional. One diagnostic per broken rule, as in <code>syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty</code>.</td>
 </tr>
 <tr>
+<td><code>HierarchyIdOutOfSequence</code></td>
+<td>A hierarchical level's id is not its number, counted from 1, among the levels of the nearest loop above them that is not a level (the transaction, in the 837), as in <code>HL01 is out of sequence: hierarchical levels count up from 1 within loop "transaction" opened at segment #2, and this is level 3: write 3</code>.</td>
+</tr>
+<tr>
+<td><code>HierarchyParentMismatch</code></td>
+<td>A hierarchical level's parent pointer does not name the level the file's order nests it under, or a top level has one, as in <code>HL02 names no earlier hierarchical level; the file's order nests this level under loop 2000B#1 opened at segment #12: write that level's id</code>.</td>
+</tr>
+<tr>
 <td><code>BalanceMismatch</code></td>
 <td>The amounts of a balancing rule do not add up in one loop.</td>
 </tr>
@@ -2402,6 +2432,18 @@ and <code>.span</code> its byte range in your file:</p>
 </tbody>
 </table>
 </details>
+<h2 id="hierarchy-faults-in-an-837p-file">Hierarchy faults in an 837P file<a class="headerlink" href="#hierarchy-faults-in-an-837p-file" title="Permanent link">&para;</a></h2>
+<p>oxedi and <a href="../pyx12/">pyx12</a> both report a hierarchical (<code>HL</code>) id that does not count up and a
+parent pointer that names no valid parent, and they differ on three points:</p>
+<ul>
+<li>pyx12 accepts as the parent the previous level or one of that level's ancestors, even a sibling
+  of the new level; oxedi asks for the level that encloses the level in the file's order.</li>
+<li>pyx12 reports a parent pointer on a top level as an element marked not used (<code>I10</code>); oxedi
+  reports it as <code>HierarchyParentMismatch</code>.</li>
+<li>pyx12 compares a pointer with its own count of levels; oxedi compares it with the id written on
+  the level it names. After one id out of sequence, pyx12 therefore also reports the pointers to
+  that level.</li>
+</ul>
 <h2 id="report-another-validators-findings">Report another validator's findings<a class="headerlink" href="#report-another-validators-findings" title="Permanent link">&para;</a></h2>
 <p>An adapter to another validator turns each finding into a <code>Diagnostic</code>, so the finding sits in
 the same list as the parser's own. <code>parse_document</code> gives the document and the spec without

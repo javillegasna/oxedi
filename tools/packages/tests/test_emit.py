@@ -3,9 +3,14 @@ import pathlib
 import unittest
 
 from tools.packages.emit import emit
+from tools.packages.maps.model import Bounded, Unbounded
 from tools.packages.model import (
     Composite,
     Dictionary,
+    Guide,
+    GuideLoop,
+    GuideOccurrence,
+    GuideUsage,
     Header,
     Loop,
     Occurrence,
@@ -19,6 +24,7 @@ from tools.packages.model import (
 
 EXPECTED = pathlib.Path(__file__).parent / "expected" / "tiny_dictionary.json"
 EXPECTED_TRANSACTION_SET = EXPECTED.with_name("tiny_transaction_set.json")
+EXPECTED_GUIDE = EXPECTED.with_name("tiny_guide.json")
 
 HEADER = Header(
     4,
@@ -70,6 +76,20 @@ def tiny_transaction_set() -> TransactionSet:
     )
 
 
+def tiny_guide() -> Guide:
+    required, situational = GuideUsage.REQUIRED, GuideUsage.SITUATIONAL
+    return Guide(
+        (
+            GuideOccurrence("financial_information", required, Bounded(1)),
+            GuideOccurrence("provider_adjustment", situational, Unbounded()),
+        ),
+        (
+            GuideLoop("1000A", required, Bounded(1), (GuideOccurrence("payer_identification", required, Bounded(1)),)),
+            GuideLoop("2000", situational, Unbounded(), (GuideOccurrence("header_number", required, Bounded(1)),)),
+        ),
+    )
+
+
 class EmitTest(unittest.TestCase):
     def test_a_package_is_written_as_the_built_in_ones_are(self):
         self.assertEqual(emit(HEADER, tiny()), EXPECTED.read_text())
@@ -82,6 +102,15 @@ class EmitTest(unittest.TestCase):
             (PackageId("oxedi", "dictionary", "005010", None, None),),
         )
         self.assertEqual(emit(header, tiny_transaction_set()), EXPECTED_TRANSACTION_SET.read_text())
+
+    def test_a_guide_is_written_as_the_built_in_one_is(self):
+        header = Header(
+            2,
+            PackageId("oxedi", "guide", "005010", "835", "X221A1"),
+            ("guide",),
+            (PackageId("oxedi", "transaction-set", "005010", "835", None),),
+        )
+        self.assertEqual(emit(header, tiny_guide()), EXPECTED_GUIDE.read_text())
 
     def test_a_transaction_set_without_table_segments_leaves_the_transaction_loop_out(self):
         loops = json.loads(emit(HEADER, TransactionSet((), tiny_transaction_set().loops)))["spec"]["loops"]

@@ -1,14 +1,19 @@
 """Writes a package in the layout of the built-in packages. A dictionary: one segment per block,
 one element per line, a composite's components one per line under it. A transaction set: one
-loop per block, its parent and trigger first, then one occurrence per line."""
+loop per block, its parent and trigger first, then one occurrence per line. A guide: one loop per
+block, its usage and max first, then one occurrence per line."""
 
 import json
 from collections.abc import Iterator, Sequence
 
+from .maps.model import Bounded, Repeat
 from .model import (
     TRANSACTION,
     Composite,
     Dictionary,
+    Guide,
+    GuideLoop,
+    GuideOccurrence,
     Header,
     Loop,
     Occurrence,
@@ -80,9 +85,14 @@ def _trigger(trigger: Trigger) -> str:
     return f'      "trigger": {{ "segment": {_QUOTE(trigger.segment)}{where} }},'
 
 
-def _loop_block(name: str, head: Sequence[str], occurrences: Sequence[Occurrence]) -> list[str]:
-    lines = [[f'        {_QUOTE(o.name)}: {{"segment": {_QUOTE(o.segment)}, "pos": {o.pos}}}'] for o in occurrences]
+def _loop_block(name: str, head: Sequence[str], occurrences: Sequence[str]) -> list[str]:
+    """A loop: its head lines, then one line per occurrence, each the occurrence's fields."""
+    lines = [[f"        {line}"] for line in occurrences]
     return [f"    {_QUOTE(name)}: {{", *head, '      "occurrences": {', *_join(lines), "      }", "    }"]
+
+
+def _placed(occurrences: Sequence[Occurrence]) -> list[str]:
+    return [f'{_QUOTE(o.name)}: {{"segment": {_QUOTE(o.segment)}, "pos": {o.pos}}}' for o in occurrences]
 
 
 def _loop_head(loop: Loop) -> list[str]:
@@ -92,18 +102,45 @@ def _loop_head(loop: Loop) -> list[str]:
 def _transaction_set_lines(spec: TransactionSet) -> Iterator[str]:
     """The loops in the order the spec holds them, the transaction loop first when it adds
     occurrences."""
-    blocks = [_loop_block(TRANSACTION, [], spec.transaction)] if spec.transaction else []
-    blocks += [_loop_block(loop.name, _loop_head(loop), loop.occurrences) for loop in spec.loops]
+    blocks = [_loop_block(TRANSACTION, [], _placed(spec.transaction))] if spec.transaction else []
+    blocks += [_loop_block(loop.name, _loop_head(loop), _placed(loop.occurrences)) for loop in spec.loops]
     yield '  "loops": {'
     yield from _join(blocks)
     yield "  }"
 
 
-def emit(header: Header, spec: Dictionary | TransactionSet) -> str:
+def _max(repeat: Repeat) -> list[str]:
+    """The `max` field of a bounded repeat; an unbounded one writes none."""
+    return [f'"max": {repeat.count}'] if isinstance(repeat, Bounded) else []
+
+
+def _said(occurrence: GuideOccurrence) -> str:
+    fields = [f'"usage": {_QUOTE(occurrence.usage.value)}', *_max(occurrence.max)]
+    return f"{_QUOTE(occurrence.name)}: {{{', '.join(fields)}}}"
+
+
+def _guide_head(loop: GuideLoop) -> list[str]:
+    return [f'      "usage": {_QUOTE(loop.usage.value)},', *[f"      {field}," for field in _max(loop.max)]]
+
+
+def _guide_lines(spec: Guide) -> Iterator[str]:
+    """The loops in the order the spec holds them, the transaction loop first when the guide says
+    something of its occurrences."""
+    blocks = [_loop_block(TRANSACTION, [], [_said(o) for o in spec.transaction])] if spec.transaction else []
+    blocks += [_loop_block(loop.name, _guide_head(loop), [_said(o) for o in loop.occurrences]) for loop in spec.loops]
+    yield '  "loops": {'
+    yield from _join(blocks)
+    yield "  }"
+
+
+_BODIES = {Dictionary: _dictionary_lines, TransactionSet: _transaction_set_lines, Guide: _guide_lines}
+
+
+def emit(header: Header, spec: Dictionary | TransactionSet | Guide) -> str:
     """The package text, ending in one newline. A dictionary's segments are written by id and
-    their elements by position, a transaction set's loops and occurrences in map order, so the
-    same package gives the same bytes."""
-    body = _dictionary_lines(spec) if isinstance(spec, Dictionary) else _transaction_set_lines(spec)
+    their elements by position, a transaction set's and a guide's loops and occurrences in map
+    order, so the same package gives the same bytes."""
+    body = _BODIES[type(spec)](spec)
     lines = [
         "{",
         '  "package": {',

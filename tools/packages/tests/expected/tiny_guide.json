@@ -1,0 +1,31 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/005010/835/X221A1",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/005010/835"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "financial_information": {"usage": "required", "max": 1},
+        "provider_adjustment": {"usage": "situational"}
+      }
+    },
+    "1000A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "payer_identification": {"usage": "required", "max": 1}
+      }
+    },
+    "2000": {
+      "usage": "situational",
+      "occurrences": {
+        "header_number": {"usage": "required", "max": 1}
+      }
+    }
+  }
+}
+}

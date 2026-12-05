@@ -2,6 +2,9 @@
 
 import re
 from dataclasses import dataclass
+from enum import Enum
+
+from .maps.model import Repeat
 
 # The author of the packages this tool writes.
 AUTHOR = "oxedi"
@@ -149,3 +152,40 @@ class TransactionSet:
 class TransactionSetPackage:
     header: Header
     spec: TransactionSet
+
+
+class GuideUsage(Enum):
+    REQUIRED = "required"
+    SITUATIONAL = "situational"
+
+
+@dataclass(frozen=True, slots=True)
+class GuideOccurrence:
+    """What a guide says of an occurrence; a `max` that is `Unbounded` is not written."""
+
+    name: str
+    usage: GuideUsage
+    max: Repeat
+
+
+@dataclass(frozen=True, slots=True)
+class GuideLoop:
+    name: str
+    usage: GuideUsage
+    max: Repeat
+    occurrences: tuple[GuideOccurrence, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Guide:
+    """`transaction` holds what the guide says of the envelope's transaction loop's occurrences,
+    `loops` the loops of the transaction set, in map order."""
+
+    transaction: tuple[GuideOccurrence, ...]
+    loops: tuple[GuideLoop, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GuidePackage:
+    header: Header
+    spec: Guide

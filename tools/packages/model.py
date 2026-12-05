@@ -184,12 +184,31 @@ class SegmentNarrowing:
 
 
 @dataclass(frozen=True, slots=True)
+class Qualifier:
+    """The codes an occurrence holds at its 1-based `element`, or at the 1-based `component` of it
+    when the element is a composite told apart by a component, which tell it from the other
+    occurrences of its segment in its loop."""
+
+    element: int
+    component: int | None
+    codes: tuple[str, ...]
+
+    @property
+    def path(self) -> tuple[int, ...]:
+        return (self.element,) if self.component is None else (self.element, self.component)
+
+
+@dataclass(frozen=True, slots=True)
 class GuideOccurrence:
-    """What a guide says of an occurrence; a `max` that is `Unbounded` is not written."""
+    """What a guide says of an occurrence; a `max` that is `Unbounded` is not written. `qualifier`
+    is absent when the occurrence is the only place of its segment in its loop or no element or
+    component tells the places apart; `elements` is what its place narrows beyond the guide's segment."""
 
     name: str
     usage: GuideUsage
     max: Repeat
+    qualifier: Qualifier | None
+    elements: tuple[Narrowing, ...]
 
 
 @dataclass(frozen=True, slots=True)

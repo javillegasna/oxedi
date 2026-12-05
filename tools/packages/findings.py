@@ -17,6 +17,7 @@ class FindingKind(Enum):
     TRIGGERS_OVERLAP = "triggers one segment meets both"
     UNKNOWN_CODE_SET = "unknown code set"
     NARROWS_AN_UNDEFINED_ELEMENT = "narrows an undefined element"
+    QUALIFIER_OVERLAPS = "qualifier overlaps"
 
 
 @dataclass(frozen=True, slots=True)

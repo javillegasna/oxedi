@@ -225,7 +225,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 
 | Key | Required | Meaning | Rust |
 |-----|----------|---------|------|
-| `parent` | no | Name of the enclosing loop; none for a top-level loop. | `LoopDef::parent` |
+| `parent` | no | Name of the enclosing loop, or a list of loops (`["2000B", "2000C"]`); none for a top-level loop. A list is read as one copy of the loop, and of every loop under it, under each parent, all under the same name; a list may not be empty, repeat a loop or name one that does not exist, and the copies of a spec may not pass 4,096 loops.  The paragraph after the `trigger` table says how it reads. | `LoopDef::parent`, `spec_load/build_copies.rs` |
 | `trigger` | yes | The segment that opens the loop (see below). | `Trigger`, `spec/loops.rs` |
 | `occurrences` | no | The named places segments take in the loop (see below). | `OccurrenceDef`, `spec/occurrences.rs` |
 | `usage` | no | `required` or `situational` (the default): whether every instance of the parent holds an instance of this loop. | `Usage`, read by `check/occurrences.rs` |
@@ -239,7 +239,16 @@ components are 1-based. The code names differ from the JSON in three places: a t
 | Key | Required | Meaning |
 |-----|----------|---------|
 | `segment` | yes | Segment id. |
-| `where` | no | Conditions on the segment's elements: `{"<position>": "<value>"}`. All must hold. |
+| `where` | no | Conditions on the segment's elements: `{"<position>": "<value>"}`, or a list of values at a position: `{"1": ["DN", "P3"]}`, any of which holds. All positions must hold. Sibling loops that select at one position of the same segment may not share a code unless their lists are equal. An occurrence the trigger opens on has a qualifier that holds exactly the trigger's codes. |
+
+A loop under several parents is compiled to one copy per parent, each copy under its parent's
+copies, so the compiled spec stays a tree. Every copy keeps the loop's name: reading opens the copy
+under the innermost open parent that holds the loop, instances are numbered across all copies
+(`2300#3` is the third `2300` of the file, whichever parent holds it), and a table, a balancing rule or a batch that names the
+loop reads every copy. A guide sets a copy's `usage` and `max` with `under`, keyed by the parent.
+Tables on a listed parent that itself sits under another parent, together with tables on the loop
+and below it, are refused when the spec loads for now. Writing a table anchored on such a loop, or a
+column that reads it under several parents at once, is refused with the loop and its parents.
 
 `control`, four required keys and one optional (this is how `ST`/`SE`, `GS`/`GE` and `ISA`/`IEA` are checked):
 

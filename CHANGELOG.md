@@ -35,7 +35,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
   that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
   refused. Package format 5 carries it.
-- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map, is chosen
+- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map and two
+  recorded supplement entries, is chosen
   when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
   `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops
   and report its diagnostics, where they read it as an 835 before. It has no tables yet:
@@ -65,6 +66,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `SpecError::TooManyCopies` and `Refusal::LoopUnderSeveralParents` are new. `LoopModel` has an
   `under` map of the new `UnderModel`; `SpecError::BadUnder` and `UnderProblem` are new.
 - Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
+- Rust: `SpecError::OverlappingCodes`, `SpecError::TriggerQualifierNarrower` and `Trigger::tested`
+  are new, and `SpecError::AmbiguousTrigger` holds the shared `trigger: Box<Trigger>` instead of
+  its `segment` and `conditions`.
 - The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
   and a supplement that holds, each with its reason, what the map does not (element names, scales,
   REF04, the version element, balancing and the PLB05 to PLB13 reason codes). `CUR04` to `CUR21`

@@ -244,6 +244,7 @@ fn a_segment_writes_its_element_and_component_keys() {
     let model = SegmentModel {
         elements: BTreeMap::from([(1, named(ElementType::Id, "qualifier")), (4, procedure)]),
         syntax: Vec::new(),
+        hierarchy: None,
     };
     let written = json!({"elements": {
         "1": {"name": "qualifier", "type": "ID"},
@@ -400,7 +401,7 @@ fn an_unknown_segment_key_is_refused_with_the_keys_it_takes() {
     let err = from_value::<SegmentModel>(json!({"elements": {}, "rules": []})).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "unknown field `rules`, expected `elements` or `syntax`"
+        "unknown field `rules`, expected one of `elements`, `syntax`, `hierarchy`"
     );
 }
 

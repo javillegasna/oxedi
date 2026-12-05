@@ -12,6 +12,7 @@ use super::build_loops::{check_control_fields, compile_loop, held_segments};
 use super::build_occurrences::{check_trigger, compile_occurrences};
 use super::compile::compile_tables;
 use super::error::SpecError;
+use super::hierarchy::compile_hierarchy;
 use super::model::{SegmentModel, SpecModel, VersionModel};
 use super::places::place_columns;
 use super::segments::compile_elements;
@@ -129,10 +130,11 @@ struct Build<'m> {
 type Step = fn(&mut Build<'_>) -> Result<(), SpecError>;
 
 /// The compile steps, in the order they run.
-const STEPS: [Step; 14] = [
+const STEPS: [Step; 15] = [
     compile_loop_headers,
     link_loops,
     compile_segment_section,
+    compile_hierarchy_section,
     check_control_fields_step,
     compile_loop_occurrences,
     index_occurrences,
@@ -221,6 +223,7 @@ impl<'m> Build<'m> {
                 occurrence_index: OccurrenceIndex::default(),
                 roots: Vec::new(),
                 segments: BTreeMap::new(),
+                hierarchies: BTreeMap::new(),
                 tables: Vec::new(),
                 reads: ReadIndex::default(),
                 balancing: Vec::new(),
@@ -291,6 +294,20 @@ fn compile_segment(id: &str, def: &SegmentModel) -> Result<(Vec<u8>, SegmentDef)
     let elements = compile_elements(id, &def.elements, None)?;
     let syntax = compile_syntax(id, &def.syntax, &elements)?;
     Ok((id.as_bytes().to_vec(), SegmentDef { elements, syntax }))
+}
+
+/// Compiles the hierarchy of each segment that declares one. The positions
+/// it may name are those of the segment's elements as the model holds them,
+/// the positions the segment step compiled.
+fn compile_hierarchy_section(build: &mut Build<'_>) -> Result<(), SpecError> {
+    build.spec.hierarchies = (build.model.segments.iter())
+        .filter_map(|(id, def)| Some((id, def.hierarchy.as_ref()?, &def.elements)))
+        .map(|(id, model, elements)| {
+            let hierarchy = compile_hierarchy(id, model, elements)?;
+            Ok((id.as_bytes().to_vec(), hierarchy))
+        })
+        .collect::<Result<_, SpecError>>()?;
+    Ok(())
 }
 
 fn compile_loop_occurrences(build: &mut Build<'_>) -> Result<(), SpecError> {

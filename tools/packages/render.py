@@ -242,7 +242,7 @@ DICTIONARY = Layout(
     ),
     (
         *_PACKAGE_ORDERS,
-        (("spec", "segments", "*"), ("elements",)),
+        (("spec", "segments", "*"), ("elements", "syntax", "hierarchy")),
         (("spec", "segments", "*", "elements", "*"), _ELEMENT),
         (("spec", "segments", "*", "elements", "*", "composite", "*"), _ELEMENT),
     ),

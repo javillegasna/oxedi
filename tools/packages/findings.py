@@ -18,6 +18,7 @@ class FindingKind(Enum):
     NARROWS_AN_UNDEFINED_ELEMENT = "narrows an undefined element"
     QUALIFIER_OVERLAPS = "qualifier overlaps"
     CODES_ON_A_NUMBER = "codes on a number"
+    HIERARCHY_AT_SEVERAL_POSITIONS = "hierarchical number at several positions"
 
 
 @dataclass(frozen=True, slots=True)

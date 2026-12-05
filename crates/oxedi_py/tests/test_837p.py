@@ -1,5 +1,6 @@
 """The synthetic 837P fixtures: pyx12 finds nothing in them, oxedi finds
-nothing in them either, and both put every segment in the same loops."""
+nothing in them either, and both put every segment in the same loops. The
+fixture of hierarchy faults is where they report alike, or differ with a reason."""
 
 import collections
 import io
@@ -15,7 +16,7 @@ import pyx12.x12n_document
 import oxedi
 from oxedi.pyx12 import validate
 
-from conftest import FIXTURES_837P, path_837p
+from conftest import FIXTURES_837P, FIXTURES_837P_FAULTS, path_837p
 
 # pyx12's names of the envelope loops, as oxedi names them.
 ENVELOPES = {"ISA_LOOP": "interchange", "GS_LOOP": "group", "ST_LOOP": "transaction"}
@@ -64,7 +65,7 @@ def test_oxedi_finds_nothing_in_each_837p_fixture(name):
     assert diagnostics == [], "\n".join(str(d) for d in diagnostics)
 
 
-@pytest.mark.parametrize("name", FIXTURES_837P)
+@pytest.mark.parametrize("name", FIXTURES_837P + FIXTURES_837P_FAULTS)
 def test_oxedi_nests_each_837p_segment_as_pyx12_does(name):
     data = path_837p(name).read_bytes()
     result = oxedi.parse(data)
@@ -88,3 +89,63 @@ def test_oxedi_nests_each_837p_segment_as_pyx12_does(name):
     ]
     paths = document.loop_paths(result.spec, [index for index, _ in body])
     assert paths == expected
+
+
+# What pyx12 calls the two hierarchy faults oxedi reports as its own rules.
+PYX12_RULES = {
+    "SEG_8_hl_count_mismatch": "HierarchyIdOutOfSequence",
+    "SEG_8_hl_invalid_parent": "HierarchyParentMismatch",
+}
+ID, PARENT = "HierarchyIdOutOfSequence", "HierarchyParentMismatch"
+PREVIOUS_OR_ITS_ANCESTOR = "pyx12 accepts the previous level or one of that level's ancestors as the parent"
+# Findings only oxedi reports, with why: pyx12 accepts or names the fault otherwise.
+ONLY_OXEDI = {
+    ("0003", "HL*4*2*22*0", PARENT): PREVIOUS_OR_ITS_ANCESTOR,
+    ("0004", "HL*3*1*23*0", PARENT): PREVIOUS_OR_ITS_ANCESTOR,
+    ("0009", "HL*3*1*20*1", PARENT): "pyx12 reports a pointer on a top level as an element marked not used (I10)",
+}
+# Findings only pyx12 reports, with why.
+ONLY_PYX12 = {
+    key: "pyx12 compares a parent pointer with its own count, not with the parent's written id"
+    for key in (
+        ("0007", "HL*4*3*22*1", PARENT),
+        ("0007", "HL*5*4*23*0", PARENT),
+        ("0008", "HL*6*5*23*0", PARENT),
+    )
+}
+
+
+def _keyed(findings, data):
+    """Each finding as (ST02 of its transaction, its segment's text, its rule); a rule
+    pyx12 names with a code of its own keeps the code."""
+    pieces = [piece.strip() for piece in data.decode("ascii").split("~")]
+    keyed = []
+    for finding in findings:
+        text = pieces[finding.segment]
+        start = max(i for i in range(finding.segment + 1) if pieces[i].startswith("ST*"))
+        rule = PYX12_RULES.get(finding.code, finding.code or finding.kind)
+        keyed.append((pieces[start].split("*")[2], text, rule))
+    return keyed
+
+
+def test_oxedi_and_pyx12_report_the_hierarchy_faults_alike():
+    data = path_837p("hierarchy_faults.837").read_bytes()
+    diagnostics = oxedi.parse(data).diagnostics
+    assert {d.kind for d in diagnostics} <= {ID, PARENT}
+    oxedi_found = set(_keyed(diagnostics, data))
+    pyx12_found = set(_keyed(validate(data), data))
+    hierarchy = {key for key in pyx12_found if key[2] in {ID, PARENT}}
+    assert pyx12_found - hierarchy == {("0009", "HL*3*1*20*1", "I10")}
+    assert hierarchy & oxedi_found == {
+        ("0001", "HL*4*9*22*0", PARENT),
+        ("0002", "HL*5*2*23*0", PARENT),
+        ("0005", "HL*5*1*22*0", ID),
+        ("0006", "HL*A*1*22*0", ID),
+        ("0007", "HL*3**20*1", ID),
+        ("0007", "HL*4*3*22*1", ID),
+        ("0007", "HL*5*4*23*0", ID),
+        ("0008", "HL*5*1*22*1", ID),
+        ("0008", "HL*6*5*23*0", ID),
+    }
+    assert oxedi_found - hierarchy == set(ONLY_OXEDI), "differences, with their reasons: " + str(ONLY_OXEDI)
+    assert hierarchy - oxedi_found == set(ONLY_PYX12), "differences, with their reasons: " + str(ONLY_PYX12)

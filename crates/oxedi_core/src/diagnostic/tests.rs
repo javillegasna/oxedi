@@ -252,6 +252,24 @@ fn every_rule_names_its_variant() {
             },
             "SyntaxRuleBroken",
         ),
+        (
+            Rule::HierarchyIdOutOfSequence {
+                segment_id: b"LV".to_vec(),
+                element: 1,
+                expected: 1,
+                scope: "top".into(),
+                scope_opened_at: Some(0),
+            },
+            "HierarchyIdOutOfSequence",
+        ),
+        (
+            Rule::HierarchyParentMismatch {
+                segment_id: b"LV".to_vec(),
+                element: 2,
+                fault: ParentFault::OnTopLevel,
+            },
+            "HierarchyParentMismatch",
+        ),
     ];
     for (rule, kind) in rules {
         assert_eq!(rule.kind(), kind);
@@ -1111,6 +1129,97 @@ fn syntax_rule_broken_displays_the_rule_and_the_elements_at_fault() {
             )
         );
     }
+}
+
+#[test]
+fn hierarchy_rules_say_what_to_write() {
+    let under = |loop_name: &str, ordinal: usize, opened_at: usize| ParentLevel {
+        loop_name: loop_name.into(),
+        ordinal,
+        opened_at,
+    };
+    let out_of_sequence = |scope_opened_at| Rule::HierarchyIdOutOfSequence {
+        segment_id: b"LV".to_vec(),
+        element: 1,
+        expected: 3,
+        scope: "top".into(),
+        scope_opened_at,
+    };
+    let mismatch = |fault| Rule::HierarchyParentMismatch {
+        segment_id: b"LV".to_vec(),
+        element: 2,
+        fault,
+    };
+    // (rule, its element, its datum, the sentence)
+    let cases = [
+        (
+            out_of_sequence(Some(0)),
+            1,
+            "4",
+            "LV01 is out of sequence: hierarchical levels count up from 1 within loop \"top\" opened at segment #0, and this is level 3: write 3",
+        ),
+        (
+            out_of_sequence(None),
+            1,
+            "4",
+            "LV01 is out of sequence: hierarchical levels count up from 1 within loop \"top\" opened implicitly, and this is level 3: write 3",
+        ),
+        (
+            mismatch(ParentFault::NoEarlierLevel {
+                under: under("b", 1, 2),
+            }),
+            2,
+            "9",
+            "LV02 names no earlier hierarchical level; the file's order nests this level under loop b#1 opened at segment #2: write that level's id",
+        ),
+        (
+            mismatch(ParentFault::NotEnclosing {
+                under: under("b", 2, 4),
+            }),
+            2,
+            "2",
+            "LV02 names an earlier hierarchical level, but not the one that encloses this level; the file's order nests it under loop b#2 opened at segment #4: write that level's id, or move the level under the one it names",
+        ),
+        (
+            mismatch(ParentFault::OnTopLevel),
+            2,
+            "1",
+            "LV02 points to a parent, but this hierarchical level is a top level: no level encloses it; leave LV02 empty",
+        ),
+    ];
+    for (rule, element, datum, text) in cases {
+        assert_eq!(rule.to_string(), text);
+        assert_eq!(rule.level(), SnipLevel::L2);
+        assert_eq!(rule.segment_id(), Some(&b"LV"[..]));
+        let diagnostic = Diagnostic::new(
+            rule,
+            Some(3),
+            Some(element),
+            None,
+            path(TRANSACTION),
+            datum.as_bytes().to_vec(),
+        );
+        assert_eq!(
+            diagnostic.to_string(),
+            format!(
+                "SNIP 2 · {text} · segment #3, element {element} · at interchange#1/group#1/transaction#1 · datum \"{datum}\""
+            )
+        );
+    }
+    let line = Diagnostic::new(
+        mismatch(ParentFault::NoEarlierLevel {
+            under: under("b", 1, 2),
+        }),
+        Some(3),
+        Some(2),
+        None,
+        path(TRANSACTION),
+        b"9".to_vec(),
+    );
+    assert_eq!(
+        line.to_string(),
+        "SNIP 2 · LV02 names no earlier hierarchical level; the file's order nests this level under loop b#1 opened at segment #2: write that level's id · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum \"9\""
+    );
 }
 
 #[test]

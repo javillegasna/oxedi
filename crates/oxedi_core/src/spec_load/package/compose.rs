@@ -9,6 +9,7 @@ use super::narrow::differences;
 use super::owners::check_owners;
 use super::stack::{Role, Stack, Step};
 use crate::spec_load::error::SpecError;
+use crate::spec_load::hierarchy::compile_hierarchy;
 use crate::spec_load::merge_patch;
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::syntax::compile_syntax;
@@ -103,7 +104,7 @@ fn absorb(value: &mut Value, package: &Package) -> Result<SpecModel, SpecError> 
     check_owners(package).map_err(|reason| SpecError::Stack { reason })?;
     merge_patch(value, package.body());
     let model = SpecModel::from_value(value).and_then(|model| {
-        check_syntax(&model)?;
+        check_segment_rules(&model)?;
         Ok(model)
     });
     model.map_err(|source| SpecError::Package {
@@ -112,12 +113,15 @@ fn absorb(value: &mut Value, package: &Package) -> Result<SpecModel, SpecError> 
     })
 }
 
-// Checks every segment's syntax rules against the elements it holds after the
-// package, so an edition that removes an element must also drop the rules
-// naming it.
-fn check_syntax(model: &SpecModel) -> Result<(), SpecError> {
-    model
-        .segments
-        .iter()
-        .try_for_each(|(id, def)| compile_syntax(id, &def.syntax, &def.elements).map(|_| ()))
+// Checks every segment's syntax rules and hierarchy against the elements it
+// holds after the package, so an edition that removes an element must also
+// drop the rules and the hierarchy naming it.
+fn check_segment_rules(model: &SpecModel) -> Result<(), SpecError> {
+    model.segments.iter().try_for_each(|(id, def)| {
+        compile_syntax(id, &def.syntax, &def.elements)?;
+        if let Some(hierarchy) = &def.hierarchy {
+            compile_hierarchy(id, hierarchy, &def.elements)?;
+        }
+        Ok(())
+    })
 }

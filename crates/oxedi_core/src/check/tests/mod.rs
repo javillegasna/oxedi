@@ -6,6 +6,7 @@ use super::*;
 use crate::diagnostic::LoopRef;
 
 mod balance;
+mod hierarchy;
 mod occurrences;
 use crate::delimiters::Delimiters;
 use crate::engine::LoopEngine;

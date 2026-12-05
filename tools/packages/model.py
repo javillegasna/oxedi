@@ -14,6 +14,8 @@ TRANSACTION = "transaction"
 # The format number of a package that holds a parent list, a code list or a guide's `under`: the
 # core reads those from this number on, so a package that needs none keeps its lower number.
 LISTS_FORMAT = 5
+# The format number of a package that holds a segment's hierarchy declaration.
+HIERARCHY_FORMAT = 6
 _AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _RELEASE = re.compile(r"[0-9]{6}")
 _TRANSACTION_SET = re.compile(r"[0-9]{3}")
@@ -108,10 +110,19 @@ class Composite:
 
 
 @dataclass(frozen=True, slots=True)
+class Hierarchy:
+    """The 1-based positions of a segment's hierarchical id and of its parent's id."""
+
+    id: int
+    parent: int
+
+
+@dataclass(frozen=True, slots=True)
 class Segment:
     id: str
     elements: tuple[Simple | Composite, ...]
     syntax: tuple[str, ...]
+    hierarchy: Hierarchy | None
 
 
 @dataclass(frozen=True, slots=True)

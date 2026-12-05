@@ -1,7 +1,7 @@
 //! The compiled form of each built-in spec and of the compat patch package
 //! (`edi_835_parser.json`, data of `oxedi.edi_835_parser`), compared against
 //! committed golden files in `tests/golden/spec/`:
-//! version, default table, roots, loops, segments, tables, balancing rules
+//! version, default table, roots, loops, segments, hierarchies, tables, balancing rules
 //! and summaries, one `Debug` line each. The source JSON is deliberately not
 //! printed, so the files pin what the spec compiles to, whatever loader built
 //! it; the specs are compiled from their models. Regenerate with `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test
@@ -33,6 +33,9 @@ fn compiled(spec: &Spec) -> String {
     }
     for (id, def) in spec.segments() {
         let _ = writeln!(out, "segment {:?}: {def:?}", String::from_utf8_lossy(id));
+    }
+    for (id, def) in spec.hierarchies() {
+        let _ = writeln!(out, "hierarchy {:?}: {def:?}", String::from_utf8_lossy(id));
     }
     for (i, def) in spec.tables().iter().enumerate() {
         let _ = writeln!(out, "table {i}: {def:?}");

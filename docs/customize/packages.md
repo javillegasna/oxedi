@@ -117,10 +117,11 @@ them owns.
 | `segments.<id>.elements.<pos>.codes`, `.min`, `.max`, `.usage` | dictionary and guide |
 | `segments.<id>.elements.<pos>.composite.<pos>.*` | as an element's key of the same name |
 | `segments.<id>.syntax` | dictionary |
+| `segments.<id>.hierarchy` | dictionary |
 | `tables`, `summaries`, `default_table` | views |
 
 - The envelope, the base of every stack, may also write every key the dictionary, the transaction set
-  and the guide write, `segments.<id>.syntax` included. It does not write the views' keys.
+  and the guide write, `segments.<id>.syntax` and `segments.<id>.hierarchy` included. It does not write the views' keys.
 - A patch writes every key, `name` included.
 - The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
@@ -286,24 +287,26 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 
 ## The format number
 
-- This version of oxedi reads format 5, its newest. A reader reads its own number and every lower
+- This version of oxedi reads format 6, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
-  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax); the built-in
-  dictionary packages declare format 4. Format 5 lets a trigger's `where` list several codes at one
-  element, a loop's `parent` list several loops, and a guide give such a loop its `usage` and `max`
-  per parent with `under`.
-- A package states the lowest format that reads it: the shipped dictionaries declare 4, the 837P
-  packages 5, and the 835's other packages the lower number their keys need.
+  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax). Format 5
+  lets a trigger's `where` list several codes at one element, a loop's `parent` list several loops,
+  and a guide give such a loop its `usage` and `max` per parent with `under`. Format 6 lets a
+  segment declare its [`hierarchy`](spec.md#segmentsidhierarchy).
+- A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
+  declares 6 (its `HL` segment declares `hierarchy`), the 4010 dictionary 4, the 837P transaction
+  set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
+  views, the 4010 envelope and the 835's 4010 guide 1.
 - A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: `package format 6 is newer than 5, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 5`.
+  shows up as unknown. The error names both numbers: `package format 7 is newer than 6, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 6`.
 - When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes `syntax` under format 1 still loads here.
 - A kit manifest has its own format number, under the same rule.
-- The format is stable from format 3: a later oxedi reads every package of format 1 to 5 as this
+- The format is stable from format 3: a later oxedi reads every package of format 1 to 6 as this
   one does, and a new key comes only as an optional key under a higher number.
 
 ## Check a stack and run its kit
@@ -459,7 +462,5 @@ applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expe
 - The 5010 dictionary holds what the 835 uses, not the whole release: some lengths are the
   guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), elements the 835 does not use are absent
   (CUR04 to CUR21, QTY03, part of TS3), and element names are the guide's.
-- Hierarchical-level (HL) parent pointers are not handled. They are planned as an optional key,
-  which raises the format number.
 - SQL and the browser viewer use the built-in stacks only; packages load from Python and from the Rust core.
 - A package file with a key written twice is read with the last one.

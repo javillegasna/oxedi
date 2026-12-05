@@ -30,6 +30,20 @@ spec_object! {
     /// The syntax rules on the segment's elements, each a kind letter and
     /// two-digit positions, e.g. `P0304`.
     syntax: Vec<String>, default;
+    /// The elements that make the segment a hierarchical level, when it is
+    /// one: which holds the level's id and which its parent's.
+    #[serde(default, deserialize_with = "present")]
+    hierarchy: Option<HierarchyModel>, optional;
+}
+
+spec_object! {
+    /// The elements of a hierarchical level's segment that number it and
+    /// point at the level it sits under.
+    HierarchyModel, "a hierarchy object";
+    /// 1-based element position of the level's id.
+    id: usize, required;
+    /// 1-based element position of the id of the level it sits under.
+    parent: usize, required;
 }
 
 /// The keys an element object takes, as an unknown-key error lists them.

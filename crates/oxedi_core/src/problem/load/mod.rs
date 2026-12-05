@@ -2,6 +2,7 @@
 //!
 //! The folder holds: `spec.rs` (the error that wraps every other), `table.rs`,
 //! `occurrence.rs`, `element.rs`, `syntax_rule.rs` (a segment's syntax rules),
+//! `hierarchy.rs` (a segment's hierarchy),
 //! `rules.rs` (balancing rules and summaries), `control.rs` (loop control and version) and
 //! `package.rs` (ids, headers, stacks, changes, kits and unknown versions), `text.rs` and
 //! `table_chain.rs`
@@ -9,6 +10,7 @@
 
 mod control;
 mod element;
+mod hierarchy;
 mod occurrence;
 mod package;
 mod rules;

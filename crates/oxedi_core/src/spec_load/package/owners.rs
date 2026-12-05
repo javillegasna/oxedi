@@ -122,6 +122,7 @@ const SEGMENT_KEYS: &[Key] = &[
         owner: Owner::Keys(ELEMENTS),
     },
     Key::layers("syntax", DICTIONARY),
+    Key::layers("hierarchy", DICTIONARY),
 ];
 
 const ELEMENTS: &[Key] = &[Key {

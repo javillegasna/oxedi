@@ -60,10 +60,11 @@ fn every_fixture_is_in_the_list() {
 
 #[test]
 fn every_837p_fixture_is_in_its_list() {
+    let names = [common::FIXTURES_837P, common::FIXTURES_837P_FAULTS].concat();
     assert_lists_every_file(
         &common::fixtures_837p_dir(),
-        common::FIXTURES_837P,
-        "tests/fixtures/837p and common::FIXTURES_837P",
+        &names,
+        "tests/fixtures/837p and common::FIXTURES_837P with FIXTURES_837P_FAULTS",
     );
     let folders: Vec<String> = entries_in(&common::fixtures_dir())
         .into_iter()

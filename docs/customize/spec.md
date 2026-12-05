@@ -281,7 +281,8 @@ balancing rules refer to them by name.
 
 ### `segments.<id>.elements.<position>`
 
-A segment takes two keys: `elements` and [`syntax`](#segmentsidsyntax). An element or a
+A segment takes three keys: `elements`, [`syntax`](#segmentsidsyntax) and
+[`hierarchy`](#segmentsidhierarchy). An element or a
 component takes these keys:
 
 | Key | Required | Meaning | Rust |
@@ -345,6 +346,38 @@ nothing writes the other) is refused, and a row that breaks a rule is a finding 
 [When the writer refuses a file](../python/when-write-refuses.md#a-spec-that-cannot-keep-a-syntax-rule).
 The built-in 835 dictionary declares the rules of its segments, and the 4010 edition drops those that
 name an element it removes.
+
+### `segments.<id>.hierarchy`
+
+Optional. The two elements that make the segment a hierarchical level, as the X12 `HL` segment is:
+`{"id": <position>, "parent": <position>}`, each a 1-based element position.
+
+| Key | Meaning |
+|---|---|
+| `id` | The element that holds the level's id. |
+| `parent` | The element that holds the id of the level it sits under, its parent pointer. |
+
+Both are simple elements the segment defines in `elements`, not a `composite`, since each holds
+one number, and they are two different elements; a hierarchy that breaks one of these is refused
+with the segment in the error. In a stack the check runs after each package, as for `syntax`: an
+edition that removes one of the elements also drops the hierarchy.
+
+```json
+{"segments": {"HL": {"hierarchy": {"id": 1, "parent": 2}}}}
+```
+
+A loop whose trigger segment declares a hierarchy is a hierarchical level. The levels count from 1
+within each instance of the nearest loop above them that is not a level itself (the transaction, in
+the 837), and each level's parent pointer names the level the file's order nests it under; a top
+level carries none. Reading a file checks each level as it opens, with two SNIP 2
+[diagnostics](../python/diagnostics.md): `HierarchyIdOutOfSequence` for an id that is not the level's
+number, and `HierarchyParentMismatch` for a parent pointer that does not name the level it sits
+under, or one on a top level. Their text names the element and what to write: the id the level
+should carry, or the level the pointer should name, by its loop and ordinal as a loop path writes
+them. The id or pointer as written is only their datum, which a mask rewrites, and the text never
+quotes the id written on another level. An empty id or pointer is left to the
+element's own usage, and a level opened without its trigger has no id to check. Writing reads the
+file back, so a written level that breaks either is a finding on its column.
 
 ### `tables.<name>`
 

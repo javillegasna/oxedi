@@ -60,6 +60,12 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream`, `Mask.diagnostics`,
   `oxedi.pyx12.validate`, and the viewer's **Hide patient data**. A spec that flags a column masks
   as before.
+- A dictionary segment may declare its `hierarchy`: which element is a hierarchical level's id and
+  which its parent pointer (package format 6).
+- The built-in 005010 dictionary declares the HL segment's hierarchy, so an 837P file's hierarchical
+  ids and parent pointers are checked.
+- Two SNIP 2 diagnostics check hierarchical levels: `HierarchyIdOutOfSequence` and
+  `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
 
 ### Changed
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
@@ -67,7 +73,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required
   rule's elements (a rule whose elements have no column and no code to write), is now refused for
   writing, with a remedy that says which columns to add or remove.
-- The built-in dictionary packages declare format 4.
+- The built-in dictionary packages declare format 4 (004010) and format 6 (005010).
 - Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
   hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList`,
   `SpecError::TooManyCopies`, `SpecError::CopiesTooLarge` and `Refusal::LoopUnderSeveralParents` are

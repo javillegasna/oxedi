@@ -74,9 +74,14 @@ pub const FIXTURES_837P: &[&str] = &[
     "two_billing_providers.837",
 ];
 
-/// Each 837P fixture's name and bytes, with the delimiters its ISA declares.
-pub fn fixtures_837p() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
-    FIXTURES_837P
+/// The synthetic 837P fixtures that break a rule on purpose, each with its diagnostics in a golden.
+pub const FIXTURES_837P_FAULTS: &[&str] = &["hierarchy_faults.837"];
+
+/// The name and bytes of each fixture of `names`, with the delimiters its ISA declares.
+fn with_delimiters(
+    names: &[&'static str],
+) -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
+    names
         .iter()
         .map(|&name| {
             let bytes = load_fixture_837p(name);
@@ -85,6 +90,23 @@ pub fn fixtures_837p() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::De
             (name, bytes, delims)
         })
         .collect()
+}
+
+/// Each clean 837P fixture's name and bytes, with the delimiters its ISA declares.
+pub fn fixtures_837p() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
+    with_delimiters(FIXTURES_837P)
+}
+
+/// Each faulty 837P fixture's name and bytes, with the delimiters its ISA declares.
+pub fn fixtures_837p_faults() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
+    with_delimiters(FIXTURES_837P_FAULTS)
+}
+
+/// Every 837P fixture, clean ones first, for the checks that hold whatever a file says.
+pub fn fixtures_837p_all() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters::Delimiters)> {
+    let mut all = fixtures_837p();
+    all.extend(fixtures_837p_faults());
+    all
 }
 
 /// The spec of the built-in the 837P fixture `name` declares; fails unless
@@ -196,6 +218,16 @@ pub fn process(
 ) {
     let document = oxedi_core::document::Document::with_delimiters(bytes, delims).unwrap();
     oxedi_core::process::Processor::run(spec, &document, mask)
+}
+
+/// The diagnostics of `bytes` under `spec`, one rendered line each, ending in a newline.
+pub fn diagnostics_text(
+    spec: &oxedi_core::spec::Spec,
+    bytes: &[u8],
+    delims: oxedi_core::delimiters::Delimiters,
+) -> String {
+    let (_, diagnostics) = process(spec, bytes, delims, None);
+    diagnostics.iter().map(|d| format!("{d}\n")).collect()
 }
 
 /// Feed every segment to a fresh engine, then `finish`, and return every event and the engine.

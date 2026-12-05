@@ -12,7 +12,8 @@
 //! position order and segments that match no occurrence; and each instance
 //! against the spec's balancing rules (`balance.rs`): amounts that must add up.
 //! The envelope control checks, the control number and the count at an end
-//! segment, are in `control.rs`.
+//! segment, are in `control.rs`; the ids and parent pointers of hierarchical
+//! levels, checked as each level opens, are in `hierarchy.rs`.
 
 use crate::delimiters::Delimiters;
 use crate::diagnostic::{Diagnostic, Rule, locate};
@@ -48,6 +49,8 @@ struct Open {
     /// share the instance's position space: an occurrence of the instance
     /// itself must not come before it.
     inner: Option<Seen>,
+    /// The instance as a hierarchical level, or as the scope levels count in.
+    rank: Rank,
 }
 
 /// Turns the engine's events into structural diagnostics, one segment at a time.
@@ -74,6 +77,8 @@ pub struct StructureChecker<'s> {
     required: Vec<Vec<usize>>,
     /// The balancing rules and the totals of the open instances they check.
     balances: Balances,
+    /// Per loop: the hierarchy of a hierarchical level.
+    levels: Levels,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -95,6 +100,7 @@ impl<'s> StructureChecker<'s> {
             layouts: occurrences::layouts(spec),
             required: occurrences::required(spec),
             balances,
+            levels: Levels::new(spec),
             diagnostics: Vec::new(),
         }
     }
@@ -222,6 +228,7 @@ impl<'s> StructureChecker<'s> {
         let missing_opener = number
             .as_ref()
             .and_then(|number| number.as_ref().err().copied());
+        let rank = self.hierarchy_opened(instance, implicit, trigger, segment);
         self.open.push(Open {
             instance: instance.id,
             implicit,
@@ -234,6 +241,7 @@ impl<'s> StructureChecker<'s> {
             child_counts,
             last: None,
             inner: None,
+            rank,
         });
         self.balance_opened(id);
         self.report_opening(id, opening, trigger, segment.id);
@@ -313,8 +321,10 @@ impl<'s> StructureChecker<'s> {
 
 mod balance;
 mod control;
+mod hierarchy;
 mod occurrences;
 use balance::Balances;
+use hierarchy::{Levels, Rank};
 use occurrences::Seen;
 #[cfg(test)]
 mod tests;

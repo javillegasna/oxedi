@@ -77,7 +77,7 @@ The bytes include the line break before the segment, which belongs to it.
 | Level | Checks | Kinds |
 |---|---|---|
 | 1, integrity | Envelopes, control numbers and counts, segment structure | `ByteOrderMark`, `UnknownSegment`, `ImplicitLoop`, `UnterminatedLoop`, `ControlCountMismatch`, `ControlElementMissing`, `ControlNumberMismatch` |
-| 2, requirements | Required elements, types, lengths, codes, syntax rules and the loop structure | `RequiredElementMissing`, `TypeMismatch`, `LengthOutOfRange`, `CompositeShape`, `CodeNotInList`, `ValueDropped`, `RequiredOccurrenceMissing`, `OccurrenceOverMax`, `LoopOverMax`, `OutOfOrder`, `UnknownOccurrence`, `RequiredLoopMissing`, `SyntaxRuleBroken` |
+| 2, requirements | Required elements, types, lengths, codes, syntax rules and the loop structure | `RequiredElementMissing`, `TypeMismatch`, `LengthOutOfRange`, `CompositeShape`, `CodeNotInList`, `ValueDropped`, `RequiredOccurrenceMissing`, `OccurrenceOverMax`, `LoopOverMax`, `OutOfOrder`, `UnknownOccurrence`, `RequiredLoopMissing`, `SyntaxRuleBroken`, `HierarchyIdOutOfSequence`, `HierarchyParentMismatch` |
 | 3, balancing | Amounts that must add up | `BalanceMismatch` |
 
 ??? note "Details: what each kind means"
@@ -103,8 +103,23 @@ The bytes include the line break before the segment, which belongs to it.
     | `UnknownOccurrence` | A segment matches none of the forms its loop allows, for example an unknown qualifier. |
     | `RequiredLoopMissing` | A required child loop is absent. |
     | `SyntaxRuleBroken` | A segment breaks a syntax rule between its elements: a pair, a required one, an exclusion, a conditional or a list conditional. One diagnostic per broken rule, as in `syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty`. |
+    | `HierarchyIdOutOfSequence` | A hierarchical level's id is not its number, counted from 1, among the levels of the nearest loop above them that is not a level (the transaction, in the 837), as in `HL01 is out of sequence: hierarchical levels count up from 1 within loop "transaction" opened at segment #2, and this is level 3: write 3`. |
+    | `HierarchyParentMismatch` | A hierarchical level's parent pointer does not name the level the file's order nests it under, or a top level has one, as in `HL02 names no earlier hierarchical level; the file's order nests this level under loop 2000B#1 opened at segment #12: write that level's id`. |
     | `BalanceMismatch` | The amounts of a balancing rule do not add up in one loop. |
     | `External` | A finding of another validator, such as pyx12. |
+
+## Hierarchy faults in an 837P file
+
+oxedi and [pyx12](pyx12.md) both report a hierarchical (`HL`) id that does not count up and a
+parent pointer that names no valid parent, and they differ on three points:
+
+- pyx12 accepts as the parent the previous level or one of that level's ancestors, even a sibling
+  of the new level; oxedi asks for the level that encloses the level in the file's order.
+- pyx12 reports a parent pointer on a top level as an element marked not used (`I10`); oxedi
+  reports it as `HierarchyParentMismatch`.
+- pyx12 compares a pointer with its own count of levels; oxedi compares it with the id written on
+  the level it names. After one id out of sequence, pyx12 therefore also reports the pointers to
+  that level.
 
 ## Report another validator's findings
 

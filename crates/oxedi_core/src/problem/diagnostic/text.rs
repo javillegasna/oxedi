@@ -5,8 +5,8 @@
 
 use std::fmt;
 
-use crate::diagnostic::{LoopPath, LoopRef};
-use crate::message::Quoted;
+use crate::diagnostic::{LoopPath, LoopRef, ParentFault, ParentLevel};
+use crate::message::{ElementRef, Quoted, render_key};
 use crate::problem::FilePosition;
 use crate::problem::text::{Elements, MAX_LISTED_CODES, RuleName};
 use crate::spec::SyntaxKind;
@@ -323,5 +323,54 @@ impl fmt::Display for SyntaxSentence<'_> {
             String::from_utf8_lossy(self.segment_id)
         )?;
         self.requirement(f)
+    }
+}
+
+/// The hierarchical level the file's order nests another one under, by its
+/// loop and ordinal as a loop path writes them: `loop 2000B#2 opened at
+/// segment #12`.
+pub(super) struct Enclosing<'a>(pub(super) &'a ParentLevel);
+
+impl fmt::Display for Enclosing<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let ParentLevel {
+            loop_name,
+            ordinal,
+            opened_at,
+        } = self.0;
+        let name = render_key(loop_name);
+        write!(f, "loop {name}#{ordinal} opened at segment #{opened_at}")
+    }
+}
+
+/// The sentence of a parent pointer that disagrees with the file's nesting:
+/// the pointer's element, how it disagrees, and what to write instead. The
+/// pointer as written is left to the datum, so a mask rewrites it.
+pub(super) struct ParentSentence<'a> {
+    pub(super) segment_id: &'a [u8],
+    pub(super) element: usize,
+    pub(super) fault: &'a ParentFault,
+}
+
+impl fmt::Display for ParentSentence<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let pointer = ElementRef::simple(self.segment_id, self.element);
+        write!(f, "{pointer} ")?;
+        match self.fault {
+            ParentFault::OnTopLevel => write!(
+                f,
+                "points to a parent, but this hierarchical level is a top level: no level encloses it; leave {pointer} empty"
+            ),
+            ParentFault::NoEarlierLevel { under } => write!(
+                f,
+                "names no earlier hierarchical level; the file's order nests this level under {}: write that level's id",
+                Enclosing(under)
+            ),
+            ParentFault::NotEnclosing { under } => write!(
+                f,
+                "names an earlier hierarchical level, but not the one that encloses this level; the file's order nests it under {}: write that level's id, or move the level under the one it names",
+                Enclosing(under)
+            ),
+        }
     }
 }

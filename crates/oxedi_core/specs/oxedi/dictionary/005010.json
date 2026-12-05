@@ -1,6 +1,6 @@
 {
   "package": {
-    "format": 4,
+    "format": 6,
     "id": "oxedi/dictionary/005010",
     "layers": ["dictionary"],
     "bases": ["oxedi/envelope/005010"]
@@ -402,7 +402,7 @@
       "2": {"name": "hierarchical_parent_id_number", "type": "AN", "min": 1, "max": 12},
       "3": {"name": "hierarchical_level_code", "type": "ID", "min": 1, "max": 2},
       "4": {"name": "hierarchical_child_code", "type": "ID", "min": 1, "max": 1}
-    } },
+    }, "hierarchy": {"id": 1, "parent": 2} },
     "K3": { "elements": {
       "1": {"name": "fixed_format_information", "type": "AN", "min": 1, "max": 80},
       "2": {"name": "record_format_code", "type": "ID", "min": 1, "max": 2}

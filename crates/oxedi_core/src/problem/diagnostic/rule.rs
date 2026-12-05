@@ -6,7 +6,7 @@ use std::fmt;
 
 use super::text::{
     CodeCount, Cut, InOccurrence, MAX_LISTED_SEGMENTS, OfSegment, OffBy, OpenedAt, Opener, Parent,
-    Reporter, ShortList, SyntaxSentence, debug_name, quoted_code, segment_index,
+    ParentSentence, Reporter, ShortList, SyntaxSentence, debug_name, quoted_code, segment_index,
 };
 use crate::diagnostic::Rule;
 use crate::message::{ElementRef, Quoted};
@@ -262,6 +262,31 @@ impl fmt::Display for Rule {
                     kind: *kind,
                     positions,
                     at_fault
+                }
+            ),
+            Rule::HierarchyIdOutOfSequence {
+                segment_id,
+                element,
+                expected,
+                scope,
+                scope_opened_at,
+            } => write!(
+                f,
+                "{} is out of sequence: hierarchical levels count up from 1 within loop {scope:?} {}, and this is level {expected}: write {expected}",
+                ElementRef::simple(segment_id, *element),
+                Opener(*scope_opened_at)
+            ),
+            Rule::HierarchyParentMismatch {
+                segment_id,
+                element,
+                fault,
+            } => write!(
+                f,
+                "{}",
+                ParentSentence {
+                    segment_id,
+                    element: *element,
+                    fault
                 }
             ),
             Rule::External {

@@ -14,7 +14,7 @@
 //! patches and compiles it.
 //!
 //! The schema is split by responsibility: `loops`, `occurrences`, `elements`
-//! (an element, a segment, the automatic column names), `envelope_fields` (the
+//! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
 //! `balance_rule` (a balancing rule and its text) hold the definitions;
 //! `occurrence_index` the occurrence a segment takes in a loop; `places` where each
@@ -54,7 +54,7 @@ mod unknown;
 mod version;
 
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
-pub use elements::{ElementDef, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
+pub use elements::{ElementDef, Hierarchy, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
 pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
 pub use occurrence_index::OccurrenceId;
@@ -97,6 +97,8 @@ pub struct Spec {
     pub(crate) occurrence_index: OccurrenceIndex,
     pub(crate) roots: Vec<LoopId>,
     pub(crate) segments: BTreeMap<Vec<u8>, SegmentDef>,
+    /// The segments that declare a hierarchy, by segment id.
+    pub(crate) hierarchies: BTreeMap<Vec<u8>, Hierarchy>,
     pub(crate) tables: Vec<TableDef>,
     /// What reading a file needs per loop and per segment id.
     pub(crate) reads: ReadIndex,
@@ -166,6 +168,16 @@ impl Spec {
     /// Every defined segment id with its definition, ordered by id.
     pub fn segments(&self) -> impl Iterator<Item = (&[u8], &SegmentDef)> {
         self.segments.iter().map(|(id, def)| (id.as_slice(), def))
+    }
+
+    /// The hierarchy a segment id declares; `None` when it declares none.
+    pub fn hierarchy(&self, segment: &[u8]) -> Option<Hierarchy> {
+        self.hierarchies.get(segment).copied()
+    }
+
+    /// Every segment id that declares a hierarchy, with it, ordered by id.
+    pub fn hierarchies(&self) -> impl Iterator<Item = (&[u8], Hierarchy)> {
+        (self.hierarchies.iter()).map(|(id, hierarchy)| (id.as_slice(), *hierarchy))
     }
 
     /// The definition of an element, or of one of its components; `None`

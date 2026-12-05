@@ -109,6 +109,12 @@ impl Walk {
     fn segment(&mut self, before: &SegmentModel, after: &SegmentModel) {
         self.entries("elements", &before.elements, &after.elements, Walk::element);
         self.syntax(&before.syntax, &after.syntax);
+        self.optional(
+            "hierarchy",
+            &before.hierarchy,
+            &after.hierarchy,
+            Walk::whole,
+        );
     }
 
     // A segment's syntax rules: each rule asks more of the data, so a list

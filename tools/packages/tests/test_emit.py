@@ -16,6 +16,7 @@ from tools.packages.model import (
     GuideUsage,
     Narrowing,
     Header,
+    Hierarchy,
     Loop,
     Occurrence,
     PackageError,
@@ -55,6 +56,7 @@ def tiny() -> Dictionary:
                     Simple(2, "name", "AN", 1, 60),
                 ),
                 ("R0102",),
+                None,
             ),
             Segment(
                 "SVC",
@@ -67,6 +69,7 @@ def tiny() -> Dictionary:
                     Simple(2, "charge", "R", 1, 18),
                 ),
                 (),
+                None,
             ),
         )
     )
@@ -140,6 +143,12 @@ class EmitTest(unittest.TestCase):
     def test_a_package_is_written_as_the_built_in_ones_are(self):
         self.assertEqual(emit(HEADER, tiny()), EXPECTED.read_text())
 
+    def test_a_hierarchy_is_written_after_the_syntax_rules_on_one_line(self):
+        level = Segment("LV", (Simple(1, "id", "AN", 1, 12), Simple(2, "parent", "AN", 1, 12)), ("P0102",), Hierarchy(1, 2))
+        next_one = Segment("ZZ", (Simple(1, "name", "AN", 1, 60),), (), None)
+        lines = emit(HEADER, Dictionary((level, next_one))).splitlines()
+        self.assertIn('    }, "syntax": ["P0102"], "hierarchy": {"id": 1, "parent": 2} },', lines)
+
     def test_a_transaction_set_is_written_as_the_built_in_ones_are(self):
         header = Header(
             1,
@@ -190,7 +199,7 @@ class EmitTest(unittest.TestCase):
         self.assertEqual(emit(HEADER, tiny()), emit(HEADER, reversed_order))
 
     def test_an_id_from_the_model_is_quoted_as_json(self):
-        odd = Dictionary((Segment('N"1', (Simple(1, "name", "AN", 1, 60),), ()),))
+        odd = Dictionary((Segment('N"1', (Simple(1, "name", "AN", 1, 60),), (), None),))
         self.assertEqual(list(json.loads(emit(HEADER, odd))["spec"]["segments"]), ['N"1'])
 
     def test_the_text_ends_with_one_newline(self):
@@ -198,7 +207,7 @@ class EmitTest(unittest.TestCase):
         self.assertTrue(text.endswith("}\n") and not text.endswith("\n\n"))
 
     def test_a_key_met_twice_in_one_object_is_refused(self):
-        twice = Dictionary((Segment("N1", (Simple(1, "a", "AN", 1, 2), Simple(1, "b", "AN", 1, 2)), ()),))
+        twice = Dictionary((Segment("N1", (Simple(1, "a", "AN", 1, 2), Simple(1, "b", "AN", 1, 2)), (), None),))
         with self.assertRaises(PackageError) as raised:
             package_value(HEADER, twice)
         self.assertEqual(
@@ -217,7 +226,7 @@ class EmitTest(unittest.TestCase):
             ("segment", Dictionary(tiny().segments * 2), "/spec/segments", "N1"),
             (
                 "composite part",
-                Dictionary((Segment("C", (Composite(1, "c", (part, part)),), ()),)),
+                Dictionary((Segment("C", (Composite(1, "c", (part, part)),), (), None),)),
                 "/spec/segments/C/elements/1/composite",
                 "1",
             ),

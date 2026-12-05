@@ -17,7 +17,8 @@
 //! become, one copy under each copy of each parent; `build_loops` the compilation of one loop and why
 //! its control is rejected, `build_occurrences` that of its occurrences,
 //! `build_entries` that of their code lists, `segments` that of the segments,
-//! `syntax` that of a segment's syntax rules, `balance` that of the balancing rules,
+//! `syntax` that of a segment's syntax rules, `hierarchy` that of a
+//! segment's hierarchy, `balance` that of the balancing rules,
 //! `summaries` that of the summaries and the default table, `compile` that of the tables,
 //! `columns` that of one table column and `column_occurrence` the reading of the occurrence
 //! a column names; `places` the type, target and the loops and occurrences each
@@ -45,6 +46,7 @@ mod column_occurrence;
 mod columns;
 mod compile;
 mod error;
+mod hierarchy;
 mod kit;
 mod loaded;
 mod model;
@@ -68,13 +70,14 @@ pub use build::VersionError;
 pub use build_loops::ControlError;
 pub use builtin::{Builtin, UnknownVersion, Version};
 pub use error::{ListProblem, SpecError, UnderProblem};
+pub use hierarchy::{HierarchyError, HierarchyRole};
 pub use kit::{Kit, KitCase, KitError, KitHeader, KitOutput, KitPath};
 pub use loaded::LoadedSpec;
 pub use model::{
-    BalanceModel, ColumnModel, ControlModel, ElementEntryModel, ElementModel, LoopModel,
-    OccurrenceModel, QualifierModel, RepeatModel, SegmentModel, SpecModel, SummaryColumnModel,
-    SummaryFieldModel, SummaryModel, SummaryRowModel, SummaryTableModel, TableModel, TermModel,
-    TextOrList, TriggerModel, UnderModel, VersionModel,
+    BalanceModel, ColumnModel, ControlModel, ElementEntryModel, ElementModel, HierarchyModel,
+    LoopModel, OccurrenceModel, QualifierModel, RepeatModel, SegmentModel, SpecModel,
+    SummaryColumnModel, SummaryFieldModel, SummaryModel, SummaryRowModel, SummaryTableModel,
+    TableModel, TermModel, TextOrList, TriggerModel, UnderModel, VersionModel,
 };
 pub use occurrence_error::OccurrenceError;
 pub use package::{

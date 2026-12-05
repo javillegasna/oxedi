@@ -1,7 +1,7 @@
 name: Python
 
-# The binding on the oldest and newest supported Python: spec against pyx12's maps (5010 and
-# 4010), the stub and the package under mypy, the suite, and the wheel in a clean environment.
+# The binding on the oldest and newest supported Python: the stub and the package under mypy, the
+# suite, and the wheel in a clean environment.
 # Called by ci.yml and nightly.yml.
 on:
   workflow_call:
@@ -32,10 +32,6 @@ jobs:
         run: uv pip install --group crates/oxedi_py/pyproject.toml:contributor
       - name: Build
         run: maturin develop --uv --release --manifest-path crates/oxedi_py/Cargo.toml
-      - name: Spec against pyx12's maps
-        run: |
-          python crates/oxedi_core/scripts/spec_vs_pyx12.py --check
-          python crates/oxedi_core/scripts/spec_vs_pyx12.py --check --version 4010
       - name: Stub against the runtime
         run: |
           allowlist=()

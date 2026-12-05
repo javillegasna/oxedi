@@ -34,8 +34,8 @@ impl PackageHeader {
     /// Format 2 lets `version` leave out `values`. Format 3 lets an envelope
     /// loop's `control` state `fields`. Format 4 lets a segment hold `syntax` rules.
     /// Format 5 lets a trigger's `where` list several codes, a loop's `parent` several loops,
-    /// and a guide's loop `under`.
-    pub const FORMAT: u32 = 5;
+    /// and a guide's loop `under`. Format 6 lets a segment declare its `hierarchy`.
+    pub const FORMAT: u32 = 6;
 }
 
 /// The two keys a package file holds; the spec is kept as a value.

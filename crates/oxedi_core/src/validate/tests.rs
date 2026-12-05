@@ -4,7 +4,7 @@
 use super::{
     CannotWrite, Capability, Invalid, NoPatientData, Reasons, Text, Valid, Validation, validate,
 };
-use crate::spec_load::{Builtin, Role};
+use crate::spec_load::{Builtin, PackageHeader, Role};
 use crate::write::{PlanError, Refusal};
 
 fn shipped() -> &'static [&'static str] {
@@ -106,13 +106,22 @@ fn a_top_that_is_not_json_says_no() {
 
 #[test]
 fn a_pool_text_with_a_newer_format_says_no_naming_it() {
-    let newer = shipped()[1].replacen("\"format\": 4", "\"format\": 6", 1);
+    // The dictionary's header declares one format above the reader's newest,
+    // whatever format the shipped dictionary declares.
+    let reader = PackageHeader::FORMAT;
+    let mut package: serde_json::Value =
+        serde_json::from_str(shipped()[1]).expect("the shipped dictionary is JSON");
+    package["package"]["format"] = serde_json::Value::from(reader + 1);
+    let newer = package.to_string();
     let invalid = no(validate(shipped()[4], &[shipped()[0], &newer]));
     assert_eq!(
         invalid.to_string(),
-        "no: package 2 of the pool does not read: the package header is invalid: package \
-         format 6 is newer than 5, the newest format this reader takes; read the package with \
-         a newer oxedi, or write it in format 5"
+        format!(
+            "no: package 2 of the pool does not read: the package header is invalid: package \
+             format {} is newer than {reader}, the newest format this reader takes; read the \
+             package with a newer oxedi, or write it in format {reader}",
+            reader + 1
+        )
     );
 }
 

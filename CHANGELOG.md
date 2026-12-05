@@ -60,6 +60,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream`, `Mask.diagnostics`,
   `oxedi.pyx12.validate`, and the viewer's **Hide patient data**. A spec that flags a column masks
   as before.
+- A dictionary segment may declare its `hierarchy`: which element is a hierarchical level's id and
+  which its parent pointer (package format 6).
 
 ### Changed
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010

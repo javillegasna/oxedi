@@ -7,8 +7,9 @@ use serde_json::{Value, json};
 use crate::spec::Hierarchy;
 use crate::spec_load::{HierarchyError, HierarchyRole, LoadedSpec, SpecError};
 
-/// The spec `levels`: segment `LV` defines an id, a parent and a kind and
-/// holds `hierarchy`; `CM` defines one element; one loop `a` opens on `LV`.
+/// The spec `levels`: segment `LV` defines an id, a parent, a kind and the
+/// composite `ref` and holds `hierarchy`; `CM` defines one element; one loop
+/// `a` opens on `LV`.
 fn levels(hierarchy: &Value) -> String {
     json!({"name": "levels",
         "loops": {"a": {"trigger": {"segment": "LV"}}},
@@ -16,7 +17,10 @@ fn levels(hierarchy: &Value) -> String {
             "LV": {"elements": {
                 "1": {"name": "id", "type": "AN"},
                 "2": {"name": "parent", "type": "AN"},
-                "3": {"name": "kind", "type": "ID"}},
+                "3": {"name": "kind", "type": "ID"},
+                "4": {"name": "ref", "type": "AN", "composite": {
+                    "1": {"name": "ref_code", "type": "ID"},
+                    "2": {"name": "ref_number", "type": "AN"}}}},
                 "hierarchy": hierarchy},
             "CM": {"elements": {"1": {"name": "note", "type": "AN"}}}}})
     .to_string()
@@ -60,6 +64,20 @@ fn a_hierarchy_on_an_element_the_segment_lacks_is_refused() {
         refusal(json!({"id": 0, "parent": 2})),
         "segment \"LV\" hierarchy: its id names element 0, which the segment does not define: \
          name one of its elements"
+    );
+}
+
+#[test]
+fn a_hierarchy_on_a_composite_element_is_refused() {
+    assert_eq!(
+        refusal(json!({"id": 4, "parent": 2})),
+        "segment \"LV\" hierarchy: its id names element 4, which is a composite: a hierarchical \
+         level's id and parent pointer are each one number, so name a simple element"
+    );
+    assert_eq!(
+        refusal(json!({"id": 1, "parent": 4})),
+        "segment \"LV\" hierarchy: its parent pointer names element 4, which is a composite: a \
+         hierarchical level's id and parent pointer are each one number, so name a simple element"
     );
 }
 

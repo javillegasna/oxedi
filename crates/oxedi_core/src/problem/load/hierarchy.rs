@@ -13,6 +13,12 @@ impl fmt::Display for HierarchyError {
                  its elements",
                 role_text(*role)
             ),
+            HierarchyError::CompositeElement { role, position } => write!(
+                f,
+                "{} names element {position}, which is a composite: a hierarchical level's id \
+                 and parent pointer are each one number, so name a simple element",
+                role_text(*role)
+            ),
             HierarchyError::SamePosition { position } => write!(
                 f,
                 "the id and the parent pointer are both element {position}: name two different \

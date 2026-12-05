@@ -95,6 +95,12 @@ fn each_key_belongs_to_its_layers() {
             "guide",
         ),
         ("segments.AA.syntax", r#"["P0102"]"#, "dictionary", "guide"),
+        (
+            "segments.AA.hierarchy",
+            r#"{"id":1,"parent":2}"#,
+            "dictionary",
+            "guide",
+        ),
         ("tables", "{}", "views", "guide"),
     ];
     for (path, value, owner, other) in rows {
@@ -195,6 +201,18 @@ fn a_guide_cannot_write_a_segments_syntax_rules() {
         err.to_string(),
         format!(
             "package \"{GUIDE}\" holds segments.N1.syntax, a key of layer \"envelope\" or \"dictionary\", but its layers are \"guide\"; move the key to a package of that layer, or list the layer in \"layers\""
+        )
+    );
+}
+
+#[test]
+fn a_guide_cannot_write_a_segments_hierarchy() {
+    let spec = nested("segments.N1.hierarchy", r#"{"id":1,"parent":2}"#);
+    let err = compose(&["guide"], &spec).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        format!(
+            "package \"{GUIDE}\" holds segments.N1.hierarchy, a key of layer \"envelope\" or \"dictionary\", but its layers are \"guide\"; move the key to a package of that layer, or list the layer in \"layers\""
         )
     );
 }

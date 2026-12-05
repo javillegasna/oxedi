@@ -450,6 +450,40 @@ fn a_change_of_syntax_rules_is_reported_by_inclusion() {
     }
 }
 
+#[test]
+fn a_hierarchy_is_added_changed_or_removed() {
+    let with = |hierarchy: Value| json!({"segments": {"AA": {"hierarchy": hierarchy}}});
+    let from = |seed: Option<Value>, patch: Value| {
+        let mut before = base();
+        if let Some(seed) = seed {
+            merge_patch(&mut before, &with(seed));
+        }
+        let mut merged = before.clone();
+        merge_patch(&mut merged, &with(patch));
+        let id = PackageId::parse(D).unwrap();
+        let found = differences(
+            &id,
+            &SpecModel::from_value(&before).unwrap(),
+            &SpecModel::from_value(&merged).unwrap(),
+        );
+        found
+            .into_iter()
+            .map(|c| (c.path, c.kind))
+            .collect::<Vec<_>>()
+    };
+    let at = |kind| vec![("segments.AA.hierarchy".to_owned(), kind)];
+    let seed = || Some(json!({"id": 1, "parent": 2}));
+    let added = ChangeKind::Added {
+        after: r#"{"id":1,"parent":2}"#.to_owned(),
+    };
+    assert_eq!(from(None, json!({"id": 1, "parent": 2})), at(added));
+    assert_eq!(
+        from(seed(), json!({"parent": 3})),
+        at(changed(r#"{"id":1,"parent":2}"#, r#"{"id":1,"parent":3}"#))
+    );
+    assert_eq!(from(seed(), Value::Null), at(ChangeKind::Removed));
+}
+
 /// The differences between loop `a` (required, at most 2) with the `under`
 /// map `before` and with `after`.
 fn between_under(before: Value, after: Value) -> Vec<(String, ChangeKind)> {

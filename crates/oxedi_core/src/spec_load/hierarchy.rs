@@ -1,11 +1,12 @@
 //! A segment's hierarchy: the element that holds a hierarchical level's id
 //! and the one that holds its parent's, checked against the elements the
-//! segment defines.
+//! segment defines. Both are read as simple values, so neither may name a
+//! composite element.
 
 use std::collections::BTreeMap;
 
 use super::error::SpecError;
-use super::model::HierarchyModel;
+use super::model::{ElementModel, HierarchyModel};
 use crate::spec::Hierarchy;
 
 /// Which of a hierarchy's two elements an error is about.
@@ -28,6 +29,14 @@ pub enum HierarchyError {
         /// The 1-based position as written.
         position: usize,
     },
+    /// The id or the parent pointer names a composite element, whose value
+    /// is not one number.
+    CompositeElement {
+        /// The element the error is about.
+        role: HierarchyRole,
+        /// The 1-based position as written.
+        position: usize,
+    },
     /// The id and the parent pointer name the same element.
     SamePosition {
         /// The 1-based position both name.
@@ -38,12 +47,12 @@ pub enum HierarchyError {
 impl std::error::Error for HierarchyError {}
 
 /// Compiles the hierarchy of `segment`: the id first, then the parent, must
-/// each name an element of `elements` (compiled or as the model holds them),
-/// and the two must differ.
-pub(super) fn compile_hierarchy<E>(
+/// each name a simple element of `elements`, as the model holds them, and
+/// the two must differ.
+pub(super) fn compile_hierarchy(
     segment: &str,
     model: &HierarchyModel,
-    elements: &BTreeMap<usize, E>,
+    elements: &BTreeMap<usize, ElementModel>,
 ) -> Result<Hierarchy, SpecError> {
     check(model, elements).map_err(|reason| SpecError::BadHierarchy {
         segment: segment.to_string(),
@@ -51,17 +60,23 @@ pub(super) fn compile_hierarchy<E>(
     })
 }
 
-fn check<E>(
+fn check(
     model: &HierarchyModel,
-    elements: &BTreeMap<usize, E>,
+    elements: &BTreeMap<usize, ElementModel>,
 ) -> Result<Hierarchy, HierarchyError> {
     let named = [
         (HierarchyRole::Id, model.id),
         (HierarchyRole::Parent, model.parent),
     ];
-    if let Some(&(role, position)) = named.iter().find(|(_, at)| !elements.contains_key(at)) {
-        return Err(HierarchyError::UndefinedElement { role, position });
-    }
+    named
+        .into_iter()
+        .try_for_each(|(role, position)| match elements.get(&position) {
+            None => Err(HierarchyError::UndefinedElement { role, position }),
+            Some(element) if !element.composite.is_empty() => {
+                Err(HierarchyError::CompositeElement { role, position })
+            }
+            Some(_) => Ok(()),
+        })?;
     if model.id == model.parent {
         return Err(HierarchyError::SamePosition { position: model.id });
     }

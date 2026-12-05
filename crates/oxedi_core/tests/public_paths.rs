@@ -83,6 +83,7 @@ mod by_module {
     use oxedi_core::spec::ElementEntry;
     use oxedi_core::spec::EnvelopeField;
     use oxedi_core::spec::EnvelopeFields;
+    use oxedi_core::spec::Hierarchy;
     use oxedi_core::spec::LoopDef;
     use oxedi_core::spec::LoopId;
     use oxedi_core::spec::NamedTerm;
@@ -127,6 +128,9 @@ mod by_module {
     use oxedi_core::spec_load::ElementPosition;
     use oxedi_core::spec_load::Guide;
     use oxedi_core::spec_load::HeaderError;
+    use oxedi_core::spec_load::HierarchyError;
+    use oxedi_core::spec_load::HierarchyModel;
+    use oxedi_core::spec_load::HierarchyRole;
     use oxedi_core::spec_load::IdError;
     use oxedi_core::spec_load::IdPart;
     use oxedi_core::spec_load::Kit;

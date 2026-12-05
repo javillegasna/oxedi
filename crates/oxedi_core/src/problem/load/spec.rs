@@ -37,6 +37,11 @@ impl fmt::Display for SpecError {
                 position,
                 reason,
             } => write!(f, "segment {segment:?} element {position:?}: {reason}"),
+            SpecError::BadSyntaxRule {
+                segment,
+                rule,
+                reason,
+            } => write!(f, "segment {segment:?} syntax rule {rule:?}: {reason}"),
             SpecError::BadTable {
                 table,
                 column: None,

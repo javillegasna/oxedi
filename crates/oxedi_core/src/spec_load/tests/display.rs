@@ -192,6 +192,69 @@ fn bad_element_def_displays_segment_position_and_every_reason() {
 }
 
 #[test]
+fn bad_syntax_rule_displays_segment_rule_and_every_reason() {
+    let cases = [
+        (
+            "",
+            SyntaxRuleError::UnknownKind { letter: None },
+            "the rule is empty",
+        ),
+        (
+            "X0304",
+            SyntaxRuleError::UnknownKind { letter: Some('X') },
+            "the kind \"X\" is not one of P, R, E, C, L",
+        ),
+        (
+            "\"0304",
+            SyntaxRuleError::UnknownKind { letter: Some('"') },
+            "the kind \"\\\"\" is not one of P, R, E, C, L",
+        ),
+        (
+            "P030",
+            SyntaxRuleError::UnreadablePositions,
+            "the positions are not two digits each, from 01 to 99",
+        ),
+        (
+            "P03",
+            SyntaxRuleError::TooFewPositions { count: 1 },
+            "it names 1 position and needs at least 2",
+        ),
+        (
+            "P",
+            SyntaxRuleError::TooFewPositions { count: 0 },
+            "it names 0 positions and needs at least 2",
+        ),
+        (
+            "P0303",
+            SyntaxRuleError::RepeatedPosition { position: 3 },
+            "position 3 is written twice",
+        ),
+        (
+            "P0399",
+            SyntaxRuleError::UndefinedElement { position: 99 },
+            "the segment defines no element 99",
+        ),
+        (
+            "P0304",
+            SyntaxRuleError::DuplicateRule,
+            "the rule is already in the list",
+        ),
+    ];
+    for (rule, reason, text) in cases {
+        let err = SpecError::BadSyntaxRule {
+            segment: "CLP".into(),
+            rule: rule.into(),
+            reason,
+        };
+        assert_eq!(
+            err.to_string(),
+            format!("segment \"CLP\" syntax rule {rule:?}: {text}")
+        );
+        assert!(std::error::Error::source(&err).is_none());
+    }
+}
+
+#[test]
 fn an_r_scale_above_18_or_a_zero_max_is_rejected_with_the_value() {
     let cases = [
         (

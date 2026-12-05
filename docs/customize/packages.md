@@ -109,10 +109,11 @@ them owns.
 | `segments.<id>.elements.<pos>.name`, `.type`, `.scale` | dictionary |
 | `segments.<id>.elements.<pos>.codes`, `.min`, `.max`, `.usage` | dictionary and guide |
 | `segments.<id>.elements.<pos>.composite.<pos>.*` | as an element's key of the same name |
+| `segments.<id>.syntax` | dictionary |
 | `tables`, `summaries`, `default_table` | views |
 
 - The envelope, the base of every stack, may also write every key the dictionary, the transaction set
-  and the guide write. It does not write the views' keys.
+  and the guide write, `segments.<id>.syntax` included. It does not write the views' keys.
 - A patch writes every key, `name` included.
 - The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
@@ -196,8 +197,15 @@ refused.
   counts as situational);
 - a qualifier's codes inside the base's.
 
+A segment's `syntax` list is a list of rules, and a package that changes it writes the whole list:
+a merge patch replaces a list, and `null` removes it. The change is `narrowed` when the new list
+holds every old rule and more, `widened` when it keeps only rules of the old list and fewer of
+them (removing the list with `null` included), and `changed` otherwise, for example when it drops
+a rule and adds another. A new order of the same rules is no change.
+
 A change of name, type, parent, trigger, end, control, segment or position, of the version, a
-balancing rule, a table, a summary, the default table, a qualifier's element or component is a change, not a narrowing, and so is any removal.
+balancing rule, a table, a summary, the default table, a qualifier's element or component is a
+change, not a narrowing, and so is any removal.
 
 The listed changes are `Valid.changes`: each is a `Change` with the package, the path and a
 `ChangeKind` (narrowed, widened, changed, removed or added). A value equal to the base's is no
@@ -236,7 +244,7 @@ line shows it:
 import datetime
 
 swap = json.dumps({
-    "package": {"format": 3, "id": "acme/patch/005010/835/X221A1", "layers": ["patch"],
+    "package": {"format": 4, "id": "acme/patch/005010/835/X221A1", "layers": ["patch"],
                 "bases": ["oxedi/views/005010/835/X221A1"]},
     "spec": {"loops": {"group": {"control": {"fields": {
         "2": "application_receiver", "3": "application_sender"}}}}},
@@ -264,17 +272,18 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 
 ## The format number
 
-- This version of oxedi reads format 3, its newest. A reader reads its own number and every lower
+- This version of oxedi reads format 4, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
+  Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax).
 - A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: `package format 4 is newer than 3, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 3`.
+  shows up as unknown. The error names both numbers: `package format 5 is newer than 4, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 4`.
 - Every key the format does not have is refused. When oxedi adds an optional key, the number goes
   up by one: packages that do not use the key keep loading, and one that uses it says the new
   number, so an older oxedi refuses it with that text instead of reading it wrongly.
 - A kit manifest has its own format number, under the same rule.
-- The format is stable from format 3: a later oxedi reads every package of format 1 to 3 as this
+- The format is stable from format 3: a later oxedi reads every package of format 1 to 4 as this
   one does, and a new key comes only as an optional key under a higher number.
 
 ## Check a stack and run its kit
@@ -337,7 +346,7 @@ write it.
 spec = json.loads(oxedi.Spec.builtin().to_json())
 del spec["name"]
 whole = json.dumps({
-    "package": {"format": 3, "id": "acme/views/005010/835/X221A1",
+    "package": {"format": 4, "id": "acme/views/005010/835/X221A1",
                 "layers": ["envelope", "dictionary", "transaction-set", "guide", "views"],
                 "bases": []},
     "spec": spec,

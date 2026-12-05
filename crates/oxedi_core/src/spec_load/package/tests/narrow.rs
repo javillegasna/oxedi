@@ -409,3 +409,43 @@ fn the_version_the_rules_and_the_views_are_changed() {
         changed(r#""t""#, r#""u""#)
     );
 }
+
+#[test]
+fn a_change_of_syntax_rules_is_reported_by_inclusion() {
+    let with = |rules: Value| json!({"segments": {"AA": {"syntax": rules}}});
+    const SEED: &str = r#"["P0102","R0102"]"#;
+    let at = |before: &str, after: &str, kind: fn(&str, &str) -> ChangeKind| {
+        vec![("segments.AA.syntax", kind(before, after))]
+    };
+    let cases = [
+        (with(json!(["P0102", "R0102"])), vec![]),
+        (with(json!(["R0102", "P0102"])), vec![]),
+        (
+            with(json!(["P0102", "R0102", "E0304"])),
+            at(SEED, r#"["P0102","R0102","E0304"]"#, narrowed),
+        ),
+        (with(json!(["P0102"])), at(SEED, r#"["P0102"]"#, widened)),
+        (
+            with(json!(["P0102", "E0304"])),
+            at(SEED, r#"["P0102","E0304"]"#, changed),
+        ),
+    ];
+    for (patch, expected) in cases {
+        let mut seeded = base();
+        merge_patch(&mut seeded, &with(json!(["P0102", "R0102"])));
+        let mut merged = seeded.clone();
+        merge_patch(&mut merged, &patch);
+        let id = PackageId::parse(D).unwrap();
+        let found = differences(
+            &id,
+            &SpecModel::from_value(&seeded).unwrap(),
+            &SpecModel::from_value(&merged).unwrap(),
+        );
+        let found: Vec<_> = found.into_iter().map(|c| (c.path, c.kind)).collect();
+        let expected: Vec<_> = expected
+            .into_iter()
+            .map(|(p, k)| (p.to_owned(), k))
+            .collect();
+        assert_eq!(found, expected, "{patch}");
+    }
+}

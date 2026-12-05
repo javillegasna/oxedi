@@ -94,6 +94,7 @@ fn each_key_belongs_to_its_layers() {
             "dictionary",
             "guide",
         ),
+        ("segments.AA.syntax", r#"["P0102"]"#, "dictionary", "guide"),
         ("tables", "{}", "views", "guide"),
     ];
     for (path, value, owner, other) in rows {
@@ -183,6 +184,17 @@ fn a_guide_cannot_rename_a_segment_element() {
         err.to_string(),
         format!(
             "package \"{GUIDE}\" holds segments.AA.elements.1.name, a key of layer \"envelope\" or \"dictionary\", but its layers are \"guide\"; move the key to a package of that layer, or list the layer in \"layers\""
+        )
+    );
+}
+
+#[test]
+fn a_guide_cannot_write_a_segments_syntax_rules() {
+    let err = compose(&["guide"], &nested("segments.N1.syntax", r#"["P0102"]"#)).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        format!(
+            "package \"{GUIDE}\" holds segments.N1.syntax, a key of layer \"envelope\" or \"dictionary\", but its layers are \"guide\"; move the key to a package of that layer, or list the layer in \"layers\""
         )
     );
 }

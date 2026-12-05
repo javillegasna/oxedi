@@ -16,10 +16,10 @@
 //! declaration is rejected; `build_loops` the compilation of one loop and why
 //! its control is rejected, `build_occurrences` that of its occurrences,
 //! `build_entries` that of their code lists, `segments` that of the segments,
-//! `balance` that of the balancing rules, `summaries` that of the summaries and
-//! the default table, `compile` that of the tables, `columns` that of one
-//! table column and `column_occurrence` the reading of the occurrence a column
-//! names; `places` the type, target and the loops and occurrences each
+//! `syntax` that of a segment's syntax rules, `balance` that of the balancing rules,
+//! `summaries` that of the summaries and the default table, `compile` that of the tables,
+//! `columns` that of one table column and `column_occurrence` the reading of the occurrence
+//! a column names; `places` the type, target and the loops and occurrences each
 //! column reads; `phi` the check of the columns flagged as patient data and of
 //! the seed column; `error` the load error and its `source`;
 //! `occurrence_error`, `table_error`, `balance_error` and
@@ -55,6 +55,7 @@ mod segments;
 mod strict;
 mod summaries;
 mod summary_error;
+mod syntax;
 mod table_error;
 #[cfg(test)]
 mod tests;
@@ -81,5 +82,6 @@ pub use package::{
 pub use patch::merge_patch;
 pub use segments::ElementDefError;
 pub use summary_error::SummaryDefError;
+pub use syntax::{SyntaxRuleError, read_syntax_rule};
 pub use table_error::{AnchorChains, AnchorPositions, LoopSegments, TableDefError};
 pub use vocabulary::ElementPosition;

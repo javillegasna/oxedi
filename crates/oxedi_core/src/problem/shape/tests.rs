@@ -565,6 +565,21 @@ fn spec_error_places() {
             )
         );
     }
+    let syntax = SpecError::BadSyntaxRule {
+        segment: "CLP".into(),
+        rule: "P03".into(),
+        reason: crate::spec_load::SyntaxRuleError::TooFewPositions { count: 1 },
+    };
+    assert_eq!(
+        (syntax.kind(), syntax.place()),
+        (
+            "BadSyntaxRule",
+            Place::Spec(SpecPlace::Segment {
+                id: "CLP",
+                position: None
+            })
+        )
+    );
     let cycle = SpecError::Cycle {
         members: Vec::new(),
     };

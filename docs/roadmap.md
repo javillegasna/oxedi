@@ -52,8 +52,8 @@ and 999. The plan:
 - Proven first on the 835 (the generated spec must match today's), then the 277, the 271 and
   the 837P.
 
-**Open question, opinions welcome:** which syntax rules between elements (pairs, conditionals,
-exclusions) the format should express. Discussed in
+**Syntax rules between elements:** the format now expresses the five X12 kinds (paired, required,
+exclusion, conditional and list conditional); checking a file against them comes next. Discussed in
 [#130](https://github.com/javillegasna/oxedi/issues/130).
 
 ## Available now

@@ -11,6 +11,7 @@ use super::stack::{Role, Stack, Step};
 use crate::spec_load::error::SpecError;
 use crate::spec_load::merge_patch;
 use crate::spec_load::model::SpecModel;
+use crate::spec_load::syntax::compile_syntax;
 
 /// A composed stack: the cumulative value and the model read from it.
 #[derive(Debug, Clone)]
@@ -101,8 +102,22 @@ fn changes_of(
 fn absorb(value: &mut Value, package: &Package) -> Result<SpecModel, SpecError> {
     check_owners(package).map_err(|reason| SpecError::Stack { reason })?;
     merge_patch(value, package.body());
-    SpecModel::from_value(value).map_err(|source| SpecError::Package {
+    let model = SpecModel::from_value(value).and_then(|model| {
+        check_syntax(&model)?;
+        Ok(model)
+    });
+    model.map_err(|source| SpecError::Package {
         id: Box::new(package.id().clone()),
         source: Box::new(source),
     })
+}
+
+// Checks every segment's syntax rules against the elements it holds after the
+// package, so an edition that removes an element must also drop the rules
+// naming it.
+fn check_syntax(model: &SpecModel) -> Result<(), SpecError> {
+    model
+        .segments
+        .iter()
+        .try_for_each(|(id, def)| compile_syntax(id, &def.syntax, &def.elements).map(|_| ()))
 }

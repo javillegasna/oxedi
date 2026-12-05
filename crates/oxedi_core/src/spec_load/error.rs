@@ -8,6 +8,7 @@ use super::occurrence_error::OccurrenceError;
 use super::package::{HeaderError, PackageId, StackError};
 use super::segments::ElementDefError;
 use super::summary_error::SummaryDefError;
+use super::syntax::SyntaxRuleError;
 use super::table_error::TableDefError;
 use crate::spec::{Selector, Trigger};
 
@@ -74,6 +75,15 @@ pub enum SpecError {
         position: String,
         /// What is wrong with it.
         reason: ElementDefError,
+    },
+    /// A syntax rule of a segment is invalid.
+    BadSyntaxRule {
+        /// The segment id as written.
+        segment: String,
+        /// The rule as written.
+        rule: String,
+        /// What is wrong with it.
+        reason: SyntaxRuleError,
     },
     /// A table definition is invalid.
     BadTable {
@@ -237,6 +247,7 @@ impl std::error::Error for SpecError {
             | SpecError::EndIsTrigger { .. }
             | SpecError::Format { .. }
             | SpecError::BadElementDef { .. }
+            | SpecError::BadSyntaxRule { .. }
             | SpecError::BadTable { .. }
             | SpecError::BadHeader { .. }
             | SpecError::BadKit { .. }

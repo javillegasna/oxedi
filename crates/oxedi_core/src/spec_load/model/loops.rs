@@ -13,8 +13,9 @@ use crate::spec_load::ElementPosition;
 spec_object! {
     /// A loop: the segment that opens it, where it sits and what it holds.
     LoopModel, "a loop object";
-    /// The loop that holds this one, when it is not a top loop.
-    parent: Option<String>, optional;
+    /// The loop that holds this one, when it is not a top loop; a list puts
+    /// a copy of the loop under each loop it names.
+    parent: Option<TextOrList>, optional;
     /// The segment that closes an instance, when one does.
     end: Option<String>, optional;
     /// The most instances the parent holds, when the spec bounds them.

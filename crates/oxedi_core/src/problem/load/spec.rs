@@ -140,6 +140,12 @@ impl fmt::Display for SpecError {
                 "loop {loop_name:?}: occurrence {other:?} has \"pos\" {other_pos}, at or before \
                  {pos} of {occurrence:?}, the occurrence the loop opens on, which must come first"
             ),
+            SpecError::TooManyCopies { loop_name, limit } => write!(
+                f,
+                "loop {loop_name:?} would take the spec past {limit} loops, counting one copy of \
+                 each loop under each copy of each parent: give it, or the loops above it, fewer \
+                 parents"
+            ),
             SpecError::ZeroLoopMax { loop_name } => write!(
                 f,
                 "loop {loop_name:?} has \"max\" 0; a loop that may appear appears at least once"

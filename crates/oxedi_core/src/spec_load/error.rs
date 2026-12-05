@@ -51,7 +51,7 @@ pub enum SpecError {
     BadList {
         /// The loop.
         loop_name: String,
-        /// Where the list sits, as written: `trigger.where.<position>`.
+        /// Where the list sits, as written: `trigger.where.<position>` or `parent`.
         key: String,
         /// What is wrong with the list.
         problem: ListProblem,
@@ -206,6 +206,15 @@ pub enum SpecError {
         /// That occurrence's position.
         other_pos: usize,
     },
+    /// Copying each loop under each copy of each of its parents would take
+    /// the compiled spec past `limit` loops.
+    TooManyCopies {
+        /// The first loop, each counted after its parents, whose copies take
+        /// the total past the limit.
+        loop_name: String,
+        /// The most loops a compiled spec holds.
+        limit: usize,
+    },
     /// A loop's `max` is 0.
     ZeroLoopMax {
         /// The loop.
@@ -313,6 +322,7 @@ impl std::error::Error for SpecError {
             | SpecError::TriggerQualifierWider { .. }
             | SpecError::TriggerQualifierNarrower { .. }
             | SpecError::TriggerNotFirst { .. }
+            | SpecError::TooManyCopies { .. }
             | SpecError::ZeroLoopMax { .. }
             | SpecError::AmbiguousTrigger { .. }
             | SpecError::OverlappingCodes { .. }

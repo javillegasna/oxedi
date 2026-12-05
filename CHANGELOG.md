@@ -22,6 +22,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   them opens the loop. A single code stays a text. Package format 5 carries the lists. A spec
   whose sibling loops select, at one element of the same segment, codes that overlap without being
   equal is refused, naming the shared code.
+- A loop's `parent` can list several loops (`"parent": ["2000B", "2000C"]`): the loop, with every
+  loop under it, sits under each of them. A single parent stays a text. A spec whose parent lists
+  would compile to more than 4,096 loops is refused.
 
 ### Changed
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

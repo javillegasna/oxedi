@@ -33,7 +33,7 @@ impl PackageHeader {
     /// reader takes its own number and every lower one.
     /// Format 2 lets `version` leave out `values`. Format 3 lets an envelope
     /// loop's `control` state `fields`. Format 4 lets a segment hold `syntax` rules.
-    /// Format 5 lets a trigger's `where` list several codes.
+    /// Format 5 lets a trigger's `where` list several codes, a loop's `parent` several loops.
     pub const FORMAT: u32 = 5;
 }
 

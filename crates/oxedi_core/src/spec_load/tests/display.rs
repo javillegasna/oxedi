@@ -421,6 +421,18 @@ fn an_empty_code_list_is_refused() {
 }
 
 #[test]
+fn too_many_copies_displays_the_loop_and_the_limit() {
+    let err = SpecError::TooManyCopies {
+        loop_name: "claim".into(),
+        limit: 4096,
+    };
+    assert_displays_without_source(
+        &err,
+        "loop \"claim\" would take the spec past 4096 loops, counting one copy of each loop under each copy of each parent: give it, or the loops above it, fewer parents",
+    );
+}
+
+#[test]
 fn a_code_listed_twice_is_refused() {
     let err = trigger_list_error(r#"["DN", "P3", "DN"]"#);
     assert!(

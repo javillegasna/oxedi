@@ -1,8 +1,8 @@
-//! The compilation of one loop: the checks of its own keys, its parent, its
-//! trigger and its control, why a control is rejected, the parent cycle check
-//! over every loop, and the segments its occurrences hold.
+//! The compilation of one loop: the checks of its own keys, its trigger and
+//! its control, why a control is rejected, and the segments its occurrences
+//! hold.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use super::error::{ListProblem, SpecError};
 use super::model::{ControlModel, LoopModel, TextOrList, TriggerModel};
@@ -46,18 +46,19 @@ fn end_is_trigger(name: &str, def: &LoopModel) -> Option<SpecError> {
     })
 }
 
-/// A loop as written, without its occurrences and children, which later steps add.
+/// A copy of a loop as written, under `parent`, without its occurrences and
+/// children, which later steps add.
 pub(super) fn compile_loop(
     name: &str,
     def: &LoopModel,
-    ids: &BTreeMap<&str, LoopId>,
+    parent: Option<LoopId>,
 ) -> Result<LoopDef, SpecError> {
     if let Some(error) = HEADER_RULES.iter().find_map(|rule| rule(name, def)) {
         return Err(error);
     }
     Ok(LoopDef {
         name: name.to_string(),
-        parent: parent_id(name, def, ids)?,
+        parent,
         trigger: compile_trigger(name, &def.trigger)?,
         occurrences: Vec::new(),
         usage: def.usage,
@@ -93,7 +94,7 @@ fn compile_trigger(name: &str, model: &TriggerModel) -> Result<Trigger, SpecErro
 
 /// The texts of `value` sorted by bytes, refused when there are none or one
 /// is written twice.
-fn sorted_once(value: &TextOrList) -> Result<Vec<String>, ListProblem> {
+pub(super) fn sorted_once(value: &TextOrList) -> Result<Vec<String>, ListProblem> {
     let mut texts = value.texts().to_vec();
     texts.sort_unstable();
     if texts.is_empty() {
@@ -106,23 +107,6 @@ fn sorted_once(value: &TextOrList) -> Result<Vec<String>, ListProblem> {
     match repeated {
         Some(value) => Err(ListProblem::Repeated { value }),
         None => Ok(texts),
-    }
-}
-
-fn parent_id(
-    name: &str,
-    def: &LoopModel,
-    ids: &BTreeMap<&str, LoopId>,
-) -> Result<Option<LoopId>, SpecError> {
-    let Some(parent) = &def.parent else {
-        return Ok(None);
-    };
-    match ids.get(parent.as_str()) {
-        Some(&id) => Ok(Some(id)),
-        None => Err(SpecError::UnknownParent {
-            loop_name: name.to_string(),
-            parent: parent.clone(),
-        }),
     }
 }
 
@@ -296,25 +280,4 @@ fn field_fault(
             field,
             segment,
         })
-}
-
-/// Fails with the first parent cycle found, walking from each loop in spec
-/// order. The members start at the loop the walk reaches twice.
-pub(super) fn check_cycles(loops: &[LoopDef]) -> Result<(), SpecError> {
-    for start in 0..loops.len() {
-        let mut walk: Vec<LoopId> = Vec::new();
-        let mut current = Some(LoopId(start));
-        while let Some(id) = current {
-            if let Some(repeat) = walk.iter().position(|&seen| seen == id) {
-                let members = walk[repeat..]
-                    .iter()
-                    .map(|&member| loops[member.0].name.clone())
-                    .collect();
-                return Err(SpecError::Cycle { members });
-            }
-            walk.push(id);
-            current = loops[id.0].parent;
-        }
-    }
-    Ok(())
 }

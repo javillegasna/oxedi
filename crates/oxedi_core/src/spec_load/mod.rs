@@ -13,7 +13,8 @@
 //! `strict` the deserializer that reads it; `build` the construction of a
 //! [`Spec`](crate::spec::Spec) as a pipeline of steps, from JSON with
 //! [`Spec::from_json`](crate::spec::Spec::from_json), and why a version
-//! declaration is rejected; `build_loops` the compilation of one loop and why
+//! declaration is rejected; `build_copies` the compiled loops a spec's loops
+//! become, one copy under each copy of each parent; `build_loops` the compilation of one loop and why
 //! its control is rejected, `build_occurrences` that of its occurrences,
 //! `build_entries` that of their code lists, `segments` that of the segments,
 //! `syntax` that of a segment's syntax rules, `balance` that of the balancing rules,
@@ -35,6 +36,7 @@
 mod balance;
 mod balance_error;
 mod build;
+mod build_copies;
 mod build_entries;
 mod build_loops;
 mod build_occurrences;

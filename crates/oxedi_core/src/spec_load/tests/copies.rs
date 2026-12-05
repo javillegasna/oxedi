@@ -1,0 +1,100 @@
+//! A loop under several parents: one compiled copy per copy of each parent.
+
+use crate::spec::*;
+use crate::spec_load::*;
+
+/// The spec `hl`: `top` holds `a`, `a` holds `b`, `b` holds `c`, and `claim`
+/// sits under the parents `claim_parent` writes, holding `line`. `extra`
+/// adds loops to the map.
+fn hl(claim_parent: &str, extra: &str) -> String {
+    format!(
+        r#"{{"name":"hl","loops":{{
+            "top":{{"trigger":{{"segment":"ST"}},"end":"SE"}},
+            "a":{{"parent":"top","trigger":{{"segment":"HL","where":{{"3":"20"}}}}}},
+            "b":{{"parent":"a","trigger":{{"segment":"HL","where":{{"3":"22"}}}}}},
+            "c":{{"parent":"b","trigger":{{"segment":"HL","where":{{"3":"23"}}}}}},
+            "claim":{{"parent":{claim_parent},"trigger":{{"segment":"CLM"}}}},
+            "line":{{"parent":"claim","trigger":{{"segment":"LX"}}}}{extra}
+        }}}}"#
+    )
+}
+
+fn load_error(json: &str) -> SpecError {
+    Spec::from_json(json).unwrap_err()
+}
+
+#[test]
+fn a_loop_under_two_parents_compiles_to_one_copy_each_with_its_subtree() {
+    let spec = Spec::from_json(&hl(r#"["b", "c"]"#, "")).unwrap();
+    let names: Vec<&str> = spec.loops().iter().map(|def| def.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["a", "b", "c", "claim", "claim", "line", "line", "top"]
+    );
+    assert_eq!(spec.get(LoopId(3)).parent, Some(LoopId(1)));
+    assert_eq!(spec.get(LoopId(4)).parent, Some(LoopId(2)));
+    assert_eq!(spec.get(LoopId(5)).parent, Some(LoopId(3)));
+    assert_eq!(spec.get(LoopId(6)).parent, Some(LoopId(4)));
+    assert!(spec.children(Some(LoopId(2))).contains(&LoopId(4)));
+    assert_eq!(spec.loop_id("claim"), Some(LoopId(3)));
+}
+
+#[test]
+fn an_unknown_parent_in_a_list_is_named() {
+    let err = load_error(&hl(r#"["b", "zz"]"#, ""));
+    assert!(
+        matches!(&err, SpecError::UnknownParent { loop_name, parent } if loop_name == "claim" && parent == "zz"),
+        "{err:?}"
+    );
+    assert_eq!(
+        err.to_string(),
+        "loop \"claim\" names unknown parent \"zz\""
+    );
+}
+
+#[test]
+fn an_empty_or_repeated_parent_list_is_refused() {
+    let empty = load_error(&hl("[]", ""));
+    assert!(
+        matches!(&empty, SpecError::BadList { key, problem: ListProblem::Empty, .. } if key == "parent"),
+        "{empty:?}"
+    );
+    let repeated = load_error(&hl(r#"["b", "c", "b"]"#, ""));
+    assert!(
+        matches!(&repeated, SpecError::BadList { key, problem: ListProblem::Repeated { value }, .. } if key == "parent" && value == "b"),
+        "{repeated:?}"
+    );
+}
+
+#[test]
+fn a_cycle_through_a_parent_list_is_found() {
+    let err = load_error(&hl(
+        r#""b""#,
+        r#","x":{"parent":["top","y"],"trigger":{"segment":"XX"}},
+            "y":{"parent":"x","trigger":{"segment":"YY"}}"#,
+    ));
+    assert!(
+        matches!(&err, SpecError::Cycle { members } if members == &["x", "y"]),
+        "{err:?}"
+    );
+    assert_eq!(err.to_string(), "loops form a parent cycle: x -> y -> x");
+}
+
+#[test]
+fn copies_past_the_limit_are_refused() {
+    let level = |i: usize| {
+        let parent = match i {
+            1 => r#""top""#.to_string(),
+            _ => format!(r#"["p{0}", "q{0}"]"#, i - 1),
+        };
+        format!(
+            r#","p{i}":{{"parent":{parent},"trigger":{{"segment":"P{i}"}}}},"q{i}":{{"parent":{parent},"trigger":{{"segment":"Q{i}"}}}}"#
+        )
+    };
+    let levels: String = (1..=12).map(level).collect();
+    let err = load_error(&hl(r#""b""#, &levels));
+    assert!(
+        matches!(&err, SpecError::TooManyCopies { loop_name, limit: 4096 } if loop_name == "q11"),
+        "{err:?}"
+    );
+}

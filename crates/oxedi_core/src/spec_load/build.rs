@@ -7,7 +7,8 @@
 use std::collections::BTreeMap;
 
 use super::balance::compile_balancing;
-use super::build_loops::{check_control_fields, check_cycles, compile_loop, held_segments};
+use super::build_copies::plan_copies;
+use super::build_loops::{check_control_fields, compile_loop, held_segments};
 use super::build_occurrences::{check_trigger, compile_occurrences};
 use super::compile::compile_tables;
 use super::error::SpecError;
@@ -229,22 +230,14 @@ impl<'m> Build<'m> {
     }
 }
 
+/// Compiles each copy the plan lists, in id order. A copy's name is a key of
+/// the model's loops, so the lookup by name holds.
 fn compile_loop_headers(build: &mut Build<'_>) -> Result<(), SpecError> {
-    let ids: BTreeMap<&str, LoopId> = build
-        .model
-        .loops
-        .keys()
-        .enumerate()
-        .map(|(index, name)| (name.as_str(), LoopId(index)))
-        .collect();
-    let loops = build
-        .model
-        .loops
-        .iter()
-        .map(|(name, def)| compile_loop(name, def, &ids))
-        .collect::<Result<Vec<_>, _>>()?;
-    check_cycles(&loops)?;
-    build.spec.loops = loops;
+    let model = build.model;
+    build.spec.loops = plan_copies(model)?
+        .into_iter()
+        .map(|copy| compile_loop(copy.name, &model.loops[copy.name], copy.parent))
+        .collect::<Result<_, _>>()?;
     Ok(())
 }
 
@@ -285,7 +278,8 @@ fn compile_segment(id: &str, def: &SegmentModel) -> Result<(Vec<u8>, SegmentDef)
 
 fn compile_loop_occurrences(build: &mut Build<'_>) -> Result<(), SpecError> {
     let spec = &mut build.spec;
-    for ((name, def), compiled) in build.model.loops.iter().zip(spec.loops.iter_mut()) {
+    for compiled in &mut spec.loops {
+        let (name, def) = (&compiled.name, &build.model.loops[&compiled.name]);
         compiled.occurrences = compile_occurrences(name, &def.occurrences, &spec.segments)?;
         check_trigger(name, &compiled.occurrences, &compiled.trigger)?;
         compiled.segments = held_segments(compiled);

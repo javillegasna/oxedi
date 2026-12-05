@@ -62,7 +62,7 @@ pub use schema::{
     ColumnKind, ColumnSchema, TableSchema, require_column, spec_schema, table_columns, table_schema,
 };
 pub use selector::Selector;
-pub use syntax::{SyntaxKind, SyntaxRule};
+pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
 pub use tables::{ColumnSource, Repeat, Summary, TableDef};
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;

@@ -1,12 +1,13 @@
 """The command: pyx12 maps in, oxedi packages out.
 
-    python3 -B -m tools.packages --maps DIR --map FILE [--map FILE ...] --out DIR [--supplement FILE ...]
+    python3 -B -m tools.packages --maps DIR --map FILE [--map FILE ...] --out DIR [--supplement FILE ...] [--envelope FILE]
 
 `--map` names a map file inside `--maps`, which also holds `dataele.xml` and `codes.xml`. It
 writes the dictionary of the maps' release and, per map, its transaction set and guide, then
 prints one line per finding and their count. Findings do not fail the command; an error exits 2
-with its text. An error in the maps or a supplement writes nothing; one while writing leaves the
-packages written before it."""
+with its text. With `--envelope`, a full envelope package, each guide leaves out what that package
+already states of the envelope's segments. An error in the maps, the envelope or a supplement
+writes nothing; one while writing leaves the packages written before it."""
 
 import argparse
 import pathlib
@@ -17,6 +18,7 @@ from itertools import zip_longest
 
 from .dictionary import dictionary
 from .emit import package_value
+from .envelope import read_envelope
 from .findings import Finding
 from .guide import guide
 from .maps.codes import read_code_sets
@@ -37,6 +39,7 @@ class Arguments:
     names: tuple[str, ...]
     out: pathlib.Path
     supplements: tuple[pathlib.Path, ...]
+    envelope: pathlib.Path | None
 
 
 def _arguments(argv: Sequence[str]) -> Arguments:
@@ -45,8 +48,9 @@ def _arguments(argv: Sequence[str]) -> Arguments:
     parser.add_argument("--map", action="append", required=True, dest="names", help="a map file in --maps")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="the folder the packages are written under")
     parser.add_argument("--supplement", action="append", default=[], type=pathlib.Path, help="a supplement file")
+    parser.add_argument("--envelope", type=pathlib.Path, help="a full envelope package whose entries the guides leave out")
     given = parser.parse_args(argv)
-    return Arguments(given.maps, tuple(given.names), given.out, tuple(given.supplement))
+    return Arguments(given.maps, tuple(given.names), given.out, tuple(given.supplement), given.envelope)
 
 
 # A package's JSON value by its id.
@@ -95,11 +99,12 @@ def _generate(args: Arguments) -> tuple[Values, list[Finding]]:
     models = [read_map(args.maps / name) for name in args.names]
     base, found = dictionary(models, read_data_elements(args.maps / "dataele.xml"))
     code_sets = read_code_sets(args.maps / "codes.xml")
+    envelope = {} if args.envelope is None else read_envelope(args.envelope)
     packages = _Packages()
     packages.add("(all maps)", base.header, base.spec)
     findings = list(found)
     for name, model in zip(args.names, models):
-        for package, more in (transaction_set(model), guide(model, base, code_sets)):
+        for package, more in (transaction_set(model), guide(model, base, code_sets, envelope)):
             packages.add(name, package.header, package.spec)
             findings.extend(more)
     return packages.values, findings

@@ -46,7 +46,9 @@ the kind of what it replaces, a `null` inside a list, a number that is not finit
 segment, element, loop or occurrence without the keys it needs (a stub left by a patch over a member
 the maps renamed or moved) are refused, so a supplement that stops
 applying is noticed. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
-of the pyx12 installed in `.venv`, which it finds without importing pyx12.
+of the pyx12 installed in `.venv`, which it finds without importing pyx12. With `--envelope FILE`
+(`ENVELOPE=file` for make), a full envelope package, each guide leaves out what that package
+already states of the envelope segments' elements, and writes only what goes beyond it.
 
 ## sandbox
 

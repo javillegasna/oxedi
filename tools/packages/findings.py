@@ -18,6 +18,7 @@ class FindingKind(Enum):
     UNKNOWN_CODE_SET = "unknown code set"
     NARROWS_AN_UNDEFINED_ELEMENT = "narrows an undefined element"
     QUALIFIER_OVERLAPS = "qualifier overlaps"
+    CODES_ON_A_NUMBER = "codes on a number"
 
 
 @dataclass(frozen=True, slots=True)

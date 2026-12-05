@@ -7,13 +7,15 @@ A segment's element is narrowed over every used place of the segment in the map:
 when every place requires it, and it takes the union of the places' codes when every place that
 uses it lists codes and none names an external code set (an external set leaves it open). A place
 that does not use the element holds no value, so its codes do not count. The map gives no lengths
-per place, so a guide narrows no length.
+per place, so a guide narrows no length. The core refuses codes on a number, which has several
+spellings, so those are left open and reported.
 
 An occurrence says what its place narrows beyond its segment. When a loop holds several places of
 one segment, an element or component at which every place lists codes and no two places share one
 is their qualifier: each occurrence is told apart by its codes there. Places nothing tells apart
 are written without a qualifier and reported, as the core refuses such a loop."""
 
+import re
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
@@ -25,6 +27,7 @@ from .maps.model import ElementPlace, SegmentPlace, TransactionMap, Usage
 from .model import (
     AUTHOR,
     TRANSACTION,
+    Composite,
     DictionaryPackage,
     Guide,
     GuideLoop,
@@ -35,11 +38,14 @@ from .model import (
     Narrowing,
     PackageId,
     Qualifier,
+    Segment,
     SegmentNarrowing,
 )
 
 FORMAT = 2
 _Place = TypeVar("_Place")
+# The types the core holds as numbers, on which it refuses a list of codes.
+_NUMERIC = re.compile(r"N[0-9]|R")
 # The walk keeps only the loops and places a map uses, so every usage it gives is one of these.
 _USAGES = {Usage.REQUIRED: GuideUsage.REQUIRED, Usage.SITUATIONAL: GuideUsage.SITUATIONAL}
 
@@ -110,6 +116,16 @@ def _listing(places: Sequence[NamedPlace]) -> _Listing:
     return [(path, listed) for path in _paths(places) if all(listed := _listed(places, path))]
 
 
+def _required(elements: Sequence[ElementPlace], path: _Path) -> bool:
+    """Whether the element at `path`, and each composite on the way to it, is required."""
+    found = [e for e in _used([elements], path[0]) if e.usage is Usage.REQUIRED]
+    return any(len(path) == 1 or _required(e.parts, path[1:]) for e in found)
+
+
+def _required_everywhere(places: Sequence[NamedPlace], path: _Path) -> bool:
+    return all(_required(named.place.elements, path) for named in places)
+
+
 def _disjoint(listed: Sequence[tuple[str, ...]]) -> bool:
     return sum(len(codes) for codes in listed) == len({code for codes in listed for code in codes})
 
@@ -175,14 +191,27 @@ def _every_place(walked: Loops) -> Iterator[SegmentPlace]:
     yield from (named.place for loop in walked.loops for named in loop.places)
 
 
+def _typed(segment: Segment) -> Iterator[tuple[_Path, str]]:
+    """The path and type of each element and component of a dictionary segment."""
+    for element in segment.elements:
+        if isinstance(element, Composite):
+            yield from (((element.position, part.position), part.type) for part in element.parts)
+        else:
+            yield (element.position,), element.type
+
+
 class _Segments:
     """Narrows every segment of a walk, reporting what it cannot write."""
 
     def __init__(self, dictionary: DictionaryPackage, code_sets: Mapping[str, frozenset[str]]) -> None:
         self.defined = {s.id: frozenset(e.position for e in s.elements) for s in dictionary.spec.segments}
+        self.numeric = frozenset(
+            (s.id, path) for s in dictionary.spec.segments for path, kind in _typed(s) if _NUMERIC.fullmatch(kind)
+        )
         self.code_sets = code_sets
         self.findings: list[Finding] = []
         self.reported: set[tuple[str, int]] = set()
+        self.uncoded: set[tuple[str, _Path]] = set()
 
     def _unknown(self, segment: str, places: Sequence[SegmentPlace]) -> None:
         named = sorted({pair for place in places for pair in _externals(place.elements, segment)})
@@ -203,7 +232,24 @@ class _Segments:
             detail = "the dictionary does not define it, so the guide does not narrow it"
             self.findings.append(Finding(FindingKind.NARROWS_AN_UNDEFINED_ELEMENT, (segment, f"{position:02d}"), detail))
         self.reported |= undefined
-        return tuple(n for n in narrowed if n.position in defined)
+        return self._uncoded(segment, [n for n in narrowed if n.position in defined], ())
+
+    def _uncoded(self, segment: str, narrowed: Sequence[Narrowing], above: _Path) -> tuple[Narrowing, ...]:
+        """`narrowed` without the codes of a numeric element or component, which the core refuses:
+        a number has several spellings, so a list of codes cannot hold it. Each is reported once."""
+        built = (self._uncode(segment, n, (*above, n.position)) for n in narrowed)
+        return tuple(n for n in built if n.narrows())
+
+    def _uncode(self, segment: str, narrowing: Narrowing, path: _Path) -> Narrowing:
+        parts = self._uncoded(segment, narrowing.parts, path)
+        if not narrowing.codes or (segment, path) not in self.numeric:
+            return replace(narrowing, parts=parts)
+        if (segment, path) not in self.uncoded:
+            self.uncoded.add((segment, path))
+            ref = "-".join(f"{position:02d}" for position in path)
+            detail = f"lists {', '.join(narrowing.codes)} on a number, which the core does not allow; left open"
+            self.findings.append(Finding(FindingKind.CODES_ON_A_NUMBER, (segment, ref), detail))
+        return replace(narrowing, codes=(), parts=parts)
 
     def segment(self, segment: str, places: Sequence[SegmentPlace]) -> SegmentNarrowing:
         self._unknown(segment, places)
@@ -219,12 +265,14 @@ class _Occurrences:
         self.base = {said.segment: said.elements for said in narrowed}
 
     def _qualifiers(self, segment: str, places: Sequence[NamedPlace], loop_path: tuple[str, ...]) -> dict[str, Qualifier]:
-        """Each place's qualifier by occurrence name: the first path at which every place lists
-        codes and no two places share one, elements before components, each by position. None
-        found, the mapping is empty and that is reported."""
+        """Each place's qualifier by occurrence name, at a path where every place lists codes and
+        no two places share one. Of those, the first that every place requires wins, as a segment
+        that may leave its qualifier out could match no occurrence; else the first: elements come
+        before components, each by position. None found, the mapping is empty and that is
+        reported."""
         separating = [(path, listed) for path, listed in _listing(places) if _disjoint(listed)]
         if separating:
-            path, listed = separating[0]
+            path, listed = min(separating, key=lambda item: not _required_everywhere(places, item[0]))
             return {named.name: _qualifier(path, codes) for named, codes in zip(places, listed)}
         detail = _overlap(segment, places, _listing(places))
         overlap = Finding(FindingKind.QUALIFIER_OVERLAPS, (*loop_path, segment), detail)

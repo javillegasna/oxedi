@@ -97,6 +97,36 @@
             </composite>
             <composite xid="SVC02"><data_ele>C001</data_ele><name>Unused</name><usage>N</usage><seq>02</seq></composite>
           </segment>
+          <segment xid="TRN">
+            <name>Line Trace</name><usage>S</usage><pos>0032</pos><max_use>1</max_use>
+            <element xid="TRN01"><data_ele>66</data_ele><name>Kind</name><usage>S</usage><seq>01</seq>
+              <valid_codes><code>AA</code></valid_codes></element>
+            <element xid="TRN02"><data_ele>93</data_ele><name>Value</name><usage>R</usage><seq>02</seq>
+              <valid_codes><code>XX</code></valid_codes></element>
+          </segment>
+          <segment xid="TRN">
+            <name>Line Other Trace</name><usage>S</usage><pos>0033</pos><max_use>1</max_use>
+            <element xid="TRN01"><data_ele>66</data_ele><name>Kind</name><usage>S</usage><seq>01</seq>
+              <valid_codes><code>BB</code></valid_codes></element>
+            <element xid="TRN02"><data_ele>93</data_ele><name>Value</name><usage>R</usage><seq>02</seq>
+              <valid_codes><code>YY</code></valid_codes></element>
+          </segment>
+          <segment xid="HI">
+            <name>Line Diagnosis</name><usage>S</usage><pos>0034</pos><max_use>1</max_use>
+            <composite xid="HI01"><data_ele>C022</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+              <element xid="HI01-01"><data_ele>235</data_ele><name>Kind</name><usage>R</usage><seq>01</seq>
+                <valid_codes><code>BK</code></valid_codes></element>
+              <element xid="HI01-02"><data_ele>234</data_ele><name>Value</name><usage>R</usage><seq>02</seq></element>
+            </composite>
+          </segment>
+          <segment xid="HI">
+            <name>Line Other Diagnosis</name><usage>S</usage><pos>0035</pos><max_use>1</max_use>
+            <composite xid="HI01"><data_ele>C022</data_ele><name>Code</name><usage>R</usage><seq>01</seq>
+              <element xid="HI01-01"><data_ele>235</data_ele><name>Kind</name><usage>R</usage><seq>01</seq>
+                <valid_codes><code>BF</code><code>BK</code></valid_codes></element>
+              <element xid="HI01-02"><data_ele>234</data_ele><name>Value</name><usage>R</usage><seq>02</seq></element>
+            </composite>
+          </segment>
           <loop xid="2100">
             <name>Detail</name><usage>S</usage><pos>0040</pos><repeat>5</repeat>
             <segment xid="N1">

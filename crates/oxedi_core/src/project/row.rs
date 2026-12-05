@@ -2,7 +2,7 @@
 //! state, and the opening and closing of a row when an anchor loop opens and
 //! closes.
 
-use crate::column::Table;
+use crate::column::{Cell, Table};
 use crate::spec::LoopId;
 use crate::spec::{Relation, Watcher};
 use crate::vocabulary::Pick;
@@ -23,6 +23,23 @@ pub(super) enum Slot {
     Decimal(i128),
     Date(i32),
     Time(i32),
+}
+
+impl Slot {
+    /// The cell the slot gives a row of a table: an unset slot is null, and
+    /// a byte range is read from `bytes`, the row's buffer (null when it is
+    /// out of range).
+    #[inline]
+    pub(super) fn cell(self, bytes: &[u8]) -> Cell<'_> {
+        match self {
+            Slot::Unset | Slot::Null => Cell::Null,
+            Slot::Bytes(start, end) => bytes.get(start..end).map_or(Cell::Null, Cell::Binary),
+            Slot::Int(value) => Cell::Int64(value),
+            Slot::Decimal(value) => Cell::Decimal128(value),
+            Slot::Date(value) => Cell::Date32(value),
+            Slot::Time(value) => Cell::Time32(value),
+        }
+    }
 }
 
 /// A row being collected.

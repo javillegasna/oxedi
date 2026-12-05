@@ -64,6 +64,11 @@ pub enum TableDefError {
         /// The name as written.
         name: String,
     },
+    /// A table name or `ref` is the name of the automatic `edges` table.
+    ReservedTable {
+        /// The name as written.
+        name: String,
+    },
     /// Another table already uses this `ref`.
     RefTaken {
         /// The `ref` as written.

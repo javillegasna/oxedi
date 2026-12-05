@@ -308,18 +308,35 @@ pub(super) fn append(
             .iter()
             .map(|parent| parent.map_or(Cell::Null, index)),
     );
-    cells.extend(row.cells.iter().map(|slot| match *slot {
-        Slot::Unset | Slot::Null => Cell::Null,
-        Slot::Bytes(start, end) => row.bytes.get(start..end).map_or(Cell::Null, Cell::Binary),
-        Slot::Int(value) => Cell::Int64(value),
-        Slot::Decimal(value) => Cell::Decimal128(value),
-        Slot::Date(value) => Cell::Date32(value),
-        Slot::Time(value) => Cell::Time32(value),
-    }));
+    cells.extend(row.cells.iter().map(|slot| slot.cell(&row.bytes)));
+    let dropped = push_or_drop(table, &mut cells);
+    cells.clear();
+    *scratch = cells.into_iter().map_while(|_| None).collect();
+    dropped
+}
+
+/// Pushes `cells` as one row of `table`. A text value that would take its
+/// column past what `i32` offsets address is replaced by null and the push
+/// is tried again; each such value is returned with its column name and the
+/// byte total it would have produced, in the order they were dropped.
+#[inline]
+pub(super) fn push_or_drop(table: &mut Table, cells: &mut [Cell<'_>]) -> Vec<Dropped> {
+    // A row that fits, the usual case, costs one push and no allocation; the
+    // retries stay out of line.
+    match table.push_row(cells) {
+        Ok(()) => Vec::new(),
+        Err(error) => drop_and_retry(table, cells, error),
+    }
+}
+
+/// The retries of [`push_or_drop`] after `error`, the first refusal.
+#[cold]
+fn drop_and_retry(table: &mut Table, cells: &mut [Cell<'_>], error: RowError) -> Vec<Dropped> {
     let mut dropped = Vec::new();
+    let mut refused = Some(error);
     // Every cell has its column's type, so only text can fail to fit; each
     // retry nulls one cell, and nulls always fit.
-    while let Err(error) = table.push_row(&cells) {
+    while let Some(error) = refused {
         let RowError::Cell {
             column,
             source: CellError::BinaryOverflow { bytes },
@@ -337,8 +354,7 @@ pub(super) fn append(
             _ => Vec::new(),
         };
         dropped.push((column, bytes, value));
+        refused = table.push_row(cells).err();
     }
-    cells.clear();
-    *scratch = cells.into_iter().map_while(|_| None).collect();
     dropped
 }

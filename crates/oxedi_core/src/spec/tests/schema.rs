@@ -1,7 +1,10 @@
 //! The schema of a spec's tables, known without a file.
 
+use crate::spec::edges::edges_table;
 use crate::spec::test_support::{builtin, patched, spec};
-use crate::spec::{ColumnSchema, Spec, require_column, spec_schema, table_columns};
+use crate::spec::{
+    ColumnSchema, EdgeKind, Spec, require_column, spec_schema, table_columns, table_schema,
+};
 use crate::spec_load::Version;
 use crate::value::ColumnType;
 
@@ -33,6 +36,42 @@ fn reference_columns_name_the_table_they_point_at() {
     );
     let heads = schema.iter().find(|table| table.name == "heads").unwrap();
     assert!(heads.columns.iter().all(|column| column.parent.is_none()));
+}
+
+#[test]
+fn the_edges_table_has_its_five_columns() {
+    let schema = table_schema(&spec(), &edges_table());
+    assert_eq!(schema.name, "edges");
+    let names: Vec<&str> = schema.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "child_loop",
+            "child_ordinal",
+            "parent_loop",
+            "parent_ordinal",
+            "kind"
+        ]
+    );
+    let kinds: Vec<ColumnType> = schema.columns.iter().map(|c| c.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            ColumnType::Binary,
+            INDEX,
+            ColumnType::Binary,
+            INDEX,
+            ColumnType::Binary
+        ]
+    );
+    assert!(schema.columns.iter().all(|c| c.parent.is_none()));
+}
+
+#[test]
+fn an_edge_kind_reads_back_only_from_its_own_spelling() {
+    assert_eq!(EdgeKind::from_name(b"nesting"), Some(EdgeKind::Nesting));
+    assert_eq!(EdgeKind::from_name(b"Nesting"), None);
+    assert_eq!(EdgeKind::Nesting.name(), "nesting");
 }
 
 #[test]

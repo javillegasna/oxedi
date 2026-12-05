@@ -95,6 +95,18 @@ pub enum ColumnSource {
     },
 }
 
+/// Where a table's rows and columns come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TableKind {
+    /// A table the spec declares: its rows come from its anchor loops or
+    /// segment, its columns from its declared sources.
+    Declared,
+    /// The automatic `edges` table: one row per loop instance that has a
+    /// parent (a root instance has none), with the columns of
+    /// [`super::EdgeColumn::ALL`].
+    Edges,
+}
+
 /// One table of the projection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TableDef {
@@ -118,6 +130,8 @@ pub struct TableDef {
     /// Every table above this one, outermost first; the last is `parent`.
     /// Each one gets an automatic column named after its `reference`.
     pub ancestors: Vec<usize>,
+    /// Whether the spec declares the table or it is the automatic `edges`.
+    pub kind: TableKind,
     /// The kind of patient data each column of `columns` holds, parallel to
     /// it; read through [`TableDef::phi`].
     pub(crate) phi: Vec<Option<Phi>>,

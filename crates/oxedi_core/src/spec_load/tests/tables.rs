@@ -180,6 +180,22 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             },
         ),
         (
+            r#"{"edges":{"loops":["A"]}}"#,
+            "edges",
+            None,
+            TableDefError::ReservedTable {
+                name: "edges".into(),
+            },
+        ),
+        (
+            r#"{"t":{"loops":["A"],"ref":"edges"}}"#,
+            "t",
+            None,
+            TableDefError::ReservedTable {
+                name: "edges".into(),
+            },
+        ),
+        (
             r#"{"a":{"loops":["A"],"ref":"x"},"b":{"loops":["B"],"ref":"x"}}"#,
             "b",
             None,
@@ -587,6 +603,12 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
         (
             TableDefError::ReservedName { name: "row".into() },
             "the name \"row\" is taken by an automatic column",
+        ),
+        (
+            TableDefError::ReservedTable {
+                name: "edges".into(),
+            },
+            "the name \"edges\" is taken by the automatic table that links each loop instance to its parent; choose another name",
         ),
         (
             TableDefError::RefTaken {

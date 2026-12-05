@@ -13,7 +13,8 @@
 //! never compares strings, and keeps no JSON; [`crate::spec_load`] reads,
 //! patches and compiles it.
 //!
-//! The schema is split by responsibility: `loops`, `occurrences`, `elements`
+//! The schema is split by responsibility: `loops`, `occurrences`, `edges`
+//! (the automatic table that links each loop instance to its parent), `elements`
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
 //! `balance_rule` (a balancing rule and its text) hold the definitions;
@@ -32,6 +33,7 @@
 //! tree share.
 
 mod balance_rule;
+mod edges;
 mod elements;
 mod envelope_fields;
 mod id_map;
@@ -54,6 +56,7 @@ mod unknown;
 mod version;
 
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
+pub use edges::{EDGES_TABLE, EdgeColumn, EdgeKind};
 pub use elements::{ElementDef, Hierarchy, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
 pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
@@ -64,7 +67,7 @@ pub use schema::{
 };
 pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
-pub use tables::{ColumnSource, Repeat, Summary, TableDef};
+pub use tables::{ColumnSource, Repeat, Summary, TableDef, TableKind};
 pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;

@@ -26,6 +26,10 @@ impl fmt::Display for TableDefError {
             TableDefError::ReservedName { name } => {
                 write!(f, "the name {name:?} is taken by an automatic column")
             }
+            TableDefError::ReservedTable { name } => write!(
+                f,
+                "the name {name:?} is taken by the automatic table that links each loop instance to its parent; choose another name"
+            ),
             TableDefError::RefTaken { name, table } => {
                 write!(f, "\"ref\" {name:?} is already used by table {table:?}")
             }

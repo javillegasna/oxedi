@@ -4,7 +4,9 @@
 
 use std::fmt;
 
-use super::{ColumnSource, ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, UnknownColumn};
+use super::{
+    ColumnSource, EdgeColumn, ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, TableKind, UnknownColumn,
+};
 use crate::value::{ColumnType, ElementType};
 
 /// What a column reads, in the spec's own terms.
@@ -83,16 +85,36 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
     }
 }
 
-/// The schema of one table of `spec`: the row number, the anchor segment's
-/// index, a reference per table above (outermost first, each naming that
-/// table as its parent), then the declared columns in name order.
+/// The schema of one table of `spec`: for a declared table, the row number,
+/// the anchor segment's index, a reference per table above (outermost first,
+/// each naming that table as its parent), then the declared columns in name
+/// order; for the `edges` table, the columns of [`EdgeColumn::ALL`].
 pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
-    let index_column = ColumnType::Int64 { scale: 0 };
-    let plain = |name: &str, kind| ColumnSchema {
+    let columns = match table.kind {
+        TableKind::Declared => declared_columns(spec, table),
+        TableKind::Edges => EdgeColumn::ALL
+            .iter()
+            .map(|column| plain(column.name(), column.kind()))
+            .collect(),
+    };
+    TableSchema {
+        name: table.name.clone(),
+        columns,
+    }
+}
+
+/// A column that refers to no table.
+fn plain(name: &str, kind: ColumnType) -> ColumnSchema {
+    ColumnSchema {
         name: name.to_string(),
         kind,
         parent: None,
-    };
+    }
+}
+
+/// The columns of a declared table, in the order [`table_schema`] gives.
+fn declared_columns(spec: &Spec, table: &TableDef) -> Vec<ColumnSchema> {
+    let index_column = ColumnType::Int64 { scale: 0 };
     let mut columns = vec![
         plain(ROW_COLUMN, index_column),
         plain(SEGMENT_COLUMN, index_column),
@@ -112,10 +134,7 @@ pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
             .iter()
             .map(|(name, source)| plain(name, column_type(spec, table, source))),
     );
-    TableSchema {
-        name: table.name.clone(),
-        columns,
-    }
+    columns
 }
 
 /// The schema of every table of `spec`, in the spec's table order.

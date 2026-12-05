@@ -81,6 +81,9 @@ mod by_module {
     use oxedi_core::spec::Control;
     use oxedi_core::spec::ControlCount;
     use oxedi_core::spec::DeclaredVersion;
+    use oxedi_core::spec::EDGES_TABLE;
+    use oxedi_core::spec::EdgeColumn;
+    use oxedi_core::spec::EdgeKind;
     use oxedi_core::spec::ElementDef;
     use oxedi_core::spec::ElementEntry;
     use oxedi_core::spec::EnvelopeField;
@@ -105,6 +108,7 @@ mod by_module {
     use oxedi_core::spec::SyntaxRule;
     use oxedi_core::spec::SyntaxTest;
     use oxedi_core::spec::TableDef;
+    use oxedi_core::spec::TableKind;
     use oxedi_core::spec::TableSchema;
     use oxedi_core::spec::Terms;
     use oxedi_core::spec::Trigger;

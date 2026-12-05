@@ -8,7 +8,9 @@ use super::phi::compile_phi;
 use super::table_error::{AnchorChains, TableDefError};
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
-use crate::spec::{LoopId, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec, TableDef};
+use crate::spec::{
+    EDGES_TABLE, LoopId, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec, TableDef, TableKind,
+};
 
 /// Compiles the `tables` section against the loops of `spec`, then links
 /// every table to the tables above it.
@@ -65,6 +67,7 @@ impl<'a> TableBuild<'a> {
             columns: Vec::with_capacity(def.columns.len()),
             parent: None,
             ancestors: Vec::new(),
+            kind: TableKind::Declared,
             phi: Vec::new(),
             phi_seed: None,
             places: Vec::new(),
@@ -110,6 +113,11 @@ fn check_name(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     if build.name.is_empty() {
         return Err(build.fail(TableDefError::EmptyName { what: "table name" }));
     }
+    if build.name == EDGES_TABLE {
+        return Err(build.fail(TableDefError::ReservedTable {
+            name: build.name.to_string(),
+        }));
+    }
     Ok(())
 }
 
@@ -148,6 +156,9 @@ fn resolve_reference(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     }
     if reference == ROW_COLUMN || reference == SEGMENT_COLUMN {
         return Err(build.fail(TableDefError::ReservedName { name: reference }));
+    }
+    if reference == EDGES_TABLE {
+        return Err(build.fail(TableDefError::ReservedTable { name: reference }));
     }
     build.table.reference = reference;
     Ok(())

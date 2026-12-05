@@ -1,9 +1,10 @@
 //! What each refusal says to do.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use super::{at, bare};
-use crate::spec::Selector;
+use crate::spec::{Selector, SyntaxKind};
 use crate::write::{LoopWriter, Refusal};
 
 fn s(text: &str) -> String {
@@ -149,11 +150,23 @@ fn every_refusal_says_what_to_do() {
             "change the fixed code to one the list allows, or add it to the code list in the \
              guide",
         ),
+        (
+            Refusal::SyntaxRuleWithoutSource {
+                table: Some(s("t")),
+                loop_name: s("L"),
+                occurrence: s("x"),
+                segment: b"AA".to_vec(),
+                kind: SyntaxKind::Paired,
+                positions: vec![3, 4],
+                without_source: vec![4],
+            },
+            "add a column for AA04, or remove the column or code that writes its partner",
+        ),
     ];
-    assert_eq!(cases.len(), 14);
+    assert_eq!(cases.len(), 15);
     for (refusal, expected) in &cases {
         assert_eq!(refusal.remedy(), *expected, "{refusal}");
     }
-    let distinct: HashSet<&str> = cases.iter().map(|(refusal, _)| refusal.remedy()).collect();
-    assert_eq!(distinct.len(), 14);
+    let distinct: HashSet<Cow<str>> = cases.iter().map(|(refusal, _)| refusal.remedy()).collect();
+    assert_eq!(distinct.len(), 15);
 }

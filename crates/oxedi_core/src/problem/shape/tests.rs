@@ -497,6 +497,15 @@ fn refusal_kinds() {
             value: s("v"),
             codes: Vec::new(),
         },
+        Refusal::SyntaxRuleWithoutSource {
+            table: None,
+            loop_name: s("l"),
+            occurrence: s("o"),
+            segment: b"AA".to_vec(),
+            kind: crate::spec::SyntaxKind::Paired,
+            positions: vec![3, 4],
+            without_source: vec![4],
+        },
     ];
     let kinds: Vec<&str> = refusals.iter().map(Problem::kind).collect();
     assert_eq!(
@@ -514,7 +523,8 @@ fn refusal_kinds() {
             "AnchoredByAnotherTable",
             "SeveralAnchorLoops",
             "RepeatWithoutInstances",
-            "CodeOutsideList"
+            "CodeOutsideList",
+            "SyntaxRuleWithoutSource"
         ]
     );
 }

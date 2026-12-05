@@ -1,10 +1,12 @@
 //! The text of why a spec cannot be written, and what to change about it.
 
+use std::borrow::Cow;
 use std::fmt;
 
 use crate::problem::text::{Counted, render_names};
 use crate::write::{LoopWriter, PlanError, Refusal};
 
+use super::syntax::{Unkept, WhichWrites};
 use super::wording::{Matches, Numbered, Source, WrittenBy};
 
 impl fmt::Display for Refusal {
@@ -144,6 +146,30 @@ impl fmt::Display for Refusal {
                 Source(table, column.as_deref()),
                 render_names(codes)
             ),
+            Refusal::SyntaxRuleWithoutSource {
+                table,
+                loop_name,
+                occurrence,
+                segment,
+                kind,
+                positions,
+                without_source,
+            } => {
+                let unkept = Unkept {
+                    segment,
+                    kind: *kind,
+                    positions,
+                    without_source,
+                };
+                write!(
+                    f,
+                    "syntax rule {} of {} cannot hold in occurrence {occurrence:?} of loop \
+                     {loop_name:?}, {}: {unkept}",
+                    unkept.name(),
+                    String::from_utf8_lossy(segment),
+                    WhichWrites(table.as_deref())
+                )
+            }
         }
     }
 }
@@ -151,8 +177,8 @@ impl fmt::Display for Refusal {
 impl Refusal {
     /// What to change in the spec so the refusal goes away, as an imperative
     /// clause.
-    pub fn remedy(&self) -> &'static str {
-        match self {
+    pub fn remedy(&self) -> Cow<'static, str> {
+        let text = match self {
             Refusal::RequiredLoopWithoutSource { .. } => {
                 "anchor a table on the loop or add a column that reads it, or make the loop \
                  situational in the guide"
@@ -199,7 +225,23 @@ impl Refusal {
                 "change the fixed code to one the list allows, or add it to the code list in \
                  the guide"
             }
-        }
+            Refusal::SyntaxRuleWithoutSource {
+                segment,
+                kind,
+                positions,
+                without_source,
+                ..
+            } => {
+                let unkept = Unkept {
+                    segment,
+                    kind: *kind,
+                    positions,
+                    without_source,
+                };
+                return Cow::Owned(unkept.remedy());
+            }
+        };
+        Cow::Borrowed(text)
     }
 }
 

@@ -83,7 +83,9 @@ use crate::diagnostic::{Diagnostic, locate};
 use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::{LoopId, OccurrenceDef, OccurrenceId, Spec, UnknownTable, table_columns};
+use crate::spec::{
+    LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, UnknownTable, table_columns,
+};
 
 use carry::{Carried, carried};
 use check::Checked;
@@ -120,9 +122,14 @@ impl<'s> Projector<'s> {
     /// A projector at the root with empty tables. `delimiters` gives the
     /// component separator, which an element read as one text keeps.
     pub fn new(spec: &'s Spec, delimiters: &Delimiters) -> Self {
+        // Only a segment some loop can capture is checked, so the checks are
+        // those of the defined segments the loops capture, each once: a
+        // dictionary shared by several transaction sets defines more.
         let mut checks = Checks::default();
-        for (id, def) in spec.segments() {
-            checks.insert(id, SegmentCheck::new(spec, id, def));
+        for id in spec.loops().iter().flat_map(LoopDef::captured_ids) {
+            if let Some(def) = spec.segment(id) {
+                checks.insert_with(id, || SegmentCheck::new(spec, id, def));
+            }
         }
         let mut tables = Vec::with_capacity(spec.tables().len());
         for (index, def) in spec.tables().iter().enumerate() {

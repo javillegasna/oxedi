@@ -113,8 +113,8 @@ impl<'s> Checks<'s> {
         self.by_id.get(id).unwrap_or(&self.undefined)
     }
 
-    /// Sets the checks of segment `id`.
-    pub(super) fn insert(&mut self, id: &[u8], check: SegmentCheck<'s>) {
-        *self.by_id.entry_or_insert_with(id, SegmentCheck::default) = check;
+    /// Sets the checks of segment `id`, made by `make`, when it has none yet.
+    pub(super) fn insert_with(&mut self, id: &[u8], make: impl FnOnce() -> SegmentCheck<'s>) {
+        self.by_id.entry_or_insert_with(id, make);
     }
 }

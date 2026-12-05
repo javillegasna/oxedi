@@ -154,4 +154,12 @@ impl LoopDef {
     pub fn accepts(&self, id: &[u8]) -> bool {
         self.segments.iter().any(|segment| segment == id) || self.end.as_deref() == Some(id)
     }
+
+    /// Every segment id the loop can capture: its trigger's, the ones it
+    /// holds after it and its end's; an id may come more than once.
+    pub(crate) fn captured_ids(&self) -> impl Iterator<Item = &[u8]> {
+        let held = self.segments.iter().map(Vec::as_slice);
+        let trigger = std::iter::once(self.trigger.segment.as_slice());
+        trigger.chain(held).chain(self.end.as_deref())
+    }
 }

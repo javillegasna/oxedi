@@ -18,12 +18,15 @@ LOAD oxedi;
 FROM read_835('remittance.835');                                   -- claims (the default table)
 FROM read_835('remits/*.835', table_name := 'services', filename := true);
 
+-- each loop instance with its parent: child_loop, child_ordinal, parent_loop, parent_ordinal, kind
+FROM read_835('remittance.835', table_name := 'edges');
+
 -- the findings of the parse, one row each
 FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
 ```
 
 Write tables back into an 835 with `COPY`. `payments`, `claims` and the rest are tables or
-views of those names:
+views of those names (`row` numbers the rows from 1; a reference column holds its parent's `row`):
 
 ```sql
 COPY (

@@ -19,7 +19,7 @@ pub struct Place<'a> {
     pub table: &'a str,
     /// The column of the cell.
     pub column: &'a str,
-    /// The table's `row` column, which names a row as users see it.
+    /// The table's `row` column, the value that names a row as users see it.
     pub rows: Option<&'a ColumnData>,
 }
 

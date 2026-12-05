@@ -38,6 +38,76 @@ ORDER BY filename;
     Row numbers restart in every file. Join a child table to its parent on `filename` and the
     row number together. [A Parquet lakehouse](../recipes/lakehouse.md) shows the join.
 
+## Join a child to its parent
+
+`row` numbers the rows of a table from 1, counted from the start of the file. In a table of loops
+(`payments`, `claims`, `services`) it is the ordinal of the row's loop instance: the first claim
+is `1`, the second `2`. In a table of segments (`adjustments`, `provider_adjustments`) it counts
+the table's rows, and `edges` lists no row of those tables. A reference column (`payment`,
+`claim`, `service`) holds the `row` of the parent. Join on it:
+
+```sql
+SELECT c."row" AS claim, count(*) AS services
+FROM read_835('remittance.835', table_name := 'claims') c
+JOIN read_835('remittance.835', table_name := 'services') s ON s.claim = c."row"
+GROUP BY ALL
+ORDER BY 1;
+```
+
+```text
+┌───────┬──────────┐
+│ claim │ services │
+│ int64 │  int64   │
+├───────┼──────────┤
+│     1 │        2 │
+│     2 │        1 │
+│     3 │        1 │
+└───────┴──────────┘
+```
+
+A claim without a service line does not appear in this inner join.
+
+## Read the edges
+
+`table_name := 'edges'` returns one row for each loop instance that has a parent:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `child_loop` | `VARCHAR` | the loop of the child, as the spec names it |
+| `child_ordinal` | `BIGINT` | the child's ordinal, counted per loop from 1 |
+| `parent_loop` | `VARCHAR` | the loop of the parent |
+| `parent_ordinal` | `BIGINT` | the parent's ordinal |
+| `kind` | `VARCHAR` | `nesting`, the only kind today |
+
+The interchange is the root and has no row. The envelope loops (`group`, `transaction`) and
+every other loop of the spec have one. Ordinals and edges are never masked.
+
+```sql
+SELECT * FROM read_835('remittance.835', table_name := 'edges')
+WHERE child_loop IN ('2100', '2110')
+ORDER BY child_loop, child_ordinal;
+```
+
+```text
+┌────────────┬───────────────┬─────────────┬────────────────┬─────────┐
+│ child_loop │ child_ordinal │ parent_loop │ parent_ordinal │  kind   │
+│  varchar   │     int64     │   varchar   │     int64      │ varchar │
+├────────────┼───────────────┼─────────────┼────────────────┼─────────┤
+│ 2100       │             1 │ 2000        │              1 │ nesting │
+│ 2100       │             2 │ 2000        │              1 │ nesting │
+│ 2100       │             3 │ 2000        │              2 │ nesting │
+│ 2100       │             4 │ 2000        │              2 │ nesting │
+│ 2110       │             1 │ 2100        │              1 │ nesting │
+│ 2110       │             2 │ 2100        │              1 │ nesting │
+│ 2110       │             3 │ 2100        │              2 │ nesting │
+│ 2110       │             4 │ 2100        │              3 │ nesting │
+└────────────┴───────────────┴─────────────┴────────────────┴─────────┘
+```
+
+A loop name is a loop of the spec, not a table: `2100` is a claim and `2110` a service. A claim's
+parent loop is `2000`, the header number group, so a claim has no single edge to its payment; the
+`payment` column of `claims` gives that link.
+
 `packages` reads with a stack of package files of your own instead of a built-in (see
 [the columns without a file](#see-the-columns-without-a-file)):
 
@@ -55,7 +125,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments` or `diagnostics` |
+| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges` or `diagnostics` |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |

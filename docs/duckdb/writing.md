@@ -57,6 +57,9 @@ SELECT count(*) AS claims, sum(payment_amount) AS paid FROM read_835('out.835');
 - Temporary tables, views and the open transaction are visible.
 - The lists of several rows of the query concatenate into one interchange.
 - A table left out has no rows. A column left out is null.
+- Each row's parent comes from its reference columns (`payment`, `claim`, `service`), which hold
+  the parent's `row`. You may add the `edges` table as a field; see
+  [Write with the edges](#write-with-the-edges).
 
 ## Options
 
@@ -138,6 +141,35 @@ SELECT DISTINCT claim_id FROM read_835('released.835', delimiters := {'release':
 ```
 
 Without `delimiters`, `read_835` takes the delimiters from the ISA, and `A?*B` splits at the `*`.
+
+## Write with the edges
+
+`edges` is optional. Without it, the reference columns place every row. With it, the writer
+checks it and uses it:
+
+- An empty reference column of a loop table takes its value from the edges.
+- An edge whose child row is not in your tables is not used, so you may filter rows and keep the
+  whole `edges` table.
+- An edge whose child row is there and whose parent row is missing, or that disagrees with a
+  reference column, fails the `COPY` with its reason.
+
+```sql
+COPY (
+  SELECT {
+    'payments':             (SELECT list(t ORDER BY t."row") FROM payments t),
+    'claims':               (SELECT list(t ORDER BY t."row") FROM claims t),
+    'services':             (SELECT list(t ORDER BY t."row") FROM services t),
+    'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
+    'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t),
+    'edges':                (SELECT list(t) FROM read_835('remittance.835', table_name := 'edges') t)
+  }
+) TO 'out.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+                date DATE '2024-01-10', time TIME '09:00');
+```
+
+Only a table anchored on a loop takes an empty reference from the edges. `adjustments` and
+`provider_adjustments` keep their reference columns: an adjustment with an empty `service` is an
+adjustment of the claim.
 
 ## When COPY refuses
 

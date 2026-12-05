@@ -122,3 +122,19 @@ SELECT typeof(payment_format), octet_length(payment_format)
 FROM read_835('../oxedi_core/tests/samples/edi835_test_davisvision.RMT', table_name := 'payments', binary := true);
 ----
 BLOB	0
+
+# ---- edges: one row per loop instance that has a parent ----
+
+query TITIT
+SELECT child_loop, child_ordinal, parent_loop, parent_ordinal, kind
+FROM read_835('../oxedi_core/tests/fixtures/multi_claim_sample.txt', table_name := 'edges')
+WHERE child_loop IN ('2100', '2110')
+ORDER BY child_loop, child_ordinal;
+----
+2100	1	2000	1	nesting
+2100	2	2000	2	nesting
+2110	1	2100	1	nesting
+2110	2	2100	1	nesting
+2110	3	2100	2	nesting
+2110	4	2100	2	nesting
+2110	5	2100	2	nesting

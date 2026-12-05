@@ -64,10 +64,7 @@ pub(super) fn compile_syntax<E>(
 }
 
 /// Reads one rule and checks that the segment defines each of its positions.
-fn read_rule<E>(
-    text: &str,
-    elements: &BTreeMap<usize, E>,
-) -> Result<SyntaxRule, SyntaxRuleError> {
+fn read_rule<E>(text: &str, elements: &BTreeMap<usize, E>) -> Result<SyntaxRule, SyntaxRuleError> {
     let rule = read_syntax_rule(text)?;
     match rule
         .positions

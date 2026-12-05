@@ -108,6 +108,24 @@ impl Walk {
 
     fn segment(&mut self, before: &SegmentModel, after: &SegmentModel) {
         self.entries("elements", &before.elements, &after.elements, Walk::element);
+        self.syntax(&before.syntax, &after.syntax);
+    }
+
+    // A segment's syntax rules: each rule asks more of the data, so a list
+    // holding every rule of the base and more allows less, and one holding
+    // fewer and no new rule allows more.
+    fn syntax(&mut self, before: &[String], after: &[String]) {
+        let (before_text, after_text) = (json(before), json(after));
+        match (inclusion(after, before), inclusion(before, after)) {
+            (Ordering::Equal, _) => {}
+            (Ordering::Greater, _) => {
+                self.judged("syntax", Ordering::Greater, before_text, after_text)
+            }
+            (_, Ordering::Greater) => {
+                self.judged("syntax", Ordering::Less, before_text, after_text)
+            }
+            _ => self.changed("syntax", before_text, after_text),
+        }
     }
 
     // An element and, the same way, each of its components.

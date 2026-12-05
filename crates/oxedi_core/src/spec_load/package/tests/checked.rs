@@ -1,7 +1,7 @@
 use super::super::*;
 use super::{BASE, package};
-use crate::spec_load::{SpecError, SyntaxRuleError};
 use crate::spec_load::tests::{package_of, shipped};
+use crate::spec_load::{SpecError, SyntaxRuleError};
 
 const E: &str = "test/envelope/005010";
 const D: &str = "test/dictionary/005010";

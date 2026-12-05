@@ -21,10 +21,10 @@ class TransactionSetTest(unittest.TestCase):
     def test_a_loop_names_its_parent_and_trigger(self):
         package, _ = generated("several_codes.xml")
         self.assertEqual(
-            loop(package, "2000"), Loop("2000", "transaction", Trigger("LX", ()), (Occurrence("line_number", "LX", 10030),))
+            loop(package, "2000"), Loop("2000", ("transaction",), Trigger("LX", ()), (Occurrence("line_number", "LX", 10030),))
         )
         self.assertEqual(
-            (loop(package, "2100A").parent, loop(package, "2100A").trigger), ("2000", Trigger("NM1", ()))
+            (loop(package, "2100A").parent, loop(package, "2100A").trigger), (("2000",), Trigger("NM1", ()))
         )
         self.assertEqual(str(package.header.id), "oxedi/transaction-set/005010/997")
         self.assertEqual([str(base) for base in package.header.bases], ["oxedi/dictionary/005010"])
@@ -54,7 +54,9 @@ class TransactionSetTest(unittest.TestCase):
             (Occurrence("beginning", "BGN", 10200), Occurrence("reference", "REF", 10300), Occurrence("reference_2", "REF", 10300)),
         )
         self.assertEqual([written.name for written in package.spec.loops], ["2000A", "2300", "2000B"])
-        self.assertEqual([finding.kind for finding in findings], [FindingKind.LOOP_UNDER_TWO_PARENTS])
+        self.assertEqual(findings, ())
+        self.assertEqual(loop(package, "2300").parent, ("2000A", "2000B"))
+        self.assertEqual(package.header.format, 5)
 
     def test_a_loop_without_a_used_segment_is_refused(self):
         with self.assertRaises(PackageError) as raised:

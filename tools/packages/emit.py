@@ -15,6 +15,7 @@ from .model import (
     Guide,
     GuideLoop,
     GuideOccurrence,
+    GuideUnder,
     Header,
     Loop,
     Narrowing,
@@ -84,6 +85,11 @@ def _dictionary(spec: Dictionary, path: _Path) -> dict[str, Json]:
     return {"segments": _keyed(((s.id, _segment(s, at)) for s in sorted(spec.segments, key=lambda s: s.id)), at)}
 
 
+def _one_or_many(values: tuple[str, ...]) -> Json:
+    """One value as a text, several as a list."""
+    return values[0] if len(values) == 1 else list(values)
+
+
 def _trigger(trigger: Trigger, path: _Path) -> dict[str, Json]:
     at = path.child("where")
     where = {"where": _keyed(((str(position), value) for position, value in trigger.where), at)} if trigger.where else {}
@@ -97,7 +103,7 @@ def _placed(occurrences: Sequence[Occurrence], path: _Path) -> dict[str, Json]:
 
 def _loop(loop: Loop, path: _Path) -> dict[str, Json]:
     here = path.child(loop.name)
-    return {"parent": loop.parent, "trigger": _trigger(loop.trigger, here.child("trigger")), **_placed(loop.occurrences, here)}
+    return {"parent": _one_or_many(loop.parent), "trigger": _trigger(loop.trigger, here.child("trigger")), **_placed(loop.occurrences, here)}
 
 
 def _transaction_set(spec: TransactionSet, path: _Path) -> dict[str, Json]:
@@ -153,8 +159,25 @@ def _occurrences(occurrences: Sequence[GuideOccurrence], path: _Path) -> dict[st
     return {"occurrences": _keyed(((o.name, _said(o, at)) for o in occurrences), at)}
 
 
+def _differs(under: GuideUnder) -> dict[str, Json]:
+    usage: dict[str, Json] = {"usage": under.usage.value} if under.usage is not None else {}
+    return {**usage, **(_max(under.max) if under.max is not None else {})}
+
+
+def _under(loop: GuideLoop, path: _Path) -> dict[str, Json]:
+    """What differs under each later parent, keyed by the parent; none when nothing does."""
+    at = path.child("under")
+    return {"under": _keyed(((u.parent, _differs(u)) for u in loop.under), at)} if loop.under else {}
+
+
 def _guide_loop(loop: GuideLoop, path: _Path) -> dict[str, Json]:
-    return {"usage": loop.usage.value, **_max(loop.max), **_occurrences(loop.occurrences, path.child(loop.name))}
+    here = path.child(loop.name)
+    return {
+        "usage": loop.usage.value,
+        **_max(loop.max),
+        **_under(loop, here),
+        **_occurrences(loop.occurrences, here),
+    }
 
 
 def _narrowed(segment: SegmentNarrowing, path: _Path) -> dict[str, Json]:

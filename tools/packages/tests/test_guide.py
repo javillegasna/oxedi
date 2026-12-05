@@ -11,7 +11,7 @@ from tools.packages.maps.codes import read_code_sets
 from tools.packages.maps.dataele import read_data_elements
 from tools.packages.maps.model import Bounded, Unbounded
 from tools.packages.maps.reader import read_map
-from tools.packages.model import GuideOccurrence, GuideUsage, Narrowing, Qualifier
+from tools.packages.model import GuideOccurrence, GuideUnder, GuideUsage, Narrowing, Qualifier
 
 MAPS = pathlib.Path(__file__).parent / "maps"
 REQUIRED, SITUATIONAL = GuideUsage.REQUIRED, GuideUsage.SITUATIONAL
@@ -28,7 +28,11 @@ def changed(segment, without, numeric):
 def generated(name="qualified.xml", without="", numeric=""):
     """The guide of map `name` over its own dictionary, the segment `without` given no element
     there and the elements of the segment `numeric` typed as numbers."""
-    model = read_map(MAPS / name)
+    return guided(read_map(MAPS / name), without, numeric)
+
+
+def guided(model, without="", numeric=""):
+    """The same for a map already read."""
     base, _ = dictionary([model], read_data_elements(MAPS / "dataele.xml"))
     segments = tuple(changed(s, without, numeric) for s in base.spec.segments)
     base = dataclasses.replace(base, spec=dataclasses.replace(base.spec, segments=segments))
@@ -48,6 +52,14 @@ def occurrence(occurrences, name):
 
 
 class GuideTest(unittest.TestCase):
+    def test_a_loop_under_two_parents_says_under_the_second_what_differs(self):
+        package, findings = generated("twice_nested.xml")
+        claim = loop(package, "2300")
+        self.assertEqual((claim.usage, claim.max, claim.under), (SITUATIONAL, Bounded(100), (GuideUnder("2000B", REQUIRED, None),)))
+        self.assertEqual(package.header.format, 5)
+        self.assertEqual(loop(package, "2000B").under, ())
+        self.assertNotIn(FindingKind.LOOP_UNDER_TWO_PARENTS, [finding.kind for finding in findings])
+
     def test_usage_and_repeat_are_written_per_loop_and_occurrence(self):
         package, _ = generated()
         self.assertEqual(

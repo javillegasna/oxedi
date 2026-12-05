@@ -91,16 +91,15 @@ def test_the_837p_map_is_read_and_its_findings_are_the_known_kinds(tmp_path):
         "composite without components": 8,
         "dropped syntax rule": 3,
         "syntax rule not stated at every place": 1,
-        "loop under two parents": 27,
         "trigger on several codes": 3,
         "codes on a number": 4,
     }
 
 
 def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
-    # Valid means the packages load and resolve. Loop 2300 is written once, under 2000B, so a
-    # claim under a patient is read as the subscriber's with no diagnostic; and the three loops
-    # reported as opening on several codes take any NM1 their siblings do not name.
+    # Valid means the packages load and resolve. Loop 2300 is written once, with the subscriber
+    # and the patient as its parents; the three loops reported as opening on several codes take
+    # any NM1 their siblings do not name.
     generate(tmp_path, [MAP_835, MAP_837P])
     report = validate(tmp_path, "837", "837/X222A1")
     assert isinstance(report, Valid), report
@@ -110,6 +109,8 @@ def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
         "oxedi/transaction-set/005010/837",
         "oxedi/guide/005010/837/X222A1",
     ]
+    transaction_set = json.loads((tmp_path / "transaction-set/005010/837.json").read_text())
+    assert transaction_set["spec"]["loops"]["2300"]["parent"] == ["2000B", "2000C"]
 
 
 @dataclass(frozen=True)

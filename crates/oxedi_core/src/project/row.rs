@@ -86,6 +86,10 @@ pub(super) struct TableState {
     pub(super) collect: bool,
     /// Whether the table has columns to mask before a row is appended.
     pub(super) masked: bool,
+    /// The table and the column of `columns` whose value seeds the date
+    /// shift of a row: the table's own seed column, else that of the nearest
+    /// table above that declares one; set by the mask.
+    pub(super) seed: Option<(usize, usize)>,
     pub(super) table: Table,
 }
 
@@ -151,6 +155,11 @@ impl TableState {
         } else {
             Push::Cells
         }
+    }
+
+    /// The open row, when an instance of an anchor loop is open.
+    pub(super) fn open_row(&self) -> Option<&Row> {
+        self.open.then_some(&self.row)
     }
 
     /// Where `watcher`'s column takes its value in this table: `None` when

@@ -175,6 +175,7 @@ impl<'s> Projector<'s> {
                 kept: true,
                 collect: true,
                 masked: false,
+                seed: None,
                 table,
             });
         }

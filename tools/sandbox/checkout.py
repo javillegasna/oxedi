@@ -26,8 +26,11 @@ def git(repo: Path, *args: str) -> bytes:
 
 
 def listed_files(checkout: Path) -> list[str]:
-    """Tracked files and untracked files git does not ignore, relative, each once, that exist."""
-    names = git(checkout, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split(b"\0")
+    """Tracked files, those of checked-out submodules included, and untracked files git does not
+    ignore, relative, each once, that exist. git refuses --others with --recurse-submodules, hence
+    two calls."""
+    tracked = git(checkout, "ls-files", "-z", "--cached", "--recurse-submodules")
+    names = (tracked + git(checkout, "ls-files", "-z", "--others", "--exclude-standard")).split(b"\0")
     unique = dict.fromkeys(os.fsdecode(name) for name in names if name)
     return [name for name in unique if os.path.lexists(checkout / name)]
 

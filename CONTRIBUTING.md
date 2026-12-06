@@ -389,6 +389,20 @@ Load a local build with `duckdb -unsigned` and
 `LOAD 'build/release/extension/oxedi/oxedi.duckdb_extension';`. `description.yml` in
 `crates/oxedi_duckdb` is the descriptor for the community repository.
 
+The build for DuckDB-WASM runs in the sandbox's wasm shell, which brings Emscripten and the
+`wasm32-unknown-emscripten` target; the extension lands in `build/wasm_eh/extension/oxedi/`, which
+the sandbox keeps in its storage:
+
+```bash
+make sandbox CMD="make duckdb-wasm" TOOLS=wasm                # oxedi.duckdb_extension.wasm
+make sandbox CMD="make duckdb-wasm-size-check" TOOLS=wasm     # gzipped size against wasm-size.txt
+```
+
+`make duckdb-wasm` first checks that `emcc` is the Emscripten version DuckDB's extension-ci-tools
+pin. The size check fails when the gzipped extension is more than `ALLOWED_GROWTH_PERCENT` of
+`crates/oxedi_duckdb/scripts/duckdb_wasm.py` above the size in `crates/oxedi_duckdb/wasm-size.txt`;
+when the growth is wanted, `make duckdb-wasm-size-record` (in the sandbox too) writes the new size, to commit with the change.
+
 ## Browser viewer
 
 The viewer (`viewer/`) is a static page that runs the core as WebAssembly (`crates/oxedi_wasm`,
@@ -551,8 +565,8 @@ sequenceDiagram
 
 **What stays on the host.** Targets that need `git`, the network or tools the shells do not
 hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, the publishing targets,
-and the DuckDB and docs targets. How a run works, its variables and its storage are in
-[tools/sandbox/README.md](tools/sandbox/README.md).
+and the DuckDB (except `make duckdb-wasm` and its checks) and docs targets. How a run works, its
+variables and its storage are in [tools/sandbox/README.md](tools/sandbox/README.md).
 
 ## Releases
 

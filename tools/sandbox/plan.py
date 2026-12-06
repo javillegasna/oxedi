@@ -19,13 +19,13 @@ HOME = "/tmp/home"
 CARGO_HOME = "/sandbox/cargo"
 # What each shell keeps between runs: a folder of the checkout's storage at its place in the container.
 # node_modules sits outside /work, since a mount point docker makes in /work/ui is not the user's:
-# the scripts link ui/node_modules to it.
+# the scripts link ui/node_modules to it. build holds the DuckDB extension the wasm shell builds.
 KEPT = {"target": "/work/target", "venv": "/work/.venv", "venv-docs": "/work/.venv-docs",
-        "node_modules": "/sandbox/node_modules"}
+        "node_modules": "/sandbox/node_modules", "build": "/work/build"}
 KEPT_BY_TOOLS = {
     Tools.DEFAULT: ("target", "venv"),
     Tools.VIEWER: ("target", "venv", "venv-docs", "node_modules"),
-    Tools.WASM: ("target", "venv"),
+    Tools.WASM: ("target", "venv", "build"),
 }
 
 

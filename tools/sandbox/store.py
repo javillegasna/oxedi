@@ -4,7 +4,7 @@
       shared/cargo, shared/uv, shared/bun   download caches every checkout shares
       shared/env/<tools>-<key>.sh           a dev shell's environment, keyed by the flake's files
       checkouts/<name>-<hash>/              one checkout: its worktree path, lock, file list, patch,
-                                            and target, venvs and node_modules kept between runs
+                                            and target, venvs, node_modules and build kept between runs
       prs/<number>/                         the clone `make sandbox-pr` tests
 """
 
@@ -49,7 +49,7 @@ class CheckoutStore:
         return sorted(self.out.glob("change-*.patch")) if self.out.is_dir() else []
 
     def kept(self, name: str) -> Path:
-        """A directory kept between runs (target, venv, venv-docs, node_modules)."""
+        """A directory kept between runs (target, venv, venv-docs, node_modules, build)."""
         return self.root / name
 
     def prepare(self, checkout: Path, kept: tuple[str, ...]) -> None:

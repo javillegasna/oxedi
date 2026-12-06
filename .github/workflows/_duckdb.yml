@@ -1,7 +1,8 @@
 name: DuckDB
 
 # The DuckDB extension: descriptor version, build, SQLLogicTest and the oracle against
-# oxedi.parse_file, once per DuckDB leg. Called by ci.yml (stable, latest) and nightly.yml (all).
+# oxedi.parse_file, once per DuckDB leg, and the DuckDB-WASM build with its size alarm. Called by
+# ci.yml (stable, latest) and nightly.yml (all).
 on:
   workflow_call:
     inputs:
@@ -75,3 +76,30 @@ jobs:
         run: make test_release DUCKDB_TEST_VERSION="$TEST_VERSION"
       - name: Oracle against oxedi.parse_file
         run: make duckdb-oracle
+
+  wasm:
+    name: wasm_eh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      # The Emscripten version is the one DuckDB's extension-ci-tools pin, read from the submodule.
+      - name: Emscripten pin
+        id: pin
+        run: |
+          version=$(python3 -I crates/oxedi_duckdb/scripts/duckdb_wasm.py pin)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+        with:
+          version: ${{ steps.pin.outputs.version }}
+      - uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-emscripten
+          cache-key: duckdb-wasm
+          workspaces: crates/oxedi_duckdb -> crates/oxedi_duckdb/target
+      - name: Build the extension for DuckDB-WASM
+        run: make duckdb-wasm
+      - name: Size alarm
+        run: make duckdb-wasm-size-check

@@ -11,6 +11,13 @@ path filters; a change under `.github/` runs Rust, and a change to the composite
 `.github/actions/` runs every area. A draft pull request runs Rust only; the other areas start
 when it is marked ready for review. A new push to a pull request cancels its running checks.
 
+The DuckDB area also builds the extension for DuckDB-WASM (`wasm_eh`): its `wasm_eh` job reads the
+Emscripten version from the `setup-emsdk` step of DuckDB's extension-ci-tools (the submodule),
+installs that version and Rust with the `wasm32-unknown-emscripten` target, runs
+`make duckdb-wasm`, then `make duckdb-wasm-size-check`, which fails when the gzipped extension is
+more than the growth the script allows (`ALLOWED_GROWTH_PERCENT`) above the size recorded in
+`crates/oxedi_duckdb/wasm-size.txt`.
+
 `nightly.yml` runs every area on `master` each night, whatever changed, plus the DuckDB
 pre-release leg (`next`), which reports and does not block. Its `pyx12-next` leg runs the pyx12
 tests against the newest pyx12, also without blocking, and its summary names the installed and

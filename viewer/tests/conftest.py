@@ -38,10 +38,15 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 def chromium_launch_args(launch_args: dict, environ: Mapping[str, str]) -> dict:
     """Adds --no-sandbox only when OXEDI_CHROMIUM_NO_SANDBOX is exactly "1", which only the sandbox
-    image sets: the container is the sandbox there. Existing args are kept."""
-    if environ.get("OXEDI_CHROMIUM_NO_SANDBOX") != "1":
-        return launch_args
-    return {**launch_args, "args": [*launch_args.get("args", []), "--no-sandbox"]}
+    sets: the container is the sandbox there. Launches OXEDI_CHROMIUM_EXECUTABLE when the
+    environment names one (the sandbox's Nix shell does: its browser is not the revision the pinned
+    Playwright would download). Existing args are kept."""
+    result = dict(launch_args)
+    if "OXEDI_CHROMIUM_EXECUTABLE" in environ:
+        result["executable_path"] = environ["OXEDI_CHROMIUM_EXECUTABLE"]
+    if environ.get("OXEDI_CHROMIUM_NO_SANDBOX") == "1":
+        result["args"] = [*launch_args.get("args", []), "--no-sandbox"]
+    return result
 
 
 @pytest.fixture(scope="session")

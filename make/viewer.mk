@@ -5,8 +5,9 @@
 # The module is built for the browser with size-first release settings passed as environment
 # variables, so native release builds (wheels, the DuckDB extension) keep the workspace profile.
 # The wasm-bindgen CLI must be the exact version Cargo.lock resolves for the crate; CI reads it
-# from wasm-bindgen-version too. Expanded only by the recipes that use it. The wasm recipe empties
-# viewer/pkg instead of removing it, since the sandbox mounts its own directory there.
+# from wasm-bindgen-version too. Expanded only by the recipes that use it. The target's standard
+# library is looked for where rustc keeps it, so a toolchain without rustup (the sandbox's Nix
+# shell) passes when it carries the target; rustup adds it otherwise.
 WASM_TARGET     := wasm32-unknown-unknown
 WASM_BUILT      := target/$(WASM_TARGET)/release/oxedi_wasm.wasm
 VIEWER_PKG      := viewer/pkg
@@ -20,7 +21,7 @@ wasm-bindgen-version: ## print the wasm-bindgen version Cargo.lock resolves for 
 # wasm-opt keeps functions with one caller apart (--one-caller-inline-max-function-size 0): gzip
 # compresses the un-inlined code better, and the module is gated on its gzipped size.
 wasm: ## build the viewer's WebAssembly module into viewer/pkg
-	@rustup target list --installed | grep -qx '$(WASM_TARGET)' || rustup target add $(WASM_TARGET)
+	@test -d "$$(rustc --print target-libdir --target $(WASM_TARGET))" || rustup target add $(WASM_TARGET)
 	@v=$$(wasm-bindgen --version 2>/dev/null | cut -d' ' -f2); \
 	  test "$$v" = "$(WASM_BINDGEN_VERSION)" || { echo "wasm: wasm-bindgen $(WASM_BINDGEN_VERSION) is required (Cargo.lock) but found '$${v:-none}'; install it with: cargo install wasm-bindgen-cli --version $(WASM_BINDGEN_VERSION) --locked"; exit 1; }
 	@command -v wasm-opt >/dev/null || { echo "wasm: wasm-opt not found; install binaryen (https://github.com/WebAssembly/binaryen/releases) and put wasm-opt on PATH"; exit 1; }

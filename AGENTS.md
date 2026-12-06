@@ -51,19 +51,16 @@ Rules for every change and refactor, checked by implementers and reviewers alike
 
 - Each implementer works in its own worktree of the feature branch, never in the main checkout.
 - Every command that runs project or dependency code runs as `make sandbox CMD="..."`:
-  `make gates`, `make py-test`, `make viewer-test` (with `IMAGE=viewer`) and a single
+  `make gates`, `make py-test`, `make viewer-test` (with `TOOLS=viewer`) and a single
   `cargo test` alike. Only the targets `CONTRIBUTING.md` lists under "What stays on the host" run
-  on the host, and so does `.github/scripts/lint.sh`, which runs the sandbox's own tests: they
-  need `git`, which the sandbox image does not carry.
+  on the host, and so does `.github/scripts/lint.sh`, which runs the sandbox's own tests.
 - Docker commands use the rootful daemon for that command only, as
   `env -u DOCKER_HOST DOCKER_HOST=unix:///var/run/docker.sock make sandbox CMD="..."`; never
   change the shell's or Docker's configuration. When that daemon does not answer, the agent stops
   and asks the owner to start it.
-- One sandbox run per worktree at a time: a second one is refused while the first runs. Do not
-  commit while a run of the same worktree is in progress, since its audit reports the change.
-- A run that changed the checkout exits 3: read `git status` and `git diff` before running anything
-  from it. While a path it left stays unreviewed, the next run and every `make` refuse: revert or
-  remove the path, or `git add` it once reviewed ([the audit](tools/sandbox/README.md#the-audit)).
+- One sandbox run per worktree at a time: a second one is refused while the first runs.
+- A run never writes the checkout: what it changed (a regenerated golden, a formatted file) comes
+  back as a patch whose path it prints with the `git apply` line. Read the patch, then apply it.
 - Implementers run in parallel only when the work is split into batches with no file in common,
   each in its own worktree; they are integrated in batch order.
 

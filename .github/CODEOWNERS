@@ -17,5 +17,7 @@
 /docs/requirements.txt @javillegasna
 **/build.rs @javillegasna
 /rust-toolchain.toml @javillegasna
+/flake.nix @javillegasna
+/flake.lock @javillegasna
 **/package.json @javillegasna
 **/bun.lock @javillegasna

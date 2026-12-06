@@ -45,7 +45,7 @@ produced, and on a produced one that is missing.
 | `golden/write/written.sha256.txt` | `write_roundtrip` | The sha256 of the bytes written from the tables of each file that reads clean, or reads with only the findings the suite allows, one line per file: writing from tables read another way gives the same bytes. |
 | `crates/oxedi_py/tests/golden/pyx12/` | `test_pyx12_golden.py` (pytest) | What `oxedi.pyx12.validate` finds in each file but the ISA-less fragment: level, X12 code, segment, element, component, datum and message, in the order `validate` returns them. |
 
-The Python goldens live next to the Python tests so the suite carries them when it runs from a copy. The sandbox audit lists the regenerated files, which is expected; `git add` keeps them.
+The Python goldens live next to the Python tests so the suite carries them when it runs from a copy. In the sandbox the regenerated files come back in the run's patch; apply it to keep them.
 
 ## Suites
 

@@ -1,6 +1,8 @@
 //! `parse`: one pass over a whole file, with the GIL released.
 
-use oxedi_core::api::{self, DelimiterChoice, LeadingTrivia, ReadOptions, SpecChoice};
+use oxedi_core::api::{
+    self, DelimiterChoice, LeadingTrivia, ReadOptions, ReadingError, SpecChoice,
+};
 
 use pyo3::buffer::PyBuffer;
 use pyo3::exceptions::PyTypeError;
@@ -13,8 +15,8 @@ use crate::diagnostic;
 use crate::document::{ParseError, PyDelimiters, PyDocument};
 use crate::mask::PyMask;
 use crate::native;
-use crate::spec::{HeldSpec, PySpec};
-use crate::tables::PyTables;
+use crate::spec::{HeldSpec, PySpec, SpecError};
+use crate::tables::{PyTableSet, PyTables};
 
 /// Copies the input exactly once into memory Rust owns. Any object with the
 /// buffer protocol is accepted (`bytes`, `bytearray`, `memoryview`, `mmap`).
@@ -131,12 +133,15 @@ pub const DELIMITERS_FROM_HEADER: DelimitersArg = Choice::Auto(PyDelimitersAuto)
 /// of the version the file declares is used, else the default one; with
 /// `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
 /// With `mask`, the patient data of the tables and diagnostics is hidden.
-/// A file that declares none of the spec's versions and whose transaction
-/// header holds a code the spec does not read there (an 837 read with an 835
-/// spec) raises `ParseError`.
+/// `tables` is the set the reading fills: `TableSet.DECLARED` by default, or
+/// `TableSet.ALL` for the automatic tables too, derived when first asked for;
+/// a spec that cannot derive them raises `SpecError`. A file that declares
+/// none of the spec's versions and whose transaction header holds a code the
+/// spec does not read there (an 837 read with an 835 spec) raises
+/// `ParseError`.
 #[gen_stub_pyfunction]
 #[pyfunction]
-#[pyo3(signature = (data, spec = SPEC_FROM_FILE, delimiters = DELIMITERS_FROM_HEADER, mask = None))]
+#[pyo3(signature = (data, spec = SPEC_FROM_FILE, delimiters = DELIMITERS_FROM_HEADER, mask = None, tables = PyTableSet::DECLARED))]
 pub fn parse(
     py: Python<'_>,
     #[gen_stub(override_type(type_repr = "typing_extensions.Buffer", imports = ("typing_extensions",)))]
@@ -144,6 +149,7 @@ pub fn parse(
     spec: SpecArg,
     delimiters: DelimitersArg,
     mask: Option<&Bound<'_, PyMask>>,
+    tables: PyTableSet,
 ) -> PyResult<PyParseResult> {
     let bytes = copy_input("parse", data)?;
     let options_spec = spec.or(SpecChoice::Declared, |spec| SpecChoice::Given(spec.inner));
@@ -151,20 +157,42 @@ pub fn parse(
         DelimiterChoice::Given(given.inner)
     });
     let mask = mask.map(|mask| mask.get().inner.clone());
-    let reading = py
-        .detach(|| {
-            let options = ReadOptions {
-                spec: options_spec,
-                delimiters: options_delimiters,
-                mask: mask.as_ref(),
-            };
-            let reading = api::read(bytes, options).map_err(|err| err.to_string())?;
-            api::check_transaction(reading.spec.spec(), &reading.document)
-                .map_err(|err| err.to_string())?;
-            Ok::<_, String>(reading)
-        })
-        .map_err(ParseError::new_err)?;
+    let read = py.detach(|| {
+        let options = ReadOptions {
+            spec: options_spec,
+            delimiters: options_delimiters,
+            mask: mask.as_ref(),
+        };
+        let reading = api::read_with(bytes, options, tables.0).map_err(Refusal::Reading)?;
+        api::check_transaction(reading.spec.spec(), &reading.document)
+            .map_err(|err| Refusal::Parse(err.to_string()))?;
+        Ok::<_, Refusal>(reading)
+    });
+    let reading = read.map_err(PyErr::from)?;
     PyParseResult::new(py, reading)
+}
+
+/// Why a parse is refused: the text of a file that cannot be read, or the
+/// reading's own error.
+enum Refusal {
+    Parse(String),
+    Reading(ReadingError),
+}
+
+impl From<Refusal> for PyErr {
+    /// A file that cannot be read is a `ParseError`; a spec that cannot
+    /// derive its automatic tables is a `SpecError`, both with the core's text.
+    fn from(refusal: Refusal) -> PyErr {
+        match refusal {
+            Refusal::Parse(text) => ParseError::new_err(text),
+            Refusal::Reading(ReadingError::Document(error)) => {
+                ParseError::new_err(error.to_string())
+            }
+            Refusal::Reading(ReadingError::Automatic(error)) => {
+                SpecError::new_err(error.to_string())
+            }
+        }
+    }
 }
 
 impl PyParseResult {

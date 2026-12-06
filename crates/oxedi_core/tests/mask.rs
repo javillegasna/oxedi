@@ -2,10 +2,13 @@
 //! spec it selects: the same tables, columns and rows as without a mask, the
 //! columns the spec does not flag unchanged, the flagged ones deterministic
 //! per key, and no original value of a flagged column left in any cell or
-//! diagnostic text.
+//! diagnostic text. Every table of the 837P fixtures, the automatic ones
+//! included, keeps its identity masked, and an automatic column is a token or
+//! empty.
 
 mod common;
 
+use oxedi_core::spec_load::derivation;
 use std::collections::BTreeSet;
 
 use oxedi_core::value::{date_display, days_from_civil};
@@ -15,7 +18,7 @@ use oxedi_core::{
     document::Document,
     mask::Mask,
     process::Processor,
-    spec::{Spec, spec_schema},
+    spec::{Spec, TableSet, table_schema},
     vocabulary::{DateMode, Phi},
 };
 
@@ -139,12 +142,15 @@ fn a_mask_leaves_edges_and_identity_as_read() {
     for (name, bytes, delims) in common::fixtures_837p_all() {
         let spec = common::builtin_837p(name, &bytes, delims);
         let document = Document::with_delimiters(&bytes[..], delims).unwrap();
-        let (plain, _) = Processor::run(spec, &document, None);
-        let (masked, _) = Processor::run(spec, &document, Some(&mask));
+        let (plain, _) =
+            Processor::run_with(spec, &document, None, TableSet::All, derivation()).unwrap();
+        let (masked, _) =
+            Processor::run_with(spec, &document, Some(&mask), TableSet::All, derivation()).unwrap();
         let edges = common::edges(&plain);
         assert!(!edges.is_empty(), "{name}: edges to compare");
         assert_eq!(common::edges(&masked), edges, "{name}");
-        for schema in spec_schema(spec) {
+        let every = spec.tables_of(TableSet::All).unwrap();
+        for schema in every.iter().map(|table| table_schema(spec, table)) {
             let (before, after) = (named(&plain, &schema.name), named(&masked, &schema.name));
             let identity = schema.columns.iter().filter(|column| {
                 column.parent.is_some() || column.name == "row" || column.name == "segment"
@@ -162,6 +168,29 @@ fn a_mask_leaves_edges_and_identity_as_read() {
             }
         }
     }
+}
+
+#[test]
+fn a_masked_automatic_column_is_a_token_or_empty() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let bytes = common::load_fixture_837p("two_subscribers.837");
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
+    let spec = common::builtin_837p("two_subscribers.837", &bytes, delims);
+    let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+    let (masked, _) =
+        Processor::run_with(spec, &document, Some(&mask), TableSet::All, derivation()).unwrap();
+    let cells = |table: &str, column: &str| {
+        let data = named(&masked, table).column(column).unwrap();
+        (0..data.len())
+            .map(|row| data.render(row).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let token = |value: &[u8]| String::from_utf8(mask.text(Phi::Id, value).to_vec()).unwrap();
+    assert_eq!(
+        cells("2000B", "subscriber_name_nm103"),
+        [token(b"TESTPERSON"), token(b"SAMPLEPERSON")]
+    );
+    assert_eq!(cells("2300", "claim_information_clm02"), ["∅"; 3]);
 }
 
 #[test]

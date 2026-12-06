@@ -8,18 +8,22 @@
 //! and [`Processor::with_mask`] mask the columns the spec flags as patient
 //! data and the datums of every diagnostic, the checker's included, read from
 //! a place such a column reads (see [`Projector::with_mask`]); `None` masks
-//! nothing.
+//! nothing. [`Processor::with_set`] and [`Processor::run_with`] fill the
+//! tables of a [`TableSet`], the automatic ones included for
+//! [`TableSet::All`].
+//!
+//! It also holds [`ReadingError`], why a read of a whole file cannot be made.
 
 use crate::check::StructureChecker;
 use crate::column::Tables;
 use crate::delimiters::Delimiters;
 use crate::diagnostic::Diagnostic;
-use crate::document::Document;
+use crate::document::{Document, DocumentError};
 use crate::engine::{Event, LoopEngine};
 use crate::mask::Mask;
 use crate::project::Projector;
 use crate::segment::Segment;
-use crate::spec::{Spec, UnknownTable};
+use crate::spec::{AutomaticTablesError, Derivation, NamedTablesError, Spec, TableSet};
 
 /// What one segment, or the end of the stream, produced.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -39,6 +43,18 @@ impl Output {
         &self.diagnostics
     }
 }
+
+/// Why a read of a whole file cannot be made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReadingError {
+    /// The bytes cannot be indexed as a document.
+    Document(DocumentError),
+    /// The read asks for every table, and the spec cannot derive its
+    /// automatic tables.
+    Automatic(AutomaticTablesError),
+}
+
+impl std::error::Error for ReadingError {}
 
 /// The loop engine, the structure checker and the projector, fed together.
 #[derive(Debug, Clone)]
@@ -61,20 +77,39 @@ impl<'s> Processor<'s> {
         }
     }
 
+    /// A processor whose projector fills the tables of `set`; see
+    /// [`Projector::with_set`]. The events and the diagnostics are those of
+    /// [`Processor::new`]. Why the automatic tables of [`TableSet::All`]
+    /// cannot be derived is an [`AutomaticTablesError`].
+    pub fn with_set(
+        spec: &'s Spec,
+        delimiters: &Delimiters,
+        set: TableSet,
+        derivation: Derivation,
+    ) -> Result<Self, AutomaticTablesError> {
+        Ok(Self {
+            engine: LoopEngine::new(spec),
+            checker: StructureChecker::new(spec, delimiters),
+            projector: Projector::with_set(spec, delimiters, set, derivation)?,
+            output: Output::default(),
+        })
+    }
+
     /// A processor whose projector fills only the tables named in `names`;
     /// see [`Projector::with_tables`]. The events and the diagnostics are
     /// those of [`Processor::new`], except a text value too large to store
-    /// in a table left out, which is not reported. A name the spec does not
-    /// define is an [`UnknownTable`].
+    /// in a table left out, which is not reported. A name no table has, or an
+    /// automatic table the spec cannot derive, is a [`NamedTablesError`].
     pub fn with_tables(
         spec: &'s Spec,
         delimiters: &Delimiters,
         names: &[&str],
-    ) -> Result<Self, UnknownTable> {
+        derivation: Derivation,
+    ) -> Result<Self, NamedTablesError> {
         Ok(Self {
             engine: LoopEngine::new(spec),
             checker: StructureChecker::new(spec, delimiters),
-            projector: Projector::with_tables(spec, delimiters, names)?,
+            projector: Projector::with_tables(spec, delimiters, names, derivation)?,
             output: Output::default(),
         })
     }
@@ -161,17 +196,33 @@ impl<'s> Processor<'s> {
             .run_document(document)
     }
 
+    /// Processes a whole document as [`Processor::run`] does, filling the
+    /// tables of `set`. Why the automatic tables of [`TableSet::All`] cannot
+    /// be derived is an [`AutomaticTablesError`].
+    pub fn run_with(
+        spec: &Spec,
+        document: &Document<'_>,
+        mask: Option<&Mask>,
+        set: TableSet,
+        derivation: Derivation,
+    ) -> Result<(Tables, Vec<Diagnostic>), AutomaticTablesError> {
+        let processor = Processor::with_set(spec, document.delimiters(), set, derivation)?;
+        Ok(processor.with_mask(mask).run_document(document))
+    }
+
     /// Processes a whole document as [`Processor::run`] does, filling only
     /// the tables named in `names` and collecting no diagnostics. Each table
     /// it returns holds the rows `run` gives that table with the `mask`
-    /// given to `run`. A name the spec does not define is an [`UnknownTable`].
+    /// given to `run`. A name no table has, or an automatic table the spec
+    /// cannot derive, is a [`NamedTablesError`].
     pub fn run_tables(
         spec: &Spec,
         document: &Document<'_>,
         names: &[&str],
         mask: Option<&Mask>,
-    ) -> Result<Tables, UnknownTable> {
-        let processor = Processor::with_tables(spec, document.delimiters(), names)?;
+        derivation: Derivation,
+    ) -> Result<Tables, NamedTablesError> {
+        let processor = Processor::with_tables(spec, document.delimiters(), names, derivation)?;
         Ok(processor.with_mask(mask).run_document_tables(document))
     }
 

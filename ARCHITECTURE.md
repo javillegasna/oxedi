@@ -449,8 +449,8 @@ spec.
 
 Most JSON keys keep their name in code (`TableDef::loops`, `LoopDef::end`). A table's `ref`
 becomes `TableDef::reference`, the name child rows use to point at it. Comments, helpers and a
-few error types use two more words: a table's `loops` are its **anchor** loops
-(`AnchorChains`), and a loop's `end` segment is its **closer**.
+few error types use two more words: a table's `loops` are its **anchor** loops,
+and a loop's `end` segment is its **closer**.
 
 Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-keys-reference).
 

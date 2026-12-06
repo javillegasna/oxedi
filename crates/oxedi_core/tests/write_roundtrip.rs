@@ -11,8 +11,13 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use oxedi_core::column::{Cell, Table, Tables};
+use oxedi_core::spec_load::derivation;
 use oxedi_core::write::{Envelope, WriteError, write, write_with_findings};
-use oxedi_core::{document::Document, process::Processor, spec::Spec};
+use oxedi_core::{
+    document::Document,
+    process::Processor,
+    spec::{Spec, TableSet},
+};
 use sha2::{Digest, Sha256};
 
 /// The files that read without a diagnostic.
@@ -142,6 +147,33 @@ fn clean_files_write_back_to_the_same_tables() {
         let rows: usize = tables.iter().map(|table| table.len()).sum();
         println!("{name}: {rows} rows, {} bytes written", written.len());
     }
+}
+
+#[test]
+fn an_automatic_table_given_to_the_writer_is_refused() {
+    let (five, four) = common::builtins();
+    let bytes = common::load_fixture("balanced_5010_sample.txt");
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
+    let spec = common::select(&five, &four, &bytes, delims);
+    let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+    let every = Processor::run_with(spec, &document, None, TableSet::All, derivation());
+    let (tables, _) = every.unwrap();
+    // The first automatic table in the reading's order.
+    let table = "1000A_additional_payer_identification".to_string();
+    assert_eq!(
+        write(spec, &tables, &envelope()),
+        Err(WriteError::AutomaticTable { table })
+    );
+}
+
+#[test]
+fn a_name_no_table_has_given_to_the_writer_stays_unknown() {
+    let spec = Spec::builtin_835();
+    let tables = Tables::new(vec![Table::new("nope", Vec::new())]);
+    let Err(WriteError::UnknownTable(unknown)) = write(&spec, &tables, &envelope()) else {
+        panic!("a name no table has is an unknown table");
+    };
+    assert_eq!(unknown.name, "nope");
 }
 
 #[test]

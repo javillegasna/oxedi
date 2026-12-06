@@ -5,12 +5,14 @@
 //! it built.
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use super::balance::compile_balancing;
 use super::build_copies::plan_copies;
 use super::build_loops::{check_control_fields, compile_loop, held_segments};
 use super::build_occurrences::{check_trigger, compile_occurrences};
 use super::compile::compile_tables;
+use super::derive::check_loop_names;
 use super::error::SpecError;
 use super::hierarchy::compile_hierarchy;
 use super::model::{SegmentModel, SpecModel, VersionModel};
@@ -130,7 +132,7 @@ struct Build<'m> {
 type Step = fn(&mut Build<'_>) -> Result<(), SpecError>;
 
 /// The compile steps, in the order they run.
-const STEPS: [Step; 15] = [
+const STEPS: [Step; 16] = [
     compile_loop_headers,
     link_loops,
     compile_segment_section,
@@ -141,6 +143,7 @@ const STEPS: [Step; 15] = [
     compile_version_section,
     check_trigger_ambiguity,
     compile_table_section,
+    check_loop_names_step,
     compile_place_section,
     index_reads,
     compile_balancing_section,
@@ -225,6 +228,7 @@ impl<'m> Build<'m> {
                 segments: BTreeMap::new(),
                 hierarchies: BTreeMap::new(),
                 tables: Vec::new(),
+                every: OnceLock::new(),
                 reads: ReadIndex::default(),
                 balancing: Vec::new(),
                 summaries: Vec::new(),
@@ -350,8 +354,12 @@ fn compile_table_section(build: &mut Build<'_>) -> Result<(), SpecError> {
     Ok(())
 }
 
+fn check_loop_names_step(build: &mut Build<'_>) -> Result<(), SpecError> {
+    check_loop_names(&build.spec)
+}
+
 fn compile_place_section(build: &mut Build<'_>) -> Result<(), SpecError> {
-    let places = place_columns(&build.spec);
+    let places = place_columns(&build.spec, build.spec.tables());
     for (def, places) in build.spec.tables.iter_mut().zip(places) {
         def.places = places;
     }
@@ -359,7 +367,7 @@ fn compile_place_section(build: &mut Build<'_>) -> Result<(), SpecError> {
 }
 
 fn index_reads(build: &mut Build<'_>) -> Result<(), SpecError> {
-    build.spec.reads = ReadIndex::build(&build.spec);
+    build.spec.reads = ReadIndex::build(&build.spec, build.spec.tables(), 0);
     Ok(())
 }
 

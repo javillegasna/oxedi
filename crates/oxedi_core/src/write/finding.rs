@@ -148,6 +148,12 @@ pub enum WriteError {
     Plan(PlanError),
     /// A table the spec does not define.
     UnknownTable(UnknownTable),
+    /// An automatic table, which writing does not read: it reads the
+    /// declared tables and `edges`.
+    AutomaticTable {
+        /// The table's name.
+        table: String,
+    },
     /// A column the spec's table does not have.
     UnknownColumn(UnknownColumn),
     /// A column whose type is not the one the spec gives it.
@@ -295,6 +301,7 @@ impl std::error::Error for WriteError {
         match self {
             WriteError::Plan(_)
             | WriteError::UnknownTable(_)
+            | WriteError::AutomaticTable { .. }
             | WriteError::UnknownColumn(_)
             | WriteError::ColumnType { .. }
             | WriteError::SameDelimiter { .. }

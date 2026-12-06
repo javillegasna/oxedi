@@ -456,3 +456,86 @@ fn copies_too_large_displays_the_loop_and_the_limit() {
         "loop \"claim\" would take the spec past a weight of 65536, counting each copy of a loop under each copy of each parent as one, plus one for each occurrence, element entry and code its trigger and occurrences list: give it, or the loops above it, fewer parents, or the copied loops fewer occurrences, entries and codes",
     );
 }
+
+#[test]
+fn automatic_tables_errors_display_the_table_the_column_and_what_to_do() {
+    let from = |loop_name: &str| {
+        Box::new(DerivedFrom::Occurrence {
+            loop_name: loop_name.into(),
+            occurrence: "name".into(),
+        })
+    };
+    let cases = [
+        (
+            AutomaticTablesError::NameOfAutomaticTable {
+                name: "claim".into(),
+            },
+            "table \"claim\": the name \"claim\" is taken by an automatic table, which each loop that repeats and each segment that repeats inside a loop gets; choose another name",
+        ),
+        (
+            AutomaticTablesError::DerivedTwice {
+                table: "claim".into(),
+                name: "name_nm01".into(),
+                first: from("claim"),
+                second: from("payer"),
+            },
+            "automatic table \"claim\" column \"name_nm01\": the automatic name \"name_nm01\" is derived from occurrence \"name\" of loop \"claim\" and from occurrence \"name\" of loop \"payer\"; rename one of them",
+        ),
+        (
+            AutomaticTablesError::DerivedTwice {
+                table: "a".into(),
+                name: "a".into(),
+                first: Box::new(DerivedFrom::Loop { name: "a".into() }),
+                second: Box::new(DerivedFrom::Loop { name: "b".into() }),
+            },
+            "automatic table \"a\" column \"a\": the automatic name \"a\" is derived from loop \"a\" and from loop \"b\"; rename one of them",
+        ),
+        (
+            AutomaticTablesError::TableNamedTwice {
+                name: "c_aj".into(),
+                first: Box::new(DerivedFrom::Occurrence {
+                    loop_name: "c".into(),
+                    occurrence: "aj".into(),
+                }),
+                second: Box::new(DerivedFrom::Loop {
+                    name: "c_aj".into(),
+                }),
+            },
+            "automatic table \"c_aj\": the table name \"c_aj\" is derived from occurrence \"aj\" of loop \"c\" and from loop \"c_aj\"; rename one of them",
+        ),
+        (
+            AutomaticTablesError::ReservedName {
+                table: "line".into(),
+                column: "claim".into(),
+            },
+            "automatic table \"line\" column \"claim\": the name \"claim\" is taken by the reference column of a table above; rename the occurrence or the loop it comes from",
+        ),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(error.to_string(), expected);
+        assert!(std::error::Error::source(&error).is_none());
+    }
+}
+
+#[test]
+fn named_tables_errors_display_the_name_or_why_the_automatic_tables_cannot_be_derived() {
+    let cases = [
+        (
+            NamedTablesError::Unknown(UnknownTable {
+                name: "nope".into(),
+                tables: vec!["claims".into(), "claim".into()],
+            }),
+            "table \"nope\" is not a table of the spec; its tables are \"claims\", \"claim\"",
+        ),
+        (
+            NamedTablesError::Automatic(AutomaticTablesError::NameOfAutomaticTable {
+                name: "claim".into(),
+            }),
+            "table \"claim\": the name \"claim\" is taken by an automatic table, which each loop that repeats and each segment that repeats inside a loop gets; choose another name",
+        ),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(error.to_string(), expected);
+        assert!(std::error::Error::source(&error).is_none());
+    }
+}

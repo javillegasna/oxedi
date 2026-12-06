@@ -39,6 +39,29 @@ fn reference_columns_name_the_table_they_point_at() {
 }
 
 #[test]
+fn an_automatic_table_refers_to_each_automatic_table_above_it() {
+    let five = builtin(Version::V5010);
+    let automatic = five.spec.automatic_tables().unwrap();
+    let claim = automatic.iter().find(|table| table.name == "2100").unwrap();
+    let schema = table_schema(&five.spec, claim);
+    let references: Vec<(&str, Option<&str>)> = (schema.columns.iter().take(6))
+        .map(|column| (column.name.as_str(), column.parent.as_deref()))
+        .collect();
+    assert_eq!(
+        references,
+        vec![
+            ("row", None),
+            ("segment", None),
+            ("interchange", Some("interchange")),
+            ("group", Some("group")),
+            ("transaction", Some("transaction")),
+            ("2000", Some("2000")),
+        ]
+    );
+    assert_eq!(schema.columns.len(), 6 + claim.columns.len());
+}
+
+#[test]
 fn the_edges_table_has_its_five_columns() {
     let schema = table_schema(&spec(), &edges_table());
     assert_eq!(schema.name, "edges");

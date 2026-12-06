@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::table_chain::{Declared, render_chain};
+use super::table_chain::Declared;
 use crate::message::ElementRef;
 use crate::problem::text::render_names;
 use crate::spec_load::TableDefError;
@@ -31,6 +31,10 @@ impl fmt::Display for TableDefError {
                 f,
                 "the name {name:?} is taken by the automatic table that links each loop instance to its parent; choose another name"
             ),
+            TableDefError::ReservedLoopName { loop_name } => write!(
+                f,
+                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment or by the edges table; rename the loop"
+            ),
             TableDefError::RefTaken { name, table } => {
                 write!(f, "\"ref\" {name:?} is already used by table {table:?}")
             }
@@ -53,16 +57,6 @@ impl fmt::Display for TableDefError {
             TableDefError::SharedAnchor { loop_name, other } => write!(
                 f,
                 "loop {loop_name:?} already anchors table {other:?}; a loop anchors at most one table without \"segment\""
-            ),
-            TableDefError::UnrelatedAnchors {
-                first,
-                second,
-                chains,
-            } => write!(
-                f,
-                "anchor loops {first:?} and {second:?} sit under tables that are not one chain: {first:?} under {}, {second:?} under {}",
-                render_chain(&chains.first),
-                render_chain(&chains.second)
             ),
             TableDefError::ParentOfSeveralNames { parent, loops } => write!(
                 f,

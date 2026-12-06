@@ -1,5 +1,6 @@
 //! The errors for what the spec does not define, and for batches that cannot start.
 
+use super::AutomaticTablesError;
 use crate::delimiters::IsaError;
 
 /// A table name that the spec does not define.
@@ -12,6 +13,24 @@ pub struct UnknownTable {
 }
 
 impl std::error::Error for UnknownTable {}
+
+/// Tables named for a read that cannot be filled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NamedTablesError {
+    /// A name no table of the spec has.
+    Unknown(UnknownTable),
+    /// A name the spec does not declare, looked up among the automatic
+    /// tables, which cannot be derived.
+    Automatic(AutomaticTablesError),
+}
+
+impl std::error::Error for NamedTablesError {}
+
+impl From<AutomaticTablesError> for NamedTablesError {
+    fn from(error: AutomaticTablesError) -> Self {
+        NamedTablesError::Automatic(error)
+    }
+}
 
 /// The loop a batch is cut at cannot be found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +56,9 @@ pub enum BatchesError {
     Delimiters(IsaError),
     /// The loop the batches are cut at cannot be found.
     Loop(BatchLoopError),
+    /// The batches ask for every table, and the spec cannot derive its
+    /// automatic tables.
+    Automatic(AutomaticTablesError),
 }
 
 impl std::error::Error for BatchesError {}

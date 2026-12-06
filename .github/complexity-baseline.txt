@@ -18,13 +18,11 @@ crates/oxedi_core/src/problem/load/spec.rs	fmt	38	0	flat
 crates/oxedi_core/src/problem/load/table.rs	fmt	34	0	flat
 crates/oxedi_core/src/problem/value.rs	fmt	10	0	flat
 crates/oxedi_core/src/problem/write/edge.rs	fmt	8	0	flat
-crates/oxedi_core/src/problem/write/finding.rs	fmt	11	0	flat
+crates/oxedi_core/src/problem/write/finding.rs	fmt	12	0	flat
 crates/oxedi_core/src/problem/write/refusal.rs	fmt	15	0	flat
 crates/oxedi_core/src/problem/write/refusal.rs	remedy	17	0	flat
-crates/oxedi_core/src/project/mask.rs	seed	8	1
 crates/oxedi_core/src/project/quote.rs	unquoted	11	4
 crates/oxedi_core/src/spec/envelope_fields.rs	word	9	0	flat
-crates/oxedi_core/src/spec_load/compile.rs	link_tables	17	4
 crates/oxedi_core/src/spec_load/phi.rs	control_element	13	2
 crates/oxedi_core/src/value/parse.rs	parse_r	12	1
 crates/oxedi_core/src/write/emit.rs	instance	12	3
@@ -54,7 +52,6 @@ crates/oxedi_py/scripts/check_wheel.py	main	20	4
 crates/oxedi_py/scripts/compat_oracle.py	compare	26	3
 crates/oxedi_py/scripts/compat_oracle.py	main	8	3
 crates/oxedi_py/src/import.rs	bytes	13	0
-crates/oxedi_py/src/spec.rs	schema	8	1
 viewer/js/bytes.js	bodyRange	8	1
 viewer/js/bytes.js	elementRange	10	1
 viewer/js/load.js	run	10	2

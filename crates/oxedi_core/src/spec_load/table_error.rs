@@ -3,15 +3,6 @@
 use crate::spec::ColumnKind;
 use crate::vocabulary::Pick;
 
-/// The tables above two anchor loops, outermost first.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AnchorChains {
-    /// The tables above the first anchor loop.
-    pub first: Vec<String>,
-    /// The tables above the second anchor loop.
-    pub second: Vec<String>,
-}
-
 /// An occurrence's segment in two anchor loops of one table.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoopSegments {
@@ -69,6 +60,12 @@ pub enum TableDefError {
         /// The name as written.
         name: String,
     },
+    /// A loop is named like an automatic column or the `edges` table, so its
+    /// automatic table and reference column cannot take its name.
+    ReservedLoopName {
+        /// The loop's name.
+        loop_name: String,
+    },
     /// Another table already uses this `ref`.
     RefTaken {
         /// The `ref` as written.
@@ -105,15 +102,6 @@ pub enum TableDefError {
         loop_name: String,
         /// The table that anchors in it first, in name order.
         other: String,
-    },
-    /// Two anchor loops lead to tables above that are not one chain.
-    UnrelatedAnchors {
-        /// The anchor loop with the longest chain of tables above it.
-        first: String,
-        /// The anchor loop whose chain disagrees.
-        second: String,
-        /// The table names above each anchor loop.
-        chains: Box<AnchorChains>,
     },
     /// The table above this one is anchored on loops of several names, whose
     /// ordinals count apart, so a reference to one of its rows is not one

@@ -84,8 +84,22 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   ids and parent pointers are checked.
 - Two SNIP 2 diagnostics check hierarchical levels: `HierarchyIdOutOfSequence` and
   `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
+- Every spec has automatic tables, derived when first asked for: one for each loop that repeats, with
+  the loops that appear at most once flattened into its columns, and one for each segment that repeats
+  inside a loop, which serves the 837P among the transaction sets. A table is named after its loop
+  (`2300`) or after its loop and segment (`2300_ambulance_certification`), a column after its
+  segment's place and its element (`claim_information_clm01`), and each refers to every table above it
+  by that table's name. `oxedi.parse` and `oxedi.stream` fill them with `tables=oxedi.TableSet.ALL`;
+  `Spec.tables` and `Spec.schema` list them with `which=oxedi.TableSet.ALL`, and a spec that cannot
+  derive them raises `SpecError` with the reason. Reading a table a parse did not fill is a `KeyError`
+  that says to parse with `TableSet.ALL`. Under a mask every automatic column is masked: text becomes
+  a token, dates follow the date mode, other values are empty. `oxedi.write` refuses an automatic
+  table with its reason: writing does not read them yet.
 
 ### Changed
+- **Breaking:** a custom spec whose loop is named `row`, `loop`, `segment` or `edges` and repeats (or
+  is a top-level loop) is refused at load: the automatic table of that loop and its reference column
+  would take the name of an automatic column or of the `edges` table. Rename the loop.
 - **Breaking:** a table's `row` is the 1-based ordinal of its loop instance in the file (a table on a
   segment numbers its rows from 1), and the reference columns (`payment`, `claim`, `service`) hold that
   `row` of the row above; both counted from 0 before. Joins of a reference to the parent's `row` work
@@ -125,6 +139,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   as the 4010 guide states: a file that lacks one gets a diagnostic, and writing refuses an empty
   one.
 - The browser viewer's WebAssembly module is 235 KB gzipped, down from 273 KB.
+- A table whose anchor loops sit under different tables (a loop under several parents with tables on
+  every level) now loads instead of being refused: it has a reference column for every table above
+  any of its anchors, empty on the rows that do not sit under that table.
 
 ## [0.7.0] - 2026-12-04
 

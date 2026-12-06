@@ -11,9 +11,10 @@ use crate::diagnostic::Diagnostic;
 use crate::document::{Document, DocumentError};
 use crate::element::Element;
 use crate::mask::Mask;
-use crate::process::Processor;
+use crate::process::{Processor, ReadingError};
 use crate::segment::Segment;
-use crate::spec::{DeclaredVersion, OtherTransaction, Spec, UnknownTable};
+use crate::spec::{DeclaredVersion, NamedTablesError, OtherTransaction, Spec, TableSet};
+use crate::spec_load::derivation;
 use crate::tree::LoopTree;
 
 /// What a read takes besides the bytes.
@@ -44,14 +45,16 @@ pub struct Reading<'a, G = Arc<Spec>> {
     pub document: Document<'a>,
     /// The spec it was read with.
     pub spec: ChosenSpec<G>,
-    /// The spec's tables, filled.
+    /// The tables of the set read, filled: the declared ones and `edges`,
+    /// or with [`read_with`] and [`TableSet::All`] the automatic ones too.
     pub tables: Tables,
     /// Every diagnostic, in stream order.
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Indexes `bytes`, chooses the spec and reads the file with it: the tables
-/// and the diagnostics of [`Processor::run`].
+/// Indexes `bytes`, chooses the spec and reads the file with it: the
+/// declared tables, `edges` and the diagnostics of [`Processor::run`]. It
+/// derives nothing; [`read_with`] reads another set.
 pub fn read<'a, G: Deref<Target = Spec>>(
     bytes: impl Into<Cow<'a, [u8]>>,
     options: ReadOptions<'_, G>,
@@ -59,6 +62,26 @@ pub fn read<'a, G: Deref<Target = Spec>>(
     let document = options.delimiters.document(bytes)?;
     let spec = options.spec.choose(document.segments());
     let (tables, diagnostics) = Processor::run(spec.spec(), &document, options.mask);
+    Ok(Reading {
+        document,
+        spec,
+        tables,
+        diagnostics,
+    })
+}
+
+/// [`read`], filling the tables of `set`: the diagnostics of
+/// [`Processor::run_with`]. Bytes that cannot be indexed, and automatic
+/// tables the spec cannot derive, are a [`ReadingError`].
+pub fn read_with<'a, G: Deref<Target = Spec>>(
+    bytes: impl Into<Cow<'a, [u8]>>,
+    options: ReadOptions<'_, G>,
+    set: TableSet,
+) -> Result<Reading<'a, G>, ReadingError> {
+    let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
+    let spec = options.spec.choose(document.segments());
+    let run = Processor::run_with(spec.spec(), &document, options.mask, set, derivation());
+    let (tables, diagnostics) = run.map_err(ReadingError::Automatic)?;
     Ok(Reading {
         document,
         spec,
@@ -135,26 +158,50 @@ fn refusal(
 }
 
 /// Reads an indexed `document` with a `spec` already chosen, filling only the
-/// tables named in `names` and collecting no diagnostics. A name the spec does
-/// not define is an [`UnknownTable`].
+/// tables named in `names`, declared or automatic, and collecting no
+/// diagnostics. A name no table has, or an automatic table the spec cannot
+/// derive, is a [`NamedTablesError`].
 pub fn read_tables(
     document: &Document<'_>,
     spec: &Spec,
     names: &[&str],
     mask: Option<&Mask>,
-) -> Result<Tables, UnknownTable> {
-    Processor::run_tables(spec, document, names, mask)
+) -> Result<Tables, NamedTablesError> {
+    Processor::run_tables(spec, document, names, mask, derivation())
 }
 
 /// [`read`], and the loop tree of the file. The tables and diagnostics are
-/// those of [`read`].
+/// those of [`read`]: it derives nothing; [`read_tree_with`] reads another
+/// set.
 pub fn read_tree<'a, G: Deref<Target = Spec>>(
     bytes: impl Into<Cow<'a, [u8]>>,
     options: ReadOptions<'_, G>,
 ) -> Result<(Reading<'a, G>, LoopTree), DocumentError> {
     let document = options.delimiters.document(bytes)?;
     let spec = options.spec.choose(document.segments());
-    let (tables, diagnostics, tree) = fold_tree(spec.spec(), &document, options.mask);
+    let processor = Processor::new(spec.spec(), document.delimiters());
+    let (tables, diagnostics, tree) = fold_tree(processor.with_mask(options.mask), &document);
+    let reading = Reading {
+        document,
+        spec,
+        tables,
+        diagnostics,
+    };
+    Ok((reading, tree))
+}
+
+/// [`read_with`], and the loop tree of the file. The tables, the diagnostics
+/// and the errors are those of [`read_with`].
+pub fn read_tree_with<'a, G: Deref<Target = Spec>>(
+    bytes: impl Into<Cow<'a, [u8]>>,
+    options: ReadOptions<'_, G>,
+    set: TableSet,
+) -> Result<(Reading<'a, G>, LoopTree), ReadingError> {
+    let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
+    let spec = options.spec.choose(document.segments());
+    let processor = (Processor::with_set(spec.spec(), document.delimiters(), set, derivation()))
+        .map_err(ReadingError::Automatic)?;
+    let (tables, diagnostics, tree) = fold_tree(processor.with_mask(options.mask), &document);
     let reading = Reading {
         document,
         spec,
@@ -166,11 +213,9 @@ pub fn read_tree<'a, G: Deref<Target = Spec>>(
 
 /// One pass: every segment goes to the processor and its events to the tree.
 fn fold_tree(
-    spec: &Spec,
+    mut processor: Processor<'_>,
     document: &Document<'_>,
-    mask: Option<&Mask>,
 ) -> (Tables, Vec<Diagnostic>, LoopTree) {
-    let mut processor = Processor::new(spec, document.delimiters()).with_mask(mask);
     let mut builder = LoopTree::builder();
     let mut diagnostics = Vec::new();
     // One segment buffer for the whole pass, as `Processor::run` keeps.

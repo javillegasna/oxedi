@@ -7,7 +7,7 @@ mod common;
 use std::sync::Arc;
 
 use common::Edge;
-use oxedi_core::api::{BatchBy, Batches, DelimiterChoice, SpecChoice};
+use oxedi_core::api::{BatchBy, Batches, ReadOptions, TableSet};
 use oxedi_core::{
     column::{Cell, Tables},
     document::Document,
@@ -127,10 +127,9 @@ fn an_edge_whose_parent_opened_in_an_earlier_batch_comes_with_its_child() {
     let bytes = common::load_fixture("multi_claim_sample.txt");
     let batches: Vec<Tables> = Batches::<Arc<Spec>>::new(
         &bytes,
-        SpecChoice::Declared,
-        DelimiterChoice::FromHeader,
+        ReadOptions::default(),
         &BatchBy::Loop("2110".into()),
-        None,
+        TableSet::Declared,
     )
     .unwrap()
     .map(|batch| batch.tables)

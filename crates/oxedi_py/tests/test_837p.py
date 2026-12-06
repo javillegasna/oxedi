@@ -4,8 +4,10 @@ fixture of hierarchy faults is where they report alike, or differ with a reason.
 
 import collections
 import io
+import re
 import xml.etree.ElementTree as ET
 
+import pyarrow as pa
 import pytest
 
 pytest.importorskip("pyx12")
@@ -89,6 +91,64 @@ def test_oxedi_nests_each_837p_segment_as_pyx12_does(name):
     ]
     paths = document.loop_paths(result.spec, [index for index, _ in body])
     assert paths == expected
+
+
+KEY = b"oxedi-test-key-0"
+
+
+def _column(result, table, column):
+    return pa.table(result.tables[table]).column(column).to_pylist()
+
+
+def test_every_table_of_an_837p_reads_with_table_set_all():
+    data = path_837p("two_subscribers.837").read_bytes()
+    result = oxedi.parse(data, tables=oxedi.TableSet.ALL)
+    assert len(result.tables) == 52
+    assert list(result.tables)[0] == "edges"
+    assert _column(result, "2300", "claim_information_clm01") == [
+        b"CLAIM0903A",
+        b"CLAIM0903B",
+        b"CLAIM0903C",
+    ]
+    assert _column(result, "2300", "2000C") == [None, 1, None]
+
+
+def test_a_masked_automatic_table_holds_tokens():
+    data = path_837p("two_subscribers.837").read_bytes()
+    plain = oxedi.parse(data, tables=oxedi.TableSet.ALL)
+    masked = oxedi.parse(data, tables=oxedi.TableSet.ALL, mask=oxedi.Mask(KEY))
+    names = _column(masked, "2000B", "subscriber_name_nm103")
+    assert all(re.fullmatch(rb"[0-9a-f]{16}", name) for name in names)
+    assert names != _column(plain, "2000B", "subscriber_name_nm103")
+    assert _column(masked, "2300", "claim_information_clm02") == [None] * 3
+    for column in ("row", "2000B"):
+        assert _column(masked, "2300", column) == _column(plain, "2300", column)
+
+
+# What a masked text is: a token, or nothing where the file held nothing.
+TOKEN = re.compile(rb"[0-9a-f]{16}|")
+
+
+def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic_table():
+    data = path_837p("two_subscribers.837").read_bytes()
+    result = oxedi.parse(data, tables=oxedi.TableSet.ALL, mask=oxedi.Mask(KEY))
+    schemas = result.spec.schema(which=oxedi.TableSet.ALL)
+    shown = []
+    for name in result.tables:
+        if name in result.spec.tables():
+            continue
+        table = pa.table(result.tables[name])
+        for field in schemas[name]:
+            # The row, the segment index and the references to the tables above stay as read.
+            kept = field.name in {"row", "segment"} or b"oxedi.parent" in (field.metadata or {})
+            clear = pa.types.is_integer(field.type) or pa.types.is_decimal(field.type) or pa.types.is_time(field.type)
+            values = [value for value in table.column(field.name).to_pylist() if value is not None]
+            if clear and not kept and values:
+                shown.append(f"{name}.{field.name}")
+            # Text is a token, never the name as read.
+            if pa.types.is_binary(field.type) and not kept:
+                shown.extend(f"{name}.{field.name}" for value in values if not TOKEN.fullmatch(value))
+    assert shown == []
 
 
 # What pyx12 calls the two hierarchy faults oxedi reports as its own rules.

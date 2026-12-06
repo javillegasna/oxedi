@@ -47,6 +47,7 @@ from ._core import (
     SpecError,
     Stream,
     Table,
+    TableSet,
     Tables,
     TablesAuto,
     Valid,
@@ -100,6 +101,7 @@ __all__ = [
     "SpecError",
     "Stream",
     "Table",
+    "TableSet",
     "Tables",
     "TablesAuto",
     "Valid",
@@ -123,8 +125,9 @@ def parse_file(
     spec: Union[Spec, SpecAuto] = SpecAuto.FROM_FILE,
     delimiters: Union[Delimiters, DelimitersAuto] = DelimitersAuto.FROM_HEADER,
     mask: Optional[Mask] = None,
+    tables: TableSet = TableSet.DECLARED,
 ) -> Result:
     """Reads the file at ``path`` in binary mode and parses it."""
     with open(path, "rb") as handle:
         data = handle.read()
-    return parse(data, spec=spec, delimiters=delimiters, mask=mask)
+    return parse(data, spec=spec, delimiters=delimiters, mask=mask, tables=tables)

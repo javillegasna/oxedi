@@ -4,10 +4,15 @@ use super::{Place, Problem};
 use crate::spec::{EDGES_TABLE, EdgeColumn};
 use crate::write::{EdgeFault, WriteError};
 
-problem!(WriteError [Plan, UnknownTable, UnknownColumn, ColumnType, SameDelimiter, DelimiterNotAllowed, NoRepetition, Unreadable, Findings, EdgesColumnMissing, Edge] this => {
+problem!(WriteError [Plan, UnknownTable, AutomaticTable, UnknownColumn, ColumnType, SameDelimiter, DelimiterNotAllowed, NoRepetition, Unreadable, Findings, EdgesColumnMissing, Edge] this => {
         match this {
             WriteError::UnknownTable(unknown) => Place::Cell {
                 table: &unknown.name,
+                row: None,
+                column: None,
+            },
+            WriteError::AutomaticTable { table } => Place::Cell {
+                table,
                 row: None,
                 column: None,
             },

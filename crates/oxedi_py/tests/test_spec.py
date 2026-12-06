@@ -565,3 +565,56 @@ def test_a_loop_under_two_parents_is_listed_once():
     assert spec.loops() == ["a", "b", "c", "claim", "line", "top"]
     assert repr(spec) == "Spec(name='t', loops=6, tables=1)"
     assert spec.trigger_segment("claim") == b"CM"
+
+
+def test_spec_tables_lists_a_table_set():
+    spec = oxedi.Spec.builtin()
+    assert spec.tables() == ["adjustments", "claims", "payments", "provider_adjustments", "services", "edges"]
+    every = spec.tables(which=oxedi.TableSet.ALL)
+    assert every[:6] == spec.tables()
+    assert len(every) == 31
+    pa = pytest.importorskip("pyarrow")
+    schema = spec.schema(which=oxedi.TableSet.ALL)
+    assert list(schema) == every
+    assert schema["2100"].field("transaction").metadata == {b"oxedi.parent": b"transaction"}
+    assert list(spec.schema()) == spec.tables()
+    assert isinstance(schema["2100"], pa.Schema)
+
+
+UNDERIVABLE = oxedi.Spec.builtin().patch({"tables": {"group": {"loops": ["group"]}}})
+UNDERIVABLE_TEXT = (
+    'table "group": the name "group" is taken by an automatic table, which each loop that repeats '
+    "and each segment that repeats inside a loop gets; choose another name"
+)
+ALL = oxedi.TableSet.ALL
+
+
+@pytest.mark.parametrize(
+    "ask",
+    [
+        lambda data, path: oxedi.parse(data, spec=UNDERIVABLE, tables=ALL),
+        lambda data, path: oxedi.parse_file(path, spec=UNDERIVABLE, tables=ALL),
+        lambda data, path: oxedi.stream(data, spec=UNDERIVABLE, tables=ALL),
+        lambda data, path: UNDERIVABLE.tables(which=ALL),
+        lambda data, path: UNDERIVABLE.schema(which=ALL),
+        lambda data, path: oxedi.parse(data, spec=UNDERIVABLE).tables["nope"],
+    ],
+    ids=["parse", "parse_file", "stream", "tables", "schema", "lookup"],
+)
+def test_a_spec_that_cannot_derive_its_tables_raises_spec_error_with_the_core_text(ask, tmp_path):
+    path = tmp_path / "file.835"
+    path.write_bytes(read("balanced_5010_sample.txt"))
+    with pytest.raises(SpecError) as info:
+        ask(read("balanced_5010_sample.txt"), path)
+    assert str(info.value) == UNDERIVABLE_TEXT
+
+
+def test_the_stream_start_error_is_a_spec_error_and_a_value_error():
+    with pytest.raises(ValueError) as info:
+        oxedi.stream(read("balanced_5010_sample.txt"), spec=UNDERIVABLE, tables=ALL)
+    assert isinstance(info.value, SpecError)
+
+
+def test_a_default_reading_does_not_derive_the_tables_of_such_a_spec():
+    result = oxedi.parse(read("balanced_5010_sample.txt"), spec=UNDERIVABLE)
+    assert list(result.tables) == UNDERIVABLE.tables()

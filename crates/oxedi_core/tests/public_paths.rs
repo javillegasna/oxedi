@@ -71,9 +71,11 @@ mod by_module {
     use oxedi_core::problem::SpecPlace;
     use oxedi_core::process::Output;
     use oxedi_core::process::Processor;
+    use oxedi_core::process::ReadingError;
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
     use oxedi_core::segment::SegmentWriteError;
+    use oxedi_core::spec::AutomaticTablesError;
     use oxedi_core::spec::BatchLoopError;
     use oxedi_core::spec::BatchesError;
     use oxedi_core::spec::ColumnSchema;
@@ -81,6 +83,8 @@ mod by_module {
     use oxedi_core::spec::Control;
     use oxedi_core::spec::ControlCount;
     use oxedi_core::spec::DeclaredVersion;
+    use oxedi_core::spec::Derivation;
+    use oxedi_core::spec::DerivedFrom;
     use oxedi_core::spec::EDGES_TABLE;
     use oxedi_core::spec::EdgeColumn;
     use oxedi_core::spec::EdgeKind;
@@ -92,6 +96,7 @@ mod by_module {
     use oxedi_core::spec::LOOP_COLUMN;
     use oxedi_core::spec::LoopDef;
     use oxedi_core::spec::LoopId;
+    use oxedi_core::spec::NamedTablesError;
     use oxedi_core::spec::NamedTerm;
     use oxedi_core::spec::OccurrenceId;
     use oxedi_core::spec::OtherTransaction;
@@ -111,6 +116,7 @@ mod by_module {
     use oxedi_core::spec::TableDef;
     use oxedi_core::spec::TableKind;
     use oxedi_core::spec::TableSchema;
+    use oxedi_core::spec::TableSet;
     use oxedi_core::spec::Terms;
     use oxedi_core::spec::Trigger;
     use oxedi_core::spec::UnknownColumn;
@@ -119,7 +125,6 @@ mod by_module {
     use oxedi_core::spec::spec_schema;
     use oxedi_core::spec::table_columns;
     use oxedi_core::spec::table_schema;
-    use oxedi_core::spec_load::AnchorChains;
     use oxedi_core::spec_load::AnchorPositions;
     use oxedi_core::spec_load::BalanceError;
     use oxedi_core::spec_load::BalanceModel;
@@ -187,6 +192,7 @@ mod by_module {
     use oxedi_core::spec_load::Version;
     use oxedi_core::spec_load::VersionError;
     use oxedi_core::spec_load::VersionModel;
+    use oxedi_core::spec_load::derivation;
     use oxedi_core::spec_load::merge_patch;
     use oxedi_core::spec_load::read_syntax_rule;
     use oxedi_core::summary::SummaryError;
@@ -269,6 +275,7 @@ mod by_module {
 
 // The door a binding uses.
 mod api_door {
+    use oxedi_core::api::AutomaticTablesError;
     use oxedi_core::api::Batch;
     use oxedi_core::api::BatchBy;
     use oxedi_core::api::BatchLoopError;
@@ -322,6 +329,7 @@ mod api_door {
     use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
+    use oxedi_core::api::NamedTablesError;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;
     use oxedi_core::api::OtherTransaction;
@@ -332,6 +340,7 @@ mod api_door {
     use oxedi_core::api::ROW_COLUMN;
     use oxedi_core::api::ReadOptions;
     use oxedi_core::api::Reading;
+    use oxedi_core::api::ReadingError;
     use oxedi_core::api::Reasons;
     use oxedi_core::api::Repeat;
     use oxedi_core::api::RowError;
@@ -349,6 +358,7 @@ mod api_door {
     use oxedi_core::api::SummaryValue;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;
+    use oxedi_core::api::TableSet;
     use oxedi_core::api::Tables;
     use oxedi_core::api::TimeUnit;
     use oxedi_core::api::Tokenizer;
@@ -374,6 +384,8 @@ mod api_door {
     use oxedi_core::api::read;
     use oxedi_core::api::read_tables;
     use oxedi_core::api::read_tree;
+    use oxedi_core::api::read_tree_with;
+    use oxedi_core::api::read_with;
     use oxedi_core::api::require_column;
     use oxedi_core::api::rescale;
     use oxedi_core::api::run_kit;
@@ -381,6 +393,7 @@ mod api_door {
     use oxedi_core::api::spec_schema;
     use oxedi_core::api::summarize;
     use oxedi_core::api::table_columns;
+    use oxedi_core::api::table_schema;
     use oxedi_core::api::validate;
     use oxedi_core::api::write;
     use oxedi_core::api::write_with_findings;

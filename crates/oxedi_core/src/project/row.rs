@@ -86,6 +86,10 @@ pub(super) struct TableState {
     pub(super) collect: bool,
     /// Whether the table has columns to mask before a row is appended.
     pub(super) masked: bool,
+    /// The table and the column of `columns` whose value seeds the date
+    /// shift of a row: the table's own seed column, else that of the nearest
+    /// table above that declares one; set by the mask.
+    pub(super) seed: Option<(usize, usize)>,
     pub(super) table: Table,
 }
 
@@ -153,6 +157,11 @@ impl TableState {
         }
     }
 
+    /// The open row, when an instance of an anchor loop is open.
+    pub(super) fn open_row(&self) -> Option<&Row> {
+        self.open.then_some(&self.row)
+    }
+
     /// Where `watcher`'s column takes its value in this table: `None` when
     /// the table does not collect, when the column reads into the open row
     /// and none is open, or when the first match is picked and has come.
@@ -175,9 +184,15 @@ impl Projector<'_> {
         self.edge_opened(&instance, trigger);
         let id = instance.loop_id;
         self.reset_carried(id);
-        let Some(index) = self.spec.reads().anchored(id) else {
-            return;
-        };
+        for reads in self.reads.each() {
+            if let Some(index) = reads.anchored(id) {
+                self.open_row_of(index, instance, trigger);
+            }
+        }
+    }
+
+    /// Opens the row of table `index`, anchored in the loop of `instance`.
+    fn open_row_of(&mut self, index: usize, instance: Instance, trigger: usize) {
         let state = &mut self.tables[index];
         if !state.collect {
             // Only the number is needed, for the rows below that refer to it.
@@ -185,8 +200,7 @@ impl Projector<'_> {
             state.open = true;
             return;
         }
-        let spec = self.spec;
-        let def = &spec.tables()[index];
+        let def = &self.defs[index];
         let mut row = std::mem::take(&mut self.tables[index].row);
         row.parents.clear();
         row.parents
@@ -202,30 +216,38 @@ impl Projector<'_> {
             carried.copy_into(&mut row);
         }
         row.ordinal = instance.ordinal_in_stream;
-        row.anchor = Some(id);
+        row.anchor = Some(instance.loop_id);
         state.row = row;
         state.open = true;
     }
 
     pub(super) fn closed(&mut self, instance: Instance) {
         self.open.pop();
-        if let Some(index) = self.spec.reads().anchored(instance.loop_id) {
-            let state = &mut self.tables[index];
-            let append_row = state.open && state.kept;
-            state.open = false;
-            if append_row {
-                if state.masked {
-                    let mut row = std::mem::take(&mut state.row);
-                    self.mask_row(index, &mut row);
-                    self.tables[index].row = row;
-                }
-                let state = &mut self.tables[index];
-                let push = state.push(&state.row);
-                let dropped = append(&mut state.table, &state.row, push, &mut self.cells);
-                let segment = state.row.segment;
-                self.report_dropped(dropped, index, segment);
+        for reads in self.reads.each() {
+            if let Some(index) = reads.anchored(instance.loop_id) {
+                self.close_row_of(index);
             }
         }
+    }
+
+    /// Closes the row of table `index`, appending it when the table is kept.
+    fn close_row_of(&mut self, index: usize) {
+        let state = &mut self.tables[index];
+        let append_row = state.open && state.kept;
+        state.open = false;
+        if !append_row {
+            return;
+        }
+        if state.masked {
+            let mut row = std::mem::take(&mut state.row);
+            self.mask_row(index, &mut row);
+            self.tables[index].row = row;
+        }
+        let state = &mut self.tables[index];
+        let push = state.push(&state.row);
+        let dropped = append(&mut state.table, &state.row, push, &mut self.cells);
+        let segment = state.row.segment;
+        self.report_dropped(dropped, index, segment);
     }
 
     /// The `row` of the row `table` is collecting, the ordinal of its open

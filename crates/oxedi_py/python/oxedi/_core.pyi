@@ -45,6 +45,7 @@ __all__ = [
     "SpecError",
     "Stream",
     "Table",
+    "TableSet",
     "Tables",
     "TablesAuto",
     "Valid",
@@ -876,14 +877,17 @@ class Spec:
         no `null`, keys of maps in name order. Raises `SpecError` when the
         model cannot be read or written.
         """
-    def schema(self) -> builtins.dict[builtins.str, pyarrow.Schema]:
+    def schema(self, which: TableSet = TableSet.DECLARED) -> builtins.dict[builtins.str, pyarrow.Schema]:
         r"""
-        The schema of every table of the spec, by name, in table order: one
+        The schema of every table of `which`, by name, in table order: one
         `pyarrow.Schema` per table, with the column names and Arrow types the
-        tables of a parse with this spec have. A reference column (such as
-        `claim` in `services`) holds the `row` of a row in another table, the
-        1-based ordinal of that row's loop instance, and its field metadata
-        names that table under the key `oxedi.parent`.
+        tables of a parse with this spec have. `which` defaults to
+        `TableSet.DECLARED`; `TableSet.ALL` adds the automatic tables, derived
+        when first asked for, and raises `SpecError` when the spec cannot
+        derive them. A reference column (such as `claim` in `services`) holds
+        the `row` of a row in another table, the 1-based ordinal of that row's
+        loop instance, and its field metadata names that table under the key
+        `oxedi.parent`.
         Needs pyarrow.
         """
     def loops(self) -> builtins.list[builtins.str]:
@@ -898,9 +902,12 @@ class Spec:
         declare, and `ValueError` for a column that reads a segment index or an
         element of a repeated group, which has no single element.
         """
-    def tables(self) -> builtins.list[builtins.str]:
+    def tables(self, which: TableSet = TableSet.DECLARED) -> builtins.list[builtins.str]:
         r"""
-        The table names: the declared tables in name order, then `edges`.
+        The table names of `which`: the declared tables in name order, then
+        `edges`, then for `TableSet.ALL` the automatic tables, derived when
+        first asked for; `which` defaults to `TableSet.DECLARED`. Raises
+        `SpecError` when the spec cannot derive its automatic tables.
         """
     def trigger_segment(self, name: builtins.str) -> bytes:
         r"""
@@ -1004,6 +1011,25 @@ class Table:
         r"""
         Exports the table's schema.
         """
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class TableSet:
+    r"""
+    Which tables a reading fills and a spec lists: the ones the spec declares,
+    or every table, the automatic ones included.
+    """
+    DECLARED: TableSet
+    r"""
+    The tables the spec declares and edges: what a reading fills by
+    default.
+    """
+    ALL: TableSet
+    r"""
+    Every table: the declared ones, edges and the automatic tables.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -1178,7 +1204,7 @@ def kit_files(manifest: builtins.str) -> builtins.list[builtins.str]:
     trusts. Raises `SpecError` with the core's message when the manifest does not read.
     """
 
-def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None) -> Result:
+def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None, tables: TableSet = TableSet.DECLARED) -> Result:
     r"""
     Parses a whole file: indexes every segment, runs the loop engine, the
     structure checker and the projector, and returns the document, the
@@ -1186,9 +1212,12 @@ def parse(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FRO
     of the version the file declares is used, else the default one; with
     `DelimitersAuto.FROM_HEADER`, the delimiters are the ones the ISA states.
     With `mask`, the patient data of the tables and diagnostics is hidden.
-    A file that declares none of the spec's versions and whose transaction
-    header holds a code the spec does not read there (an 837 read with an 835
-    spec) raises `ParseError`.
+    `tables` is the set the reading fills: `TableSet.DECLARED` by default, or
+    `TableSet.ALL` for the automatic tables too, derived when first asked for;
+    a spec that cannot derive them raises `SpecError`. A file that declares
+    none of the spec's versions and whose transaction header holds a code the
+    spec does not read there (an 837 read with an 835 spec) raises
+    `ParseError`.
     """
 
 def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, builtins.int]:
@@ -1211,15 +1240,18 @@ def run_kit(manifest: builtins.str, stack: Valid, files: typing.Mapping[builtins
     not read or checks another package than the stack's top.
     """
 
-def stream(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, by: builtins.str  |  ByAuto = ByAuto.INNERMOST_ENVELOPE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None) -> Stream:
+def stream(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, by: builtins.str  |  ByAuto = ByAuto.INNERMOST_ENVELOPE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None, tables: TableSet = TableSet.DECLARED) -> Stream:
     r"""
     Walks a file and yields a batch each time an instance of loop `by`
     closes, and one more at the end when anything is left. With
     `SpecAuto.FROM_FILE`, the built-in spec of the version the file declares is
     used, else the default one; `ByAuto.INNERMOST_ENVELOPE` is the spec's
     innermost envelope loop (the transaction for the 835). With `mask`, the
-    patient data of every batch is hidden. A given spec checks `by` before the
-    input is read; the spec the file chooses checks it once the header is read.
+    patient data of every batch is hidden. `tables` is the set each batch
+    fills: `TableSet.DECLARED` by default, or `TableSet.ALL` for the automatic
+    tables too, derived when first asked for; a spec that cannot derive them
+    raises `SpecError`. A given spec checks `by` before the input is read; the
+    spec the file chooses checks it once the header is read.
     """
 
 def validate_stack(top: builtins.str, pool: typing.Sequence[builtins.str] = ()) -> Valid | Invalid:

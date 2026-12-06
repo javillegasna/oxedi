@@ -116,6 +116,11 @@ impl fmt::Display for WriteError {
         match self {
             WriteError::Plan(error) => write!(f, "{error}"),
             WriteError::UnknownTable(error) => write!(f, "{error}"),
+            WriteError::AutomaticTable { table } => write!(
+                f,
+                "table {table:?} is an automatic table, which writing does not read yet: give the \
+                 tables the spec declares and edges, and leave the automatic tables out"
+            ),
             WriteError::UnknownColumn(error) => write!(f, "{error}"),
             WriteError::ColumnType {
                 table,

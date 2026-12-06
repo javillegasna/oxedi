@@ -55,12 +55,14 @@ impl<'s> Projector<'s> {
         }
     }
 
-    /// Appends the rows of the tables anchored on this segment.
+    /// Appends the rows of the tables anchored on this segment; a table that
+    /// names an occurrence takes only a segment that matched it.
     pub(super) fn segment_rows(&mut self, id: LoopId, segment: &Segment<'_>, joined: &mut Vec<u8>) {
-        let spec = self.spec;
-        for &index in spec.reads().segment_tables(id) {
-            let def = &spec.tables()[index];
-            if !self.tables[index].kept || def.segment.as_deref() != Some(segment.id) {
+        let reads = self.reads;
+        for &(index, occurrence) in reads.each().flat_map(|reads| reads.segment_tables(id)) {
+            let def = &self.defs[index];
+            let other = occurrence.is_some_and(|occurrence| self.matched != Some(occurrence));
+            if !self.tables[index].kept || def.segment.as_deref() != Some(segment.id) || other {
                 continue;
             }
             let Some(repeat) = def.repeat else {
@@ -86,15 +88,14 @@ impl<'s> Projector<'s> {
         group: Option<usize>,
         joined: &mut Vec<u8>,
     ) {
-        let spec = self.spec;
-        let def = &spec.tables()[index];
+        let def = &self.defs[index];
         let mut row = std::mem::take(&mut self.tables[index].row);
         row.parents.clear();
         row.parents
             .extend(def.ancestors.iter().map(|&above| self.open_row(above)));
         row.cells.clear();
         row.bytes.clear();
-        for place in spec.places(index) {
+        for place in &def.places {
             let kind = place.kind;
             let at = match place.target {
                 Target::Element { element, component } => Some((element, component)),
@@ -149,7 +150,7 @@ impl<'s> Projector<'s> {
                 }
             };
             let rule = Rule::ValueDropped {
-                table: self.spec.tables()[table].name.clone(),
+                table: self.defs[table].name.clone(),
                 column,
                 bytes,
             };

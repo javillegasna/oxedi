@@ -270,6 +270,18 @@ fn write_error_places() {
             }
         )
     );
+    let automatic = WriteError::AutomaticTable {
+        table: "2000".into(),
+    };
+    let cell = Place::Cell {
+        table: "2000",
+        row: None,
+        column: None,
+    };
+    assert_eq!(
+        (automatic.kind(), automatic.place()),
+        ("AutomaticTable", cell)
+    );
     let unreadable = WriteError::Unreadable(DocumentError::Isa(not_isa()));
     assert_eq!(unreadable.kind(), "Unreadable");
     assert_eq!(unreadable.place(), DocumentError::Isa(not_isa()).place());
@@ -305,6 +317,9 @@ fn write_error_kinds() {
             name: "t".into(),
             tables: Vec::new(),
         }),
+        WriteError::AutomaticTable {
+            table: "2000".into(),
+        },
         WriteError::UnknownColumn(crate::spec::UnknownColumn {
             table: "t".into(),
             column: "c".into(),
@@ -344,6 +359,7 @@ fn write_error_kinds() {
         [
             "Plan",
             "UnknownTable",
+            "AutomaticTable",
             "UnknownColumn",
             "ColumnType",
             "SameDelimiter",
@@ -927,7 +943,7 @@ fn a_batch_loop_error_names_its_kind_and_place() {
 
 #[test]
 fn a_batches_error_names_its_kind_and_place() {
-    use crate::spec::{BatchLoopError, BatchesError};
+    use crate::spec::{AutomaticTablesError, BatchLoopError, BatchesError};
     let header = BatchesError::Delimiters(not_isa());
     assert_eq!(
         (header.kind(), header.place()),
@@ -938,6 +954,52 @@ fn a_batches_error_names_its_kind_and_place() {
         (by.kind(), by.place()),
         ("Loop", Place::Spec(SpecPlace::Whole))
     );
+    let reserved = AutomaticTablesError::ReservedName {
+        table: "line".into(),
+        column: "claim".into(),
+    };
+    let column = Place::Spec(SpecPlace::Table {
+        name: "line",
+        column: Some("claim"),
+    });
+    assert_eq!(
+        (reserved.kind(), reserved.place()),
+        ("ReservedName", column)
+    );
+    let automatic = BatchesError::Automatic(reserved.clone());
+    assert_eq!(
+        (automatic.kind(), automatic.place()),
+        ("Automatic", reserved.place())
+    );
+    let taken = AutomaticTablesError::NameOfAutomaticTable {
+        name: "claim".into(),
+    };
+    let table = Place::Spec(SpecPlace::Table {
+        name: "claim",
+        column: None,
+    });
+    assert_eq!(
+        (taken.kind(), taken.place()),
+        ("NameOfAutomaticTable", table)
+    );
+    let from = |name: &str| Box::new(crate::spec::DerivedFrom::Loop { name: name.into() });
+    let twice = AutomaticTablesError::DerivedTwice {
+        table: "claim".into(),
+        name: "nm_nm01".into(),
+        first: from("a"),
+        second: from("b"),
+    };
+    let column = Place::Spec(SpecPlace::Table {
+        name: "claim",
+        column: Some("nm_nm01"),
+    });
+    assert_eq!((twice.kind(), twice.place()), ("DerivedTwice", column));
+    let named = AutomaticTablesError::TableNamedTwice {
+        name: "claim".into(),
+        first: from("a"),
+        second: from("b"),
+    };
+    assert_eq!((named.kind(), named.place()), ("TableNamedTwice", table));
 }
 
 #[test]

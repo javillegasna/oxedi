@@ -105,6 +105,20 @@ pub enum TableKind {
     /// parent (a root instance has none), with the columns of
     /// [`super::EdgeColumn::ALL`].
     Edges,
+    /// A table the core derives the first time every table is asked for:
+    /// one per loop that repeats, with the loops that appear at most once
+    /// inside it flattened into its columns.
+    Automatic,
+}
+
+/// Which tables a reading fills.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TableSet {
+    /// The declared tables and `edges`, what a reading fills by default.
+    #[default]
+    Declared,
+    /// The declared tables and `edges`, then the automatic tables.
+    All,
 }
 
 /// One table of the projection.
@@ -123,16 +137,26 @@ pub struct TableDef {
     pub segment: Option<Vec<u8>>,
     /// With a repeat, one row per element group of the segment.
     pub repeat: Option<Repeat>,
+    /// With `segment`, the occurrence of the anchor loop the segment must
+    /// take to give a row; `None` takes every segment with that id. Only an
+    /// automatic table sets it.
+    pub occurrence: Option<String>,
     /// The declared columns by name, in name order.
     pub columns: Vec<(String, ColumnSource)>,
-    /// The nearest table above this one, as an index into [`Spec::tables`].
+    /// The last of `ancestors`: the nearest table above this one when its
+    /// anchors sit under one chain of tables, as an index into
+    /// [`Spec::tables_of`] with [`TableSet::All`].
     pub parent: Option<usize>,
-    /// Every table above this one, outermost first; the last is `parent`.
+    /// Every table above any of its anchors, each once, outermost first by
+    /// its largest distance from an anchor counted in tables met on the way,
+    /// ties by index; the last is `parent`. A row that does not sit under one
+    /// of them holds null there.
     /// Each one gets an automatic column named after its `reference`, which
     /// holds the `row` of that table's open row: the ordinal of the open
     /// instance of its anchor loop.
     pub ancestors: Vec<usize>,
-    /// Whether the spec declares the table or it is the automatic `edges`.
+    /// Whether the spec declares the table, it is the automatic `edges` or
+    /// the core derives it.
     pub kind: TableKind,
     /// The kind of patient data each column of `columns` holds, parallel to
     /// it; read through [`TableDef::phi`].

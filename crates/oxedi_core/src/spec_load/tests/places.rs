@@ -295,9 +295,9 @@ fn the_read_index_knows_each_loops_tables_and_resets() {
     assert_eq!(index.anchored(id("2110")), Some(4));
     assert_eq!(index.anchored(id("transaction")), Some(2));
     assert_eq!(index.anchored(id("2000")), None);
-    assert_eq!(index.segment_tables(id("2100")), [0]);
-    assert_eq!(index.segment_tables(id("2110")), [0]);
-    assert_eq!(index.segment_tables(id("transaction")), [3]);
+    assert_eq!(index.segment_tables(id("2100")), [(0, None)]);
+    assert_eq!(index.segment_tables(id("2110")), [(0, None)]);
+    assert_eq!(index.segment_tables(id("transaction")), [(3, None)]);
     assert_eq!(index.resets(id("2000")), [(1, 0)]);
     assert_eq!(index.resets(id("2100")), []);
 }

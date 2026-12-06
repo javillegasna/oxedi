@@ -2,6 +2,7 @@
 
 mod common;
 
+use oxedi_core::spec_load::derivation;
 use std::collections::BTreeMap;
 
 use oxedi_core::{
@@ -430,12 +431,13 @@ fn each_table_alone_equals_the_full_run(five: &Spec, four: &Spec) {
         let (whole, diagnostics) = Processor::run(spec, &document, None);
         let names: Vec<&str> = spec.tables().iter().map(|t| t.name.as_str()).collect();
         assert_eq!(
-            Processor::run_tables(spec, &document, &names, None).unwrap(),
+            Processor::run_tables(spec, &document, &names, None, derivation()).unwrap(),
             whole,
             "{name}"
         );
         for table in &whole {
-            let one = Processor::run_tables(spec, &document, &[table.name()], None).unwrap();
+            let one = Processor::run_tables(spec, &document, &[table.name()], None, derivation())
+                .unwrap();
             assert_eq!(one.len(), 1, "{name}: {}", table.name());
             assert_eq!(
                 one.get(table.name()),
@@ -444,7 +446,8 @@ fn each_table_alone_equals_the_full_run(five: &Spec, four: &Spec) {
                 table.name()
             );
 
-            let mut processor = Processor::with_tables(spec, &delims, &[table.name()]).unwrap();
+            let mut processor =
+                Processor::with_tables(spec, &delims, &[table.name()], derivation()).unwrap();
             let mut seen = Vec::new();
             for segment in Tokenizer::with_delimiters(&bytes, delims) {
                 seen.extend_from_slice(processor.feed(&segment).diagnostics());

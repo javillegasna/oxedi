@@ -60,21 +60,26 @@ def results(data: bytes, path: str) -> list[Result]:
     component: int | None = source.component
     print(segment, source.element, component)
     tables: list[str] = spec.tables()
+    every: list[str] = spec.tables(which=oxedi.TableSet.ALL)
     trigger: bytes = spec.trigger_segment("interchange")
     fixed: dict[str, ElementSource] = spec.element_sources("services")
     group: GroupSource = spec.group_sources("adjustments")["amount"]
     offset: int = group.offset
     held: bool = group.holds(4)
     part: int | None = group.component
-    print(tables, trigger, fixed, offset, held, part)
+    print(tables, every, trigger, fixed, offset, held, part)
     schema_names: list[str] = list(spec.schema())
+    every_schema: list[str] = list(spec.schema(which=oxedi.TableSet.ALL))
+    assert every_schema
     assert schema_names
     delimiters = Delimiters(element=b"*", component=b":", segment=b"~", repetition=None, release=None)
     return [
         oxedi.parse(data),
         oxedi.parse(bytearray(data), spec=spec, delimiters=delimiters),
+        oxedi.parse(data, tables=oxedi.TableSet.ALL),
         oxedi.parse(memoryview(data), spec=oxedi.SpecAuto.FROM_FILE, delimiters=oxedi.DelimitersAuto.FROM_HEADER),
         oxedi.parse_file(path),
+        oxedi.parse_file(path, tables=oxedi.TableSet.ALL),
         oxedi.parse_file(path, spec=Spec.builtin(), delimiters=Delimiters()),
     ]
 
@@ -149,7 +154,7 @@ def table_exports(tables: Tables) -> None:
 
 
 def streams(data: bytes) -> int:
-    batches: Stream = oxedi.stream(data, spec=oxedi.SpecAuto.FROM_FILE, by="claim", delimiters=oxedi.DelimitersAuto.FROM_HEADER)
+    batches: Stream = oxedi.stream(data, spec=oxedi.SpecAuto.FROM_FILE, by="claim", delimiters=oxedi.DelimitersAuto.FROM_HEADER, tables=oxedi.TableSet.ALL)
     total = 0
     for batch in batches:
         checked: Batch = batch

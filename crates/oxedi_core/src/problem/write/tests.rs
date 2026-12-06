@@ -202,3 +202,15 @@ fn edge_errors_display_their_full_text() {
     };
     assert!(std::error::Error::source(&error).is_none());
 }
+
+#[test]
+fn an_automatic_table_error_says_to_leave_it_out() {
+    let error = crate::write::WriteError::AutomaticTable {
+        table: "2000".into(),
+    };
+    assert_eq!(
+        error.to_string(),
+        "table \"2000\" is an automatic table, which writing does not read yet: give the tables the spec declares and edges, and leave the automatic tables out"
+    );
+    assert!(std::error::Error::source(&error).is_none());
+}

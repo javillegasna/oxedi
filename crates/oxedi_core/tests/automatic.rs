@@ -1,0 +1,194 @@
+//! The automatic tables of whole files read with every table: each loop
+//! that repeats has a row per instance, refers to the tables above it only
+//! when it sits under one, and reads what the declared tables read.
+
+mod common;
+
+use std::sync::Arc;
+
+use oxedi_core::api::{
+    BatchBy, Batches, DelimiterChoice, ReadOptions, Reading, Spec, TableSet, Tables, read_with,
+};
+
+/// `bytes` read with the spec they declare and every table.
+fn every_table(bytes: &[u8]) -> Reading<'_> {
+    let options = ReadOptions::<Arc<Spec>>::default();
+    read_with(bytes, options, TableSet::All).unwrap()
+}
+
+/// The cells of `column` of `table`, rendered (`∅` for null).
+fn column(tables: &Tables, table: &str, column: &str) -> Vec<String> {
+    let data = (tables.get(table)).and_then(|table| table.column(column));
+    let data = data.unwrap_or_else(|| panic!("{table}.{column}"));
+    (0..data.len())
+        .map(|row| data.render(row).unwrap())
+        .collect()
+}
+
+fn texts(values: &[&str]) -> Vec<String> {
+    values.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn claims_of_two_subscribers_refer_to_the_patient_only_when_they_sit_under_one() {
+    let bytes = common::load_fixture_837p("two_subscribers.837");
+    let tables = every_table(&bytes).tables;
+    let expect = |table: &str, name: &str, values: &[&str]| {
+        assert_eq!(
+            column(&tables, table, name),
+            texts(values),
+            "{table}.{name}"
+        );
+    };
+    expect("2300", "row", &["1", "2", "3"]);
+    expect("2300", "2000B", &["1", "1", "2"]);
+    expect("2300", "2000C", &["∅", "1", "∅"]);
+    let claims = ["CLAIM0903A", "CLAIM0903B", "CLAIM0903C"];
+    expect("2300", "claim_information_clm01", &claims);
+    expect("2400", "2300", &["1", "2", "3"]);
+    expect("2400", "2000C", &["∅", "1", "∅"]);
+    let codes = ["99213", "99212", "99214"];
+    expect("2400", "professional_service_sv101_02", &codes);
+    expect("2400", "date_service_date_dtp03", &["20240215"; 3]);
+    let names = ["TESTPERSON", "SAMPLEPERSON"];
+    expect("2000B", "subscriber_name_nm103", &names);
+    expect("2000C", "2000B", &["1"]);
+    expect("2000C", "patient_name_nm104", &["ETA"]);
+}
+
+#[test]
+fn every_automatic_loop_table_has_a_row_per_instance() {
+    for (name, bytes, _) in common::fixtures_837p_all() {
+        let reading = every_table(&bytes);
+        let automatic = reading.spec.spec().automatic_tables().unwrap();
+        let named = |table: &str| automatic.iter().any(|def| def.name == table);
+        let edges = common::edges(&reading.tables);
+        let isa = reading
+            .document
+            .segments()
+            .filter(|s| s.id == b"ISA")
+            .count();
+        for def in automatic.iter().filter(|def| def.segment.is_none()) {
+            let table = reading.tables.get(&def.name).unwrap();
+            let rows = column(&reading.tables, &def.name, "row");
+            let children: Vec<_> = edges.iter().filter(|edge| edge.0 == def.name).collect();
+            let count = if def.name == "interchange" {
+                isa
+            } else {
+                children.len()
+            };
+            assert_eq!(table.len(), count, "{name} {}", def.name);
+            for (at, row) in rows.iter().enumerate() {
+                let Some(edge) = children.iter().find(|edge| edge.1.to_string() == *row) else {
+                    continue;
+                };
+                if named(&edge.2) {
+                    let above = column(&reading.tables, &def.name, &edge.2);
+                    assert_eq!(
+                        above[at],
+                        edge.3.to_string(),
+                        "{name} {} row {row}",
+                        def.name
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_835_automatic_tables_read_what_the_declared_ones_read() {
+    let bytes = common::load_fixture("balanced_5010_sample.txt");
+    let tables = every_table(&bytes).tables;
+    let same = |(table, name): (&str, &str), (declared, as_declared): (&str, &str)| {
+        let (automatic, declared) = (
+            column(&tables, table, name),
+            column(&tables, declared, as_declared),
+        );
+        assert_eq!(automatic, declared, "{table}.{name}");
+    };
+    same(
+        ("2100", "claim_payment_information_clp01"),
+        ("claims", "claim_id"),
+    );
+    same(("2100", "row"), ("claims", "row"));
+    same(("2100", "transaction"), ("claims", "payment"));
+    let procedure = ("2110", "service_payment_information_svc01_02");
+    same(procedure, ("services", "procedure_code"));
+    same(("2110", "2100"), ("services", "claim"));
+}
+
+#[test]
+fn batches_with_every_table_add_up_to_the_whole_reading() {
+    let bytes = common::load_fixture_837p("two_subscribers.837");
+    let whole = column(
+        &every_table(&bytes).tables,
+        "2300",
+        "claim_information_clm01",
+    );
+    let options = ReadOptions::<&Arc<Spec>>::default();
+    let by = BatchBy::Loop("2300".into());
+    let batches = Batches::new(&bytes, options, &by, TableSet::All).unwrap();
+    let joined: Vec<String> = batches
+        .filter(|batch| {
+            batch
+                .tables
+                .get("2300")
+                .is_some_and(|table| !table.is_empty())
+        })
+        .flat_map(|batch| column(&batch.tables, "2300", "claim_information_clm01"))
+        .collect();
+    assert_eq!(joined, whole);
+}
+
+#[test]
+fn repeating_segments_of_the_837p_are_rows() {
+    let expect = |file: &str, table: &str, cells: &[(&str, &str)]| {
+        let tables = every_table(&common::load_fixture_837p(file)).tables;
+        for &(name, value) in cells {
+            let values = column(&tables, table, name);
+            assert_eq!(values, [value], "{file} {table}.{name}");
+        }
+    };
+    let contact = "1000A_submitter_edi_contact_information";
+    expect(
+        "subscriber_claims.837",
+        contact,
+        &[
+            ("per01", "IC"),
+            ("per02", "EDI DESK"),
+            ("per03", "TE"),
+            ("per04", "5555550100"),
+            ("transaction", "1"),
+        ],
+    );
+    let certification = "2300_ambulance_certification";
+    expect(
+        "service_lines.837",
+        certification,
+        &[
+            ("crc01", "07"),
+            ("crc02", "Y"),
+            ("crc03", "01"),
+            ("2300", "2"),
+        ],
+    );
+}
+
+#[test]
+fn every_cas_segment_is_a_row_of_an_adjustment_table() {
+    for (name, bytes, delims) in common::all_files() {
+        let options = ReadOptions::<Arc<Spec>> {
+            delimiters: DelimiterChoice::Given(delims),
+            ..ReadOptions::default()
+        };
+        let reading = read_with(&bytes[..], options, TableSet::All).unwrap();
+        let cas = (reading.document.segments())
+            .filter(|segment| segment.id == b"CAS")
+            .count();
+        let rows = |table: &str| reading.tables.get(table).map(|table| table.len());
+        let rows = |table: &str| rows(table).unwrap_or_else(|| panic!("{name} {table}"));
+        let adjustments = rows("2100_claim_adjustment") + rows("2110_service_adjustment");
+        assert_eq!(adjustments, cas, "{name}");
+    }
+}

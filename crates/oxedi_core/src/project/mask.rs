@@ -40,7 +40,7 @@ use crate::document::Document;
 use crate::element::Element;
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::Spec;
+use crate::spec::{Spec, TableDef};
 use crate::value::parse_dt;
 use crate::value::{civil_from_days, year_start};
 use crate::vocabulary::{DateMode, Phi};
@@ -234,12 +234,13 @@ impl<'s> Projector<'s> {
     /// [`Projector::with_tables`] that declares a seed column still reads
     /// its rows, so the tables below it shift as in a full projection.
     pub fn with_mask(mut self, mask: &'s Mask) -> Self {
-        let spec = self.spec;
-        for (state, def) in self.tables.iter_mut().zip(spec.tables()) {
+        let (spec, defs) = (self.spec, self.defs);
+        for (index, (state, def)) in self.tables.iter_mut().zip(defs).enumerate() {
             state.masked = (0..def.columns.len()).any(|column| def.phi(column).is_some());
             if mask.dates() == DateMode::Shift && def.phi_seed().is_some() {
                 state.collect = true;
             }
+            state.seed = seed_of(defs, index);
         }
         self.datums = Some(DatumMask::new(spec, mask));
         self.mask = Some(mask);
@@ -283,51 +284,65 @@ impl<'s> Projector<'s> {
         let Some(mask) = self.mask else {
             return;
         };
-        let def = &self.spec.tables()[index];
+        let def = &self.defs[index];
         let shift = match mask.dates() {
             DateMode::Shift => self.seed(index, row).map(|seed| mask.shift_days(seed)),
             DateMode::Year | DateMode::Keep => None,
         };
         let Row { cells, bytes, .. } = row;
         for (column, slot) in cells.iter_mut().enumerate() {
-            match (def.phi(column), *slot) {
-                (Some(kind @ (Phi::Name | Phi::Id)), Slot::Bytes(start, end)) if end > start => {
+            let Some(kind) = def.phi(column) else {
+                continue;
+            };
+            *slot = match (kind, *slot) {
+                (Phi::Name | Phi::Id, Slot::Bytes(start, end)) if end > start => {
                     let token = mask.text(kind, bytes.get(start..end).unwrap_or_default());
                     let from = bytes.len();
                     bytes.extend_from_slice(&token);
-                    *slot = Slot::Bytes(from, bytes.len());
+                    Slot::Bytes(from, bytes.len())
                 }
-                (Some(Phi::Date), Slot::Date(days)) => {
-                    *slot = masked_date(mask.dates(), days, shift).map_or(Slot::Null, Slot::Date);
+                (Phi::Date, Slot::Date(days)) => {
+                    masked_date(mask.dates(), days, shift).map_or(Slot::Null, Slot::Date)
                 }
-                _ => {}
-            }
+                // Text that is empty or not masked by its kind stays, and so
+                // does a cell with no value; a flagged cell of any other
+                // type holds no value its kind can mask, so it is emptied.
+                (_, kept @ (Slot::Bytes(..) | Slot::Unset | Slot::Null)) => kept,
+                (_, Slot::Int(_) | Slot::Decimal(_) | Slot::Date(_) | Slot::Time(_)) => Slot::Null,
+            };
         }
     }
 
-    /// The unmasked seed of `row`, a row of table `index`: its own seed
-    /// column, or the open row of the nearest table above that declares one.
+    /// The unmasked seed of `row`, a row of table `index`: the column
+    /// [`seed_of`] chose, in `row` itself or in the open row of the table
+    /// above.
     fn seed<'r>(&'r self, index: usize, row: &'r Row) -> Option<&'r [u8]> {
-        let tables = self.spec.tables();
-        let def = &tables[index];
-        let (source, column) = match def.phi_seed() {
-            Some(column) => (row, column),
-            None => {
-                let above = def
-                    .ancestors
-                    .iter()
-                    .rev()
-                    .copied()
-                    .find(|&above| tables[above].phi_seed().is_some())?;
-                let state = &self.tables[above];
-                (state.open.then_some(&state.row)?, tables[above].phi_seed()?)
-            }
+        let (table, column) = self.tables[index].seed?;
+        let source = if table == index {
+            row
+        } else {
+            self.tables[table].open_row()?
         };
         match source.cells.get(column)? {
             Slot::Bytes(start, end) if end > start => source.bytes.get(*start..*end),
             _ => None,
         }
     }
+}
+
+/// The table and column that seed the date shift of the rows of table
+/// `index` of `defs`: its own seed column, else that of the nearest table
+/// above that declares one; worked out once per table.
+fn seed_of(defs: &[TableDef], index: usize) -> Option<(usize, usize)> {
+    let own = |table: usize| defs.get(table)?.phi_seed().map(|column| (table, column));
+    let above = || {
+        defs.get(index)?
+            .ancestors
+            .iter()
+            .rev()
+            .find_map(|&above| own(above))
+    };
+    own(index).or_else(above)
 }
 
 /// The values an element holds: itself, or each component of a composite.

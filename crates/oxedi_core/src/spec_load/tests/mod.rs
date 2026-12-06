@@ -7,6 +7,7 @@ mod columns;
 mod controls;
 mod copies;
 mod declaration;
+mod derive;
 mod display;
 mod hierarchy;
 mod loading;
@@ -125,14 +126,19 @@ pub(super) const TABLED: &str = r#"{"name":"t",
         }
     }"#;
 
-pub(super) fn table_error(tables: &str) -> SpecError {
-    let json = format!(
+/// The loops `A`, `B` under `A`, `C` under `B` and `D` under `A` (`C` and `D`
+/// both hold an occurrence `xx` of `XX`), with the `tables` section `tables`.
+pub(super) fn with_tables(tables: &str) -> String {
+    format!(
         r#"{{"name":"t","loops":{{
                 "A":{{"trigger":{{"segment":"AA"}}}},
                 "B":{{"parent":"A","trigger":{{"segment":"BB"}}}},
                 "C":{{"parent":"B","trigger":{{"segment":"CC"}},"occurrences":{{"cc":{{"segment":"CC","pos":0}},"xx":{{"segment":"XX","pos":1}}}}}},
                 "D":{{"parent":"A","trigger":{{"segment":"DD"}},"occurrences":{{"dd":{{"segment":"DD","pos":0}},"xx":{{"segment":"XX","pos":1}}}}}}
             }},"tables":{tables}}}"#
-    );
-    Spec::from_json(&json).unwrap_err()
+    )
+}
+
+pub(super) fn table_error(tables: &str) -> SpecError {
+    Spec::from_json(&with_tables(tables)).unwrap_err()
 }

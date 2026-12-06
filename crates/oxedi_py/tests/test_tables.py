@@ -2,9 +2,38 @@ import pyarrow as pa
 import pytest
 
 import oxedi
-from conftest import parse_named, path_of
+from conftest import parse_named, path_of, read
 
 NAMES = ["adjustments", "claims", "payments", "provider_adjustments", "services", "edges"]
+
+# The automatic tables of the 835 5010 spec, in name order, after the declared ones.
+AUTOMATIC = [
+    "1000A_additional_payer_identification",
+    "1000A_payer_technical_contact_information",
+    "1000B_payee_additional_identification",
+    "2000",
+    "2100",
+    "2100_claim_adjustment",
+    "2100_claim_contact_information",
+    "2100_claim_supplemental_information",
+    "2100_claim_supplemental_information_quantity",
+    "2100_other_claim_related_identification",
+    "2100_rendering_provider_identification",
+    "2100_statement_from_or_to_date",
+    "2110",
+    "2110_health_care_remark_codes",
+    "2110_healthcare_policy_identification",
+    "2110_rendering_provider_information",
+    "2110_service_adjustment",
+    "2110_service_date",
+    "2110_service_identification",
+    "2110_service_supplemental_amount",
+    "2110_service_supplemental_quantity",
+    "group",
+    "interchange",
+    "transaction",
+    "transaction_provider_adjustment",
+]
 
 
 @pytest.fixture
@@ -29,10 +58,24 @@ def test_keys_contains_and_columns(tables):
 def test_an_unknown_table_names_the_tables(tables):
     with pytest.raises(KeyError) as info:
         tables["x"]
+    listed = ", ".join(f'"{name}"' for name in NAMES + AUTOMATIC)
+    assert info.value.args[0] == f'table "x" is not a table of the spec; its tables are {listed}'
+
+
+def test_a_reading_holds_the_declared_tables_unless_asked():
+    data = read("emedny_sample.txt")
+    declared = oxedi.parse(data)
+    assert list(declared.tables) == NAMES
+    with pytest.raises(KeyError) as info:
+        declared.tables["2100"]
     assert info.value.args[0] == (
-        'table "x" is not a table of the spec; its tables are '
-        '"adjustments", "claims", "payments", "provider_adjustments", "services", "edges"'
+        'table "2100" is not in this reading: it is an automatic table; '
+        "parse with tables=TableSet.ALL to read it"
     )
+    every = oxedi.parse(data, tables=oxedi.TableSet.ALL)
+    assert list(every.tables) == NAMES + AUTOMATIC
+    assert len(every.tables) == 31
+    assert len(every.tables["2100"]) > 0
 
 
 def test_render_is_the_tables_rendered_in_order(tables):

@@ -270,6 +270,18 @@ fn write_error_places() {
             }
         )
     );
+    let automatic = WriteError::AutomaticTable {
+        table: "2000".into(),
+    };
+    let cell = Place::Cell {
+        table: "2000",
+        row: None,
+        column: None,
+    };
+    assert_eq!(
+        (automatic.kind(), automatic.place()),
+        ("AutomaticTable", cell)
+    );
     let unreadable = WriteError::Unreadable(DocumentError::Isa(not_isa()));
     assert_eq!(unreadable.kind(), "Unreadable");
     assert_eq!(unreadable.place(), DocumentError::Isa(not_isa()).place());
@@ -305,6 +317,9 @@ fn write_error_kinds() {
             name: "t".into(),
             tables: Vec::new(),
         }),
+        WriteError::AutomaticTable {
+            table: "2000".into(),
+        },
         WriteError::UnknownColumn(crate::spec::UnknownColumn {
             table: "t".into(),
             column: "c".into(),
@@ -344,6 +359,7 @@ fn write_error_kinds() {
         [
             "Plan",
             "UnknownTable",
+            "AutomaticTable",
             "UnknownColumn",
             "ColumnType",
             "SameDelimiter",

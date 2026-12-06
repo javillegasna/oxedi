@@ -2,7 +2,11 @@
 //! by name and checked against the types the spec gives them.
 
 use crate::column::{Cell, ColumnData, Table, Tables};
-use crate::spec::{ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, require_column, table_columns};
+use crate::spec::{
+    ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, TableSet, UnknownTable, require_column,
+    table_columns,
+};
+use crate::spec_load::derivation;
 use crate::value::ColumnType;
 
 use super::finding::WriteError;
@@ -95,13 +99,31 @@ pub(super) fn bind<'t>(
     tables: &'t Tables,
 ) -> Result<(Vec<Data<'t>>, Option<Lineage>), WriteError> {
     for table in tables {
-        spec.require_table(table.name())?;
+        let known = spec.require_table(table.name());
+        known.map_err(|unknown| automatic_or_unknown(spec, unknown))?;
     }
     let mut data: Vec<Data<'t>> = (spec.tables().iter())
         .map(|def| bind_table(spec, def, tables.get(&def.name)))
         .collect::<Result<_, _>>()?;
     let lineage = checked_edges(spec, tables, &mut data)?;
     Ok((data, lineage))
+}
+
+/// The refusal of a table name the spec does not declare: an automatic
+/// table, which writing does not read, or a name no table has. A spec whose
+/// automatic tables cannot be derived has none to name, so every name it
+/// does not declare is unknown and the derivation's error is not repeated
+/// here; reading every table reports it.
+fn automatic_or_unknown(spec: &Spec, unknown: UnknownTable) -> WriteError {
+    let every = spec.tables_with(TableSet::All, derivation());
+    match every {
+        Ok(tables) if tables.iter().any(|table| table.name == unknown.name) => {
+            WriteError::AutomaticTable {
+                table: unknown.name,
+            }
+        }
+        _ => WriteError::UnknownTable(unknown),
+    }
 }
 
 /// One spec table bound to the caller's table of that name, when given.

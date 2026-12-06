@@ -167,6 +167,7 @@ pub const TABLE: &[Row] = &[
             "process",
             "segment",
             "spec",
+            "spec_load",
             "value",
             "vocabulary",
         ],

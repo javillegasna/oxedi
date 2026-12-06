@@ -9,9 +9,9 @@ crates/oxedi_core/scripts/anonymize_835.py	main	10	1
 crates/oxedi_core/scripts/anonymize_835.py	verify	14	1
 crates/oxedi_core/src/check/balance.rs	balance_captured	12	4
 crates/oxedi_core/src/column/mod.rs	raw_text	12	3
-crates/oxedi_core/src/diagnostic/rule.rs	kind	24	0	flat
+crates/oxedi_core/src/diagnostic/rule.rs	kind	25	0	flat
 crates/oxedi_core/src/element/mod.rs	unescape	6	4
-crates/oxedi_core/src/problem/diagnostic/rule.rs	fmt	24	0	flat
+crates/oxedi_core/src/problem/diagnostic/rule.rs	fmt	25	0	flat
 crates/oxedi_core/src/problem/load/element.rs	fmt	13	0	flat
 crates/oxedi_core/src/problem/load/occurrence.rs	fmt	14	0	flat
 crates/oxedi_core/src/problem/load/rules.rs	fmt	9	0	flat

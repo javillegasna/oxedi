@@ -6,7 +6,8 @@ use std::fmt;
 
 use super::text::{
     CodeCount, Cut, InOccurrence, MAX_LISTED_SEGMENTS, OfSegment, OffBy, OpenedAt, Opener, Parent,
-    ParentSentence, Reporter, ShortList, SyntaxSentence, debug_name, quoted_code, segment_index,
+    ParentSentence, RefusedBy, Reporter, ShortList, SyntaxSentence, debug_name, quoted_code,
+    segment_index,
 };
 use crate::diagnostic::Rule;
 use crate::message::{ElementRef, Quoted};
@@ -124,6 +125,11 @@ impl fmt::Display for Rule {
                 f,
                 "text for column {column:?} of table {table:?} was not stored: it would bring the column to {bytes} bytes and a column holds at most {}",
                 i32::MAX
+            ),
+            Rule::RowDropped { table, column } => write!(
+                f,
+                "a row of table {table:?} was not stored: {}; project only the events of an engine over the projector's own spec",
+                RefusedBy(column.as_ref())
             ),
             Rule::CompositeShape {
                 segment_id,

@@ -77,7 +77,7 @@ The bytes include the line break before the segment, which belongs to it.
 | Level | Checks | Kinds |
 |---|---|---|
 | 1, integrity | Envelopes, control numbers and counts, segment structure | `ByteOrderMark`, `UnknownSegment`, `ImplicitLoop`, `UnterminatedLoop`, `ControlCountMismatch`, `ControlElementMissing`, `ControlNumberMismatch` |
-| 2, requirements | Required elements, types, lengths, codes, syntax rules and the loop structure | `RequiredElementMissing`, `TypeMismatch`, `LengthOutOfRange`, `CompositeShape`, `CodeNotInList`, `ValueDropped`, `RequiredOccurrenceMissing`, `OccurrenceOverMax`, `LoopOverMax`, `OutOfOrder`, `UnknownOccurrence`, `RequiredLoopMissing`, `SyntaxRuleBroken`, `HierarchyIdOutOfSequence`, `HierarchyParentMismatch` |
+| 2, requirements | Required elements, types, lengths, codes, syntax rules and the loop structure | `RequiredElementMissing`, `TypeMismatch`, `LengthOutOfRange`, `CompositeShape`, `CodeNotInList`, `ValueDropped`, `RowDropped`, `RequiredOccurrenceMissing`, `OccurrenceOverMax`, `LoopOverMax`, `OutOfOrder`, `UnknownOccurrence`, `RequiredLoopMissing`, `SyntaxRuleBroken`, `HierarchyIdOutOfSequence`, `HierarchyParentMismatch` |
 | 3, balancing | Amounts that must add up | `BalanceMismatch` |
 
 ??? note "Details: what each kind means"
@@ -96,6 +96,7 @@ The bytes include the line break before the segment, which belongs to it.
     | `CompositeShape` | A composite element has more components than defined. |
     | `CodeNotInList` | A value is not in its element's code list. |
     | `ValueDropped` | A text value was too large to store in its column. Its cell is null. |
+    | `RowDropped` | A row was not stored: its table refused a value of it. Only a projector given the events of an engine over another spec meets it. |
     | `RequiredOccurrenceMissing` | A loop closed without a segment it requires. |
     | `OccurrenceOverMax` | A segment repeats more often in one loop than allowed. |
     | `LoopOverMax` | A loop repeats more often under one parent than allowed. |

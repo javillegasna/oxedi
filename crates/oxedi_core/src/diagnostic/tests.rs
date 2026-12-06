@@ -151,6 +151,13 @@ fn every_rule_names_its_variant() {
             "ValueDropped",
         ),
         (
+            Rule::RowDropped {
+                table: "t".into(),
+                column: None,
+            },
+            "RowDropped",
+        ),
+        (
             Rule::CompositeShape {
                 segment_id: id(),
                 element: 1,
@@ -968,6 +975,32 @@ fn value_dropped_displays_the_table_the_column_the_byte_total_and_the_value() {
     assert_eq!(
         diagnostic.to_string(),
         "SNIP 2 · text for column \"note\" of table \"claims\" was not stored: it would bring the column to 2147483650 bytes and a column holds at most 2147483647 · segment #9 · at 2100#4 · datum \"a long note\""
+    );
+}
+
+#[test]
+fn row_dropped_displays_the_table_and_the_column_that_refused_it() {
+    let refused = |column: Option<&str>| {
+        Diagnostic::new(
+            Rule::RowDropped {
+                table: "edges".into(),
+                column: column.map(str::to_owned),
+            },
+            Some(4),
+            None,
+            None,
+            path(&[("2000", 1)]),
+            Vec::new(),
+        )
+        .to_string()
+    };
+    assert_eq!(
+        refused(Some("child_loop")),
+        "SNIP 2 · a row of table \"edges\" was not stored: column \"child_loop\" refused its value; project only the events of an engine over the projector's own spec · segment #4 · at 2000#1 · datum \"\""
+    );
+    assert_eq!(
+        refused(None),
+        "SNIP 2 · a row of table \"edges\" was not stored: its values do not match the table's columns; project only the events of an engine over the projector's own spec · segment #4 · at 2000#1 · datum \"\""
     );
 }
 

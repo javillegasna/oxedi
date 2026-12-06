@@ -1776,17 +1776,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#oxedi.Result.summary" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        summary
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -3083,17 +3072,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#oxedi.Result.summary" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        summary
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -4270,41 +4248,6 @@ selected from the file's version.</p>
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="oxedi.Result.summary" class="doc doc-heading">
-            <span class="doc doc-object-name doc-function-name">summary</span>
-
-
-<a href="#oxedi.Result.summary" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">summary</span><span class="p">(</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="p">(</span>
-    <span class="n">builtins</span><span class="o">.</span><span class="n">int</span>
-    <span class="o">|</span> <span class="n">decimal</span><span class="o">.</span><span class="n">Decimal</span>
-    <span class="o">|</span> <span class="n">builtins</span><span class="o">.</span><span class="n">dict</span><span class="p">[</span><span class="n">builtins</span><span class="o">.</span><span class="n">str</span><span class="p">,</span> <span class="n">builtins</span><span class="o">.</span><span class="n">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
-    <span class="o">|</span> <span class="kc">None</span>
-<span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>The summary <code>name</code> the spec declares, as the value of its kind: an
-<code>int</code> for a <code>count</code> or <code>distinct</code> summary (a <code>distinct</code> one compares
-values as text, so <code>0123</code> and <code>123</code> are two), a <code>Decimal</code> at the
-column's scale for a <code>sum</code>, a dict of a row's fields for a <code>row</code>, or
-<code>None</code> for a <code>row</code> the file holds nothing of. Raises <code>KeyError</code> for a
-summary the spec does not declare or a table or column it lacks,
-<code>TypeError</code> for a <code>sum</code> over a column that is not decimal, and
-<code>ValueError</code> for a <code>row</code> over a table without exactly one row or a sum
-that overflows.</p>
-
-
-    </div>
-
-</div>
 
 
 

@@ -2259,12 +2259,25 @@ result.count_claims()
 result.payer["name"]
 </code></pre></div>
 <p>Now (0.7):</p>
+<!-- docs-test: skip 0.7 only: the release after it removes Result.summary, the next block runs -->
 <div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payer"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">]</span>
 </code></pre></div>
 <p>A spec patch that removes a table or column a summary reads must remove that summary too (set it
 to <code>None</code>); otherwise <code>Spec.patch</code> raises <code>SpecError</code> naming the summary.</p>
+<p>The release after 0.7 removes summaries: <code>Result.summary</code> is gone and a spec with a <code>summaries</code> key
+fails to load. Read the tables instead:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="n">claims</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="n">payments</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"payments"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Binary</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
+<span class="n">claims</span><span class="o">.</span><span class="n">height</span>
+<span class="n">payments</span><span class="p">[</span><span class="s2">"payer_name"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</code></pre></div>
+<p><code>claims["patient_id"].drop_nulls().n_unique()</code> counts the patients, and
+<code>payments["total_payment_amount"].sum()</code> adds the payments as a <code>Decimal</code>.</p>
 <h2 id="mask-dates-are-a-datemode"><code>Mask</code> dates are a <code>DateMode</code><a class="headerlink" href="#mask-dates-are-a-datemode" title="Permanent link">&para;</a></h2>
 <p>Before (0.6):</p>
 <div class="highlight"><pre><span></span><code>masked = oxedi.parse(data, mask=oxedi.Mask(key, dates="shift"))

@@ -2318,20 +2318,12 @@ layer keeps the library's reading (no <code>interchange</code> for such a file).
 <td><code>result.tables["services"].to_polars()</code> / <code>.to_pandas()</code> (<code>pip install "oxedi[polars]"</code> or <code>"oxedi[pandas]"</code>), joined to <code>claims</code> on <code>claim</code> and to <code>payments</code> on <code>payment</code> (both hold the parent's <code>row</code>, counted from 1)</td>
 </tr>
 <tr>
-<td><code>.count_claims()</code></td>
-<td><code>result.summary("count_claims")</code></td>
-</tr>
-<tr>
-<td><code>.count_patients()</code></td>
-<td><code>result.summary("count_patients")</code> (a null id is not a patient. Ids are text, so <code>0123</code> and <code>123</code> are different patients, unlike edi-835-parser)</td>
-</tr>
-<tr>
-<td><code>.sum_payments()</code> (float)</td>
-<td><code>result.summary("sum_payments")</code> (<code>Decimal</code>)</td>
+<td><code>.count_claims()</code>, <code>.count_patients()</code>, <code>.sum_payments()</code></td>
+<td>the same methods of <code>oxedi.edi_835_parser</code>; with the native API, a query on the tables: <code>claims.height</code>, <code>claims["patient_id"].drop_nulls().n_unique()</code> (ids are text, so <code>0123</code> and <code>123</code> are different patients, unlike edi-835-parser) and <code>payments["total_payment_amount"].sum()</code> (a <code>Decimal</code>), with <code>claims</code> and <code>payments</code> as <code>result.tables[...].to_polars()</code></td>
 </tr>
 <tr>
 <td><code>transaction_set.payer</code> / <code>.payee</code></td>
-<td><code>result.summary("payer")</code> / <code>result.summary("payee")</code> (dict of text values: <code>name</code>, <code>identification_code</code>, <code>address</code>, <code>city</code>, <code>state</code>, <code>zip_code</code>. <code>ValueError</code> when <code>payments</code> has more than one row)</td>
+<td>the same properties of <code>oxedi.edi_835_parser</code>; with the native API, the <code>payer_*</code> and <code>payee_*</code> columns of <code>payments</code> (<code>payer_name</code>, <code>payer_id</code>, <code>payer_address</code>, <code>payer_city</code>, <code>payer_state</code>, <code>payer_zip</code>, and the same for the payee), one row per payment</td>
 </tr>
 <tr>
 <td>none</td>

@@ -2263,19 +2263,23 @@ reports, see <a href="../diagnostics/" id="diagnostics">Diagnostics</a>.</p>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">)</span>   <span class="c1"># or oxedi.parse(data) from bytes</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">),</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"sum_payments"</span><span class="p">))</span>  <span class="c1"># a sum is a Decimal</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payer"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payee"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">])</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+
+<span class="n">claims</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="n">payments</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"payments"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Binary</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">claims</span><span class="o">.</span><span class="n">height</span><span class="p">,</span> <span class="n">payments</span><span class="p">[</span><span class="s2">"total_payment_amount"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>  <span class="c1"># a sum is a Decimal</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">payments</span><span class="p">[</span><span class="s2">"payer_name"</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">payments</span><span class="p">[</span><span class="s2">"payee_name"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>4 690.00
 ACME HEALTH PLAN SUNRISE CLINIC
 </code></pre></div>
-<p><code>result.summary("payer")</code> and <code>result.summary("payee")</code> are dicts of text values: <code>name</code>, <code>identification_code</code>,
-<code>address</code>, <code>city</code>, <code>state</code> and <code>zip_code</code>.</p>
+<p>A count is the height of a table, and a sum is the <code>sum()</code> of a column. The payer and the payee are the
+<code>payer_*</code> and <code>payee_*</code> columns of <code>payments</code>: <code>name</code>, <code>id</code>, <code>address</code>, <code>city</code>, <code>state</code> and <code>zip</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Files with more than one payment</p>
-<p><code>summary("payer")</code> and <code>summary("payee")</code> are <code>None</code> when the file has no such party. They raise
-<code>ValueError</code> when <code>payments</code> has more than one row. Read the <code>payer_*</code> and <code>payee_*</code>
-columns of <code>payments</code> instead.</p>
+<p><code>payments</code> has one row per payment, each with its own payer and payee columns. A file with no
+payer or payee loop holds nulls in them.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">A file that is not an 835</p>

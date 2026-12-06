@@ -2552,7 +2552,7 @@ before it:</p>
 </tr>
 <tr>
 <td><code>views</code></td>
-<td>The tables, the summaries and the default table.</td>
+<td>The tables and the default table.</td>
 </tr>
 <tr>
 <td><code>patch</code></td>
@@ -2620,7 +2620,7 @@ them owns.</p>
 <td>dictionary</td>
 </tr>
 <tr>
-<td><code>tables</code>, <code>summaries</code>, <code>default_table</code></td>
+<td><code>tables</code>, <code>default_table</code></td>
 <td>views</td>
 </tr>
 </tbody>
@@ -2732,7 +2732,7 @@ holds every old rule and more, <code>widened</code> when it keeps only rules of 
 them (removing the list with <code>null</code> included), and <code>changed</code> otherwise, for example when it drops
 a rule and adds another. A new order of the same rules is no change.</p>
 <p>A change of name, type, parent, trigger, end, control, segment or position, of the version, a
-balancing rule, a table, a summary, the default table, a qualifier's element or component is a
+balancing rule, a table, the default table, a qualifier's element or component is a
 change, not a narrowing, and so is any removal.</p>
 <p>The listed changes are <code>Valid.changes</code>: each is a <code>Change</code> with the package, the path and a
 <code>ChangeKind</code> (narrowed, widened, changed, removed or added). A value equal to the base's is no

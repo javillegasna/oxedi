@@ -7,6 +7,7 @@ mod columns;
 mod controls;
 mod copies;
 mod declaration;
+mod derive;
 mod display;
 mod hierarchy;
 mod loading;

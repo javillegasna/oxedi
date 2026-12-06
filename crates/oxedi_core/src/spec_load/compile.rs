@@ -10,7 +10,8 @@ use super::table_error::TableDefError;
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
 use crate::spec::{
-    AUTOMATIC_COLUMNS, EDGES_TABLE, LoopId, Repeat, Spec, TableDef, TableKind, edges_table,
+    AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, EDGES_TABLE, LoopId, Repeat, Spec,
+    TableDef, TableKind, edges_table,
 };
 
 /// Compiles the `tables` section against the loops of `spec`, links every
@@ -305,11 +306,42 @@ pub(super) fn link_tables(
     for index in 0..tables.len() {
         let ancestors = tables_above(spec, &anchored, &tables[index]);
         check_reference_columns(tables, &tables[index], &ancestors)?;
-        let table = &mut tables[index];
-        table.ancestors = ancestors.iter().map(|&above| offset + above).collect();
-        table.parent = table.ancestors.last().copied();
+        set_ancestors(&mut tables[index], &ancestors, offset);
     }
     Ok(())
+}
+
+/// Links the automatic tables as [`link_tables`] links declared ones. Each
+/// anchors every copy of one loop of its own, so no loop anchors two tables
+/// and no `ref` repeats; what can fail is a column named like the reference
+/// column of a table above.
+pub(super) fn link_automatic(
+    spec: &Spec,
+    tables: &mut [TableDef],
+    offset: usize,
+) -> Result<(), AutomaticTablesError> {
+    let mut anchored = vec![None; spec.loops().len()];
+    for (index, table) in tables.iter().enumerate() {
+        for id in &table.loops {
+            anchored[id.index()] = Some(index);
+        }
+    }
+    for index in 0..tables.len() {
+        let ancestors = tables_above(spec, &anchored, &tables[index]);
+        if let Some((column, _)) = taken_reference(tables, &tables[index], &ancestors) {
+            let (table, column) = (tables[index].name.clone(), column.clone());
+            return Err(AutomaticTablesError::ReservedName { table, column });
+        }
+        set_ancestors(&mut tables[index], &ancestors, offset);
+    }
+    Ok(())
+}
+
+/// Gives `table` the tables above it, indices counted from `offset`; the
+/// nearest is its parent.
+fn set_ancestors(table: &mut TableDef, ancestors: &[usize], offset: usize) {
+    table.ancestors = ancestors.iter().map(|&above| offset + above).collect();
+    table.parent = table.ancestors.last().copied();
 }
 
 fn bad_table(table: &TableDef, column: Option<&str>, reason: TableDefError) -> SpecError {
@@ -383,17 +415,24 @@ fn tables_above(spec: &Spec, anchored: &[Option<usize>], table: &TableDef) -> Ve
     found.into_iter().map(|(owner, _)| owner).collect()
 }
 
+/// The first column of `table` named like the reference column of one of
+/// `ancestors`.
+fn taken_reference<'t>(
+    tables: &[TableDef],
+    table: &'t TableDef,
+    ancestors: &[usize],
+) -> Option<&'t (String, ColumnSource)> {
+    (table.columns.iter())
+        .find(|(column, _)| (ancestors.iter()).any(|&above| tables[above].reference == *column))
+}
+
 /// Refuses a column named like the reference column of a table above.
 fn check_reference_columns(
     tables: &[TableDef],
     table: &TableDef,
     ancestors: &[usize],
 ) -> Result<(), SpecError> {
-    let taken = table
-        .columns
-        .iter()
-        .find(|(column, _)| (ancestors.iter()).any(|&above| tables[above].reference == *column));
-    match taken {
+    match taken_reference(tables, table, ancestors) {
         Some((column, _)) => Err(bad_table(
             table,
             Some(column),

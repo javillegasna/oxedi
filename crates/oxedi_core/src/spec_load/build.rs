@@ -12,6 +12,7 @@ use super::build_copies::plan_copies;
 use super::build_loops::{check_control_fields, compile_loop, held_segments};
 use super::build_occurrences::{check_trigger, compile_occurrences};
 use super::compile::compile_tables;
+use super::derive::automatic_tables;
 use super::error::SpecError;
 use super::hierarchy::compile_hierarchy;
 use super::model::{SegmentModel, SpecModel, VersionModel};
@@ -20,8 +21,7 @@ use super::segments::compile_elements;
 use super::summaries::{compile_default_table, compile_summaries};
 use super::syntax::compile_syntax;
 use crate::spec::{
-    AutomaticTablesError, DeclaredVersion, LoopDef, LoopId, OccurrenceIndex, ReadIndex, SegmentDef,
-    Spec, TableDef, Trigger,
+    DeclaredVersion, LoopDef, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger,
 };
 
 /// How two sibling triggers relate.
@@ -227,7 +227,7 @@ impl<'m> Build<'m> {
                 segments: BTreeMap::new(),
                 hierarchies: BTreeMap::new(),
                 tables: Vec::new(),
-                derive: no_automatic_tables,
+                derive: automatic_tables,
                 every: OnceLock::new(),
                 reads: ReadIndex::default(),
                 balancing: Vec::new(),
@@ -238,11 +238,6 @@ impl<'m> Build<'m> {
             model,
         })
     }
-}
-
-/// No automatic tables.
-fn no_automatic_tables(_: &Spec) -> Result<Vec<TableDef>, AutomaticTablesError> {
-    Ok(Vec::new())
 }
 
 /// Compiles each copy the plan lists, in id order. A copy's name is a key of
@@ -360,7 +355,7 @@ fn compile_table_section(build: &mut Build<'_>) -> Result<(), SpecError> {
 }
 
 fn compile_place_section(build: &mut Build<'_>) -> Result<(), SpecError> {
-    let places = place_columns(&build.spec);
+    let places = place_columns(&build.spec, build.spec.tables());
     for (def, places) in build.spec.tables.iter_mut().zip(places) {
         def.places = places;
     }

@@ -7,10 +7,10 @@ use crate::spec::{
     TableDef, Target, column_type,
 };
 
-/// The places of the declared columns of every table of `spec`, per table in
-/// column order.
-pub(super) fn place_columns(spec: &Spec) -> Vec<Vec<ColumnPlace>> {
-    spec.tables()
+/// The places of the declared columns of each of `tables`, tables of
+/// `spec`, per table in column order.
+pub(super) fn place_columns(spec: &Spec, tables: &[TableDef]) -> Vec<Vec<ColumnPlace>> {
+    tables
         .iter()
         .map(|def| {
             let mut carried = 0;

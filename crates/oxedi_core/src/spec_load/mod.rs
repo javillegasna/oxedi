@@ -20,6 +20,7 @@
 //! `syntax` that of a segment's syntax rules, `hierarchy` that of a
 //! segment's hierarchy, `balance` that of the balancing rules,
 //! `summaries` that of the summaries and the default table, `compile` that of the tables,
+//! `derive` the automatic tables a spec derives the first time they are asked for,
 //! `columns` that of one table column and `column_occurrence` the reading of the occurrence
 //! a column names; `places` the type, target and the loops and occurrences each
 //! column reads; `phi` the check of the columns flagged as patient data and of
@@ -45,6 +46,7 @@ mod builtin;
 mod column_occurrence;
 mod columns;
 mod compile;
+mod derive;
 mod error;
 mod hierarchy;
 mod kit;

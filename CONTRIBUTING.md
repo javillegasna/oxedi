@@ -520,9 +520,10 @@ make profile-py SCRIPT=crates/oxedi_py/scripts/profile_parse.py ARGS='FILE 300'
 ## Sandbox
 
 `make sandbox` runs a command over this checkout in a throwaway Docker container with no network,
-so a build script, a test or a dependency cannot read your secrets, reach the network or change
-what you run afterwards. The checkout is mounted read-only; the command works on a copy, and what
-it changed comes back as a patch you apply with `git apply`. Its tools come from `flake.nix`
+so a build script, a test or a dependency cannot read your home directory, reach the network or
+change what you run afterwards. The checkout is mounted read-only (files git ignores included, so
+keep secrets out of it); the command works on a copy, and what it changed comes back as a patch
+you apply with `git apply`. Its tools come from `flake.nix`
 through Nix, which runs only in a container: nothing is installed on your machine.
 
 ```bash

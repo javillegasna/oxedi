@@ -76,7 +76,7 @@ define SANDBOX_REFUSE_FLAGS
 $(if $(filter-out 0,$(MAKELEVEL)),,$(foreach f,MAKEFLAGS GNUMAKEFLAGS,$(call SANDBOX_FLAGS_REFUSAL,$(1),$(2),$(f),$(call SANDBOX_STARTING_ENV,$(f)))))
 endef
 # The kinds sandbox_pr.py reviews, read from it: it refuses the others (its UNREVIEWABLE) with the reason,
-# so their image is never built first.
+# so their image is never built first, and their tag, which may not be readable, is never passed.
 SANDBOX_PR_KINDS = $(shell $(SANDBOX_PY) -c "import sys; sys.path.insert(0, '$(SANDBOX_DIR)'); import sandbox_pr; print(*(k.value for k in sandbox_pr.ImageKind if k not in sandbox_pr.UNREVIEWABLE))")
 # The image of the run, built first when missing (sandbox-image, sandbox-image-viewer or sandbox-image-emscripten).
 define SANDBOX_ENSURE_IMAGE
@@ -142,7 +142,7 @@ sandbox-pr: ## test a pull request (PR=N [HEAD=1]) or a ref (REF=<name>) in the 
 	@$(call SANDBOX_REFUSE_FLAGS,sandbox-pr,PR REF HEAD TARGET CONFIRM IMAGE) true
 	@$(call SANDBOX_REFUSE,sandbox-pr)
 	@$(if $(filter $(SANDBOX_PR_KINDS),$(SANDBOX_KIND)),$(SANDBOX_ENSURE_IMAGE),true)
-	@$(SANDBOX_PY) $(SANDBOX_DIR)/sandbox_pr.py --image '$(SANDBOX_RUN_IMAGE)' --kind $(SANDBOX_KIND) --checkout $(CURDIR)
+	@$(SANDBOX_PY) $(SANDBOX_DIR)/sandbox_pr.py $(if $(filter $(SANDBOX_PR_KINDS),$(SANDBOX_KIND)),--image $(SANDBOX_RUN_IMAGE)) --kind $(SANDBOX_KIND) --checkout $(CURDIR)
 
 # The host home path is an argument, so the check proves that path is not mounted. IMAGE=viewer or
 # IMAGE=emscripten checks that image; IMAGE reaches the inner make as a command-line variable, through MAKEFLAGS.

@@ -16,7 +16,7 @@ the modules beside it, the sensitive-path list and the cargo-deny policy (deny.t
 read-only into the audit container). Every git command of this process runs without the host's
 global and system configuration, hooks, attributes file or file transport.
 
-usage: sandbox_pr.py --image TAG --kind {base,viewer,emscripten} --checkout DIR
+usage: sandbox_pr.py --image TAG --kind {base,viewer,emscripten} --checkout DIR (no --image for a refused kind)
 The change comes from SANDBOX_PR (a pull request number; SANDBOX_HEAD=1 tests its head instead of
 its merge ref) or SANDBOX_REF (a ref of the host checkout). SANDBOX_TARGET is the command (default
 `make gates && make py-test`); `--kind viewer` runs it in the viewer image, with the docs venv
@@ -265,8 +265,6 @@ def stages(plan: Plan, risk: Risk, settings: Settings, risk_text: list[str]) -> 
 
 
 def review_change(image: str, kind: ImageKind, host: Path, env: dict[str, str]) -> int:
-    if kind in UNREVIEWABLE:
-        raise SandboxError(UNREVIEWABLE[kind])
     settings = Settings.parse(env)
     require_git()
     source = source_checkout(host, env)
@@ -285,7 +283,18 @@ def review_change(image: str, kind: ImageKind, host: Path, env: dict[str, str]) 
     return DIRTY_STATUS if findings.dirty else outcome.status
 
 
+def unreviewable(argv: list[str]) -> list[ImageKind]:
+    """The kinds of `argv` a review refuses, read before the full parse: make passes no --image for them,
+    since their image is neither built nor needed."""
+    early = argparse.ArgumentParser(add_help=False)
+    early.add_argument("--kind", action="append", default=[])
+    return [kind for kind in UNREVIEWABLE if kind.value in early.parse_known_args(argv)[0].kind]
+
+
 def main(argv: list[str]) -> int:
+    for kind in unreviewable(argv):
+        print(f"sandbox-pr: {UNREVIEWABLE[kind]}", file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(prog="sandbox_pr.py", description=__doc__.splitlines()[0])
     parser.add_argument("--image", required=True,
                         help="the sandbox image, oxedi-sandbox:<hash> or oxedi-sandbox-viewer:<hash>")

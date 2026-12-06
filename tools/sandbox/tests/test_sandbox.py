@@ -1306,11 +1306,14 @@ class Images(World):
         return git_init(checkout)
 
     def test_sandbox_pr_refuses_the_emscripten_kind_before_building_its_image(self):
-        result = self.make(self.emscripten_checkout(), "sandbox-pr", "REF=x", "IMAGE=emscripten", FAKE_NO_IMAGE="1")
-        self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertEqual(result.stderr.splitlines()[0],
-                         f"sandbox-pr: {sandbox_pr.UNREVIEWABLE[arguments.ImageKind.EMSCRIPTEN]}")
-        self.assertEqual(self.calls(), [])
+        # With the submodule and without it: the refusal is the first line, never a hint to check it out.
+        for checkout in (self.emscripten_checkout(), make_repo_copy(self.tmp / "no-submodule")):
+            with self.subTest(checkout=checkout.name):
+                result = self.make(checkout, "sandbox-pr", "REF=x", "IMAGE=emscripten", FAKE_NO_IMAGE="1")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stderr.splitlines()[0],
+                                 f"sandbox-pr: {sandbox_pr.UNREVIEWABLE[arguments.ImageKind.EMSCRIPTEN]}")
+                self.assertEqual(self.calls(), [])
 
     def test_the_emscripten_kind_fetches_what_the_base_kind_fetches(self):
         checkout = layout.survey(self.ui_checkout())

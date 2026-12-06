@@ -7,7 +7,9 @@
 
 use std::sync::{Mutex, TryLockError};
 
-use oxedi_core::api::{Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, SpecChoice};
+use oxedi_core::api::{
+    Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, ReadOptions, SpecChoice, TableSet,
+};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyList;
@@ -167,8 +169,12 @@ pub fn stream(
     };
     let walk = py.detach(|| {
         Walk::try_new(source, |source| {
-            let spec = source.spec.as_ref();
-            Batches::new(&source.bytes, spec, delimiters, &by, source.mask.as_ref())
+            let options = ReadOptions {
+                spec: source.spec.as_ref(),
+                delimiters,
+                mask: source.mask.as_ref(),
+            };
+            Batches::new(&source.bytes, options, &by, TableSet::Declared)
         })
     });
     let walk = walk.map_err(start_error)?;
@@ -178,10 +184,11 @@ pub fn stream(
 }
 
 /// Why `stream` cannot start: no delimiters as a `ParseError`, a loop it
-/// cannot cut at as a `ValueError`.
+/// cannot cut at or tables the spec cannot derive as a `ValueError`.
 fn start_error(error: BatchesError) -> PyErr {
     match error {
         BatchesError::Delimiters(error) => ParseError::new_err(error.to_string()),
         BatchesError::Loop(error) => PyValueError::new_err(format!("stream {error}")),
+        BatchesError::Automatic(error) => PyValueError::new_err(format!("stream {error}")),
     }
 }

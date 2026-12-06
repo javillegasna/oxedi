@@ -2,12 +2,14 @@
 
 use std::sync::Arc;
 
-use crate::api::{DelimiterChoice, ReadOptions, SpecChoice, read, read_tree_with, read_with};
+use crate::api::{
+    BatchBy, Batches, DelimiterChoice, ReadOptions, SpecChoice, read, read_tree_with, read_with,
+};
 use crate::delimiters::Delimiters;
 use crate::document::DocumentError;
 use crate::process::ReadingError;
 use crate::spec::test_support::two_parents_with;
-use crate::spec::{AutomaticTablesError, Spec, TableSet};
+use crate::spec::{AutomaticTablesError, BatchesError, Spec, TableSet};
 
 const SAMPLE: &[u8] = include_bytes!("../../../tests/fixtures/balanced_5010_sample.txt");
 
@@ -46,7 +48,16 @@ fn every_table_of_a_spec_that_cannot_derive_them_is_a_typed_error() {
     let error = read_with(&bytes[..], options(), TableSet::All).unwrap_err();
     assert_eq!(error, ReadingError::Automatic(refused.clone()));
     let tree = read_tree_with(&bytes[..], options(), TableSet::All).map(|_| ());
-    assert_eq!(tree.unwrap_err(), ReadingError::Automatic(refused));
+    assert_eq!(tree.unwrap_err(), ReadingError::Automatic(refused.clone()));
+    let held = &spec;
+    let batches = ReadOptions {
+        spec: SpecChoice::Given(held),
+        delimiters: DelimiterChoice::Given(Delimiters::new(b'*', b':', b'~')),
+        mask: None,
+    };
+    let by = BatchBy::Loop("claim".into());
+    let error = Batches::new(bytes, batches, &by, TableSet::All).unwrap_err();
+    assert_eq!(error, BatchesError::Automatic(refused));
 }
 
 #[test]

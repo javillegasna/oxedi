@@ -85,7 +85,7 @@ the ISA-less fragment and every sample.
 | `project_golden` | Tables and every diagnostic per file, under each spec variant above. | All files, `golden/project/` |
 | `project_files` | Properties of the projection, for example streaming gives the rows of a whole-document run. | All files |
 | `mask` | Masked tables equal the unmasked ones except the flagged columns, which are deterministic per key; no original value survives in a cell or diagnostic; the edges and identity columns of the 837P fixtures read as without a mask. | All files and the 837P fixtures |
-| `automatic` | Whole files read with every table: each automatic table on a loop has a row per instance of it, as the `edges` table counts them, and refers to the automatic table above only when it sits under it; the 835's automatic tables read what its declared tables read. | The 837P fixtures, `balanced_5010_sample.txt` |
+| `automatic` | Whole files read with every table: each automatic table on a loop has a row per instance of it, as the `edges` table counts them, and refers to the automatic table above only when it sits under it; the 835's automatic tables read what its declared tables read; batches add up to the whole reading. | The 837P fixtures, `balanced_5010_sample.txt` |
 | `edges` | The `edges` table of whole files: a claim of the 837P names the subscriber or patient it sits under, ordinals count across interchanges and transactions, and a batch carries the edges of the instances that opened in it, a parent's edge in the same or an earlier batch. | Three 837P fixtures, one 835 fixture |
 
 ### Writer: rows become an 835 again

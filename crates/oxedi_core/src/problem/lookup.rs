@@ -129,6 +129,7 @@ impl fmt::Display for BatchesError {
         match self {
             BatchesError::Delimiters(error) => write!(f, "{error}"),
             BatchesError::Loop(error) => write!(f, "{error}"),
+            BatchesError::Automatic(error) => write!(f, "{error}"),
         }
     }
 }

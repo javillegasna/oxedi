@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use crate::api::{Batch, BatchBy, Batches, ChosenSpec, DelimiterChoice, SpecChoice};
+use crate::api::{Batch, BatchBy, Batches, ChosenSpec, DelimiterChoice, ReadOptions, SpecChoice};
 use crate::delimiters::{Delimiters, IsaError};
 use crate::process::Processor;
 use crate::spec::test_support::{builtin, nested, two_parents_with};
-use crate::spec::{BatchLoopError, BatchesError};
+use crate::spec::{AutomaticTablesError, BatchLoopError, BatchesError, TableSet};
 use crate::spec_load::Builtin;
 use crate::tokenizer::Tokenizer;
 
@@ -64,13 +64,7 @@ fn each_variant_writes_its_text() {
 
 /// The batches of `bytes` read with the spec its header declares.
 fn declared<'a>(bytes: &'a [u8], by: &BatchBy) -> Result<Batches<'a>, BatchesError> {
-    Batches::new(
-        bytes,
-        SpecChoice::Declared,
-        DelimiterChoice::FromHeader,
-        by,
-        None,
-    )
+    Batches::new(bytes, ReadOptions::default(), by, TableSet::Declared)
 }
 
 /// The batches of `bytes` cut at `by`, from a processor fed by hand.
@@ -123,7 +117,7 @@ fn batches_refuse_bytes_without_a_header() {
 }
 
 /// One error of each variant.
-fn batches_errors() -> [BatchesError; 2] {
+fn batches_errors() -> [BatchesError; 3] {
     let header = IsaError::NotIsa {
         found: b"GS".to_vec(),
         byte_order_mark: false,
@@ -132,6 +126,9 @@ fn batches_errors() -> [BatchesError; 2] {
     [
         BatchesError::Delimiters(header),
         BatchesError::Loop(unknown()),
+        BatchesError::Automatic(AutomaticTablesError::NameOfAutomaticTable {
+            name: "claim".into(),
+        }),
     ]
 }
 
@@ -143,6 +140,7 @@ fn each_batches_error_writes_its_inner_text_in_full() {
         [
             "input does not start with an ISA segment (found bytes [47 53])",
             r#"by "x": the spec has no such loop; its loops are a, b"#,
+            r#"table "claim": the name "claim" is taken by an automatic table, which each loop that repeats and each segment that repeats inside a loop gets; choose another name"#,
         ]
     );
 }
@@ -162,7 +160,12 @@ fn batches_cut_when_any_copy_closes() {
     let bytes = b"ST~AA~BB~CM*A~LN~CC~CM*B~LN~CM*C~SE~";
     let delimiters = DelimiterChoice::Given(Delimiters::new(b'*', b':', b'~'));
     let by = BatchBy::Loop("claim".into());
-    let batches = Batches::new(bytes, SpecChoice::Given(&spec), delimiters, &by, None).unwrap();
+    let options = ReadOptions {
+        spec: SpecChoice::Given(&spec),
+        delimiters,
+        ..ReadOptions::default()
+    };
+    let batches = Batches::new(bytes, options, &by, TableSet::Declared).unwrap();
     let rows = |batch: Batch| batch.tables.get("claims").map_or(0, |claims| claims.len());
     // One batch per claim, under either parent.
     assert_eq!(batches.map(rows).collect::<Vec<_>>(), [1, 1, 1]);

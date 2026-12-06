@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use common::{NO_ISA_FIXTURE, all_files, load_fixture};
 use oxedi_core::api::{
-    BatchBy, Batches, ChosenSpec, DelimiterChoice, NamedTablesError, ReadOptions, SpecChoice, read,
-    read_tables, read_tree,
+    BatchBy, Batches, ChosenSpec, DelimiterChoice, NamedTablesError, ReadOptions, SpecChoice,
+    TableSet, read, read_tables, read_tree,
 };
 use oxedi_core::{
     document::Document,
@@ -160,15 +160,13 @@ fn batches_together_are_one_run() {
         let document = Document::parse(bytes.as_slice()).unwrap();
         let spec = &Builtin::select(document.segments()).spec;
         let (tables, diagnostics) = Processor::run(spec, &document, None);
-        let batches: Vec<_> = Batches::new(
-            &bytes,
-            SpecChoice::Given(spec),
-            DelimiterChoice::FromHeader,
-            &BatchBy::default(),
-            None,
-        )
-        .unwrap()
-        .collect();
+        let options = ReadOptions {
+            spec: SpecChoice::Given(spec),
+            ..ReadOptions::default()
+        };
+        let batches: Vec<_> =
+            (Batches::new(&bytes, options, &BatchBy::default(), TableSet::Declared).unwrap())
+                .collect();
         let found: Vec<_> = batches.iter().flat_map(|b| b.diagnostics.clone()).collect();
         assert_eq!(found, diagnostics, "{name}");
         for table in tables.iter() {
@@ -190,13 +188,11 @@ fn batches_by_the_interchange_are_one() {
     let bytes = load_fixture("emedny_sample.txt");
     let spec = &Builtin::fallback().spec;
     let by = BatchBy::Loop("interchange".into());
-    let batches = Batches::new(
-        &bytes,
-        SpecChoice::Given(spec),
-        DelimiterChoice::FromHeader,
-        &by,
-        None,
-    );
+    let options = ReadOptions {
+        spec: SpecChoice::Given(spec),
+        ..ReadOptions::default()
+    };
+    let batches = Batches::new(&bytes, options, &by, TableSet::Declared);
     assert_eq!(batches.unwrap().count(), 1);
 }
 

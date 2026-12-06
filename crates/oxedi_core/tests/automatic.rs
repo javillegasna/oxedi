@@ -6,7 +6,7 @@ mod common;
 
 use std::sync::Arc;
 
-use oxedi_core::api::{ReadOptions, Reading, Spec, TableSet, Tables, read_with};
+use oxedi_core::api::{BatchBy, Batches, ReadOptions, Reading, Spec, TableSet, Tables, read_with};
 
 /// `bytes` read with the spec they declare and every table.
 fn every_table(bytes: &[u8]) -> Reading<'_> {
@@ -114,4 +114,27 @@ fn the_835_automatic_tables_read_what_the_declared_ones_read() {
     let procedure = ("2110", "service_payment_information_svc01_02");
     same(procedure, ("services", "procedure_code"));
     same(("2110", "2100"), ("services", "claim"));
+}
+
+#[test]
+fn batches_with_every_table_add_up_to_the_whole_reading() {
+    let bytes = common::load_fixture_837p("two_subscribers.837");
+    let whole = column(
+        &every_table(&bytes).tables,
+        "2300",
+        "claim_information_clm01",
+    );
+    let options = ReadOptions::<&Arc<Spec>>::default();
+    let by = BatchBy::Loop("2300".into());
+    let batches = Batches::new(&bytes, options, &by, TableSet::All).unwrap();
+    let joined: Vec<String> = batches
+        .filter(|batch| {
+            batch
+                .tables
+                .get("2300")
+                .is_some_and(|table| !table.is_empty())
+        })
+        .flat_map(|batch| column(&batch.tables, "2300", "claim_information_clm01"))
+        .collect();
+    assert_eq!(joined, whole);
 }

@@ -3,13 +3,13 @@
 use std::ops::Deref;
 use std::sync::Arc;
 
-use super::choice::{ChosenSpec, DelimiterChoice, SpecChoice};
+use super::choice::ChosenSpec;
+use super::read::ReadOptions;
 use crate::column::Tables;
 use crate::diagnostic::Diagnostic;
 use crate::engine::Event;
-use crate::mask::Mask;
 use crate::process::Processor;
-use crate::spec::{BatchLoopError, BatchesError, LoopId, Spec};
+use crate::spec::{BatchLoopError, BatchesError, LoopId, Spec, TableSet};
 use crate::tokenizer::Tokenizer;
 
 /// The loop whose closing ends a batch.
@@ -106,29 +106,31 @@ pub struct Batches<'a, G = Arc<Spec>> {
 }
 
 impl<'a, G: Deref<Target = Spec>> Batches<'a, G> {
-    /// Batches of `bytes`, read with the chosen spec and delimiters and cut as
-    /// `by` says. The delimiters are found first, then the spec is chosen (a
-    /// declared one from the file's header), then `by` is resolved in it.
+    /// Batches of `bytes`, read as `options` say (the spec, the delimiters
+    /// and the mask), filling the tables of `set` and cut as `by` says. The
+    /// delimiters are found first, then the spec is chosen (a declared one
+    /// from the file's header), then `by` is resolved in it, then the tables
+    /// of the set are made: why the automatic tables cannot be derived is
+    /// [`BatchesError::Automatic`].
     pub fn new(
         bytes: &'a [u8],
-        spec: SpecChoice<&'a G>,
-        delimiters: DelimiterChoice,
+        options: ReadOptions<'a, &'a G>,
         by: &BatchBy,
-        mask: Option<&'a Mask>,
+        set: TableSet,
     ) -> Result<Self, BatchesError> {
-        let header = delimiters
-            .tokenizer(bytes)
-            .map_err(BatchesError::Delimiters)?;
+        let header = (options.delimiters.tokenizer(bytes)).map_err(BatchesError::Delimiters)?;
         let delimiters = *header.delimiters();
         // Choosing a declared spec reads the header segments, so the batches
         // walk a fresh tokenizer from the first byte.
-        let spec = spec.choose(header);
+        let spec = options.spec.choose(header);
         let chosen = spec_of(&spec);
         let by = by.resolve(chosen).map_err(BatchesError::Loop)?;
+        let processor =
+            Processor::with_set(chosen, &delimiters, set).map_err(BatchesError::Automatic)?;
         Ok(Self {
             spec,
             segments: Tokenizer::with_delimiters(bytes, delimiters),
-            processor: Processor::new(chosen, &delimiters).with_mask(mask),
+            processor: processor.with_mask(options.mask),
             chosen,
             by,
             done: false,

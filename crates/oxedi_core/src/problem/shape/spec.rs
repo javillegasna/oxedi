@@ -1,7 +1,7 @@
 //! The shape of a spec error.
 
 use super::{FilePosition, Place, Problem, SpecPlace};
-use crate::spec::{BatchLoopError, BatchesError};
+use crate::spec::{AutomaticTablesError, BatchLoopError, BatchesError};
 use crate::spec_load::SpecError;
 
 problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadHierarchy, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerQualifierNarrower, TriggerNotFirst, TooManyCopies, CopiesTooLarge, BadUnder, ZeroLoopMax, AmbiguousTrigger, OverlappingCodes, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
@@ -79,7 +79,16 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
 
 problem!(BatchLoopError [Unknown, NoEnvelope] _this => Place::Spec(SpecPlace::Whole));
 
-problem!(BatchesError [Delimiters, Loop] this => match this {
+problem!(AutomaticTablesError [NameOfAutomaticTable, DerivedTwice, ReservedName] this => {
+    let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
+    match this {
+        AutomaticTablesError::NameOfAutomaticTable { name } => table(name, None),
+        AutomaticTablesError::DerivedTwice { table: name, name: column, .. }
+        | AutomaticTablesError::ReservedName { table: name, column } => table(name, Some(column)),
+    }
+});
+
+problem!(BatchesError [Delimiters, Loop, Automatic] this => match this {
     BatchesError::Delimiters(_) => Place::File {
         at: FilePosition::Segment(0),
         element: None,
@@ -87,4 +96,5 @@ problem!(BatchesError [Delimiters, Loop] this => match this {
         path: &[],
     },
     BatchesError::Loop(error) => error.place(),
+    BatchesError::Automatic(error) => error.place(),
 });

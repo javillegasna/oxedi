@@ -56,6 +56,9 @@ pub enum BatchesError {
     Delimiters(IsaError),
     /// The loop the batches are cut at cannot be found.
     Loop(BatchLoopError),
+    /// The batches ask for every table, and the spec cannot derive its
+    /// automatic tables.
+    Automatic(AutomaticTablesError),
 }
 
 impl std::error::Error for BatchesError {}

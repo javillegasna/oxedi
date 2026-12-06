@@ -92,6 +92,7 @@ the ISA-less fragment and every sample.
 | Suite | Pins | Data |
 |-------|------|------|
 | `write_roundtrip` | Parse, write, parse again: the tables match and the written file reads without a diagnostic, and the written bytes match their pinned sha256. Files that do not read clean or do not balance are refused when written strictly. | All files, `golden/write/` |
+| `write_edges` | An `edges` table given with the tables: the edges a file reads into write the same bytes, coded as read or as plain text, and an unknown loop, an unknown kind, an empty cell, an ordinal below 1 or a column of another type is refused at its first row. | `balanced_5010_sample.txt` |
 | `write_findings` | The envelope written, how values become elements, and every finding and error with its full text. | Two fixtures and one sample |
 | `roundtrip_props` | Write then tokenize is the identity on `(id, elements)`; on real files the writer reproduces each segment's bytes. | Random input and the four enveloped original fixtures |
 

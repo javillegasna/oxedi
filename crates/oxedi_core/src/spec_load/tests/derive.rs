@@ -1,9 +1,11 @@
 //! The automatic tables a spec derives the first time every table is asked
 //! for.
 
-use crate::spec::test_support::{spec, two_parents};
-use crate::spec::{AutomaticTablesError, ColumnSource, Spec, TableDef, TableKind, TableSet};
-use crate::spec_load::{Builtin, Version};
+use crate::spec::test_support::{spec, two_parents, two_parents_with};
+use crate::spec::{
+    AutomaticTablesError, ColumnSource, DerivedFrom, Spec, TableDef, TableKind, TableSet,
+};
+use crate::spec_load::{Builtin, SpecError, TableDefError, Version};
 use crate::vocabulary::{Phi, Pick};
 
 /// The names, separated by spaces.
@@ -194,4 +196,66 @@ fn a_column_named_like_a_reference_above_is_refused_when_asked_for() {
     };
     assert_eq!(spec.tables_of(TableSet::All), Err(refused.clone()));
     assert_eq!(spec.automatic_tables(), Err(refused));
+}
+
+#[test]
+fn a_declared_table_named_like_an_automatic_one_is_refused_when_asked_for() {
+    let spec = two_parents_with(r#","tables":{"claim":{"loops":["line"]}}"#);
+    let name = "claim".to_string();
+    let refused = AutomaticTablesError::NameOfAutomaticTable { name };
+    assert_eq!(spec.tables_of(TableSet::All), Err(refused));
+    assert_eq!(spec.table("claim").map(|table| table.loops.len()), Some(2));
+}
+
+#[test]
+fn a_column_name_derived_twice_is_refused_with_both_origins() {
+    let json = FLATTENED
+        .replace(r#""NM"},"max""#, r#""NM","where":{"1":"PR"}},"max""#)
+        .replace(
+            r#""claim_information":"#,
+            r#""name":{"segment":"NM","pos":15,"max":1},"claim_information":"#,
+        )
+        .replace(
+            r#""payer_name":{"segment":"NM","pos":20,"max":1}"#,
+            r#""payer_name":{"segment":"NM","pos":20,"max":1,"qualifier":{"element":1,"codes":["PR"]}},
+                "name":{"segment":"NM","pos":40,"max":1,"qualifier":{"element":1,"codes":["XX"]}}"#,
+        );
+    let spec = Spec::from_json(&json).unwrap();
+    let from = |loop_name: &str| {
+        Box::new(DerivedFrom::Occurrence {
+            loop_name: loop_name.into(),
+            occurrence: "name".into(),
+        })
+    };
+    let refused = AutomaticTablesError::DerivedTwice {
+        table: "claim".into(),
+        name: "name_nm01".into(),
+        first: from("claim"),
+        second: from("payer"),
+    };
+    assert_eq!(spec.automatic_tables(), Err(refused));
+}
+
+#[test]
+fn a_loop_named_like_an_automatic_column_or_edges_is_refused_at_load() {
+    for loop_name in ["edges", "row"] {
+        let json =
+            format!(r#"{{"name":"t","loops":{{"{loop_name}":{{"trigger":{{"segment":"ST"}}}}}}}}"#);
+        let error = Spec::from_json(&json).unwrap_err();
+        let SpecError::BadTable {
+            table,
+            column,
+            reason,
+        } = error
+        else {
+            panic!("not a table error: {error}");
+        };
+        let reason_expected = TableDefError::ReservedLoopName {
+            loop_name: loop_name.into(),
+        };
+        assert_eq!(
+            (table.as_str(), column, reason),
+            (loop_name, None, reason_expected)
+        );
+    }
 }

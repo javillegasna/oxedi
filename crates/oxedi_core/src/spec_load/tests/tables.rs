@@ -651,6 +651,12 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             "the name \"edges\" is taken by the automatic table that links each loop instance to its parent; choose another name",
         ),
         (
+            TableDefError::ReservedLoopName {
+                loop_name: "edges".into(),
+            },
+            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment or by the edges table; rename the loop",
+        ),
+        (
             TableDefError::RefTaken {
                 name: "claim".into(),
                 table: "claims".into(),

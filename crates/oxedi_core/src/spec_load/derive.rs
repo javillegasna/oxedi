@@ -5,10 +5,12 @@
 use std::fmt::Write as _;
 
 use super::compile::link_automatic;
+use super::error::SpecError;
 use super::places::place_columns;
+use super::table_error::TableDefError;
 use crate::spec::{
-    AutomaticTablesError, ColumnSource, ElementDef, LoopDef, LoopId, OccurrenceDef, Spec, TableDef,
-    TableKind,
+    AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, DerivedFrom, EDGES_TABLE, ElementDef,
+    LoopDef, LoopId, OccurrenceDef, Spec, TableDef, TableKind,
 };
 use crate::value::ElementType;
 use crate::vocabulary::{Phi, Pick};
@@ -48,12 +50,97 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
         .filter(|&id| holders[id.index()] == Some(id))
         .map(|anchor| table(spec, anchor, &parts))
         .collect();
+    check_names(spec, &tables)?;
     link_automatic(spec, &mut tables, spec.tables().len())?;
     let places = place_columns(spec, &tables);
     for (table, places) in tables.iter_mut().zip(places) {
         table.places = places;
     }
     Ok(tables)
+}
+
+/// Refuses, when the spec loads, a loop that gets an automatic table and is
+/// named like an automatic column or `edges`: the table and its reference
+/// column could not take the name.
+pub(super) fn check_loop_names(spec: &Spec) -> Result<(), SpecError> {
+    let holders = holders(spec);
+    let reserved = (0..holders.len()).map(LoopId).find(|&id| {
+        let name = spec.loop_name(id);
+        holders[id.index()] == Some(id)
+            && (AUTOMATIC_COLUMNS.contains(&name) || name == EDGES_TABLE)
+    });
+    let Some(id) = reserved else {
+        return Ok(());
+    };
+    let loop_name = spec.loop_name(id).to_string();
+    Err(SpecError::BadTable {
+        table: loop_name.clone(),
+        column: None,
+        reason: TableDefError::ReservedLoopName { loop_name },
+    })
+}
+
+/// Refuses a declared table named like an automatic one and a column name
+/// derived twice in one automatic table. `tables` is in name order, so each
+/// declared name is a binary search.
+fn check_names(spec: &Spec, tables: &[TableDef]) -> Result<(), AutomaticTablesError> {
+    for table in tables {
+        derived_twice(spec, table)?;
+    }
+    let by_name = |name: &str| tables.binary_search_by(|table| table.name.as_str().cmp(name));
+    match (spec.tables().iter()).find(|declared| by_name(&declared.name).is_ok()) {
+        Some(declared) => Err(AutomaticTablesError::NameOfAutomaticTable {
+            name: declared.name.clone(),
+        }),
+        None => Ok(()),
+    }
+}
+
+/// Refuses the first column name, in byte order, that `table` derives twice,
+/// naming where each of its first two columns comes from.
+fn derived_twice(spec: &Spec, table: &TableDef) -> Result<(), AutomaticTablesError> {
+    // Owned names reuse the sort of `String` lists the loader already has.
+    let mut names: Vec<String> = table.columns.iter().map(|(name, _)| name.clone()).collect();
+    names.sort_unstable();
+    let twice = names.windows(2).find_map(|pair| match pair {
+        [a, b] if a == b => Some(a.as_str()),
+        _ => None,
+    });
+    let Some(name) = twice else {
+        return Ok(());
+    };
+    let mut origins = (table.columns.iter())
+        .filter(|(column, _)| column == name)
+        .map(|(_, source)| Box::new(origin(spec, table, source)));
+    let (Some(first), Some(second)) = (origins.next(), origins.next()) else {
+        return Ok(());
+    };
+    Err(AutomaticTablesError::DerivedTwice {
+        table: table.name.clone(),
+        name: name.to_string(),
+        first,
+        second,
+    })
+}
+
+/// Where an automatic column comes from: the occurrence it reads, in the
+/// loop it names or the table's own; a column that names no occurrence comes
+/// from the table's loop.
+fn origin(spec: &Spec, table: &TableDef, source: &ColumnSource) -> DerivedFrom {
+    let ColumnSource::Element {
+        loop_id,
+        occurrence: Some(occurrence),
+        ..
+    } = source
+    else {
+        let name = table.name.clone();
+        return DerivedFrom::Loop { name };
+    };
+    let loop_name = loop_id.map_or(table.name.as_str(), |id| spec.loop_name(id));
+    DerivedFrom::Occurrence {
+        loop_name: loop_name.to_string(),
+        occurrence: occurrence.clone(),
+    }
 }
 
 /// Per loop id, the first copy of the loop whose automatic table holds it;

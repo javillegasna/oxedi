@@ -31,6 +31,10 @@ impl fmt::Display for TableDefError {
                 f,
                 "the name {name:?} is taken by the automatic table that links each loop instance to its parent; choose another name"
             ),
+            TableDefError::ReservedLoopName { loop_name } => write!(
+                f,
+                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment or by the edges table; rename the loop"
+            ),
             TableDefError::RefTaken { name, table } => {
                 write!(f, "\"ref\" {name:?} is already used by table {table:?}")
             }

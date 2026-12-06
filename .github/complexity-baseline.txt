@@ -15,7 +15,7 @@ crates/oxedi_core/src/problem/load/element.rs	fmt	13	0	flat
 crates/oxedi_core/src/problem/load/occurrence.rs	fmt	14	0	flat
 crates/oxedi_core/src/problem/load/rules.rs	fmt	9	0	flat
 crates/oxedi_core/src/problem/load/spec.rs	fmt	38	0	flat
-crates/oxedi_core/src/problem/load/table.rs	fmt	33	0	flat
+crates/oxedi_core/src/problem/load/table.rs	fmt	34	0	flat
 crates/oxedi_core/src/problem/value.rs	fmt	10	0	flat
 crates/oxedi_core/src/problem/write/edge.rs	fmt	8	0	flat
 crates/oxedi_core/src/problem/write/finding.rs	fmt	11	0	flat

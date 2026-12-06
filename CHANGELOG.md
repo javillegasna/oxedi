@@ -86,6 +86,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
 
 ### Changed
+- **Breaking:** a custom spec whose loop is named `row`, `loop`, `segment` or `edges` and repeats (or
+  is a top-level loop) is refused at load: the automatic table of that loop and its reference column
+  would take the name of an automatic column or of the `edges` table. Rename the loop.
 - **Breaking:** a table's `row` is the 1-based ordinal of its loop instance in the file (a table on a
   segment numbers its rows from 1), and the reference columns (`payment`, `claim`, `service`) hold that
   `row` of the row above; both counted from 0 before. Joins of a reference to the parent's `row` work

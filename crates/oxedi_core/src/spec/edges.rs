@@ -66,7 +66,15 @@ pub enum EdgeKind {
 
 impl EdgeKind {
     /// Every kind, in declaration order; [`EdgeKind::from_name`] searches it.
-    const ALL: [EdgeKind; 1] = [EdgeKind::Nesting];
+    pub const ALL: [EdgeKind; 1] = [EdgeKind::Nesting];
+
+    /// The kind's position in [`EdgeKind::ALL`]: the code a column that codes
+    /// the kinds by their names keeps for it.
+    pub fn code(self) -> u32 {
+        match self {
+            EdgeKind::Nesting => 0,
+        }
+    }
 
     /// The kind as the `kind` column spells it.
     pub fn name(self) -> &'static str {

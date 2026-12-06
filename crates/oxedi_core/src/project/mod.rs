@@ -43,7 +43,9 @@
 //! copies the bytes of its text columns into a buffer that is reused from one
 //! instance to the next, and the per-segment state (the checked values and
 //! the text of a composite read as one) lives in buffers that are cleared and
-//! reused.
+//! reused. The `edges` table keeps each loop name and the kind as a code
+//! into the names of the spec's loops and of the kinds, so an edge's row is
+//! three codes and two integers, appended without per-cell type checks.
 //!
 //! Limit: a text column addresses its bytes with `i32` offsets, so it holds at
 //! most `i32::MAX` bytes between two drains of the tables. A text value that
@@ -64,11 +66,13 @@
 //! `carry` the values read from loops above a table's anchor; `mask` the
 //! masking of rows and datums; `quote` the rewrite of another validator's
 //! message so it no longer quotes flagged values; `row` the row and slot
-//! state and the opening and closing of a row.
+//! state and the opening and closing of a row; `edges` the `edges` table and
+//! its coded columns.
 //! This file holds the projector and its event dispatch.
 
 mod carry;
 mod check;
+mod edges;
 mod fill;
 mod mask;
 mod plan;
@@ -84,11 +88,12 @@ use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
-    LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, UnknownTable, table_columns,
+    LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, TableKind, UnknownTable, table_columns,
 };
 
 use carry::{Carried, carried};
 use check::Checked;
+use edges::edges_table;
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -133,11 +138,14 @@ impl<'s> Projector<'s> {
         }
         let mut tables = Vec::with_capacity(spec.tables().len());
         for (index, def) in spec.tables().iter().enumerate() {
-            let columns = table_columns(spec, def);
             let carried = if def.segment.is_none() {
                 carried(spec.places(index))
             } else {
                 Vec::new()
+            };
+            let table = match def.kind {
+                TableKind::Edges => edges_table(spec, &def.name),
+                TableKind::Declared => Table::new(def.name.clone(), table_columns(spec, def)),
             };
             tables.push(TableState {
                 next: 0,
@@ -147,7 +155,7 @@ impl<'s> Projector<'s> {
                 kept: true,
                 collect: true,
                 masked: false,
-                table: Table::new(def.name.clone(), columns),
+                table,
             });
         }
         Self {

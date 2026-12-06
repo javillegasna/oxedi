@@ -72,6 +72,10 @@ fn an_edge_kind_reads_back_only_from_its_own_spelling() {
     assert_eq!(EdgeKind::from_name(b"nesting"), Some(EdgeKind::Nesting));
     assert_eq!(EdgeKind::from_name(b"Nesting"), None);
     assert_eq!(EdgeKind::Nesting.name(), "nesting");
+    for kind in EdgeKind::ALL {
+        let code = usize::try_from(kind.code()).unwrap();
+        assert_eq!(EdgeKind::ALL[code], kind);
+    }
 }
 
 #[test]

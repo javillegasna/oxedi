@@ -1,6 +1,6 @@
 //! The edges of a given `edges` table as a lineage: the parent of each
-//! instance, found by its loop and ordinal, and the edges kept for the rows
-//! the tables hold.
+//! instance, found by its loop and ordinal, the chain of parents above it,
+//! and the edges kept for the rows the tables hold.
 
 use crate::spec::{LoopId, Spec};
 
@@ -29,12 +29,30 @@ pub(super) struct Link {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Lineage {
     links: Vec<Link>,
+    /// By loop index, where the links of that loop's instances start in
+    /// `links`; one more entry ends the last loop's.
+    starts: Vec<usize>,
+    /// For each link, the index in `links` of its parent's own link, when
+    /// the parent has one; found once, so a walk up the chain follows
+    /// indices instead of searching at every step.
+    up: Vec<Option<usize>>,
 }
 
 impl Lineage {
     /// The lineage of `links`, sorted by child with no child twice.
-    pub(super) fn new(links: Vec<Link>) -> Self {
-        Lineage { links }
+    pub(super) fn new(spec: &Spec, links: Vec<Link>) -> Self {
+        let starts = (0..=spec.loops().len())
+            .map(|loop_index| links.partition_point(|link| link.child.loop_id.index() < loop_index))
+            .collect();
+        let mut lineage = Lineage {
+            links,
+            starts,
+            up: Vec::new(),
+        };
+        lineage.up = (lineage.links.iter())
+            .map(|link| lineage.find(link.parent.loop_id, link.parent.ordinal))
+            .collect();
+        lineage
     }
 
     /// Keeps the edges whose child row the tables hold and leaves the others
@@ -44,22 +62,21 @@ impl Lineage {
     /// parent, so the chain from a row reaches the rows above it, and left
     /// out otherwise. A kept edge whose parent's loop anchors a table with
     /// no row of the parent's ordinal is refused, the first in row order.
-    pub(super) fn given_rows(
-        mut self,
-        spec: &Spec,
-        data: &[Data<'_>],
-    ) -> Result<Lineage, WriteError> {
+    pub(super) fn given_rows(self, spec: &Spec, data: &[Data<'_>]) -> Result<Lineage, WriteError> {
         let mut rows = Rows::new(data);
         let mut keep = self.kept(spec, &mut rows).into_iter();
-        (self.links).retain(|_| keep.next() == Some(true));
-        let missing = (self.links.iter())
+        let links = (self.links.into_iter())
+            .filter(|_| keep.next() == Some(true))
+            .collect();
+        let lineage = Lineage::new(spec, links);
+        let missing = (lineage.links.iter())
             .filter_map(|link| match rows.find(spec, link.parent)? {
                 (table, false) => Some((*link, table)),
                 (_, true) => None,
             })
             .min_by_key(|(link, _)| link.row);
         let Some((link, table)) = missing else {
-            return Ok(self);
+            return Ok(lineage);
         };
         Err(WriteError::Edge {
             row: link.row,
@@ -85,13 +102,7 @@ impl Lineage {
             .filter_map(|(at, &kept)| kept.then_some(at))
             .collect();
         while let Some(at) = climb.pop() {
-            let parent = self.links.get(at).map(|link| link.parent);
-            let above = parent.and_then(|parent| {
-                (self.links)
-                    .binary_search_by_key(&parent, |link| link.child)
-                    .ok()
-            });
-            if let Some(above) = above
+            if let Some(&Some(above)) = self.up.get(at)
                 && held.get(above) == Some(&None)
                 && let Some(slot) = kept.get_mut(above)
                 && !*slot
@@ -103,16 +114,23 @@ impl Lineage {
         kept
     }
 
+    /// The index of the link of instance `ordinal` of the loop whose first
+    /// copy is `loop_id`; `None` when no edge names that instance.
+    pub(super) fn find(&self, loop_id: LoopId, ordinal: i64) -> Option<usize> {
+        let child = Instance { loop_id, ordinal };
+        let start = *self.starts.get(loop_id.index())?;
+        let end = *self.starts.get(loop_id.index() + 1)?;
+        let range = self.links.get(start..end)?;
+        let at = position(range, ordinal, child, |link| link.child)?;
+        Some(start + at)
+    }
+
     /// The parent of instance `ordinal` of the loop whose first copy is
     /// `loop_id`: the parent's loop (first copy), its ordinal and the
     /// 0-based row of the edge; `None` when no edge names that instance.
     #[cfg_attr(not(test), expect(dead_code))]
     pub(super) fn parent(&self, loop_id: LoopId, ordinal: i64) -> Option<(LoopId, i64, usize)> {
-        let child = Instance { loop_id, ordinal };
-        let at = (self.links)
-            .binary_search_by_key(&child, |link| link.child)
-            .ok()?;
-        let link = self.links.get(at)?;
+        let link = self.links.get(self.find(loop_id, ordinal)?)?;
         Some((link.parent.loop_id, link.parent.ordinal, link.row))
     }
 }
@@ -142,7 +160,23 @@ impl<'d, 't> Rows<'d, 't> {
             keys.sort_unstable();
             keys
         });
-        let held = keys.binary_search(&instance.ordinal).is_ok();
+        let held = position(keys, instance.ordinal, instance.ordinal, |&key| key).is_some();
         Some((data.name.as_str(), held))
     }
+}
+
+/// The index of `target` in `sorted`, whose items `key` orders by 1-based
+/// ordinal first. A reading numbers instances 1, 2, … with no gap, so the
+/// item is first looked for at `ordinal - 1`; rows left out leave gaps, and
+/// then it is searched for.
+fn position<T, K: Ord + Copy>(
+    sorted: &[T],
+    ordinal: i64,
+    target: K,
+    key: impl Fn(&T) -> K,
+) -> Option<usize> {
+    let direct = (ordinal.checked_sub(1))
+        .and_then(|at| usize::try_from(at).ok())
+        .filter(|&at| sorted.get(at).map(&key) == Some(target));
+    direct.or_else(|| sorted.binary_search_by_key(&target, key).ok())
 }

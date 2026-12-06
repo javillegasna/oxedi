@@ -36,7 +36,7 @@ pub(super) fn read_edges(spec: &Spec, tables: &Tables) -> Result<Option<Lineage>
         return Err(twice);
     }
     read?;
-    Ok(Some(Lineage::new(links)))
+    Ok(Some(Lineage::new(spec, links)))
 }
 
 /// A row read into a link: its faults in column order, then its parent

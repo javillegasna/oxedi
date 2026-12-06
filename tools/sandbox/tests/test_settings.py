@@ -1,0 +1,36 @@
+import unittest
+
+from errors import SandboxError
+from settings import GB, Daemon, Limits, Tools, command, limits
+
+DAEMON = Daemon(cpus=16, memory_bytes=20 * GB)
+
+
+class LimitsTest(unittest.TestCase):
+    def test_defaults_are_half_the_cpus_and_sixty_percent_of_the_memory(self):
+        self.assertEqual(limits({}, DAEMON), Limits(cpus=8, memory_gb=12, timeout_s=3600, prune_days=7))
+
+    def test_the_environment_overrides_each_default(self):
+        env = {"SANDBOX_CPUS": "12", "SANDBOX_MEMORY": "4", "SANDBOX_TIMEOUT": "60", "SANDBOX_PRUNE_DAYS": "2"}
+        self.assertEqual(limits(env, DAEMON), Limits(cpus=12, memory_gb=4, timeout_s=60, prune_days=2))
+
+    def test_a_value_that_is_not_a_positive_number_is_refused_with_its_name(self):
+        for value in ("", "0", "-1", "2.5", "many"):
+            with self.subTest(value=value), self.assertRaisesRegex(SandboxError, "SANDBOX_CPUS="):
+                limits({"SANDBOX_CPUS": value}, DAEMON)
+
+    def test_a_small_daemon_still_gets_one_cpu_and_one_gb(self):
+        self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB)).cpus, 1)
+        self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB)).memory_gb, 1)
+
+
+class InputsTest(unittest.TestCase):
+    def test_tools_are_named_by_their_shell(self):
+        self.assertIs(Tools.named("viewer"), Tools.VIEWER)
+        with self.assertRaisesRegex(SandboxError, "default, viewer, wasm"):
+            Tools.named("base")
+
+    def test_an_empty_command_is_refused_naming_the_make_variable(self):
+        self.assertEqual(command({"SANDBOX_CMD": " make gates "}, "SANDBOX_CMD", "CMD"), "make gates")
+        with self.assertRaisesRegex(SandboxError, 'CMD is empty .* CMD="make gates"'):
+            command({"SANDBOX_CMD": " "}, "SANDBOX_CMD", "CMD")

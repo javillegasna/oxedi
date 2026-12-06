@@ -39,10 +39,9 @@ Prerequisites: [rustup](https://rustup.rs), Python 3.11 or later, and
 The Rust version lives in one place: the `channel` of `rust-toolchain.toml`, an exact `X.Y.Z`
 with clippy and rustfmt. rustup installs it on the first `cargo` command in the checkout.
 
-CI and the sandbox image read the version from that file, so clippy and fmt give the same result
-on your machine, in CI and in the sandbox. Nothing else names the version, so a bump edits only
-that line of `rust-toolchain.toml`, in a pull request of its own (see
-[Bumping Rust](tools/sandbox/README.md#bumping-rust)).
+CI and the sandbox's `flake.nix` read the version from that file, so clippy and fmt give the same
+result on your machine, in CI and in the sandbox. Nothing else names the version, so a bump edits
+only that line of `rust-toolchain.toml`, in a pull request of its own.
 
 ```bash
 make help       # list every target, grouped by area (the targets live in make/*.mk)
@@ -426,8 +425,8 @@ version and checksum in that script.
 
 The browser tests run in the docs environment (`make docs-venv`); install the browser once with
 `.venv-docs/bin/playwright install chromium`. To run the viewer checks without installing any of
-these tools, use the sandbox's viewer image:
-`make sandbox CMD="make viewer-test" IMAGE=viewer` (see [Sandbox](#sandbox)).
+these tools, use the sandbox's viewer shell:
+`make sandbox CMD="make viewer-test" TOOLS=viewer` (see [Sandbox](#sandbox)).
 
 The page's Content-Security-Policy forbids network connections, so it loads the module from
 generated ES modules instead of fetching it. Do not add a request, a font or a script from
@@ -441,22 +440,19 @@ build is one self-contained `dist/oxedi-viewer.js`, with its type declarations a
 elements manifest; its stories run as browser tests, accessibility checks included.
 
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
-`bun install --lockfile-only` in `ui/`, with the Bun version the sandbox image pins (`BUN_VERSION`
-in `tools/sandbox/Dockerfile.viewer`), and track `ui/bun.lock` with `git add`.
+`bun install --lockfile-only` in `ui/`, with the Bun version of the sandbox's viewer shell
+(`make sandbox CMD="bun --version" TOOLS=viewer`), and track `ui/bun.lock` with `git add`.
 
-Everything else runs in the sandbox's viewer image (see [Sandbox](#sandbox)):
+Everything else runs in the sandbox's viewer shell (see [Sandbox](#sandbox)):
 
 ```bash
-make sandbox CMD="make wasm && cd ui && bun run build" IMAGE=viewer             # dist/oxedi-viewer.js
-make sandbox CMD="make wasm && cd ui && bun run test" IMAGE=viewer              # the stories in Chromium
-make sandbox CMD="make wasm && cd ui && bun run build-storybook" IMAGE=viewer   # dist/storybook
-python3 -I -m http.server -b 127.0.0.1 -d <storage>/ui-dist/storybook 6006      # browse it
+make sandbox CMD="make wasm && cd ui && bun run build" TOOLS=viewer             # dist/oxedi-viewer.js
+make sandbox CMD="make wasm && cd ui && bun run test" TOOLS=viewer              # the stories in Chromium
+make sandbox CMD="make wasm && cd ui && bun run build-storybook" TOOLS=viewer   # dist/storybook
 ```
 
-Every tool writes under `ui/dist`, or its caches under `ui/node_modules`, and the sandbox keeps
-both in the checkout's storage, not in the checkout: `<storage>` is the directory the first line
-of `make sandbox` names. Serving it from the host runs no project code there; the Storybook pages
-run in your browser.
+`ui/dist` is git-ignored, so it stays in the run's throwaway copy; the sandbox keeps only
+`ui/node_modules` between runs.
 
 ## Documentation
 
@@ -523,25 +519,19 @@ make profile-py SCRIPT=crates/oxedi_py/scripts/profile_parse.py ARGS='FILE 300'
 
 ## Sandbox
 
-`make sandbox` builds and tests this checkout inside a throwaway Docker container, so a build
-script, a test or a dependency cannot read your secrets, reach the network or change what you run
-afterwards. Use it for any command you would rather not run on your machine directly.
+`make sandbox` runs a command over this checkout in a throwaway Docker container with no network,
+so a build script, a test or a dependency cannot read your secrets, reach the network or change
+what you run afterwards. The checkout is mounted read-only; the command works on a copy, and what
+it changed comes back as a patch you apply with `git apply`. Its tools come from `flake.nix`
+through Nix, which runs only in a container: nothing is installed on your machine.
 
 ```bash
-make sandbox CMD="make gates"     # any command; it runs with bash -c inside the container
-make sandbox CMD="make py-test"
-make sandbox CMD="make viewer-test" IMAGE=viewer   # the viewer checks, in the viewer image (amd64 only)
-make sandbox-check                # prove the isolation from inside: every line says ok (IMAGE=viewer too)
-make sandbox-tools-check          # prove cargo-deny and pip-audit work in the image (needs the network)
-make sandbox-pr PR=251            # review a pull request: see "Reviewing a pull request" in tools/sandbox/README.md
-make sandbox-pr-check             # prove sandbox-pr keeps a hostile change from your machine
-make sandbox-image                # build the image (make sandbox builds it when it is missing)
-make sandbox-image-viewer         # build the viewer image on it (IMAGE=viewer builds it when it is missing)
-make sandbox-clean                # remove this checkout's storage; ALL=1 removes all of it
+make sandbox CMD="make gates"                      # any command; it runs with bash -c in the copy
+make sandbox CMD="make viewer-test" TOOLS=viewer   # the viewer checks (TOOLS=wasm for Emscripten)
+make sandbox-check                                 # prove the isolation from inside: every line says ok
+make sandbox-pr PR=251                             # test a pull request from a clone [TARGET="..."]
+make sandbox-clean                                 # remove this checkout's storage; ALL=1 removes all of it
 ```
-
-The mechanics of a run (variables, containers, read-only paths, the audit, the guard, limits and
-storage) are in [tools/sandbox/README.md](tools/sandbox/README.md). One run looks like this:
 
 ```mermaid
 sequenceDiagram
@@ -549,28 +539,19 @@ sequenceDiagram
   participant mk as make sandbox
   participant fetch as Fetch container
   participant run as Run container
-  participant audit as Audit
   you->>mk: make sandbox CMD="..."
-  mk->>mk: lock the checkout
-  mk->>audit: fingerprint every file
-  mk->>fetch: fetch with the network, checkout read-only, no project code run
+  mk->>mk: lock the checkout, prune old storage
+  mk->>fetch: with the network, checkout read-only, no project code run
   fetch-->>mk: cargo fetch --locked, wheels only
-  mk->>run: your CMD with no network
-  run-->>mk: exit status
-  mk->>audit: fingerprint again
-  audit-->>you: exit 3 when a file changed or a new path appeared
-  Note over you,audit: The guard blocks make until you review the path
-  mk->>mk: release the lock
+  mk->>run: copy the checkout, your CMD with no network
+  run-->>mk: exit status and the patch
+  mk-->>you: git -C <checkout> apply <patch>
 ```
 
-**What stays on the host.** Targets that need `git`, the network or tools the image does not
+**What stays on the host.** Targets that need `git`, the network or tools the shells do not
 hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, the publishing targets,
-and the DuckDB and docs targets. The viewer targets (`make wasm`, `make viewer-test` and the rest)
-run in the sandbox with `IMAGE=viewer`.
-
-`make sandbox-pr` reviews someone else's change without running any of it on your machine; its
-steps, reports and exit codes, and the procedures to bump Rust, the viewer tools and the audit
-tools, are in [tools/sandbox/README.md](tools/sandbox/README.md#reviewing-a-pull-request).
+and the DuckDB and docs targets. How a run works, its variables and its storage are in
+[tools/sandbox/README.md](tools/sandbox/README.md).
 
 ## Releases
 

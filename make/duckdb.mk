@@ -1,5 +1,6 @@
 # DuckDB extension (crates/oxedi_duckdb). Included by the root Makefile.
 .PHONY: configure_ci set_duckdb_version set_duckdb_tag set_duckdb_repository debug release test_debug test_release duckdb-oracle duckdb-version-check
+.PHONY: duckdb-wasm duckdb-wasm-emscripten-check duckdb-wasm-size-check duckdb-wasm-size-record
 
 ##@ DuckDB extension (names fixed by DuckDB CI)
 # DuckDB's community CI runs set_duckdb_version, configure_ci, release (or debug) and
@@ -40,3 +41,28 @@ duckdb-version-check: ## fail unless the community descriptor's version equals t
 
 duckdb-oracle: py-dev ## DuckDB extension: compare read_835 with oxedi.parse_file on every sample and fixture
 	$(MAKE) -C $(EXT_DIR) test_oracle ORACLE_PYTHON=$(abspath $(PYTHON))
+
+##@ DuckDB extension for DuckDB-WASM (run in make sandbox TOOLS=wasm)
+DUCKDB_WASM_TOOL := $(PYTHON_BIN) -I tools/duckdb_wasm/duckdb_wasm.py
+DUCKDB_WASM_DIR := build/wasm_eh/extension/$(EXT_NAME)
+DUCKDB_WASM := $(DUCKDB_WASM_DIR)/$(EXT_NAME).duckdb_extension.wasm
+
+# The ci-tools' wasm_eh target with nothing downloaded: their configure step installs the test
+# venv from the network, which a wasm build does not use, so check_configure is skipped (-o) and
+# their Python steps, standard library only, run on PYTHON_BIN. The platform file is removed
+# afterwards: it says wasm_eh, and a native build that read it would carry the wrong platform.
+duckdb-wasm: duckdb-wasm-emscripten-check ## DuckDB extension: build it for DuckDB-WASM (wasm_eh) into build/wasm_eh/extension/oxedi
+	mkdir -p $(EXT_DIR)/configure $(DUCKDB_WASM_DIR)
+	$(MAKE) -C $(EXT_DIR) -o check_configure DUCKDB_PLATFORM=wasm_eh PYTHON_VENV_BIN=$(PYTHON_BIN) \
+	  platform extension_version release move_wasm_extension
+	rm -f $(EXT_DIR)/configure/platform.txt
+	cp $(EXT_DIR)/$(DUCKDB_WASM) $(DUCKDB_WASM)
+
+duckdb-wasm-emscripten-check: ## fail unless emcc is the Emscripten version DuckDB's extension-ci-tools pin
+	$(DUCKDB_WASM_TOOL) emscripten
+
+duckdb-wasm-size-check: ## fail when the built wasm extension, gzipped, is over 25 % above crates/oxedi_duckdb/wasm-size.txt
+	$(DUCKDB_WASM_TOOL) size $(DUCKDB_WASM)
+
+duckdb-wasm-size-record: ## record the built wasm extension's gzipped size in crates/oxedi_duckdb/wasm-size.txt
+	$(DUCKDB_WASM_TOOL) record $(DUCKDB_WASM)

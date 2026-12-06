@@ -27,3 +27,10 @@ oxedi_core = { path = "../oxedi_core" }
 # Pinned: upgrade only after checking that the struct it generates has no
 # unstable tail this crate calls into.
 libduckdb-sys = { version = "=1.10506.1", default-features = false, features = ["loadable-extension"] }
+
+# The DuckDB-WASM build links a static library with emcc, and the ci-tools ask
+# cargo for it as `--example oxedi`.
+[[example]]
+name = "oxedi"
+path = "src/wasm_lib.rs"
+crate-type = ["staticlib"]

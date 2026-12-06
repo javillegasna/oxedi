@@ -89,6 +89,7 @@ jobs:
               - 'rust-toolchain.toml'
               - '.cargo/**'
               - '.gitmodules'
+              - 'tools/duckdb_wasm/**'
               - '.github/actions/**'
               - '.github/workflows/ci.yml'
               - '.github/workflows/_duckdb.yml'

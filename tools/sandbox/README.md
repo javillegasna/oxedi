@@ -40,8 +40,9 @@ that volume read-only at `/nix` and the environment sourced. Both images are pin
    `TOOLS=viewer` the docs venv and `ui/` with `bun install --frozen-lockfile --ignore-scripts`.
 3. **Run**, with `--network none`, the host's uid, no capabilities, no new privileges, a read-only
    root, tmpfs `/tmp` and `/work`, and limits on processes, memory and CPUs (`inside.sh`): it copies
-   the tracked and untracked non-ignored files from `/src` to `/work`, runs the command there,
-   then writes every change to those files, and every new non-ignored file, as a patch. The
+   the tracked files (submodules included) and untracked non-ignored files from `/src` to `/work`,
+   runs the command there, then writes every change to those files, and every new non-ignored
+   file, as a patch. The
    checkout itself is never written, but the run can read all of it at `/src`, ignored files
    included: keep secrets out of the checkout.
 
@@ -64,7 +65,8 @@ other than the ones the phase sets reaches a container.
 
 `${XDG_CACHE_HOME:-~/.cache}/oxedi-sandbox/` holds the shared download caches (cargo, uv, bun) and
 shell environments under `shared/`, one folder per checkout under `checkouts/` (its `target`,
-venvs, `node_modules`, the patch and the worktree's path) and the pull request clones under `prs/`.
+venvs, `node_modules`, the `build` the wasm shell keeps for the DuckDB extension, the patch and the
+worktree's path) and the pull request clones under `prs/`.
 
 ## Reviewing a pull request
 

@@ -30,6 +30,11 @@ class CheckoutTest(unittest.TestCase):
         (self.repo / "gone").unlink()
         self.assertEqual(sorted(listed_files(self.repo)), sorted([".gitignore", "tracked", "new", *FLAKE_FILES]))
 
+    def test_the_files_of_a_checked_out_submodule_are_listed(self):
+        repo(self.base / "sub")
+        git(self.repo, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", str(self.base / "sub"), "sub")
+        self.assertIn("sub/tracked", listed_files(self.repo))
+
     def test_the_flake_key_changes_with_any_of_its_files(self):
         before = flake_key(self.repo)
         (self.repo / "rust-toolchain.toml").write_text("other")

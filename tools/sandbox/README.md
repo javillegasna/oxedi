@@ -315,7 +315,8 @@ one entry per version with the emscripten-releases build (the hash `emscripten-r
 of emsdk maps the version to), the Node version of `emsdk_manifest.json` at emsdk's tag of that
 version, and the SHA-256 of both archives, `wasm-binaries.tar.xz` and the Node `tar.xz`, from the
 URLs the Dockerfile downloads (the Node one matches nodejs.org's `SHASUMS256.txt`). Then run
-`make sandbox-image-emscripten` and `make sandbox-check IMAGE=emscripten`.
+`make sandbox-image-emscripten` and `make sandbox-check IMAGE=emscripten`, and update the measured
+size under [What the container is](#what-the-container-is) from the size the build prints.
 
 ## Bumping the audit tools
 

@@ -19,7 +19,6 @@ mod places;
 mod round_trip;
 mod segments;
 mod shape;
-mod summaries;
 mod syntax;
 mod tables;
 mod triggers;

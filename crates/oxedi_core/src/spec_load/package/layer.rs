@@ -17,7 +17,7 @@ pub enum Layer {
     TransactionSet,
     /// The usage and codes an implementation guide fixes.
     Guide,
-    /// The tables, summaries and default table read from the loops.
+    /// The tables and default table read from the loops.
     Views,
     /// A change to any key of the layers below.
     Patch,

@@ -19,15 +19,15 @@
 //! `build_entries` that of their code lists, `segments` that of the segments,
 //! `syntax` that of a segment's syntax rules, `hierarchy` that of a
 //! segment's hierarchy, `balance` that of the balancing rules,
-//! `summaries` that of the summaries and the default table, `compile` that of the tables,
+//! `default_table` that of the default table, `compile` that of the tables,
 //! `derive` the automatic tables a spec derives the first time they are asked for,
 //! `every` the methods that ask for every table with that derivation,
 //! `columns` that of one table column and `column_occurrence` the reading of the occurrence
 //! a column names; `places` the type, target and the loops and occurrences each
 //! column reads; `phi` the check of the columns flagged as patient data and of
 //! the seed column; `error` the load error and its `source`;
-//! `occurrence_error`, `table_error`, `balance_error` and
-//! `summary_error` why an occurrence, a table, a balancing rule or a summary
+//! `occurrence_error`, `table_error` and `balance_error`
+//! why an occurrence, a table or a balancing rule
 //! is rejected (the text of each is in `problem/load/`); `loaded` the spec as a loader keeps it, its model beside its
 //! compiled form; `patch` the merge patch; `builtin` the registry of shipped
 //! specs by transaction and version, and the built-in 835 shortcuts;
@@ -47,6 +47,7 @@ mod builtin;
 mod column_occurrence;
 mod columns;
 mod compile;
+mod default_table;
 mod derive;
 mod error;
 mod every;
@@ -61,8 +62,6 @@ mod phi;
 mod places;
 mod segments;
 mod strict;
-mod summaries;
-mod summary_error;
 mod syntax;
 mod table_error;
 #[cfg(test)]
@@ -80,9 +79,8 @@ pub use kit::{Kit, KitCase, KitError, KitHeader, KitOutput, KitPath};
 pub use loaded::LoadedSpec;
 pub use model::{
     BalanceModel, ColumnModel, ControlModel, ElementEntryModel, ElementModel, HierarchyModel,
-    LoopModel, OccurrenceModel, QualifierModel, RepeatModel, SegmentModel, SpecModel,
-    SummaryColumnModel, SummaryFieldModel, SummaryModel, SummaryRowModel, SummaryTableModel,
-    TableModel, TermModel, TextOrList, TriggerModel, UnderModel, VersionModel,
+    LoopModel, OccurrenceModel, QualifierModel, RepeatModel, SegmentModel, SpecModel, TableModel,
+    TermModel, TextOrList, TriggerModel, UnderModel, VersionModel,
 };
 pub use occurrence_error::OccurrenceError;
 pub use package::{
@@ -91,7 +89,6 @@ pub use package::{
 };
 pub use patch::merge_patch;
 pub use segments::ElementDefError;
-pub use summary_error::SummaryDefError;
 pub use syntax::{SyntaxRuleError, read_syntax_rule};
 pub use table_error::{AnchorPositions, LoopSegments, TableDefError};
 pub use vocabulary::ElementPosition;

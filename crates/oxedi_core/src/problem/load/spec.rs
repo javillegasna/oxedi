@@ -199,7 +199,6 @@ impl fmt::Display for SpecError {
                 Selector::trigger(trigger_a),
                 Selector::trigger(trigger_b),
             ),
-            SpecError::BadSummary { summary, reason } => write!(f, "summary {summary:?}: {reason}"),
             SpecError::UnknownDefaultTable { table, known } => write!(
                 f,
                 "default_table names the table {table:?}, which the spec does not define; \

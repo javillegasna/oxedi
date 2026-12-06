@@ -2,7 +2,7 @@
 //! builds and serializes it without a JSON string. `loops` holds the loops
 //! and their occurrences, `segments` the segments and their elements,
 //! `tables` the tables and their columns, and `rules` the version
-//! declaration, the balancing rules and the operations of a summary; which
+//! declaration and the balancing rules; which
 //! read checks what is on [`SpecModel`]. `declare` holds the macro that
 //! emits each object's model.
 
@@ -30,10 +30,7 @@ pub use loops::{
     ControlModel, ElementEntryModel, LoopModel, OccurrenceModel, QualifierModel, TriggerModel,
     UnderModel,
 };
-pub use rules::{
-    BalanceModel, SummaryColumnModel, SummaryFieldModel, SummaryModel, SummaryRowModel,
-    SummaryTableModel, TermModel, VersionModel,
-};
+pub use rules::{BalanceModel, TermModel, VersionModel};
 pub use segments::{ElementModel, HierarchyModel, SegmentModel};
 pub use tables::{ColumnModel, RepeatModel, TableModel};
 
@@ -47,21 +44,22 @@ spec_object! {
     /// Read it with [`SpecModel::from_json`], which reads the whole spec strictly,
     /// and check the rest with [`SpecModel::compile`]. Reading a model,
     /// or any `*Model`, with serde directly
-    /// (`serde_json::from_value::<SummaryModel>(..)`) checks only its shape, its
-    /// position keys and a summary's one operation: it accepts a table or a column
-    /// that does not exist and an empty `fields` list. Compile such a model
-    /// before using it.
+    /// (`serde_json::from_value::<BalanceModel>(..)`) checks only its shape and
+    /// its position keys: it accepts a loop that does not exist. Compile such a
+    /// model before using it.
     ///
     /// A model writes no default and no `null`: a key equal to its default and
     /// an absent value are left out.
     ///
     /// ```
-    /// # use oxedi_core::spec_load::{Builtin, SummaryModel};
+    /// # use oxedi_core::spec_load::{Builtin, BalanceModel};
     /// # use serde_json::json;
     /// let mut model = Builtin::fallback().model()?;
     /// assert_eq!(model.compile()?.name(), "835");
-    /// let summary = serde_json::from_value::<SummaryModel>(json!({"count":{"table":"nope"}}))?;
-    /// model.summaries.insert("ghost".into(), summary);
+    /// let rule = serde_json::from_value::<BalanceModel>(
+    ///     json!({"per":"nope","target":[],"sum":[]}),
+    /// )?;
+    /// model.balancing.insert("ghost".into(), rule);
     /// assert!(model.compile().is_err());
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
@@ -80,8 +78,6 @@ spec_object! {
     balancing: BTreeMap<String, BalanceModel>, default;
     /// The segments whose elements the spec names and types, by segment id.
     segments: BTreeMap<String, SegmentModel>, default;
-    /// The summaries, by name.
-    summaries: BTreeMap<String, SummaryModel>, default;
     /// The table a reader shows when none is named, when the spec names one.
     #[serde(default, deserialize_with = "present")]
     default_table: Option<String>, optional;

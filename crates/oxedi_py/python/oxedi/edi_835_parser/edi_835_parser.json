@@ -7,7 +7,6 @@
   },
   "spec": {
   "name": "edi_835_parser",
-  "summaries": null,
   "default_table": null,
   "segments": {
     "SVC": { "elements": {

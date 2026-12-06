@@ -18,7 +18,7 @@ fn base() -> Value {
     base
 }
 
-const VIEWS: &str = r#"{"tables":{"t":{"loops":["a"],"columns":{"c":{"segment":"AA","element":1}}}},"summaries":{"n":{"count":{"table":"t"}}},"default_table":"t"}"#;
+const VIEWS: &str = r#"{"tables":{"t":{"loops":["a"],"columns":{"c":{"segment":"AA","element":1}}}},"default_table":"t"}"#;
 
 // The differences between the base and the base with `patch` merged over it.
 fn after(patch: Value) -> Vec<(String, ChangeKind)> {
@@ -366,7 +366,6 @@ fn a_removed_loop_or_occurrence_is_listed() {
         ),
         (json!({"balancing": {"r": null}}), "balancing.r"),
         (json!({"tables": {"t": null}}), "tables.t"),
-        (json!({"summaries": {"n": null}}), "summaries.n"),
         (json!({"version": null}), "version"),
         (json!({"default_table": null}), "default_table"),
     ];
@@ -378,24 +377,24 @@ fn a_removed_loop_or_occurrence_is_listed() {
 #[test]
 fn a_rule_or_a_view_the_package_adds_is_added() {
     let table = json!({"loops": ["a"]});
-    let patch = json!({"tables": {"u": table}, "summaries": {"m": {"count": {"table": "t"}}}});
+    let rule = json!({"per": "a", "target": [{"occurrence": "aa", "elements": [1]}],
+        "sum": [{"occurrence": "aa", "elements": [1]}]});
+    let patch = json!({"tables": {"u": table}, "balancing": {"m": rule}});
     let paths: Vec<String> = after(patch)
         .into_iter()
         .inspect(|(_, kind)| assert!(matches!(kind, ChangeKind::Added { .. })))
         .map(|(path, _)| path)
         .collect();
-    assert_eq!(paths, ["tables.u", "summaries.m"]);
+    assert_eq!(paths, ["balancing.m", "tables.u"]);
 }
 
 #[test]
 fn the_version_the_rules_and_the_views_are_changed() {
     let table = json!({"loops": ["a"], "columns": {"c": {"segment": "AA", "element": 2}}});
-    let distinct = json!({"count": null, "distinct": {"table": "t", "column": "c"}});
     let cases = [
         (json!({"version": {"values": ["W"]}}), "version"),
         (json!({"balancing": {"r": {"per": "b"}}}), "balancing.r"),
         (json!({"tables": {"t": table}}), "tables.t"),
-        (json!({"summaries": {"n": distinct}}), "summaries.n"),
         (json!({"default_table": "u"}), "default_table"),
     ];
     for (patch, path) in cases {

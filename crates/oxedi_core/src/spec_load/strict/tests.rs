@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde_json::{Value, from_value, json};
 
 use super::StrictValue;
-use crate::spec_load::{Builtin, SpecModel, SummaryModel, TriggerModel};
+use crate::spec_load::{Builtin, SpecModel, TriggerModel};
 
 fn refusal(source: &Value) -> String {
     SpecModel::from_value(source).unwrap_err().to_string()
@@ -29,12 +29,12 @@ fn a_column_written_as_an_array_is_refused_at_its_path() {
 }
 
 #[test]
-fn a_summary_operation_written_as_an_array_is_refused_through_its_proxy() {
-    assert!(from_value::<SummaryModel>(json!({"count":["claims"]})).is_ok());
-    let source = json!({"name":"x","loops":{},"summaries":{"n":{"count":["claims"]}}});
-    assert_eq!(
-        refusal(&source),
-        "spec: at summaries.n.count: invalid type: sequence, expected a summary operation object"
+fn a_summaries_section_is_refused_as_an_unknown_key() {
+    let source = json!({"name":"x","loops":{},"summaries":{"n":{"count":{"table":"claims"}}}});
+    let text = refusal(&source);
+    assert!(
+        text.starts_with("spec: at summaries: unknown field `summaries`, expected one of"),
+        "{text}"
     );
 }
 

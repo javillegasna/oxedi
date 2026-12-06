@@ -44,7 +44,7 @@ fn an_unknown_key_is_rejected_with_its_key_path() {
     let cases = [
         (
             r#"{"name":"t","loops":{"a":{"trigger":{"segment":"AA"}}},"tabels":{}}"#.to_string(),
-            "spec: at tabels: unknown field `tabels`, expected one of `name`, `version`, `loops`, `tables`, `balancing`, `segments`, `summaries`, `default_table`",
+            "spec: at tabels: unknown field `tabels`, expected one of `name`, `version`, `loops`, `tables`, `balancing`, `segments`, `default_table`",
         ),
         (
             loop_json(r#"{"trigger":{"segment":"AA"},"typo":1}"#),

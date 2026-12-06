@@ -1,9 +1,9 @@
-//! The text of a table, column, mask or summary that cannot be found or built,
+//! The text of a table, column, mask that cannot be found or built,
 //! and of automatic tables that cannot be derived.
 
 use std::fmt;
 
-use super::text::{RowIndex, render_names};
+use super::text::render_names;
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
 use crate::process::ReadingError;
@@ -11,7 +11,6 @@ use crate::spec::{
     AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, NamedTablesError,
     OtherTransaction, UnknownColumn, UnknownTable,
 };
-use crate::summary::SummaryError;
 use crate::vocabulary::{DateMode, words_text};
 
 impl fmt::Display for UnknownTable {
@@ -161,80 +160,6 @@ impl fmt::Display for MaskError {
                 "the mask date mode must be {}; got {given:?}",
                 words_text::<DateMode>()
             ),
-        }
-    }
-}
-
-impl fmt::Display for SummaryError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SummaryError::Undeclared { summary, declared } => write!(
-                f,
-                "the spec declares no summary {summary:?}; it declares{}",
-                Names(declared)
-            ),
-            SummaryError::MissingTable {
-                summary,
-                table,
-                present,
-            } => write!(
-                f,
-                "summary {summary:?} reads the table {table:?}, which the tables do not hold; \
-                 they hold{}",
-                Names(present)
-            ),
-            SummaryError::MissingColumn {
-                summary,
-                table,
-                column,
-            } => write!(
-                f,
-                "summary {summary:?} reads the column {column:?} of the table {table:?}, which \
-                 the table does not hold"
-            ),
-            SummaryError::NotDecimal {
-                summary,
-                table,
-                column,
-                found,
-            } => write!(
-                f,
-                "summary {summary:?} sums the column {column:?} of the table {table:?}, which \
-                 holds {found}, not a decimal"
-            ),
-            SummaryError::NotOneRow {
-                summary,
-                table,
-                rows,
-            } => write!(
-                f,
-                "summary {summary:?} reads the one row of the table {table:?}, which has {rows} \
-                 rows"
-            ),
-            SummaryError::Overflow {
-                summary,
-                table,
-                column,
-                row,
-                amount,
-            } => write!(
-                f,
-                "summary {summary:?}: the sum of {column:?} in the table {table:?} overflows a \
-                 128-bit decimal at {} (amount {amount})",
-                RowIndex(*row)
-            ),
-        }
-    }
-}
-
-/// Names as a message lists them after a verb: `: a, b`, or ` none`.
-struct Names<'a>(&'a [String]);
-
-impl fmt::Display for Names<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.0 {
-            [] => write!(f, " none"),
-            names => write!(f, ": {}", names.join(", ")),
         }
     }
 }

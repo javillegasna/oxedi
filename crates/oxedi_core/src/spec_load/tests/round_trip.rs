@@ -31,8 +31,7 @@ const EXPLICIT_DEFAULTS: &str = r#"{"name":"explicit",
     }}},
     "balancing":{"sums":{"per":"A",
         "target":[{"occurrence":"aa","elements":[1],"sign":null}],
-        "sum":[{"occurrence":"a1","elements":[1],"sign":"+"}]}},
-    "summaries":{}
+        "sum":[{"occurrence":"a1","elements":[1],"sign":"+"}]}}
 }"#;
 
 fn round_trip_specs() -> Vec<(&'static str, LoadedSpec)> {
@@ -101,7 +100,6 @@ fn a_round_trip_compiles_to_the_same_spec() {
         );
         assert_eq!(back.tables(), spec.tables(), "{name}: tables");
         assert_eq!(back.balancing(), spec.balancing(), "{name}: balancing");
-        assert_eq!(back.summaries(), spec.summaries(), "{name}: summaries");
         assert_eq!(
             back.default_table(),
             spec.default_table(),
@@ -148,7 +146,6 @@ fn explicit_defaults_are_not_written() {
         &ok(name, "load", LoadedSpec::from_json(EXPLICIT_DEFAULTS)),
     );
     let root: Value = serde_json::from_str(&text).unwrap();
-    lacks(&root, &["summaries"]);
     let a = &root["loops"]["A"];
     lacks(a, &["parent", "end", "max", "usage"]);
     lacks(&a["trigger"], &["where"]);

@@ -272,7 +272,7 @@ fn an_unknown_key_is_left_to_the_strict_read() {
     let err = compose(&["dictionary"], r#"{"glossary":{}}"#).unwrap_err();
     assert_eq!(
         err.to_string(),
-        "package \"test/dictionary/005010\": spec: at glossary: unknown field `glossary`, expected one of `name`, `version`, `loops`, `tables`, `balancing`, `segments`, `summaries`, `default_table`"
+        "package \"test/dictionary/005010\": spec: at glossary: unknown field `glossary`, expected one of `name`, `version`, `loops`, `tables`, `balancing`, `segments`, `default_table`"
     );
 }
 

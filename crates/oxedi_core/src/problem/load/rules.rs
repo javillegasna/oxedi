@@ -1,8 +1,8 @@
-//! The text of a balancing rule or a summary that was rejected.
+//! The text of a balancing rule that was rejected.
 
 use std::fmt;
 
-use crate::spec_load::{BalanceError, SummaryDefError};
+use crate::spec_load::BalanceError;
 
 impl fmt::Display for BalanceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -50,61 +50,5 @@ impl fmt::Display for BalanceError {
                 "{key} counts {place} of the same occurrence that {first} already counts"
             ),
         }
-    }
-}
-
-/// The operations a summary may hold, as the message lists them.
-const OPERATIONS: &str = "count, distinct, sum, row";
-
-impl fmt::Display for SummaryDefError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SummaryDefError::EmptyName => write!(f, "the name is empty"),
-            SummaryDefError::Operations { found } => write!(f, "{}", Held(found)),
-            SummaryDefError::UnknownTable { key, table, known } => write!(
-                f,
-                "{key} names the table {table:?}, which the spec does not define; \
-                 its tables are: {}",
-                known.join(", ")
-            ),
-            SummaryDefError::UnknownColumn {
-                key,
-                table,
-                column,
-                known,
-            } => write!(
-                f,
-                "{key} names the column {column:?}, which the table {table:?} does not \
-                 declare; its columns are: {}",
-                known.join(", ")
-            ),
-            SummaryDefError::NotDecimal {
-                key,
-                table,
-                column,
-                found,
-            } => write!(
-                f,
-                "{key} names the column {column:?} of the table {table:?}, which reads \
-                 {found}; sum needs a decimal (R) column"
-            ),
-            SummaryDefError::NoFields { key } => write!(f, "{key} lists no field"),
-            SummaryDefError::RepeatedField { key, name, first } => {
-                write!(f, "{key} repeats the field {name:?} first named at {first}")
-            }
-        }
-    }
-}
-
-/// The operations a summary holds, in words.
-struct Held<'a>(&'a [String]);
-
-impl fmt::Display for Held<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.0 {
-            [] => write!(f, "holds no operation"),
-            found => write!(f, "holds {} operations ({})", found.len(), found.join(", ")),
-        }?;
-        write!(f, "; a summary holds exactly one of {OPERATIONS}")
     }
 }

@@ -4,7 +4,6 @@
 import builtins
 import collections.abc
 import datetime
-import decimal
 from oxedi import _json
 import pandas
 import polars
@@ -766,18 +765,6 @@ class Result:
     def diagnostics(self) -> builtins.list[Diagnostic]:
         r"""
         Every diagnostic, in stream order.
-        """
-    def summary(self, name: builtins.str) -> builtins.int | decimal.Decimal | builtins.dict[builtins.str, builtins.str | None] | None:
-        r"""
-        The summary `name` the spec declares, as the value of its kind: an
-        `int` for a `count` or `distinct` summary (a `distinct` one compares
-        values as text, so `0123` and `123` are two), a `Decimal` at the
-        column's scale for a `sum`, a dict of a row's fields for a `row`, or
-        `None` for a `row` the file holds nothing of. Raises `KeyError` for a
-        summary the spec does not declare or a table or column it lacks,
-        `TypeError` for a `sum` over a column that is not decimal, and
-        `ValueError` for a `row` over a table without exactly one row or a sum
-        that overflows.
         """
     def __repr__(self) -> builtins.str: ...
 

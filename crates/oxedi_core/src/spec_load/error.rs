@@ -8,7 +8,6 @@ use super::kit::KitError;
 use super::occurrence_error::OccurrenceError;
 use super::package::{HeaderError, PackageId, StackError};
 use super::segments::ElementDefError;
-use super::summary_error::SummaryDefError;
 use super::syntax::SyntaxRuleError;
 use super::table_error::TableDefError;
 use crate::spec::{Selector, Trigger};
@@ -68,7 +67,7 @@ pub enum SpecError {
     /// in key order is reported): a key it does not take, a missing key, a value
     /// of the wrong JSON type or `null` where a value belongs, a word outside its
     /// vocabulary (a usage, a sign), an element type, a key that is not a
-    /// position, a summary that holds no operation or more than one.
+    /// position.
     Format {
         /// Where the value sits, from the root: keys joined by `.`, a key holding
         /// `.`, `/`, `#` or whitespace quoted (e.g. `loops.2100.occurrences.clp.usage`);
@@ -292,13 +291,6 @@ pub enum SpecError {
         /// The second loop's trigger.
         trigger_b: Box<Trigger>,
     },
-    /// A summary is invalid.
-    BadSummary {
-        /// The summary name as written.
-        summary: String,
-        /// What is wrong with it.
-        reason: Box<SummaryDefError>,
-    },
     /// `default_table` names a table the spec does not define.
     UnknownDefaultTable {
         /// The table as written.
@@ -379,7 +371,6 @@ impl std::error::Error for SpecError {
             | SpecError::AmbiguousTrigger { .. }
             | SpecError::OverlappingCodes { .. }
             | SpecError::OverlappingTriggers { .. }
-            | SpecError::BadSummary { .. }
             | SpecError::UnknownDefaultTable { .. } => None,
         }
     }

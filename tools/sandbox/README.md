@@ -40,11 +40,10 @@ that volume read-only at `/nix` and the environment sourced. Both images are pin
    `TOOLS=viewer` the docs venv and `ui/` with `bun install --frozen-lockfile --ignore-scripts`.
 3. **Run**, with `--network none`, the host's uid, no capabilities, no new privileges, a read-only
    root, tmpfs `/tmp` and `/work`, and limits on processes, memory and CPUs (`inside.sh`): it copies
-   the tracked files (submodules included) and untracked non-ignored files from `/src` to `/work`,
-   runs the command there, then writes every change to those files, and every new non-ignored
-   file, as a patch. The
-   checkout itself is never written, but the run can read all of it at `/src`, ignored files
-   included: keep secrets out of the checkout.
+   the tracked files (those of checked-out submodules included) and untracked non-ignored files
+   from `/src` to `/work`, runs the command there, then writes every change to those files, and
+   every new non-ignored file, as a patch. The checkout itself is never written, but the run can
+   read all of it at `/src`, ignored files included: keep secrets out of the checkout.
 
 The patch is printed with the line that applies it: `git -C <checkout> apply <patch>`. Each run's
 patch keeps a name of its own (`out/change-<time>.patch`) and is never deleted by a later run,

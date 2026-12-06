@@ -25,14 +25,6 @@ to the duplicate check. A block that only lists modules (`mod` lines) is not a d
 hand-written measurements and blocks. CONTRIBUTING.md (Complexity) explains the targets and the
 baseline.
 
-## duckdb_wasm
-
-The checks around the DuckDB-WASM build of the extension (`make duckdb-wasm`). `duckdb_wasm.py pin`
-prints the Emscripten version of the one `setup-emsdk` step in the extension-ci-tools' distribution
-workflow, `emscripten` fails unless `emcc --version` is that version, `size` fails when the built
-extension, gzipped, is more than `ALLOWED_GROWTH_PERCENT` above `crates/oxedi_duckdb/wasm-size.txt`,
-and `record` rewrites that file. `tests/duckdb_wasm.sh` runs its tests.
-
 ## packages
 
 The tools that build oxedi packages from implementation-guide sources. `packages/maps` reads a

@@ -399,9 +399,9 @@ make sandbox CMD="make duckdb-wasm-size-check" TOOLS=wasm     # gzipped size aga
 ```
 
 `make duckdb-wasm` first checks that `emcc` is the Emscripten version DuckDB's extension-ci-tools
-pin. The size check fails when the gzipped extension is more than 25 % above the size in
-`crates/oxedi_duckdb/wasm-size.txt`; when the growth is wanted, `make duckdb-wasm-size-record`
-(in the sandbox too) writes the new size, to commit with the change.
+pin. The size check fails when the gzipped extension is more than `ALLOWED_GROWTH_PERCENT` of
+`crates/oxedi_duckdb/scripts/duckdb_wasm.py` above the size in `crates/oxedi_duckdb/wasm-size.txt`;
+when the growth is wanted, `make duckdb-wasm-size-record` (in the sandbox too) writes the new size, to commit with the change.
 
 ## Browser viewer
 
@@ -565,8 +565,8 @@ sequenceDiagram
 
 **What stays on the host.** Targets that need `git`, the network or tools the shells do not
 hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, the publishing targets,
-and the DuckDB and docs targets. How a run works, its variables and its storage are in
-[tools/sandbox/README.md](tools/sandbox/README.md).
+and the DuckDB (except `make duckdb-wasm` and its checks) and docs targets. How a run works, its
+variables and its storage are in [tools/sandbox/README.md](tools/sandbox/README.md).
 
 ## Releases
 

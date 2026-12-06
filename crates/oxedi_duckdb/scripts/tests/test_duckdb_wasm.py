@@ -75,7 +75,7 @@ class SizeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             record = Path(tmp) / "size.txt"
             self.assertRaisesRegex(CheckError, "'missing' is not a positive", duckdb_wasm.recorded_size, record)
-            for text in ("", "0", "-5", "12kB"):
+            for text in ("", "0", "-5", "12kB", "\u00b2"):
                 record.write_text(text)
                 with self.subTest(text=text), self.assertRaisesRegex(CheckError, "not a positive number"):
                     duckdb_wasm.recorded_size(record)

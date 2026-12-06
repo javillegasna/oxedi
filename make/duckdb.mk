@@ -43,25 +43,27 @@ duckdb-oracle: py-dev ## DuckDB extension: compare read_835 with oxedi.parse_fil
 	$(MAKE) -C $(EXT_DIR) test_oracle ORACLE_PYTHON=$(abspath $(PYTHON))
 
 ##@ DuckDB extension for DuckDB-WASM (run in make sandbox TOOLS=wasm)
-DUCKDB_WASM_TOOL := $(PYTHON_BIN) -I tools/duckdb_wasm/duckdb_wasm.py
+DUCKDB_WASM_TOOL := $(PYTHON_BIN) -I crates/oxedi_duckdb/scripts/duckdb_wasm.py
 DUCKDB_WASM_DIR := build/wasm_eh/extension/$(EXT_NAME)
 DUCKDB_WASM := $(DUCKDB_WASM_DIR)/$(EXT_NAME).duckdb_extension.wasm
 
 # The ci-tools' wasm_eh target with nothing downloaded: their configure step installs the test
 # venv from the network, which a wasm build does not use, so check_configure is skipped (-o) and
-# their Python steps, standard library only, run on PYTHON_BIN. The platform file is removed
-# afterwards: it says wasm_eh, and a native build that read it would carry the wrong platform.
+# their Python steps, standard library only, run on PYTHON_BIN. The native platform file is set
+# aside and put back, or the wasm_eh one removed, whether the build passes or fails: a native build
+# that read wasm_eh would carry the wrong platform. -j1, since the goals run in the order given.
 duckdb-wasm: duckdb-wasm-emscripten-check ## DuckDB extension: build it for DuckDB-WASM (wasm_eh) into build/wasm_eh/extension/oxedi
 	mkdir -p $(EXT_DIR)/configure $(DUCKDB_WASM_DIR)
-	$(MAKE) -C $(EXT_DIR) -o check_configure DUCKDB_PLATFORM=wasm_eh PYTHON_VENV_BIN=$(PYTHON_BIN) \
-	  platform extension_version release move_wasm_extension
-	rm -f $(EXT_DIR)/configure/platform.txt
+	@p=$(EXT_DIR)/configure/platform.txt; if [ -f $$p ]; then mv $$p $$p.native; fi; \
+	$(MAKE) -j1 -C $(EXT_DIR) -o check_configure DUCKDB_PLATFORM=wasm_eh PYTHON_VENV_BIN=$(PYTHON_BIN) \
+	  platform extension_version release move_wasm_extension; s=$$?; \
+	rm -f $$p; if [ -f $$p.native ]; then mv $$p.native $$p; fi; exit $$s
 	cp $(EXT_DIR)/$(DUCKDB_WASM) $(DUCKDB_WASM)
 
 duckdb-wasm-emscripten-check: ## fail unless emcc is the Emscripten version DuckDB's extension-ci-tools pin
 	$(DUCKDB_WASM_TOOL) emscripten
 
-duckdb-wasm-size-check: ## fail when the built wasm extension, gzipped, is over 25 % above crates/oxedi_duckdb/wasm-size.txt
+duckdb-wasm-size-check: ## fail when the built wasm extension, gzipped, grew more than allowed over crates/oxedi_duckdb/wasm-size.txt
 	$(DUCKDB_WASM_TOOL) size $(DUCKDB_WASM)
 
 duckdb-wasm-size-record: ## record the built wasm extension's gzipped size in crates/oxedi_duckdb/wasm-size.txt

@@ -9,7 +9,7 @@ and the extension has its own version.
 
 ### Added
 - The extension builds for DuckDB-WASM (`wasm_eh`), and the community descriptor no longer
-  excludes the wasm platforms.
+  excludes `wasm_eh`.
 - `oxedi_schema` lists the `edges` table.
 - `read_835(…, table_name := 'edges')` reads one row per loop instance with the instance it sits
   in, each named by its loop and its 1-based ordinal among the instances of that loop name in the

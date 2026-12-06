@@ -17,9 +17,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = ROOT / "crates/oxedi_duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml"
-RECORDED = ROOT / "crates/oxedi_duckdb/wasm-size.txt"
+CRATE = Path(__file__).resolve().parents[1]
+WORKFLOW = CRATE / "extension-ci-tools/.github/workflows/_extension_distribution.yml"
+RECORDED = CRATE / "wasm-size.txt"
 # The growth of the gzipped extension over the recorded size that fails the size check.
 ALLOWED_GROWTH_PERCENT = 25
 SETUP_EMSDK = re.compile(r"uses:\s*emscripten-core/setup-emsdk@")
@@ -50,21 +50,31 @@ def step_versions(lines: list[str], start: int) -> list[str]:
     return versions
 
 
-def pinned_version(workflow: Path) -> str:
+def workflow_lines(workflow: Path) -> list[str]:
     if not workflow.is_file():
         raise CheckError("DuckDB's extension-ci-tools are not checked out", str(workflow),
                          "run `git submodule update --init`")
-    lines = workflow.read_text().splitlines()
+    return workflow.read_text().splitlines()
+
+
+def the_one_pin(lines: list[str], where: str) -> str:
+    """The version of the one setup-emsdk step, refused when there is no step, several, or a step
+    without exactly one version."""
     steps = [step_versions(lines, number) for number, line in enumerate(lines) if SETUP_EMSDK.search(line)]
     pins = [version for versions in steps for version in versions]
     if len(steps) != 1 or len(pins) != 1:
         raise CheckError(f"expected one emscripten-core/setup-emsdk step with one version, found {len(steps)} "
-                         f"step(s) and the versions {pins}", str(workflow),
-                         "read the workflow and teach tools/duckdb_wasm/duckdb_wasm.py where the pin now is")
-    if not EXACT.fullmatch(pins[0]):
-        raise CheckError(f"the Emscripten pin {pins[0]!r} is not an exact X.Y.Z version", str(workflow),
-                         "use extension-ci-tools at a commit that pins an exact version")
+                         f"step(s) and the versions {pins}", where,
+                         "read the workflow and teach crates/oxedi_duckdb/scripts/duckdb_wasm.py where the pin now is")
     return pins[0]
+
+
+def pinned_version(workflow: Path) -> str:
+    pin = the_one_pin(workflow_lines(workflow), str(workflow))
+    if not EXACT.fullmatch(pin):
+        raise CheckError(f"the Emscripten pin {pin!r} is not an exact X.Y.Z version", str(workflow),
+                         "use extension-ci-tools at a commit that pins an exact version")
+    return pin
 
 
 def emcc_version(output: str) -> str:
@@ -99,7 +109,7 @@ def gzipped_size(artifact: Path) -> int:
 
 def recorded_size(record: Path) -> int:
     text = record.read_text().strip() if record.is_file() else "missing"
-    if not text.isdigit() or int(text) == 0:
+    if not text.isdecimal() or int(text) == 0:
         raise CheckError(f"the recorded size {text!r} is not a positive number of bytes", str(record), RECORD_FIX)
     return int(text)
 

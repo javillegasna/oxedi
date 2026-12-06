@@ -74,6 +74,7 @@ mod by_module {
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
     use oxedi_core::segment::SegmentWriteError;
+    use oxedi_core::spec::AutomaticTablesError;
     use oxedi_core::spec::BatchLoopError;
     use oxedi_core::spec::BatchesError;
     use oxedi_core::spec::ColumnSchema;
@@ -81,6 +82,7 @@ mod by_module {
     use oxedi_core::spec::Control;
     use oxedi_core::spec::ControlCount;
     use oxedi_core::spec::DeclaredVersion;
+    use oxedi_core::spec::DerivedFrom;
     use oxedi_core::spec::EDGES_TABLE;
     use oxedi_core::spec::EdgeColumn;
     use oxedi_core::spec::EdgeKind;
@@ -111,6 +113,7 @@ mod by_module {
     use oxedi_core::spec::TableDef;
     use oxedi_core::spec::TableKind;
     use oxedi_core::spec::TableSchema;
+    use oxedi_core::spec::TableSet;
     use oxedi_core::spec::Terms;
     use oxedi_core::spec::Trigger;
     use oxedi_core::spec::UnknownColumn;

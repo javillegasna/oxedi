@@ -850,6 +850,19 @@ fn require_table_returns_the_table_or_the_error() {
 }
 
 #[test]
+fn a_table_set_holds_the_declared_tables_then_the_automatic_ones() {
+    let spec = Spec::builtin_835();
+    let declared = spec.tables();
+    let all = spec.tables_of(TableSet::All).unwrap();
+    assert_eq!(spec.tables_of(TableSet::Declared).unwrap(), declared);
+    assert_eq!(&all[..declared.len()], declared);
+    assert_eq!(&all[declared.len()..], spec.automatic_tables().unwrap());
+    let claims = spec.table_in(TableSet::All, "claims").unwrap();
+    assert_eq!(claims, spec.table("claims"));
+    assert_eq!(spec.table_in(TableSet::All, "nope").unwrap(), None);
+}
+
+#[test]
 fn every_spec_ends_with_the_edges_table() {
     let spec = Spec::builtin_835();
     let (last, declared) = spec.tables().split_last().unwrap();

@@ -1,11 +1,15 @@
-//! The text of a table, column, mask or summary that cannot be found or built.
+//! The text of a table, column, mask or summary that cannot be found or built,
+//! and of automatic tables that cannot be derived.
 
 use std::fmt;
 
 use super::text::{RowIndex, render_names};
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
-use crate::spec::{BatchLoopError, BatchesError, OtherTransaction, UnknownColumn, UnknownTable};
+use crate::spec::{
+    AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, OtherTransaction,
+    UnknownColumn, UnknownTable,
+};
 use crate::summary::SummaryError;
 use crate::vocabulary::{DateMode, words_text};
 
@@ -17,6 +21,42 @@ impl fmt::Display for UnknownTable {
             self.name,
             render_names(&self.tables)
         )
+    }
+}
+
+impl fmt::Display for AutomaticTablesError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            AutomaticTablesError::NameOfAutomaticTable { name } => write!(
+                f,
+                "table {name:?}: the name {name:?} is taken by an automatic table, which each loop that repeats and each segment that repeats inside a loop gets; choose another name"
+            ),
+            AutomaticTablesError::DerivedTwice {
+                table,
+                name,
+                first,
+                second,
+            } => write!(
+                f,
+                "automatic table {table:?} column {name:?}: the automatic name {name:?} is derived from {first} and from {second}; rename one of them"
+            ),
+            AutomaticTablesError::ReservedName { table, column } => write!(
+                f,
+                "automatic table {table:?} column {column:?}: the name {column:?} is taken by the reference column of a table above; rename the occurrence or the loop it comes from"
+            ),
+        }
+    }
+}
+
+impl fmt::Display for DerivedFrom {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            DerivedFrom::Loop { name } => write!(f, "loop {name:?}"),
+            DerivedFrom::Occurrence {
+                loop_name,
+                occurrence,
+            } => write!(f, "occurrence {occurrence:?} of loop {loop_name:?}"),
+        }
     }
 }
 

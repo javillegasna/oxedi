@@ -105,6 +105,20 @@ pub enum TableKind {
     /// parent (a root instance has none), with the columns of
     /// [`super::EdgeColumn::ALL`].
     Edges,
+    /// A table the core derives the first time every table is asked for:
+    /// one per loop that repeats, with the loops that appear at most once
+    /// inside it flattened into its columns.
+    Automatic,
+}
+
+/// Which tables a reading fills.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TableSet {
+    /// The declared tables and `edges`, what a reading fills by default.
+    #[default]
+    Declared,
+    /// The declared tables and `edges`, then the automatic tables.
+    All,
 }
 
 /// One table of the projection.
@@ -127,7 +141,7 @@ pub struct TableDef {
     pub columns: Vec<(String, ColumnSource)>,
     /// The last of `ancestors`: the nearest table above this one when its
     /// anchors sit under one chain of tables, as an index into
-    /// [`Spec::tables`].
+    /// [`Spec::tables_of`] with [`TableSet::All`].
     pub parent: Option<usize>,
     /// Every table above any of its anchors, each once, outermost first by
     /// its largest distance from an anchor counted in tables met on the way,
@@ -137,7 +151,8 @@ pub struct TableDef {
     /// holds the `row` of that table's open row: the ordinal of the open
     /// instance of its anchor loop.
     pub ancestors: Vec<usize>,
-    /// Whether the spec declares the table or it is the automatic `edges`.
+    /// Whether the spec declares the table, it is the automatic `edges` or
+    /// the core derives it.
     pub kind: TableKind,
     /// The kind of patient data each column of `columns` holds, parallel to
     /// it; read through [`TableDef::phi`].

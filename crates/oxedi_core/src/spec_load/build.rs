@@ -5,6 +5,7 @@
 //! it built.
 
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use super::balance::compile_balancing;
 use super::build_copies::plan_copies;
@@ -19,7 +20,8 @@ use super::segments::compile_elements;
 use super::summaries::{compile_default_table, compile_summaries};
 use super::syntax::compile_syntax;
 use crate::spec::{
-    DeclaredVersion, LoopDef, LoopId, OccurrenceIndex, ReadIndex, SegmentDef, Spec, Trigger,
+    AutomaticTablesError, DeclaredVersion, LoopDef, LoopId, OccurrenceIndex, ReadIndex, SegmentDef,
+    Spec, TableDef, Trigger,
 };
 
 /// How two sibling triggers relate.
@@ -225,6 +227,8 @@ impl<'m> Build<'m> {
                 segments: BTreeMap::new(),
                 hierarchies: BTreeMap::new(),
                 tables: Vec::new(),
+                derive: no_automatic_tables,
+                every: OnceLock::new(),
                 reads: ReadIndex::default(),
                 balancing: Vec::new(),
                 summaries: Vec::new(),
@@ -234,6 +238,11 @@ impl<'m> Build<'m> {
             model,
         })
     }
+}
+
+/// No automatic tables.
+fn no_automatic_tables(_: &Spec) -> Result<Vec<TableDef>, AutomaticTablesError> {
+    Ok(Vec::new())
 }
 
 /// Compiles each copy the plan lists, in id order. A copy's name is a key of

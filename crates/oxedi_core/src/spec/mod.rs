@@ -18,6 +18,7 @@
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
 //! `balance_rule` (a balancing rule and its text) hold the definitions;
+//! `automatic` why the automatic tables cannot be derived;
 //! `occurrence_index` the occurrence a segment takes in a loop; `places` where each
 //! column reads, compiled once with the spec; `read_index` the tables, resets,
 //! read elements and watchers (the columns each captured segment feeds) of
@@ -32,6 +33,7 @@
 //! of the spec, of its loading, of the projector, of the engine and of the
 //! tree share.
 
+mod automatic;
 mod balance_rule;
 mod edges;
 mod elements;
@@ -55,6 +57,7 @@ mod transaction;
 mod unknown;
 mod version;
 
+pub use automatic::{AutomaticTablesError, DerivedFrom};
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
 pub use edges::{EDGES_TABLE, EdgeColumn, EdgeKind};
 pub use elements::{ElementDef, Hierarchy, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
@@ -67,11 +70,12 @@ pub use schema::{
 };
 pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
-pub use tables::{ColumnSource, Repeat, Summary, TableDef, TableKind};
+pub use tables::{ColumnSource, Repeat, Summary, TableDef, TableKind, TableSet};
 pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 
+pub(crate) use automatic::Derive;
 pub(crate) use edges::edges_table;
 pub(crate) use elements::{AUTOMATIC_COLUMNS, holds_code, rejects_code};
 pub(crate) use id_map::IdMap;
@@ -87,6 +91,7 @@ pub(crate) use version::chosen;
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 use crate::segment::Segment;
 
@@ -103,7 +108,13 @@ pub struct Spec {
     pub(crate) segments: BTreeMap<Vec<u8>, SegmentDef>,
     /// The segments that declare a hierarchy, by segment id.
     pub(crate) hierarchies: BTreeMap<Vec<u8>, Hierarchy>,
+    /// The declared tables in name order, then `edges`.
     pub(crate) tables: Vec<TableDef>,
+    /// Derives the automatic tables, linked after `tables`; the loader sets it.
+    pub(crate) derive: Derive,
+    /// `tables` then the automatic tables, derived the first time every
+    /// table is asked for and kept.
+    pub(crate) every: OnceLock<Result<Vec<TableDef>, AutomaticTablesError>>,
     /// What reading a file needs per loop and per segment id.
     pub(crate) reads: ReadIndex,
     pub(crate) balancing: Vec<BalanceRule>,
@@ -214,6 +225,38 @@ impl Spec {
     /// The declared tables in name order, then the `edges` table.
     pub fn tables(&self) -> &[TableDef] {
         &self.tables
+    }
+
+    /// The tables of `set`: [`Spec::tables`], then for [`TableSet::All`] the
+    /// automatic tables, derived the first time they are asked for; a table's
+    /// index is the same in either set. Why they cannot be derived is an
+    /// [`AutomaticTablesError`].
+    pub fn tables_of(&self, set: TableSet) -> Result<&[TableDef], AutomaticTablesError> {
+        let TableSet::All = set else {
+            return Ok(&self.tables);
+        };
+        let every = self.every.get_or_init(|| {
+            let automatic = (self.derive)(self)?;
+            Ok(self.tables.iter().cloned().chain(automatic).collect())
+        });
+        every.as_deref().map_err(Clone::clone)
+    }
+
+    /// The automatic tables, in name order, as [`Spec::tables_of`] derives
+    /// them.
+    pub fn automatic_tables(&self) -> Result<&[TableDef], AutomaticTablesError> {
+        let every = self.tables_of(TableSet::All)?;
+        Ok(&every[self.tables.len()..])
+    }
+
+    /// A table of `set` by name, as [`Spec::tables_of`] gives them.
+    pub fn table_in(
+        &self,
+        set: TableSet,
+        name: &str,
+    ) -> Result<Option<&TableDef>, AutomaticTablesError> {
+        let tables = self.tables_of(set)?;
+        Ok(tables.iter().find(|table| table.name == name))
     }
 
     /// The names of the tables, in the order of [`Spec::tables`].

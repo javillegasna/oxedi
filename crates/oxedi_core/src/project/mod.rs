@@ -164,7 +164,7 @@ impl<'s> Projector<'s> {
             };
             let table = match def.kind {
                 TableKind::Edges => edges_table(&def.name, &loops),
-                TableKind::Declared => declared_table(spec, def, &loops),
+                TableKind::Declared | TableKind::Automatic => declared_table(spec, def, &loops),
             };
             tables.push(TableState {
                 taken: 0,

@@ -86,7 +86,7 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
     }
 }
 
-/// The schema of one table of `spec`: for a declared table, the row number,
+/// The schema of one table of `spec`: for a declared or automatic table, the row number,
 /// the anchor loop's name when the table is anchored on loops of several
 /// names ([`Spec::anchors_several_names`]), the anchor segment's index, a
 /// reference per table above (outermost first,
@@ -94,7 +94,7 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
 /// order; for the `edges` table, the columns of [`EdgeColumn::ALL`].
 pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
     let columns = match table.kind {
-        TableKind::Declared => declared_columns(spec, table),
+        TableKind::Declared | TableKind::Automatic => declared_columns(spec, table),
         TableKind::Edges => EdgeColumn::ALL
             .iter()
             .map(|column| plain(column.name(), column.kind()))

@@ -1,3 +1,4 @@
 [submodule "crates/oxedi_duckdb/extension-ci-tools"]
 	path = crates/oxedi_duckdb/extension-ci-tools
 	url = https://github.com/duckdb/extension-ci-tools
+	branch = v2.0-cyanoptera

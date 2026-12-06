@@ -265,7 +265,10 @@ def test_stream_fills_the_table_set_it_is_given():
     whole = oxedi.parse(data, tables=oxedi.TableSet.ALL)
     batches = list(oxedi.stream(data, by="2300", tables=oxedi.TableSet.ALL))
     claims = [pa.table(batch.tables["2300"]).column("claim_information_clm01").to_pylist() for batch in batches]
-    assert sum(len(rows) for rows in claims) == 3
     assert [id_ for rows in claims for id_ in rows] == (
         pa.table(whole.tables["2300"]).column("claim_information_clm01").to_pylist()
     )
+    assert sum(len(rows) for rows in claims) == 3
+    # Every table holds its batch's rows only: the batches add up to the parse.
+    totals = {name: sum(len(batch.tables[name]) for batch in batches) for name in whole.tables}
+    assert totals == row_counts(whole.tables)

@@ -69,6 +69,8 @@ def results(data: bytes, path: str) -> list[Result]:
     part: int | None = group.component
     print(tables, every, trigger, fixed, offset, held, part)
     schema_names: list[str] = list(spec.schema())
+    every_schema: list[str] = list(spec.schema(which=oxedi.TableSet.ALL))
+    assert every_schema
     assert schema_names
     delimiters = Delimiters(element=b"*", component=b":", segment=b"~", repetition=None, release=None)
     return [
@@ -151,7 +153,7 @@ def table_exports(tables: Tables) -> None:
 
 
 def streams(data: bytes) -> int:
-    batches: Stream = oxedi.stream(data, spec=oxedi.SpecAuto.FROM_FILE, by="claim", delimiters=oxedi.DelimitersAuto.FROM_HEADER)
+    batches: Stream = oxedi.stream(data, spec=oxedi.SpecAuto.FROM_FILE, by="claim", delimiters=oxedi.DelimitersAuto.FROM_HEADER, tables=oxedi.TableSet.ALL)
     total = 0
     for batch in batches:
         checked: Batch = batch

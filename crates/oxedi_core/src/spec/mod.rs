@@ -259,6 +259,18 @@ impl Spec {
         Ok(tables.iter().find(|table| table.name == name))
     }
 
+    /// A table of either set by its 0-based index in [`Spec::tables_of`], an
+    /// index the spec gave (a table's `ancestors` or `parent`). An automatic
+    /// table and its index exist only once derived, and the derived list
+    /// holds the declared tables at their own indices, so the index always
+    /// names a table.
+    pub(crate) fn table_def(&self, index: usize) -> &TableDef {
+        match self.every.get() {
+            Some(Ok(every)) => &every[index],
+            Some(Err(_)) | None => &self.tables[index],
+        }
+    }
+
     /// The names of the tables, in the order of [`Spec::tables`].
     pub(crate) fn table_names(&self) -> Vec<String> {
         self.tables.iter().map(|table| table.name.clone()).collect()

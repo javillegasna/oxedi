@@ -92,6 +92,8 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
 /// reference per table above (outermost first,
 /// each naming that table as its parent), then the declared columns in name
 /// order; for the `edges` table, the columns of [`EdgeColumn::ALL`].
+/// `table` is one of `spec`'s, as [`Spec::tables_of`] gives it: its
+/// `ancestors` index `spec`'s tables, and an index that names none panics.
 pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
     let columns = match table.kind {
         TableKind::Declared | TableKind::Automatic => declared_columns(spec, table),
@@ -124,13 +126,12 @@ fn declared_columns(spec: &Spec, table: &TableDef) -> Vec<ColumnSchema> {
     }
     columns.push(plain(SEGMENT_COLUMN, index_column));
     for &above in &table.ancestors {
-        if let Some(def) = spec.tables().get(above) {
-            columns.push(ColumnSchema {
-                name: def.reference.clone(),
-                kind: index_column,
-                parent: Some(def.name.clone()),
-            });
-        }
+        let def = spec.table_def(above);
+        columns.push(ColumnSchema {
+            name: def.reference.clone(),
+            kind: index_column,
+            parent: Some(def.name.clone()),
+        });
     }
     columns.extend(
         table

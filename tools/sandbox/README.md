@@ -38,8 +38,25 @@ installs (checked by the SHA-256 of the installed tree), and the `wasm32-unknown
 `tools/sandbox/viewer_image.py`, and it is amd64 only, because the wasm tools are pinned for
 x86_64: on another architecture `make sandbox-image-viewer` refuses with one line naming it, and
 with no daemon to ask it says the daemon could not be reached.
-`IMAGE` is `base` (the default) or `viewer` and is read from the command line only: any other
-value, or an `IMAGE` exported in your shell, is refused with one line before any docker command.
+
+`IMAGE=emscripten` runs in a third image, `tools/sandbox/Dockerfile.emscripten`, also built `FROM`
+the base image's exact tag: Emscripten, the Node it runs with and the `wasm32-unknown-emscripten`
+Rust target, for the DuckDB-WASM build of the extension. Its version is the one DuckDB's build
+tools pin (the `version:` of the `emscripten-core/setup-emsdk` step of
+`crates/oxedi_duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml`), which
+`tools/sandbox/emscripten_image.py` reads on the host, so the submodule must be checked out. The
+image installs what emsdk installs for that version, from the same URLs, each archive checked
+against a SHA-256 the Dockerfile pins per version; a version with no entry fails the build with
+one line. The build fills Emscripten's cache with one side-module link and then freezes it, since
+a run's root is read-only. It is tagged `oxedi-sandbox-emscripten:<hash>` of the base tag, the
+version, `Dockerfile.emscripten` and `emscripten_image.py`, is amd64 only like the viewer image,
+and measured 4134 MB with Emscripten 6.0.9 (the base image: 1694 MB). A run is refused, with the
+command that rebuilds it, when the submodule pins another version than the image was built with.
+`make sandbox-pr` refuses `IMAGE=emscripten`: its clone has no submodule to read the version from.
+
+`IMAGE` is `base` (the default), `viewer` or `emscripten` and is read from the command line only:
+any other value, or an `IMAGE` exported in your shell, is refused with one line before any docker
+command.
 A checkout whose `playwright==` pin, or whose `wasm-bindgen` or `binaryen` pin in `install_tools.sh`,
 differs from the one the viewer image was built with is refused before any container, with a line
 naming the tool and both versions and saying to run `make sandbox-image-viewer`.
@@ -176,7 +193,7 @@ repository: give it its own worktree and let it run project code only through `m
 
 A rootful Docker Engine on Linux, and Docker Desktop on Linux and macOS. A rootless
 daemon is refused. The base image builds for amd64 and arm64, but the arm64 leg is untested; the
-viewer image is amd64 only. When the
+viewer and Emscripten images are amd64 only. When the
 daemon lists the gVisor runtime (`runsc`), the sandbox uses it; otherwise `runc`. The line
 printed before each run names the runtime, the image and its Rust version, the limits, the
 storage and the read-only, masked and hidden paths.
@@ -288,6 +305,17 @@ Each pin lives in one place, and a bump is a new viewer tag:
 - Node: `NODE_VERSION` and `NODE_SHA256` in `tools/sandbox/Dockerfile.viewer`.
 - Bun: `BUN_VERSION` and `BUN_SHA256` in `tools/sandbox/Dockerfile.viewer`; the checksum of
   `bun-linux-x64.zip` is in the release's `SHASUMS256.txt`.
+
+## Bumping Emscripten
+
+The version follows the submodule: nothing of ours writes it, so a submodule bump that moves the
+`setup-emsdk` version is a new Emscripten tag, and `IMAGE=emscripten` refuses the checkout until
+the image is rebuilt. What a bump edits is the `case` in `tools/sandbox/Dockerfile.emscripten`:
+one entry per version with the emscripten-releases build (the hash `emscripten-releases-tags.json`
+of emsdk maps the version to), the Node version of `emsdk_manifest.json` at emsdk's tag of that
+version, and the SHA-256 of both archives, `wasm-binaries.tar.xz` and the Node `tar.xz`, from the
+URLs the Dockerfile downloads (the Node one matches nodejs.org's `SHASUMS256.txt`). Then run
+`make sandbox-image-emscripten` and `make sandbox-check IMAGE=emscripten`.
 
 ## Bumping the audit tools
 

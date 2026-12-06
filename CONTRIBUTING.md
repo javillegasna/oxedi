@@ -531,12 +531,14 @@ afterwards. Use it for any command you would rather not run on your machine dire
 make sandbox CMD="make gates"     # any command; it runs with bash -c inside the container
 make sandbox CMD="make py-test"
 make sandbox CMD="make viewer-test" IMAGE=viewer   # the viewer checks, in the viewer image (amd64 only)
-make sandbox-check                # prove the isolation from inside: every line says ok (IMAGE=viewer too)
+make sandbox CMD="emcc --version" IMAGE=emscripten  # in the Emscripten image, for the DuckDB-WASM build (amd64 only)
+make sandbox-check                # prove the isolation from inside: every line says ok (IMAGE=viewer or emscripten too)
 make sandbox-tools-check          # prove cargo-deny and pip-audit work in the image (needs the network)
 make sandbox-pr PR=251            # review a pull request: see "Reviewing a pull request" in tools/sandbox/README.md
 make sandbox-pr-check             # prove sandbox-pr keeps a hostile change from your machine
 make sandbox-image                # build the image (make sandbox builds it when it is missing)
 make sandbox-image-viewer         # build the viewer image on it (IMAGE=viewer builds it when it is missing)
+make sandbox-image-emscripten     # build the Emscripten image on it (IMAGE=emscripten builds it when it is missing)
 make sandbox-clean                # remove this checkout's storage; ALL=1 removes all of it
 ```
 

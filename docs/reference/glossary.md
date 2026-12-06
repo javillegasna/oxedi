@@ -70,6 +70,23 @@ columns: `child_loop`, `child_ordinal`, `parent_loop`, `parent_ordinal` and `kin
 `nesting`. The interchange is the root and has no row. See
 [Edges](tables.md#edges).
 
+### Automatic table
+
+A table the core derives from the spec, with every element of the file in a column: one for each loop
+that repeats and one for each segment that repeats inside a loop. It is filled when you read
+with `tables=oxedi.TableSet.ALL`, and it is derived the first time something asks for it. See
+[Automatic tables](tables.md#automatic-tables).
+
+### Flattened loop
+
+A loop that appears at most once inside the loop above it. It has no table of its own: its
+elements are columns of the nearest automatic table above it.
+
+### Table set
+
+Which tables a reading fills: `TableSet.DECLARED` (the default) is the tables the spec declares and
+`edges`; `TableSet.ALL` adds the automatic tables.
+
 ### Implementation guide
 
 The published rules for using the 835 in health care: which segments, loops, elements and codes

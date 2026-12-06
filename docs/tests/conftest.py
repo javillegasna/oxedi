@@ -12,6 +12,7 @@ PACKAGES = ROOT / "crates" / "oxedi_core" / "specs" / "oxedi"
 FILES = {
     "remittance.835": "balanced_5010_sample.txt",
     "remittance-4010.835": "balanced_4010_sample.txt",
+    "claims.837": "837p/service_lines.837",
     "big.835": "balanced_5010_sample.txt",
     "a.835": "balanced_5010_sample.txt",
     "b.835": "balanced_4010_sample.txt",

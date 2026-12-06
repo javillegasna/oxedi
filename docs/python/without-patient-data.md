@@ -49,9 +49,44 @@ about a `DTM*405` date or a payer `REF02`. Amounts a diagnostic quotes stay as t
 A `LengthOutOfRange` diagnostic still states the length of the original value. With
 `dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
-A spec that flags no column, such as the 837P built-in, which has no tables yet, says nothing
+A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
 about where patient data sits. With a mask, every value its diagnostics quote is then masked
 as a token, codes and amounts included. Only the control numbers and counts of the envelope and the segment ids still print as written, as they do for an 835.
+
+### Automatic tables
+
+The [automatic tables](../python/reading.md#read-every-element-automatic-tables) hold every element
+of the file, and the spec does not say which of them is patient data. So a mask treats every
+automatic column as sensitive:
+
+| Column holds | Masked as |
+|---|---|
+| Text | a token, as for a name or an id |
+| A date | by the mask's `dates` mode |
+| Any other value (an amount, a number, a time) | empty |
+
+`row`, `segment` and the reference columns are not masked, so the tables still join.
+
+```python
+masked = oxedi.parse_file("claims.837", mask=mask, tables=oxedi.TableSet.ALL)
+claims = masked.tables["2300"].to_polars()
+print(claims.select("row", "2000B", "claim_information_clm01", "claim_information_clm02"))
+```
+
+```text
+shape: (2, 4)
+┌─────┬───────┬─────────────────────────┬─────────────────────────┐
+│ row ┆ 2000B ┆ claim_information_clm01 ┆ claim_information_clm02 │
+│ --- ┆ ---   ┆ ---                     ┆ ---                     │
+│ i64 ┆ i64   ┆ binary                  ┆ decimal[38,2]           │
+╞═════╪═══════╪═════════════════════════╪═════════════════════════╡
+│ 1   ┆ 1     ┆ b"94cf9a93a025c2f2"     ┆ null                    │
+│ 2   ┆ 2     ┆ b"5e45683defd4c102"     ┆ null                    │
+└─────┴───────┴─────────────────────────┴─────────────────────────┘
+```
+
+The claim id became a token and the claim's charge amount is empty. A date that the file holds as
+text is a token too, until the spec says it is a date.
 
 ## Choose what happens to dates
 
@@ -178,7 +213,8 @@ LIMIT 2;
 - **The raw file.** `result.document` and every `Segment` keep the original bytes, because oxedi
   never changes them. Do not share `result.document.write()`.
 - **Payer, payee and provider data.** Names, addresses and identification codes of the payer, the
-  payee and the rendering provider are not patient data and stay as they are.
+  payee and the rendering provider are not patient data and stay as they are, in the declared
+  tables. In an automatic table they are masked like every other value.
 
 With the default `dates=oxedi.DateMode.YEAR`, this follows the HIPAA Safe Harbor identifiers that
 appear in the tables: names, member and claim numbers, and dates reduced to the year.

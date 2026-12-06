@@ -1,7 +1,8 @@
 # Tables and columns
 
 oxedi reads every 835 into the same five tables and an `edges` table. This page shows how they
-link and lists every column, with its type, the element it comes from and what it holds.
+link and lists every column, with its type, the element it comes from and what it holds. Every
+spec also has [automatic tables](#automatic-tables) that hold every element of the file.
 
 New to the 835? [The 835 in five minutes](../start/the-835.md) explains payments, claims and
 adjustments first.
@@ -26,7 +27,8 @@ erDiagram
 - An adjustment of a claim has a null `service`. An adjustment of a service line has the
   line's `row` in `service`.
 - Children also carry the `row` of every table above them. A service has both `claim` and
-  `payment`.
+  `payment`. A table refers to every table above any of its anchors, and the reference is null for
+  a row whose level is not in the file.
 
 !!! note "Several files"
     Row numbers restart in every file. When you combine files, join on the file name as well
@@ -227,6 +229,64 @@ A batch from `oxedi.stream` counts its ordinals from the start of the file, not 
 edge's parent opened in the same batch or an earlier one. The parent's own row can come later,
 because a row is added when its loop closes: the edges that name the payment come in the first
 batches and its row in the last. See [Reading large files](../python/large-files.md).
+
+## Automatic tables
+
+The tables above are declared by the spec. Every spec also has automatic tables, which put every
+element of the file in a column, so a transaction set with no curated tables, such as the 837P, is
+readable today. A reading fills them only when you ask: `tables=oxedi.TableSet.ALL` in Python (see
+[Read every element](../python/reading.md#read-every-element-automatic-tables)). The default reads the
+declared tables. DuckDB and the viewer read the declared tables only.
+
+Which loops get a table:
+
+- A root loop, one with no parent, gets one.
+- A loop that can repeat inside its parent gets one.
+- A loop whose copies would flatten into different tables gets one.
+- Any other loop is flattened: its columns are in the nearest table above it.
+- A segment that can repeat inside a loop, other than the segment that opens the loop, gets a
+  table of its own, with one row per segment.
+
+How they are named:
+
+| What | Name | Example |
+|---|---|---|
+| A loop table, and the column that refers to it | the loop's name | `2300` |
+| A segment table | the loop, `_`, the occurrence | `2300_ambulance_certification` |
+| A column of a loop table | the occurrence, `_`, the segment and its element number, and a component number for a component | `claim_information_clm01` |
+| A column of a segment table | the segment and its element number | `crc01` |
+
+A table has `row` and `segment` first, then a reference column for every table above it, outermost
+first, then its columns in the order of the segments in the loop. `row` counts a loop table's instances in the
+file from 1, and a segment table's rows from 1; `edges` lists no row of a segment table.
+`segment` is the index of the segment the row starts at. Automatic tables come after `edges`, in name
+order.
+
+Ask the spec for the list, without a file:
+
+```python
+import oxedi
+
+spec = oxedi.Spec.builtin(oxedi.Version.V5010)
+automatic = spec.tables(which=oxedi.TableSet.ALL)[len(spec.tables()):]
+print(len(automatic), automatic[:6])
+```
+
+```text
+25 ['1000A_additional_payer_identification', '1000A_payer_technical_contact_information', '1000B_payee_additional_identification', '2000', '2100', '2100_claim_adjustment']
+```
+
+The 835 has 6 loop tables (`interchange`, `group`, `transaction`, `2000`, `2100` and `2110`) and 19
+segment tables. The 837P has 14 loop tables and 37 segment tables.
+
+A custom spec can fail to derive them. A declared table with the name of an automatic one, two
+automatic tables with one name, or two columns of a table with one name are refused with the
+names to change, and a loop named `row`, `loop`, `segment` or `edges` that would get a table is
+refused when the spec loads. See [Customizing the spec](../customize/spec.md#tablesname).
+
+Under a mask, every automatic column is hidden until the spec says what it holds: see
+[Sharing data without patient information](../python/without-patient-data.md#what-is-masked).
+Writing does not read them: [`oxedi.write`](../python/writing.md) refuses an automatic table.
 
 ## diagnostics (DuckDB only)
 

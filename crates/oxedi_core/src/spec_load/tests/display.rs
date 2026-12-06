@@ -324,10 +324,6 @@ fn no_spec_error_chains_its_source() {
         path: ".".into(),
         source: json_error("{"),
     };
-    let bad_summary = SpecError::BadSummary {
-        summary: "s".into(),
-        reason: Box::new(SummaryDefError::EmptyName),
-    };
     let default_table = SpecError::UnknownDefaultTable {
         table: "t".into(),
         known: Vec::new(),
@@ -336,7 +332,6 @@ fn no_spec_error_chains_its_source() {
         SpecError::Json(json_error("{")),
         patch,
         format,
-        bad_summary,
         default_table,
     ] {
         assert!(err.source().is_none(), "{err}");
@@ -344,17 +339,7 @@ fn no_spec_error_chains_its_source() {
 }
 
 #[test]
-fn summary_errors_display_the_summary_and_the_reason() {
-    let bad = SpecError::BadSummary {
-        summary: "payer".into(),
-        reason: Box::new(SummaryDefError::NoFields {
-            key: "row.fields".into(),
-        }),
-    };
-    assert_eq!(
-        bad.to_string(),
-        "summary \"payer\": row.fields lists no field"
-    );
+fn an_unknown_default_table_displays_the_tables_the_spec_has() {
     let default_table = SpecError::UnknownDefaultTable {
         table: "claim".into(),
         known: vec!["claims".into(), "payments".into()],

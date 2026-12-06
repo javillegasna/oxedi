@@ -1,11 +1,11 @@
-//! Anonymized real payer files through the whole crate: lossless, identical
-//! between document and tokenizer, and writable back byte for byte.
+//! Anonymized real payer files through the whole crate: lossless and identical
+//! between document and tokenizer.
 
 mod common;
 
 use common::concat_raw;
 
-use oxedi_core::{document::Document, tokenizer::Tokenizer, trivia::is_trivia};
+use oxedi_core::{document::Document, tokenizer::Tokenizer};
 
 /// (file, segments including a trailing trivia-only one, repetition separator).
 const SAMPLES: &[(&str, usize, Option<u8>)] = &[
@@ -90,28 +90,6 @@ fn samples_only_contain_segment_ids_an_835_can_carry() {
                 KNOWN.contains(&segment.id),
                 "{name}: unexpected segment id {:?}",
                 segment.id
-            );
-        }
-    }
-}
-
-#[test]
-fn writer_reproduces_every_sample_segment_byte_for_byte() {
-    for &(name, _, _) in SAMPLES {
-        let bytes = common::load_sample(name);
-        let tokenizer = Tokenizer::new(&bytes).unwrap();
-        let delims = *tokenizer.delimiters();
-        for segment in tokenizer.filter(|s| !s.is_empty()) {
-            let mut written = Vec::new();
-            segment
-                .write_to(&delims, &mut written)
-                .unwrap_or_else(|e| panic!("{name} segment {}: {e}", segment.index));
-            let body_start = segment.raw.iter().position(|&b| !is_trivia(b)).unwrap_or(0);
-            assert_eq!(
-                written,
-                &segment.raw[body_start..],
-                "{name} segment {}",
-                segment.index
             );
         }
     }

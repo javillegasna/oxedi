@@ -36,8 +36,13 @@ import oxedi
 result = oxedi.parse_file("remittance.835")
 
 print(result)
-print(result.summary("count_claims"), result.summary("sum_payments"))
-print(result.summary("payer")["name"], "paid", result.summary("payee")["name"])
+import polars as pl
+
+claims = result.tables["claims"].to_polars()
+payments = result.tables["payments"].to_polars().with_columns(pl.col(pl.Binary).cast(pl.String))
+
+print(claims.height, payments["total_payment_amount"].sum())
+print(payments["payer_name"][0], "paid", payments["payee_name"][0])
 ```
 
 ```text
@@ -47,7 +52,7 @@ ACME HEALTH PLAN paid SUNRISE CLINIC
 ```
 
 The file has 63 segments, the lines of an 835. oxedi read them into five tables, plus an `edges` table that lists each loop instance that has a
-parent, and found no problems. `summary("sum_payments")` is a `Decimal`, so money is exact.
+parent, and found no problems. The sum of `total_payment_amount` is a `Decimal`, so money is exact.
 
 ## Look at the claims
 

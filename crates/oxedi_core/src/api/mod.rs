@@ -27,7 +27,6 @@ pub use read::{
 
 // The errors of the checked values a binding passes in.
 pub use crate::delimiters::{DelimiterLength, DelimiterRole};
-pub use crate::diagnostic::UnknownLevel;
 pub use crate::document::{SegmentIndex, SegmentOutOfRange};
 pub use crate::value::FloatForDecimal;
 pub use crate::write::{EnvelopeValueError, GroupCode};
@@ -37,9 +36,9 @@ pub use crate::conformance::{
     CaseFault, CaseReport, Difference, KitReport, Line, Outcome, run_kit,
 };
 pub use crate::spec::{
-    AutomaticTablesError, BatchLoopError, BatchesError, ColumnSource, Control, LoopDef, LoopId,
-    NamedTablesError, OtherTransaction, ROW_COLUMN, Repeat, Spec, TableDef, TableSet,
-    UnknownColumn, UnknownTable, require_column, spec_schema, table_columns, table_schema,
+    AutomaticTablesError, BatchesError, ColumnSource, OtherTransaction, ROW_COLUMN, Repeat, Spec,
+    TableDef, TableSet, UnknownColumn, UnknownTable, require_column, spec_schema, table_columns,
+    table_schema,
 };
 pub use crate::spec_load::{
     Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,
@@ -47,7 +46,7 @@ pub use crate::spec_load::{
 pub use crate::validate::{Capability, Invalid, Reasons, Valid, Validation, validate};
 
 // Reading: the document, its segments, the diagnostics and the loop tree.
-pub use crate::delimiters::{Delimiters, IsaError};
+pub use crate::delimiters::Delimiters;
 pub use crate::diagnostic::{Diagnostic, LoopPath, LoopRef, Rule, SnipLevel};
 pub use crate::document::{Document, DocumentError};
 pub use crate::element::Element;
@@ -55,24 +54,22 @@ pub use crate::engine::loop_paths;
 pub use crate::mask::{Mask, MaskError};
 pub use crate::process::ReadingError;
 pub use crate::segment::Segment;
-pub use crate::tokenizer::Tokenizer;
 pub use crate::tree::{LoopTree, Node, NodeId};
 pub use crate::trivia::LeadingTrivia;
 pub use crate::vocabulary::DateMode;
 
 // Tables: the columns and the checked conversions into their cells.
 pub use crate::column::{Cell, CellError, Column, ColumnData, RowError, Table, Tables};
-pub use crate::summary::{SummaryError, SummaryErrorClass, SummaryValue, summarize};
 pub use crate::value::{
-    ColumnType, ConvertError, TimeUnit, date_from_midnight, date_from_millis, decimal_display,
-    integer_from_f64, integer_from_i128, integer_from_u128, rescale, seconds_from,
+    ColumnType, TimeUnit, date_from_midnight, date_from_millis, decimal_display, integer_from_f64,
+    integer_from_i128, integer_from_u128, rescale, seconds_from,
 };
 
 // Writing: the envelope and the findings.
-pub use crate::write::{Envelope, Finding, ValueOrigin, WriteError, write, write_with_findings};
+pub use crate::write::{Envelope, Finding, WriteError, write, write_with_findings};
 
 // What a problem says: its shape and its record.
-pub use crate::problem::{Detail, FilePosition, Place, Problem, ProblemRecord, SpecPlace};
+pub use crate::problem::{Detail, Place, Problem, ProblemRecord};
 
 #[cfg(test)]
 mod tests;

@@ -74,7 +74,6 @@ mod by_module {
     use oxedi_core::process::ReadingError;
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
-    use oxedi_core::segment::SegmentWriteError;
     use oxedi_core::spec::AutomaticTablesError;
     use oxedi_core::spec::BatchLoopError;
     use oxedi_core::spec::BatchesError;
@@ -109,7 +108,6 @@ mod by_module {
     use oxedi_core::spec::Setting;
     use oxedi_core::spec::Sign;
     use oxedi_core::spec::Spec;
-    use oxedi_core::spec::Summary;
     use oxedi_core::spec::SyntaxKind;
     use oxedi_core::spec::SyntaxRule;
     use oxedi_core::spec::SyntaxTest;
@@ -173,12 +171,6 @@ mod by_module {
     use oxedi_core::spec_load::Stack;
     use oxedi_core::spec_load::StackError;
     use oxedi_core::spec_load::Step;
-    use oxedi_core::spec_load::SummaryColumnModel;
-    use oxedi_core::spec_load::SummaryDefError;
-    use oxedi_core::spec_load::SummaryFieldModel;
-    use oxedi_core::spec_load::SummaryModel;
-    use oxedi_core::spec_load::SummaryRowModel;
-    use oxedi_core::spec_load::SummaryTableModel;
     use oxedi_core::spec_load::SyntaxRuleError;
     use oxedi_core::spec_load::TableDefError;
     use oxedi_core::spec_load::TableModel;
@@ -195,10 +187,6 @@ mod by_module {
     use oxedi_core::spec_load::derivation;
     use oxedi_core::spec_load::merge_patch;
     use oxedi_core::spec_load::read_syntax_rule;
-    use oxedi_core::summary::SummaryError;
-    use oxedi_core::summary::SummaryErrorClass;
-    use oxedi_core::summary::SummaryValue;
-    use oxedi_core::summary::summarize;
     use oxedi_core::tokenizer::Tokenizer;
     use oxedi_core::tree::LoopTree;
     use oxedi_core::tree::Node;
@@ -278,7 +266,6 @@ mod api_door {
     use oxedi_core::api::AutomaticTablesError;
     use oxedi_core::api::Batch;
     use oxedi_core::api::BatchBy;
-    use oxedi_core::api::BatchLoopError;
     use oxedi_core::api::Batches;
     use oxedi_core::api::BatchesError;
     use oxedi_core::api::Builtin;
@@ -294,8 +281,6 @@ mod api_door {
     use oxedi_core::api::ColumnData;
     use oxedi_core::api::ColumnSource;
     use oxedi_core::api::ColumnType;
-    use oxedi_core::api::Control;
-    use oxedi_core::api::ConvertError;
     use oxedi_core::api::DateMode;
     use oxedi_core::api::DelimiterChoice;
     use oxedi_core::api::DelimiterLength;
@@ -309,27 +294,22 @@ mod api_door {
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
     use oxedi_core::api::EnvelopeValueError;
-    use oxedi_core::api::FilePosition;
     use oxedi_core::api::Finding;
     use oxedi_core::api::FloatForDecimal;
     use oxedi_core::api::GroupCode;
     use oxedi_core::api::Identity;
     use oxedi_core::api::Invalid;
-    use oxedi_core::api::IsaError;
     use oxedi_core::api::Kit;
     use oxedi_core::api::KitOutput;
     use oxedi_core::api::KitReport;
     use oxedi_core::api::LeadingTrivia;
     use oxedi_core::api::Line;
     use oxedi_core::api::LoadedSpec;
-    use oxedi_core::api::LoopDef;
-    use oxedi_core::api::LoopId;
     use oxedi_core::api::LoopPath;
     use oxedi_core::api::LoopRef;
     use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
-    use oxedi_core::api::NamedTablesError;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;
     use oxedi_core::api::OtherTransaction;
@@ -352,23 +332,16 @@ mod api_door {
     use oxedi_core::api::Spec;
     use oxedi_core::api::SpecChoice;
     use oxedi_core::api::SpecError;
-    use oxedi_core::api::SpecPlace;
-    use oxedi_core::api::SummaryError;
-    use oxedi_core::api::SummaryErrorClass;
-    use oxedi_core::api::SummaryValue;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;
     use oxedi_core::api::TableSet;
     use oxedi_core::api::Tables;
     use oxedi_core::api::TimeUnit;
-    use oxedi_core::api::Tokenizer;
     use oxedi_core::api::UnknownColumn;
-    use oxedi_core::api::UnknownLevel;
     use oxedi_core::api::UnknownTable;
     use oxedi_core::api::UnknownVersion;
     use oxedi_core::api::Valid;
     use oxedi_core::api::Validation;
-    use oxedi_core::api::ValueOrigin;
     use oxedi_core::api::Version;
     use oxedi_core::api::WriteError;
     use oxedi_core::api::builtin;
@@ -391,7 +364,6 @@ mod api_door {
     use oxedi_core::api::run_kit;
     use oxedi_core::api::seconds_from;
     use oxedi_core::api::spec_schema;
-    use oxedi_core::api::summarize;
     use oxedi_core::api::table_columns;
     use oxedi_core::api::table_schema;
     use oxedi_core::api::validate;
@@ -400,10 +372,11 @@ mod api_door {
 }
 use oxedi_core::api::{
     Builtin, CaseFault, DateMode, Delimiters, Diagnostic, DocumentError, Envelope, Finding,
-    IsaError, LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownVersion,
-    Validation, Version, WriteError, validate,
+    LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownVersion, Validation,
+    Version, WriteError, validate,
 };
-use oxedi_core::spec::{DeclaredVersion, Summary};
+use oxedi_core::delimiters::IsaError;
+use oxedi_core::spec::DeclaredVersion;
 use oxedi_core::spec_load::{SpecModel, merge_patch};
 
 #[test]
@@ -415,8 +388,6 @@ fn spec_items(spec: &Spec) {
     let _: fn() -> Spec = Spec::builtin_835_4010;
     let _: for<'a> fn(&'a Spec) -> Option<&'a DeclaredVersion> = Spec::version;
     let _: &Spec = Spec::select(&[spec], spec, Vec::<Segment<'static>>::new());
-    let _: &[(String, Summary)] = spec.summaries();
-    let _: Option<&Summary> = spec.summary("count_claims");
     let _: Option<&str> = spec.default_table();
 }
 

@@ -199,7 +199,7 @@ fn a_spec_or_a_section_that_is_not_an_object_fails_at_its_key() {
             format!("spec: at .: invalid type: {found}, {expected}"),
         ));
     }
-    for section in ["loops", "tables", "balancing", "segments", "summaries"] {
+    for section in ["loops", "tables", "balancing", "segments"] {
         for (value, found) in [
             (json!([]), "sequence"),
             (json!(null), "null"),

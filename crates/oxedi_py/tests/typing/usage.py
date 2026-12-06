@@ -8,7 +8,6 @@ a stub that loosens or changes a type makes the check fail.
 from __future__ import annotations
 
 import datetime
-import decimal
 import json
 from collections.abc import Iterator
 
@@ -47,7 +46,7 @@ from oxedi.pyx12 import validate
 
 def results(data: bytes, path: str) -> list[Result]:
     spec: Spec = Spec.builtin(version=Version.V4010).patch({"name": "x"}).patch('{"name": "y"}')
-    nested: Spec = spec.patch({"name": "x", "summaries": None, "tables": {"claims": {"loops": ("2100",)}}})
+    nested: Spec = spec.patch({"name": "x", "tables": {"claims": {"loops": ("2100",)}}})
     codes: dict[str, list[str]] = {"name": ["x"]}
     typed: JsonValue = codes
     object_: JsonObject = {"name": "x"}
@@ -95,8 +94,7 @@ def result_fields(result: Result) -> None:
     document: Document = result.document
     tables: Tables = result.tables
     diagnostics: list[Diagnostic] = result.diagnostics
-    claims: int | decimal.Decimal | dict[str, str | None] | None = result.summary("count_claims")
-    print(document, tables, diagnostics, claims, repr(result))
+    print(document, tables, diagnostics, repr(result))
 
 
 def documents(document: Document) -> bytes:

@@ -1,8 +1,7 @@
 //! The compiled form of each built-in spec and of the compat patch package
 //! (`edi_835_parser.json`, data of `oxedi.edi_835_parser`), compared against
 //! committed golden files in `tests/golden/spec/`:
-//! version, default table, roots, loops, segments, hierarchies, tables (the automatic ones included), balancing rules
-//! and summaries, one `Debug` line each. The source JSON is deliberately not
+//! version, default table, roots, loops, segments, hierarchies, tables (the automatic ones included), balancing rules, one `Debug` line each. The source JSON is deliberately not
 //! printed, so the files pin what the spec compiles to, whatever loader built
 //! it; the specs are compiled from their models. Regenerate with `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test
 //! spec_golden`, inspect the diff, commit.
@@ -45,9 +44,6 @@ fn compiled(spec: &Spec) -> String {
     }
     for (i, rule) in spec.balancing().iter().enumerate() {
         let _ = writeln!(out, "balance {i}: {rule:?}");
-    }
-    for (name, summary) in spec.summaries() {
-        let _ = writeln!(out, "summary {name:?}: {summary:?}");
     }
     out
 }

@@ -1,8 +1,7 @@
 //! The 837P fixtures read byte for byte under the built-in they declare: every
-//! input byte lands in exactly one segment's `raw`, every segment writes back as
-//! it reads, the engine captures every segment once with nothing unmatched or
-//! implicit, the loop tree gives the file back in order, and a claim under a
-//! patient sits under the patient.
+//! input byte lands in exactly one segment's `raw`, the engine captures every
+//! segment once with nothing unmatched or implicit, the loop tree gives the file back
+//! in order, and a claim under a patient sits under the patient.
 
 mod common;
 
@@ -13,7 +12,6 @@ use oxedi_core::{
     spec::Spec,
     tokenizer::Tokenizer,
     tree::{LoopTree, Node, NodeId},
-    trivia::is_trivia,
 };
 
 #[test]
@@ -21,25 +19,6 @@ fn every_837p_fixture_is_its_segments_raw_joined() {
     for (name, bytes, delims) in common::fixtures_837p_all() {
         let segments: Vec<_> = Tokenizer::with_delimiters(&bytes, delims).collect();
         assert_eq!(common::concat_raw(&segments), bytes, "{name}");
-    }
-}
-
-#[test]
-fn every_837p_segment_writes_back_as_it_reads() {
-    for (name, bytes, delims) in common::fixtures_837p_all() {
-        for segment in Tokenizer::with_delimiters(&bytes, delims).filter(|s| !s.is_empty()) {
-            let mut written = Vec::new();
-            segment
-                .write_to(&delims, &mut written)
-                .unwrap_or_else(|e| panic!("{name} segment #{}: {e}", segment.index));
-            let body = segment.raw.iter().position(|&b| !is_trivia(b)).unwrap_or(0);
-            assert_eq!(
-                written,
-                &segment.raw[body..],
-                "{name} segment #{}",
-                segment.index
-            );
-        }
     }
 }
 

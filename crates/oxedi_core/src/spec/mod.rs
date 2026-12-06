@@ -7,8 +7,7 @@
 //! optional `segments` section names and types the elements of each segment
 //! id, wherever the segment appears. An optional `balancing` section lists
 //! amounts that must add up inside each instance of a loop. An optional
-//! `summaries` section names figures computed over the tables, and an
-//! optional `default_table` names the table a reader shows when none is
+//! `default_table` names the table a reader shows when none is
 //! named. The compiled spec holds index-based definitions, so the engine
 //! never compares strings, and keeps no JSON; [`crate::spec_load`] reads,
 //! patches and compiles it.
@@ -70,7 +69,7 @@ pub use schema::{
 };
 pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
-pub use tables::{ColumnSource, Repeat, Summary, TableDef, TableKind, TableSet};
+pub use tables::{ColumnSource, Repeat, TableDef, TableKind, TableSet};
 pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, NamedTablesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
@@ -130,7 +129,6 @@ pub struct Spec {
     /// What reading the tables of `tables` needs per loop and per segment id.
     pub(crate) reads: ReadIndex,
     pub(crate) balancing: Vec<BalanceRule>,
-    pub(crate) summaries: Vec<(String, Summary)>,
     pub(crate) default_table: Option<String>,
     pub(crate) version: Option<DeclaredVersion>,
 }
@@ -328,18 +326,6 @@ impl Spec {
     /// Every balancing rule, in name order.
     pub fn balancing(&self) -> &[BalanceRule] {
         &self.balancing
-    }
-
-    /// Every summary with its name, in name order.
-    pub fn summaries(&self) -> &[(String, Summary)] {
-        &self.summaries
-    }
-
-    /// The summary `name`, when the spec declares it.
-    pub fn summary(&self, name: &str) -> Option<&Summary> {
-        self.summaries
-            .iter()
-            .find_map(|(declared, summary)| (declared == name).then_some(summary))
     }
 
     /// The table a reader shows when the caller names none, when the spec

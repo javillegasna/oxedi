@@ -3,7 +3,7 @@
 //! The folder holds: `spec.rs` (the error that wraps every other), `table.rs`,
 //! `occurrence.rs`, `element.rs`, `syntax_rule.rs` (a segment's syntax rules),
 //! `hierarchy.rs` (a segment's hierarchy),
-//! `rules.rs` (balancing rules and summaries), `control.rs` (loop control and version) and
+//! `rules.rs` (balancing rules), `control.rs` (loop control and version) and
 //! `package.rs` (ids, headers, stacks, changes, kits and unknown versions), `text.rs` and
 //! `table_chain.rs`
 //! (the pieces those messages are written from) and `tests.rs`.

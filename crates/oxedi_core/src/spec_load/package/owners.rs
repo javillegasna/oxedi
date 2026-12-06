@@ -74,7 +74,6 @@ const SPEC_KEYS: &[Key] = &[
         owner: Owner::Keys(SEGMENTS),
     },
     Key::layers("tables", VIEWS),
-    Key::layers("summaries", VIEWS),
     Key::layers("default_table", VIEWS),
 ];
 

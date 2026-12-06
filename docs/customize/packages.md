@@ -96,7 +96,7 @@ before it:
 | `dictionary` | Each segment of a release once: its elements and components, their names, types, scale and lengths. |
 | `transaction-set` | The loops of one transaction set: their parents, triggers, ends and controls, and each occurrence's segment and position. |
 | `guide` | What an implementation guide fixes: usage, maximums, qualifiers, codes and lengths, per occurrence or per segment element; the version; the balancing rules. |
-| `views` | The tables, the summaries and the default table. |
+| `views` | The tables and the default table. |
 | `patch` | A change to any key of the layers below. |
 
 ## Who writes which key
@@ -118,7 +118,7 @@ them owns.
 | `segments.<id>.elements.<pos>.composite.<pos>.*` | as an element's key of the same name |
 | `segments.<id>.syntax` | dictionary |
 | `segments.<id>.hierarchy` | dictionary |
-| `tables`, `summaries`, `default_table` | views |
+| `tables`, `default_table` | views |
 
 - The envelope, the base of every stack, may also write every key the dictionary, the transaction set
   and the guide write, `segments.<id>.syntax` and `segments.<id>.hierarchy` included. It does not write the views' keys.
@@ -219,7 +219,7 @@ them (removing the list with `null` included), and `changed` otherwise, for exam
 a rule and adds another. A new order of the same rules is no change.
 
 A change of name, type, parent, trigger, end, control, segment or position, of the version, a
-balancing rule, a table, a summary, the default table, a qualifier's element or component is a
+balancing rule, a table, the default table, a qualifier's element or component is a
 change, not a narrowing, and so is any removal.
 
 The listed changes are `Valid.changes`: each is a `Change` with the package, the path and a

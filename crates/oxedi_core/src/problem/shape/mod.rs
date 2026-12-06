@@ -51,7 +51,6 @@ mod kit;
 mod mask;
 mod refusal;
 mod spec;
-mod summary;
 #[cfg(test)]
 mod tests;
 mod write_error;
@@ -183,11 +182,6 @@ pub enum SpecPlace<'a> {
     Balance {
         /// The rule's name.
         rule: &'a str,
-    },
-    /// A summary.
-    Summary {
-        /// The summary's name.
-        name: &'a str,
     },
 }
 

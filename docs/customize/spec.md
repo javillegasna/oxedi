@@ -24,7 +24,7 @@ import oxedi
 data = Path("remittance-4010.835").read_bytes()
 spec = oxedi.Spec.builtin(version=oxedi.Version.V4010)
 result = oxedi.parse(data, spec=spec)
-print(result.spec, result.summary("count_claims"))
+print(result.spec, len(result.tables["claims"]))
 ```
 
 ```text
@@ -185,7 +185,7 @@ Every key a spec can hold, with what it means and the Rust code that reads it. I
 layer that may write each key is in [Who writes which key](packages.md#who-writes-which-key). A spec has two
 layers in the core. Loading, in `oxedi_core::spec_load`, reads the whole spec, its top level
 included, once as its `SpecModel`, whose parts are the typed `*Model`s (`LoopModel`,
-`TableModel`, `SegmentModel`, `SummaryModel`, `BalanceModel`), each declared in
+`TableModel`, `SegmentModel`, `BalanceModel`), each declared in
 `crates/oxedi_core/src/spec_load/model/`, then checks the model and compiles it into the schema:
 the definitions of `oxedi_core::spec`, which reading and writing use. In the Rust column, files
 are under `crates/oxedi_core/src/`: a `spec_load/` file compiles and checks the key, a `spec/`
@@ -208,8 +208,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 | `tables` | no | The tables of the projection, by table name. | `TableDef`, `spec_load/compile.rs` |
 | `balancing` | no | Amounts that must add up inside a loop, by rule name. | `BalanceRule`, `spec_load/balance.rs` |
 | `version` | no | Which versions of the format the spec covers, used to choose a built-in spec. | `DeclaredVersion`, `spec/version.rs` |
-| `summaries` | no | Figures computed over the tables, by summary name. | `Summary`, `spec_load/summaries.rs` |
-| `default_table` | no | The table a reader shows when the caller names none. | `Spec::default_table`, `spec_load/summaries.rs` |
+| `default_table` | no | The table a reader shows when the caller names none. | `Spec::default_table`, `spec_load/default_table.rs` |
 
 ### `version`
 
@@ -446,44 +445,12 @@ A value of `target` or `sum` takes `occurrence` (required, the name of an occurr
 when absent), `component` (optional) and `sign` (`"+"`, the default, or `"-"`). Every
 appearance of the occurrence adds to its side.
 
-### `summaries.<name>` and `default_table`
+### `default_table`
 
-A summary holds exactly one operation over a table of the spec: `count` (its rows),
-`distinct` (the distinct non-null values of a column, compared as text), `sum` (a column
-that reads a decimal `R` element; null cells are skipped) or `row` (named fields of the
-table's one row). Every table and column a summary names must be declared in `tables`, so a
-patch that removes one must also remove the summary (with `null`), or it fails to load with
-an error that names the summary. `default_table` names one of the tables. The built-in 835
-declares (in Python, `Result.summary(name)` reads each: a `distinct` count compares values as text, so `0123` and `123` count as two):
+`default_table` names one of the tables of the spec; a patch that removes that table must
+change `default_table` too, or it fails to load with an error that names the table. The built-in
+835 declares:
 
 ```json
-"summaries": {
-  "count_claims":   {"count":    {"table": "claims"}},
-  "count_patients": {"distinct": {"table": "claims", "column": "patient_id"}},
-  "sum_payments":   {"sum":      {"table": "payments", "column": "total_payment_amount"}},
-  "payer": {"row": {"table": "payments", "fields": [
-    {"name": "name", "column": "payer_name"},
-    {"name": "identification_code", "column": "payer_id"},
-    {"name": "address", "column": "payer_address"},
-    {"name": "city", "column": "payer_city"},
-    {"name": "state", "column": "payer_state"},
-    {"name": "zip_code", "column": "payer_zip"}
-  ]}},
-  "payee": {"row": {"table": "payments", "fields": [
-    {"name": "name", "column": "payee_name"},
-    {"name": "identification_code", "column": "payee_id"},
-    {"name": "address", "column": "payee_address"},
-    {"name": "city", "column": "payee_city"},
-    {"name": "state", "column": "payee_state"},
-    {"name": "zip_code", "column": "payee_zip"}
-  ]}}
-},
 "default_table": "claims"
 ```
-
-| Key | Meaning | Rust |
-|-----|---------|------|
-| `count.table` | The table whose rows are counted. | `Summary::Count` |
-| `distinct.table`, `distinct.column` | The column whose distinct values are counted. | `Summary::Distinct` |
-| `sum.table`, `sum.column` | The decimal column that is added up. | `Summary::Sum` |
-| `row.table`, `row.fields` | The table with one row, and the fields read from it: each `name` (the key the reader gives the value, unique) and `column`. | `Summary::Row` |

@@ -4,7 +4,7 @@
 //! tools. Bytes in, structure out, in layers that each point back at the input:
 //!
 //! - [`tokenizer::Tokenizer`] reads the delimiters from the ISA and yields generic
-//!   [`segment::Segment`]s lazily; [`segment::Segment::write_to`] writes them back.
+//!   [`segment::Segment`]s lazily;
 //! - [`document::Document`] indexes every segment of a buffer once so any segment can be
 //!   reached by index or byte span.
 //! - [`spec::Spec`] is a JSON loop structure (parents, triggers, held segments, end
@@ -26,8 +26,7 @@
 //!   tables, typed [`column::Table`]s of [`column::ColumnData`] laid out as Apache Arrow
 //!   lays out its arrays, with each row pointing at the rows that enclose it.
 //!   [`spec::spec_schema`] gives those tables' columns, types and references from
-//!   the spec alone, without a file. [`summary::summarize`] computes the summaries
-//!   the spec declares (counts, sums, the fields of one row) over them.
+//!   the spec alone, without a file.
 //! - [`write::write()`] turns tables with a spec's schema back into an
 //!   interchange: each column written where the reader reads it, from the places
 //!   compiled with the spec, the loop tree rebuilt from the tables'
@@ -64,7 +63,6 @@ pub mod project;
 pub mod segment;
 pub mod spec;
 pub mod spec_load;
-pub mod summary;
 pub mod tokenizer;
 pub mod tree;
 pub mod trivia;

@@ -4,7 +4,7 @@ use super::{FilePosition, Place, Problem, SpecPlace};
 use crate::spec::{AutomaticTablesError, BatchLoopError, BatchesError};
 use crate::spec_load::SpecError;
 
-problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadHierarchy, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerQualifierNarrower, TriggerNotFirst, TooManyCopies, CopiesTooLarge, BadUnder, ZeroLoopMax, AmbiguousTrigger, OverlappingCodes, OverlappingTriggers, BadSummary, UnknownDefaultTable] this => {
+problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, BadList, EndIsTrigger, Format, BadElementDef, BadSyntaxRule, BadHierarchy, BadTable, BadHeader, BadKit, Package, Stack, BadVersion, BadControl, BadOccurrence, BadBalance, UnmatchedTrigger, TriggerQualifierWider, TriggerQualifierNarrower, TriggerNotFirst, TooManyCopies, CopiesTooLarge, BadUnder, ZeroLoopMax, AmbiguousTrigger, OverlappingCodes, OverlappingTriggers, UnknownDefaultTable] this => {
         let in_loop = |name, occurrence| Place::Spec(SpecPlace::Loop { name, occurrence });
         let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
         match this {
@@ -71,9 +71,6 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
             } => table(name, column.as_deref()),
             SpecError::UnknownDefaultTable { table: name, .. } => table(name, None),
             SpecError::BadBalance { rule, .. } => Place::Spec(SpecPlace::Balance { rule }),
-            SpecError::BadSummary { summary, .. } => {
-                Place::Spec(SpecPlace::Summary { name: summary })
-            }
         }
 });
 

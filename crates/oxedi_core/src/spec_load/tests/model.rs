@@ -7,8 +7,8 @@ use crate::spec::{Sign, Spec, Usage, test_support};
 use crate::spec_load::model::ELEMENT_MODEL_KEYS;
 use crate::spec_load::{
     Builtin, ColumnModel, ElementEntryModel, ElementModel, ElementPosition, LoopModel,
-    OccurrenceModel, QualifierModel, SegmentModel, SpecError, SpecModel, SummaryModel,
-    SummaryTableModel, TermModel, TextOrList, TriggerModel,
+    OccurrenceModel, QualifierModel, SegmentModel, SpecError, SpecModel, TermModel, TextOrList,
+    TriggerModel,
 };
 use crate::value::{ElementType, TypeCodeError};
 use crate::vocabulary::Pick;
@@ -42,31 +42,6 @@ fn paid(kind: ElementType) -> ElementModel {
         max: None,
         codes: None,
         composite: BTreeMap::new(),
-    }
-}
-
-#[test]
-fn a_summary_holds_one_operation() {
-    let written = json!({"count":{"table":"claims"}});
-    let model = from_value::<SummaryModel>(written.clone()).unwrap();
-    let table = SummaryTableModel {
-        table: "claims".into(),
-    };
-    assert_eq!(model, SummaryModel::Count(table));
-    assert_eq!(json_of(&model), written);
-    let two =
-        from_value::<SummaryModel>(json!({"count":{"table":"a"},"sum":{"table":"a","column":"b"}}))
-            .unwrap_err();
-    assert_eq!(
-        two.to_string(),
-        "holds 2 operations (count, sum); a summary holds exactly one of count, distinct, sum, row"
-    );
-    for refused in [
-        json!({"count":{"table":"a"},"sum":{"table":"a","column":"b"}}),
-        json!({}),
-        json!({"row":{"table":"a","fields":[{"name":"n","column":"c","x":1}]}}),
-    ] {
-        assert!(from_value::<SummaryModel>(refused).is_err());
     }
 }
 
@@ -317,7 +292,6 @@ fn a_built_model_loads() {
         segments: BTreeMap::new(),
         tables: BTreeMap::new(),
         balancing: BTreeMap::new(),
-        summaries: BTreeMap::new(),
         default_table: None,
     };
     let spec = model.compile().unwrap();

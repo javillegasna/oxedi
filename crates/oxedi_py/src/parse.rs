@@ -14,7 +14,6 @@ use crate::auto::{Choice, PyDelimitersAuto, PySpecAuto};
 use crate::diagnostic;
 use crate::document::{ParseError, PyDelimiters, PyDocument};
 use crate::mask::PyMask;
-use crate::native;
 use crate::spec::{HeldSpec, PySpec, SpecError};
 use crate::tables::{PyTableSet, PyTables};
 
@@ -93,20 +92,6 @@ impl PyParseResult {
     #[gen_stub(override_return_type(type_repr = "builtins.list[Diagnostic]", imports = ("builtins",)))]
     fn diagnostics(&self, py: Python<'_>) -> Py<PyList> {
         self.diagnostics.clone_ref(py)
-    }
-
-    /// The summary `name` the spec declares, as the value of its kind: an
-    /// `int` for a `count` or `distinct` summary (a `distinct` one compares
-    /// values as text, so `0123` and `123` are two), a `Decimal` at the
-    /// column's scale for a `sum`, a dict of a row's fields for a `row`, or
-    /// `None` for a `row` the file holds nothing of. Raises `KeyError` for a
-    /// summary the spec does not declare or a table or column it lacks,
-    /// `TypeError` for a `sum` over a column that is not decimal, and
-    /// `ValueError` for a `row` over a table without exactly one row or a sum
-    /// that overflows.
-    #[gen_stub(override_return_type(type_repr = "builtins.int | decimal.Decimal | builtins.dict[builtins.str, builtins.str | None] | None", imports = ("builtins", "decimal")))]
-    fn summary<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
-        native::value(py, self.tables.bind(py).get(), name)
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {

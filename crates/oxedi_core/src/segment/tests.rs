@@ -116,6 +116,99 @@ fn a_parsed_segment_serializes_back_to_its_bytes_and_parses_again_equal() {
     }
 }
 
+mod props {
+    use super::*;
+    use crate::tokenizer::Tokenizer;
+    use proptest::prelude::*;
+
+    const RELEASE: u8 = b'?';
+
+    /// Bytes that are never a delimiter, so a value survives with or without a release byte.
+    fn plain_value() -> impl Strategy<Value = Vec<u8>> {
+        prop::collection::vec(
+            any::<u8>().prop_filter("not a delimiter", |b| !b"*:~?".contains(b)),
+            0..8,
+        )
+    }
+
+    /// Any bytes at all, delimiters included: only a release byte can carry these.
+    fn any_value() -> impl Strategy<Value = Vec<u8>> {
+        prop::collection::vec(any::<u8>(), 0..8)
+    }
+
+    /// One value is a simple element; two or more are a composite.
+    fn elements_from(values: Vec<Vec<Vec<u8>>>) -> Vec<Element<'static>> {
+        values
+            .into_iter()
+            .map(|mut parts| {
+                if parts.len() == 1 {
+                    Element::Simple(Cow::Owned(parts.remove(0)))
+                } else {
+                    Element::Composite(parts.into_iter().map(Cow::Owned).collect())
+                }
+            })
+            .collect()
+    }
+
+    /// The segment written by the serializer and read back by the tokenizer.
+    fn round_trip(id: &[u8], elements: Vec<Element<'static>>, delims: Delimiters) {
+        let segment = Segment {
+            index: 0,
+            raw: b"",
+            id,
+            elements: elements.clone(),
+            terminated: true,
+        };
+        let written = rebuilt(&segment, &delims);
+        let back: Vec<Segment<'_>> = Tokenizer::with_delimiters(&written, delims).collect();
+        assert_eq!(back.len(), 1, "written bytes: {written:?}");
+        assert_eq!(back[0].id, id);
+        assert_eq!(back[0].elements, elements);
+    }
+
+    proptest! {
+        #[test]
+        fn write_then_tokenize_restores_id_and_elements(
+            id in "[A-Z][A-Z0-9]{1,2}",
+            values in prop::collection::vec(prop::collection::vec(plain_value(), 1..3), 0..6),
+        ) {
+            round_trip(id.as_bytes(), elements_from(values), plain());
+        }
+
+        #[test]
+        fn with_a_release_byte_any_value_survives(
+            id in "[A-Z][A-Z0-9]{1,2}",
+            values in prop::collection::vec(prop::collection::vec(any_value(), 1..3), 0..6),
+        ) {
+            round_trip(id.as_bytes(), elements_from(values), plain().with_release(RELEASE));
+        }
+
+        /// Every segment the tokenizer reads from arbitrary bytes, whose id holds no
+        /// structural byte, is written back to bytes that tokenize to the same id and elements.
+        #[test]
+        fn every_tokenized_segment_with_a_writable_id_round_trips(
+            input in prop::collection::vec(any::<u8>(), 0..64),
+            use_release in any::<bool>(),
+        ) {
+            let mut delims = plain();
+            if use_release {
+                delims = delims.with_release(RELEASE);
+            }
+            for segment in Tokenizer::with_delimiters(&input, delims) {
+                if segment.id.iter().any(|&byte| delims.syntax().is_structural(byte)) {
+                    continue;
+                }
+                let written = rebuilt(&segment, &delims);
+                let back: Vec<Segment<'_>> =
+                    Tokenizer::with_delimiters(&written, delims).collect();
+                prop_assert_eq!(back.len(), 1, "written {:?}", written);
+                prop_assert_eq!(back[0].id, segment.id, "written {:?}", written);
+                prop_assert_eq!(&back[0].elements, &segment.elements, "written {:?}", written);
+            }
+        }
+    }
+}
+
 #[test]
 fn the_serializer_writes_no_trivia_from_raw() {
     let delims = plain();

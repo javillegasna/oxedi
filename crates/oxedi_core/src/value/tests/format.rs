@@ -3,7 +3,7 @@ use super::super::{
     decimal_element, time_display, time_element,
 };
 
-/// The amount text messages and summaries used, kept as the reference the
+/// The amount text messages used, kept as the reference the
 /// display form must equal.
 fn reference_amount(value: i128, scale: u8) -> String {
     let digits = value.unsigned_abs().to_string();

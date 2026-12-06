@@ -1,7 +1,7 @@
 //! The 837P fixtures read byte for byte under the built-in they declare: every
 //! input byte lands in exactly one segment's `raw`, the engine captures every
-//! segment once with nothing unmatched or implicit, the loop tree gives the file back in order, and a claim under a
-//! patient sits under the patient.
+//! segment once with nothing unmatched or implicit, the loop tree gives the file back
+//! in order, and a claim under a patient sits under the patient.
 
 mod common;
 

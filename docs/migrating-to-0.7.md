@@ -7,7 +7,7 @@ side. Every other change is in the
 
 | If your 0.6 code | In 0.7 |
 |---|---|
-| calls `count_claims()`, `count_patients()`, `sum_payments()`, `payer` or `payee` | [a query on the tables](#counts-sums-payer-and-payee-are-read-from-the-tables) |
+| calls `count_claims()`, `count_patients()`, `sum_payments()`, `payer` or `payee` | [`result.summary("count_claims")`](#summaries-are-read-by-name) |
 | gives `Mask` `dates="shift"` (or another text) | [`dates=oxedi.DateMode.SHIFT`](#mask-dates-are-a-datemode) |
 | passes `None` to `spec`, `delimiters`, `by` or an `Envelope` field | [leave the argument out](#none-is-no-longer-the-default) |
 | writes its own spec or patch with `"required"` or an occurrence's `codes` | [`"usage"` and `elements`](#your-own-specs-usage-and-elements) |
@@ -31,9 +31,9 @@ envelope = oxedi.Envelope(
 )
 ```
 
-## Counts, sums, payer and payee are read from the tables
+## Summaries are read by name
 
-`Result` has no `count_claims()` or `payer`: read the tables.
+The spec declares its summaries, and `result.summary(name)` reads any of them.
 
 Before (0.6):
 
@@ -43,7 +43,20 @@ result.count_claims()
 result.payer["name"]
 ```
 
-Now:
+Now (0.7):
+
+<!-- docs-test: skip 0.7 only: the release after it removes Result.summary, the next block runs -->
+```python
+result = oxedi.parse(data)
+result.summary("count_claims")
+result.summary("payer")["name"]
+```
+
+A spec patch that removes a table or column a summary reads must remove that summary too (set it
+to `None`); otherwise `Spec.patch` raises `SpecError` naming the summary.
+
+The release after 0.7 removes summaries: `Result.summary` is gone and a spec with a `summaries` key
+fails to load. Read the tables instead:
 
 ```python
 import polars as pl

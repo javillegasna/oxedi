@@ -1,4 +1,4 @@
-//! The text of a table, column, mask that cannot be found or built,
+//! The text of a table, a column or a mask that cannot be found or built,
 //! and of automatic tables that cannot be derived.
 
 use std::fmt;

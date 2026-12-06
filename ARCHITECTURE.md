@@ -264,7 +264,7 @@ flowchart LR
 
 The layers raise typed values (the rule, the place, the offending value) and never prose.
 `problem/` (`problem/mod.rs` lists its files) writes every `Display` and `Refusal::remedy`.
-`problem/shape/` gives each of the ten families (`Diagnostic`, `Finding`, `Refusal`,
+`problem/shape/` gives each of the nine families (`Diagnostic`, `Finding`, `Refusal`,
 `WriteError`, `SpecError`, `DocumentError`, `KitError`, `MaskError`,
 `CaseFault`) the trait `Problem`:
 

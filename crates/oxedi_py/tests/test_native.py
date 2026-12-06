@@ -7,7 +7,7 @@ from conftest import LARGEST, parse_named
 
 
 def test_the_835_figures_are_not_methods_of_result():
-    for name in ("count_claims", "count_patients", "sum_payments", "payer", "payee"):
+    for name in ("summary", "count_claims", "count_patients", "sum_payments", "payer", "payee"):
         assert not hasattr(oxedi.Result, name)
 
 

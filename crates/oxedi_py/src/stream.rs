@@ -141,7 +141,8 @@ pub const BY_INNERMOST_ENVELOPE: ByArg = Choice::Auto(PyByAuto);
 /// patient data of every batch is hidden. `tables` is the set each batch
 /// fills: `TableSet.DECLARED` by default, or `TableSet.ALL` for the automatic
 /// tables too, derived when first asked for; a spec that cannot derive them
-/// raises `SpecError`. A given spec checks `by` before the input is read; the spec the file chooses checks it once the header is read.
+/// raises `SpecError`. A given spec checks `by` before the input is read; the
+/// spec the file chooses checks it once the header is read.
 #[gen_stub_pyfunction]
 #[pyfunction]
 #[pyo3(signature = (data, spec = SPEC_FROM_FILE, by = BY_INNERMOST_ENVELOPE, delimiters = DELIMITERS_FROM_HEADER, mask = None, tables = PyTableSet::DECLARED))]
@@ -193,6 +194,6 @@ fn start_error(error: BatchesError) -> PyErr {
     match error {
         BatchesError::Delimiters(error) => ParseError::new_err(error.to_string()),
         BatchesError::Loop(error) => PyValueError::new_err(format!("stream {error}")),
-        BatchesError::Automatic(error) => SpecError::new_err(format!("stream {error}")),
+        BatchesError::Automatic(error) => SpecError::new_err(error.to_string()),
     }
 }

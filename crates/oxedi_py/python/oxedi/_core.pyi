@@ -1250,7 +1250,8 @@ def stream(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FR
     patient data of every batch is hidden. `tables` is the set each batch
     fills: `TableSet.DECLARED` by default, or `TableSet.ALL` for the automatic
     tables too, derived when first asked for; a spec that cannot derive them
-    raises `SpecError`. A given spec checks `by` before the input is read; the spec the file chooses checks it once the header is read.
+    raises `SpecError`. A given spec checks `by` before the input is read; the
+    spec the file chooses checks it once the header is read.
     """
 
 def validate_stack(top: builtins.str, pool: typing.Sequence[builtins.str] = ()) -> Valid | Invalid:

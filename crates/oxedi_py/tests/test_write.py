@@ -237,6 +237,16 @@ def test_writing_every_table_refuses_the_automatic_ones():
     )
 
 
+def test_a_mapping_holding_an_automatic_table_is_refused_with_the_reason():
+    every = oxedi.parse(read("balanced_5010_sample.txt"), tables=oxedi.TableSet.ALL).tables
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write({"2100": pyarrow.table(every["2100"])}, envelope())
+    assert str(info.value) == (
+        'table "2100" is an automatic table, which writing does not read yet: give the '
+        "tables the spec declares and edges, and leave the automatic tables out"
+    )
+
+
 @pytest.mark.parametrize("kind", ["pyarrow", "polars", "pandas"])
 def test_a_mapping_of_frames_writes_like_the_tables(kind):
     result = parse_named("emedny_sample.txt")

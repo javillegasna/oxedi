@@ -20,8 +20,9 @@ use arrow_array::types::{
 use arrow_array::{Array, ArrowPrimitiveType, RecordBatch, RecordBatchReader};
 use arrow_schema::{DataType, TimeUnit};
 use oxedi_core::api::{
-    Cell, ColumnType, Spec, Table, Tables, TimeUnit as Unit, date_from_midnight, date_from_millis,
-    integer_from_f64, integer_from_u128, require_column, rescale, seconds_from, table_columns,
+    Cell, ColumnType, Spec, Table, TableSet, Tables, TimeUnit as Unit, UnknownTable, WriteError,
+    date_from_midnight, date_from_millis, integer_from_f64, integer_from_u128, require_column,
+    rescale, seconds_from, table_columns,
 };
 use pyo3::prelude::*;
 use pyo3::types::{PyCapsule, PyCapsuleMethods, PyMapping};
@@ -39,7 +40,7 @@ pub fn tables(spec: &Spec, mapping: &Bound<'_, PyMapping>) -> PyResult<Result<Ta
         let (name, value): (String, Bound<'_, PyAny>) = item.extract()?;
         let def = match spec.require_table(&name) {
             Ok(def) => def,
-            Err(unknown) => return Ok(Err(unknown.to_string())),
+            Err(unknown) => return Ok(Err(refusal(spec, &name, &unknown))),
         };
         let schema = table_columns(spec, def);
         let reader = stream(&value)?;
@@ -49,6 +50,18 @@ pub fn tables(spec: &Spec, mapping: &Bound<'_, PyMapping>) -> PyResult<Result<Ta
         }
     }
     Ok(Ok(Tables::new(out)))
+}
+
+/// Why `name` is no table to write: an automatic table, which writing does
+/// not read, with the core's reason; else the table the spec does not have.
+fn refusal(spec: &Spec, name: &str, unknown: &UnknownTable) -> String {
+    match spec.table_in(TableSet::All, name) {
+        Ok(Some(_)) => WriteError::AutomaticTable {
+            table: name.to_owned(),
+        }
+        .to_string(),
+        Ok(None) | Err(_) => unknown.to_string(),
+    }
 }
 
 /// What exports a table's Arrow stream: the value itself when it speaks the

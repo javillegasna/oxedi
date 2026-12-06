@@ -6,7 +6,9 @@ mod common;
 
 use std::sync::Arc;
 
-use oxedi_core::api::{BatchBy, Batches, ReadOptions, Reading, Spec, TableSet, Tables, read_with};
+use oxedi_core::api::{
+    BatchBy, Batches, DelimiterChoice, ReadOptions, Reading, Spec, TableSet, Tables, read_with,
+};
 
 /// `bytes` read with the spec they declare and every table.
 fn every_table(bytes: &[u8]) -> Reading<'_> {
@@ -137,4 +139,56 @@ fn batches_with_every_table_add_up_to_the_whole_reading() {
         .flat_map(|batch| column(&batch.tables, "2300", "claim_information_clm01"))
         .collect();
     assert_eq!(joined, whole);
+}
+
+#[test]
+fn repeating_segments_of_the_837p_are_rows() {
+    let expect = |file: &str, table: &str, cells: &[(&str, &str)]| {
+        let tables = every_table(&common::load_fixture_837p(file)).tables;
+        for &(name, value) in cells {
+            let values = column(&tables, table, name);
+            assert_eq!(values, [value], "{file} {table}.{name}");
+        }
+    };
+    let contact = "1000A_submitter_edi_contact_information";
+    expect(
+        "subscriber_claims.837",
+        contact,
+        &[
+            ("per01", "IC"),
+            ("per02", "EDI DESK"),
+            ("per03", "TE"),
+            ("per04", "5555550100"),
+            ("transaction", "1"),
+        ],
+    );
+    let certification = "2300_ambulance_certification";
+    expect(
+        "service_lines.837",
+        certification,
+        &[
+            ("crc01", "07"),
+            ("crc02", "Y"),
+            ("crc03", "01"),
+            ("2300", "2"),
+        ],
+    );
+}
+
+#[test]
+fn every_cas_segment_is_a_row_of_an_adjustment_table() {
+    for (name, bytes, delims) in common::all_files() {
+        let options = ReadOptions::<Arc<Spec>> {
+            delimiters: DelimiterChoice::Given(delims),
+            ..ReadOptions::default()
+        };
+        let reading = read_with(&bytes[..], options, TableSet::All).unwrap();
+        let cas = (reading.document.segments())
+            .filter(|segment| segment.id == b"CAS")
+            .count();
+        let rows = |table: &str| reading.tables.get(table).map(|table| table.len());
+        let rows = |table: &str| rows(table).unwrap_or_else(|| panic!("{name} {table}"));
+        let adjustments = rows("2100_claim_adjustment") + rows("2110_service_adjustment");
+        assert_eq!(adjustments, cas, "{name}");
+    }
 }

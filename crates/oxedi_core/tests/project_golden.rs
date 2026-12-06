@@ -10,6 +10,8 @@
 //! The masked tables and diagnostics of every file, under a fixed key with
 //! dates reduced to their year, have theirs in `tests/golden/project/masked/`,
 //! with one run of `balanced_5010_sample.txt` with dates shifted.
+//! Every table, the automatic ones included, of the 837P fixtures and of
+//! `balanced_5010_sample.txt` has its golden in `tests/golden/project/automatic/`.
 
 mod common;
 
@@ -19,7 +21,8 @@ use std::path::PathBuf;
 use oxedi_core::conformance::render;
 use oxedi_core::spec_load::KitOutput;
 use oxedi_core::{
-    column::Tables, document::Document, mask::Mask, process::Processor, vocabulary::DateMode,
+    column::Tables, document::Document, mask::Mask, process::Processor, spec::TableSet,
+    vocabulary::DateMode,
 };
 
 fn golden_dir() -> PathBuf {
@@ -57,7 +60,11 @@ fn tables_and_diagnostics_match_the_golden_files() {
             render(KitOutput::Diagnostics, &tables, &diagnostics),
         ));
     }
-    let failures = common::compare_goldens(&golden_dir(), &outputs, &["edi_835_parser", "masked"]);
+    let failures = common::compare_goldens(
+        &golden_dir(),
+        &outputs,
+        &["automatic", "edi_835_parser", "masked"],
+    );
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
@@ -116,6 +123,31 @@ fn masked_tables_and_diagnostics_match_the_golden_files() {
                 render(KitOutput::Diagnostics, &tables, &diagnostics),
             ));
         }
+    }
+    let failures = common::compare_goldens(&dir, &outputs, &[]);
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Every table of each 837P fixture and of `balanced_5010_sample.txt`, read
+/// with the built-in it declares.
+#[test]
+fn automatic_tables_match_the_golden_files() {
+    let (five, four) = common::builtins();
+    let dir = golden_dir().join("automatic");
+    let remittance = "balanced_5010_sample.txt";
+    let bytes = common::load_fixture(remittance);
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
+    let mut files = vec![(remittance, bytes, delims)];
+    files.extend(common::fixtures_837p_all());
+    let mut outputs = Vec::new();
+    for (name, bytes, delims) in files {
+        let spec = match name {
+            "balanced_5010_sample.txt" => common::select(&five, &four, &bytes, delims),
+            _ => common::builtin_837p(name, &bytes, delims),
+        };
+        let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+        let (tables, _) = Processor::run_with(spec, &document, None, TableSet::All).unwrap();
+        outputs.push((dir.join(format!("{name}.tables.txt")), tables.to_string()));
     }
     let failures = common::compare_goldens(&dir, &outputs, &[]);
     assert!(failures.is_empty(), "{failures:#?}");

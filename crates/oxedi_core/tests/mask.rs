@@ -464,9 +464,28 @@ fn cell_at<'t>(table: &'t Table, column: &str, row: usize) -> Option<Cell<'t>> {
         .get(row)
 }
 
+/// The position of the row of `table` whose `row` is `number`. A table's
+/// rows come in the order of their `row`, so a binary search finds it.
+fn position_of(table: &Table, number: i64) -> Option<usize> {
+    let row = |at| match cell_at(table, "row", at) {
+        Some(Cell::Int64(value)) => value,
+        _ => i64::MIN,
+    };
+    let (mut low, mut high) = (0, table.len());
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if row(middle) < number {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    (low < table.len() && row(low) == number).then_some(low)
+}
+
 /// The unmasked seed of `row` of the table `index` of the spec: its own seed
 /// column, or that of the nearest table above it that has one, read at the
-/// row the reference column points to.
+/// row whose `row` the reference column holds.
 fn seed<'t>(spec: &Spec, plain: &'t Tables, index: usize, row: usize) -> Option<&'t [u8]> {
     let tables = spec.tables();
     let table = named(plain, &tables[index].name);
@@ -482,7 +501,7 @@ fn seed<'t>(spec: &Spec, plain: &'t Tables, index: usize, row: usize) -> Option<
             let Some(Cell::Int64(at)) = cell_at(table, &tables[above].reference, row) else {
                 return None;
             };
-            (above, usize::try_from(at).ok()?)
+            (above, position_of(named(plain, &tables[above].name), at)?)
         }
     };
     let column = &tables[owner].columns[tables[owner].phi_seed()?].0;

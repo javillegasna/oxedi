@@ -1,5 +1,6 @@
 //! The automatic tables a spec derives the first time every table is asked
-//! for: one per loop that repeats.
+//! for: one per loop that repeats, with the loops that appear at most once
+//! inside it flattened into its columns.
 
 use std::fmt::Write as _;
 
@@ -55,19 +56,41 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
     Ok(tables)
 }
 
-/// Per loop id, the first copy of the loop whose automatic table holds it:
-/// its own name's, for a root or a loop some copy of which may repeat.
+/// Per loop id, the first copy of the loop whose automatic table holds it;
+/// every id gets one.
 fn holders(spec: &Spec) -> Vec<Option<LoopId>> {
-    let owns = |id: LoopId| {
-        let def = spec.get(id);
-        def.parent.is_none() || def.max != Some(1)
+    let mut holders = vec![None; spec.loops().len()];
+    for index in 0..holders.len() {
+        holder(spec, LoopId(index), &mut holders);
+    }
+    holders
+}
+
+/// The holder of `id`, decided once for every copy of its name: the name's
+/// first copy when the name gets a table (a root, a copy that may repeat, or
+/// copies whose parents sit in tables of different names), else the holder
+/// of its parents. The parents are decided first; the loops form a tree, so
+/// the recursion ends at the roots.
+fn holder(spec: &Spec, id: LoopId, holders: &mut [Option<LoopId>]) -> LoopId {
+    if let Some(known) = holders[id.index()] {
+        return known;
+    }
+    let held: Vec<Option<LoopId>> = (spec.copies(id))
+        .map(|copy| (spec.get(copy).parent).map(|parent| holder(spec, parent, holders)))
+        .collect();
+    let repeats = spec.copies(id).any(|copy| spec.get(copy).max != Some(1));
+    let found = match held.split_first() {
+        Some((&Some(above), rest))
+            if !repeats && rest.iter().all(|&other| other == Some(above)) =>
+        {
+            above
+        }
+        _ => spec.first_copy(id),
     };
-    (0..spec.loops().len())
-        .map(|index| {
-            let id = LoopId(index);
-            spec.copies(id).any(owns).then(|| spec.first_copy(id))
-        })
-        .collect()
+    for copy in spec.copies(id) {
+        holders[copy.index()] = Some(found);
+    }
+    found
 }
 
 /// The occurrences of `def` that give columns: those that appear at most

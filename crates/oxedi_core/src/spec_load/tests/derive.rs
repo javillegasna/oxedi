@@ -84,6 +84,40 @@ fn an_automatic_table_skips_occurrences_that_repeat() {
     assert_eq!(repeated, None);
 }
 
+const FLATTENED: &str = r#"{"name":"t","loops":{
+    "top":{"trigger":{"segment":"ST"},"end":"SE"},
+    "claim":{"parent":"top","trigger":{"segment":"CL"},
+        "occurrences":{"claim_information":{"segment":"CL","pos":10,"max":1}}},
+    "payer":{"parent":"claim","trigger":{"segment":"NM"},"max":1,
+        "occurrences":{"payer_name":{"segment":"NM","pos":20,"max":1},
+            "payer_address":{"segment":"N3","pos":30,"max":1}}}
+},"segments":{
+    "CL":{"elements":{"1":{"name":"id","type":"AN"}}},
+    "NM":{"elements":{"1":{"name":"kind","type":"ID"},"2":{"name":"name","type":"AN"}}},
+    "N3":{"elements":{"1":{"name":"street","type":"AN"}}}
+}}"#;
+
+#[test]
+fn a_loop_that_appears_at_most_once_is_flattened_into_the_table_above() {
+    let spec = Spec::from_json(FLATTENED).unwrap();
+    assert_eq!(names(spec.automatic_tables().unwrap()), "claim top");
+    let claim = automatic(&spec, "claim");
+    assert_eq!(
+        columns(claim),
+        "claim_information_cl01 payer_name_nm01 payer_name_nm02 payer_address_n301"
+    );
+    let Some(ColumnSource::Element {
+        loop_id,
+        occurrence,
+        ..
+    }) = claim.column("payer_name_nm01")
+    else {
+        panic!("payer_name_nm01 reads an element");
+    };
+    assert_eq!(*loop_id, spec.loop_id("payer"));
+    assert_eq!(occurrence.as_deref(), Some("payer_name"));
+}
+
 #[test]
 fn a_claim_under_two_parents_refers_to_both_levels_above() {
     let spec = two_parents();
@@ -93,6 +127,37 @@ fn a_claim_under_two_parents_refers_to_both_levels_above() {
     );
     assert_eq!(ancestors(&spec, "claim"), "top a b c");
     assert_eq!(ancestors(&spec, "line"), "top a b c claim");
+}
+
+#[test]
+fn the_built_ins_derive_their_loop_tables() {
+    let built = |transaction| &Builtin::find(transaction, Version::V5010).unwrap().spec;
+    let professional = built("837");
+    assert_eq!(
+        names(professional.automatic_tables().unwrap()),
+        "2000A 2000B 2000C 2300 2310A 2320 2330C 2400 2420F 2430 2440 group interchange transaction"
+    );
+    let envelope = "interchange group transaction 2000A 2000B 2000C";
+    assert_eq!(ancestors(professional, "2300"), envelope);
+    assert_eq!(ancestors(professional, "2400"), format!("{envelope} 2300"));
+    let count = |spec: &Spec, name| automatic(spec, name).columns.len();
+    assert_eq!(count(professional, "2300"), 576);
+    assert_eq!(count(professional, "2000B"), 101);
+    assert_eq!(count(professional, "transaction"), 33);
+    assert_eq!(names(professional.tables()), "edges");
+
+    let remittance = built("835");
+    assert_eq!(
+        names(remittance.automatic_tables().unwrap()),
+        "2000 2100 2110 group interchange transaction"
+    );
+    assert_eq!(count(remittance, "2100"), 143);
+    assert_eq!(count(remittance, "transaction"), 124);
+    assert_eq!(count(remittance, "2110"), 30);
+    assert_eq!(
+        names(remittance.tables()),
+        "adjustments claims payments provider_adjustments services edges"
+    );
 }
 
 #[test]

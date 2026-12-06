@@ -136,9 +136,17 @@ impl<'s> Projector<'s> {
         self.report_dropped(dropped, index, segment.index);
     }
 
-    /// Reports each text value an append could not store.
+    /// Reports each text value an append could not store, and the row it
+    /// could not store at all.
     pub(super) fn report_dropped(&mut self, dropped: Vec<Dropped>, table: usize, segment: usize) {
-        for (column, bytes, value) in dropped {
+        for dropped in dropped {
+            let (column, bytes, value) = match dropped {
+                Dropped::Value(column, bytes, value) => (column, bytes, value),
+                Dropped::Row(error) => {
+                    self.report_row_dropped(error, segment);
+                    continue;
+                }
+            };
             let rule = Rule::ValueDropped {
                 table: self.spec.tables()[table].name.clone(),
                 column,
@@ -286,16 +294,24 @@ fn no_value(segment: &Segment<'_>, at: ReadAt, bytes: &[u8]) -> Slot {
     }
 }
 
-/// A text value an append could not store: its column, the byte total the
-/// column would have reached, and the value.
-type Dropped = (String, usize, Vec<u8>);
+/// What an append could not store.
+#[derive(Debug)]
+pub(super) enum Dropped {
+    /// A text value: its column, the byte total the column would have
+    /// reached, and the value.
+    Value(String, usize, Vec<u8>),
+    /// The whole row, which its table refused for another reason than a
+    /// text too large.
+    Row(RowError),
+}
 
 /// Appends a collected row: its number, its anchor segment, the rows above
-/// it, then its columns; a column no segment matched is null. A text value
-/// that would take its column past what `i32` offsets address is stored as
-/// null and returned with its column name, the byte total it would have
-/// produced and the value itself, so row numbers stay aligned and nothing
-/// disappears unreported.
+/// it, then its columns; a column no segment matched is null. A row its
+/// table refuses for another reason is returned as dropped whole. A text
+/// value that would take its column past what `i32` offsets address is
+/// stored as null and returned with its column name, the byte total it
+/// would have produced and the value itself, so row numbers stay aligned
+/// and nothing disappears unreported.
 pub(super) fn append(
     table: &mut Table,
     row: &Row,
@@ -328,9 +344,10 @@ pub(super) fn append(
 /// Pushes `cells` as one row of `table`. A text value that would take its
 /// column past what `i32` offsets address is replaced by null and the push
 /// is tried again; each such value is returned with its column name and the
-/// byte total it would have produced, in the order they were dropped.
+/// byte total it would have produced, in the order they were dropped, and
+/// any other refusal drops the row, returned last.
 #[inline]
-pub(super) fn push_or_drop(table: &mut Table, cells: &mut [Cell<'_>]) -> Vec<Dropped> {
+fn push_or_drop(table: &mut Table, cells: &mut [Cell<'_>]) -> Vec<Dropped> {
     // A row that fits, the usual case, costs one push and no allocation; the
     // retries stay out of line.
     match table.push_row(cells) {
@@ -344,27 +361,52 @@ pub(super) fn push_or_drop(table: &mut Table, cells: &mut [Cell<'_>]) -> Vec<Dro
 fn drop_and_retry(table: &mut Table, cells: &mut [Cell<'_>], error: RowError) -> Vec<Dropped> {
     let mut dropped = Vec::new();
     let mut refused = Some(error);
-    // Every cell has its column's type, so only text can fail to fit; each
-    // retry nulls one cell, and nulls always fit.
+    // Each retry nulls the text cell that overflowed, and nulls always fit;
+    // a refusal of any other kind drops the row.
     while let Some(error) = refused {
-        let RowError::Cell {
-            column,
-            source: CellError::BinaryOverflow { bytes },
-            ..
-        } = error
-        else {
-            break;
-        };
-        let at = table.columns().iter().position(|(name, _)| *name == column);
-        let Some(cell) = at.and_then(|at| cells.get_mut(at)) else {
-            break;
-        };
-        let value = match std::mem::replace(cell, Cell::Null) {
-            Cell::Binary(value) => value.to_vec(),
-            _ => Vec::new(),
-        };
-        dropped.push((column, bytes, value));
+        match overflowed(table, cells, error) {
+            Ok((column, bytes, cell)) => {
+                let value = take_text(cell);
+                dropped.push(Dropped::Value(column, bytes, value));
+            }
+            Err(error) => {
+                dropped.push(Dropped::Row(error));
+                break;
+            }
+        }
         refused = table.push_row(cells).err();
     }
     dropped
+}
+
+/// The cell of `cells` whose text overflowed its column, as `error` says,
+/// with the column's name and the byte total it would have reached; any
+/// other refusal comes back as it is.
+fn overflowed<'c, 'a>(
+    table: &Table,
+    cells: &'c mut [Cell<'a>],
+    error: RowError,
+) -> Result<(String, usize, &'c mut Cell<'a>), RowError> {
+    let RowError::Cell {
+        column,
+        source: CellError::BinaryOverflow { bytes },
+        ..
+    } = &error
+    else {
+        return Err(error);
+    };
+    let (column, bytes) = (column.clone(), *bytes);
+    let at = table.columns().iter().position(|(name, _)| *name == column);
+    match at.and_then(|at| cells.get_mut(at)) {
+        Some(cell) => Ok((column, bytes, cell)),
+        None => Err(error),
+    }
+}
+
+/// The text of `cell`, which is left null.
+fn take_text(cell: &mut Cell<'_>) -> Vec<u8> {
+    match std::mem::replace(cell, Cell::Null) {
+        Cell::Binary(value) => value.to_vec(),
+        _ => Vec::new(),
+    }
 }

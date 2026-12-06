@@ -25,12 +25,15 @@ Refused, naming the table, row and column:
 
 ## Number your rows
 
-The spec's tables key their rows by position. If your tables have their own keys, translate
+The spec's tables key their rows by number. If your tables have their own keys, translate
 them:
 
-1. Number the rows of each table from 0 in a `row` column.
+1. Number the rows of each table from 1 in a `row` column.
 2. Bring the parents' `row` in with a join, into `payment`, `claim` and `service`.
 3. Drop your own key columns.
+
+A reference column holds the `row` of the parent. A table at the top, such as `payments`, has no
+reference column.
 
 Order matters:
 
@@ -38,6 +41,30 @@ Order matters:
 - Sort each child table by the parent's `row` first, then by its own key. Keep the table's
   order for ties.
 - The adjustments of a claim (no `service`) come before those of its services.
+
+### Let the edges fill the references
+
+The `edges` table lists each row with its parent (`child_loop`, `child_ordinal`, `parent_loop`,
+`parent_ordinal`, `kind`). You may pass one to `oxedi.write` with the other tables. An empty
+reference column of `claims` or `services` then takes its value from the edges:
+
+| `services.claim` | An edge `2110` to `2100` for the row | The row goes under |
+|---|---|---|
+| `2` | none | claim 2 |
+| empty | `2110` #4 in `2100` #3 | claim 3 |
+| `2` | `2110` #4 in `2100` #3 | refused: they disagree |
+| empty | none | a missing-parent finding |
+
+`adjustments` and `provider_adjustments` keep their reference columns as you give them: an
+adjustment with an empty `service` stays an adjustment of the claim.
+
+A parse gives you this table with the others (`result.tables["edges"]`), so rows you keep from
+a reading write with their own edges, and you may drop rows and keep the edges whole: an edge
+whose child row is not given is not used. Leave `edges` out to write by the reference columns
+alone. A table written without its `row` column numbers its rows from 1 by position, so after
+filtering rows of a reading those numbers no longer match the reading's ordinals nor its `edges`:
+keep the `row` column when you pass `edges` with filtered tables. See
+[When the writer refuses a file](when-write-refuses.md#when-the-edges-are-refused) for the errors.
 
 !!! note "Provider adjustments and `PLB`"
     Keep the `segment` column of `provider_adjustments` when you have one. Adjustments with the
@@ -115,10 +142,10 @@ Each also has the spec's other columns.
 
 === "Polars"
 
-    Use `with_row_index("row")` to number the rows.
+    Use `with_row_index("row", offset=1)` to number the rows from 1.
 
     The examples need `my_*` tables. To try them, build them from the tables of a parse, with
-    keys of your own in place of the positions:
+    keys of your own in place of the row numbers:
 
     ```python
     import datetime
@@ -135,9 +162,9 @@ Each also has the spec's other columns.
     )
 
     def keyed(name, **keys):
-        """The spec's table without its positions, keyed as your own system would."""
+        """The spec's table without its row numbers, keyed as your own system would."""
         table = frames[name].with_columns(
-            **{key: pl.col(source) + 1 for key, source in keys.items()}
+            **{key: pl.col(source) for key, source in keys.items()}
         )
         return table.drop("row", "payment", "claim", "service", "segment", strict=False)
 
@@ -145,7 +172,7 @@ Each also has the spec's other columns.
     my_claims = keyed("claims", claim_key="row", pay_key="payment")
     my_services = keyed("services", service_key="row", claim_key="claim")
     my_adjustments = keyed("adjustments", claim_key="claim").with_columns(
-        service_key=frames["adjustments"]["service"] + 1
+        service_key=frames["adjustments"]["service"]
     )
     my_provider_adjustments = keyed("provider_adjustments", pay_key="payment")
     ```
@@ -156,18 +183,18 @@ Each also has the spec's other columns.
     # my_payments (pay_key), my_claims (claim_key, pay_key), my_services (service_key,
     # claim_key), my_adjustments (claim_key, service_key or null), my_provider_adjustments
     # (pay_key): your tables, each with the spec's other columns
-    payments = my_payments.sort("pay_key").with_row_index("row")
+    payments = my_payments.sort("pay_key").with_row_index("row", offset=1)
     claims = (
         my_claims.join(payments.select("row", "pay_key"), on="pay_key", maintain_order="left")
         .rename({"row": "payment"})
         .sort("payment", "claim_key", maintain_order=True)
-        .with_row_index("row")
+        .with_row_index("row", offset=1)
     )
     claim_rows = claims.select(claim="row", payment="payment", claim_key="claim_key")
     services = (
         my_services.join(claim_rows, on="claim_key", maintain_order="left")
         .sort("claim", "service_key", maintain_order=True)
-        .with_row_index("row")
+        .with_row_index("row", offset=1)
     )
     adjustments = (
         my_adjustments.join(claim_rows, on="claim_key", maintain_order="left")
@@ -176,14 +203,14 @@ Each also has the spec's other columns.
             on="service_key", how="left", maintain_order="left",
         )
         .sort("claim", "service", nulls_last=False, maintain_order=True)
-        .with_row_index("row")
+        .with_row_index("row", offset=1)
     )
     provider_adjustments = (
         my_provider_adjustments.join(
             payments.select(payment="row", pay_key="pay_key"), on="pay_key", maintain_order="left"
         )
         .sort("payment", maintain_order=True)
-        .with_row_index("row")
+        .with_row_index("row", offset=1)
     )
     frames = {
         "payments": payments.drop("pay_key"),
@@ -198,7 +225,7 @@ Each also has the spec's other columns.
 === "SQL"
 
     The examples need `my_*` tables. To try them, build them from the tables of a file, with
-    keys of your own in place of the positions. When the extension is not loaded yet:
+    keys of your own in place of the row numbers. When the extension is not loaded yet:
 
     <!-- docs-test: skip the runner loads the locally built extension; INSTALL needs the network -->
     ```sql
@@ -208,21 +235,21 @@ Each also has the spec's other columns.
 
     ```sql
     CREATE TABLE my_payments AS
-      SELECT "row" + 1 AS pay_key, * EXCLUDE ("row", segment)
+      SELECT "row" AS pay_key, * EXCLUDE ("row", segment)
       FROM read_835('remittance.835', table_name = 'payments');
     CREATE TABLE my_claims AS
-      SELECT "row" + 1 AS claim_key, payment + 1 AS pay_key, * EXCLUDE ("row", segment, payment)
+      SELECT "row" AS claim_key, payment AS pay_key, * EXCLUDE ("row", segment, payment)
       FROM read_835('remittance.835', table_name = 'claims');
     CREATE TABLE my_services AS
-      SELECT "row" + 1 AS service_key, claim + 1 AS claim_key,
+      SELECT "row" AS service_key, claim AS claim_key,
              * EXCLUDE ("row", segment, payment, claim)
       FROM read_835('remittance.835', table_name = 'services');
     CREATE TABLE my_adjustments AS
-      SELECT claim + 1 AS claim_key, service + 1 AS service_key,
+      SELECT claim AS claim_key, service AS service_key,
              * EXCLUDE ("row", segment, payment, claim, service)
       FROM read_835('remittance.835', table_name = 'adjustments');
     CREATE TABLE my_provider_adjustments AS
-      SELECT payment + 1 AS pay_key, * EXCLUDE ("row", segment, payment)
+      SELECT payment AS pay_key, * EXCLUDE ("row", segment, payment)
       FROM read_835('remittance.835', table_name = 'provider_adjustments');
     ```
 
@@ -237,22 +264,22 @@ Each also has the spec's other columns.
     ```sql
     COPY (
       WITH payments AS (
-             SELECT row_number() OVER (ORDER BY pay_key) - 1 AS "row", * FROM my_payments),
+             SELECT row_number() OVER (ORDER BY pay_key) AS "row", * FROM my_payments),
            claims AS (
-             SELECT row_number() OVER (ORDER BY p."row", c.claim_key) - 1 AS "row", p."row" AS payment, c.*
+             SELECT row_number() OVER (ORDER BY p."row", c.claim_key) AS "row", p."row" AS payment, c.*
              FROM my_claims c JOIN payments p USING (pay_key)),
            services AS (
-             SELECT row_number() OVER (ORDER BY c."row", s.service_key) - 1 AS "row",
+             SELECT row_number() OVER (ORDER BY c."row", s.service_key) AS "row",
                     c.payment, c."row" AS claim, s.*
              FROM my_services s JOIN claims c USING (claim_key)),
            adjustments AS (
-             SELECT row_number() OVER (ORDER BY c."row", s."row" NULLS FIRST, a.rowid) - 1 AS "row",
+             SELECT row_number() OVER (ORDER BY c."row", s."row" NULLS FIRST, a.rowid) AS "row",
                     c.payment, c."row" AS claim, s."row" AS service, a.*
              FROM my_adjustments a
              JOIN claims c USING (claim_key)
              LEFT JOIN services s ON s.service_key = a.service_key),
            provider_adjustments AS (
-             SELECT row_number() OVER (ORDER BY p."row", a.rowid) - 1 AS "row", p."row" AS payment, a.*
+             SELECT row_number() OVER (ORDER BY p."row", a.rowid) AS "row", p."row" AS payment, a.*
              FROM my_provider_adjustments a JOIN payments p USING (pay_key))
       SELECT {
         'payments': (SELECT list(t ORDER BY t."row") FROM (SELECT * EXCLUDE (pay_key) FROM payments) t),

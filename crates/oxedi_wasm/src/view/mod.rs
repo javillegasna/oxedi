@@ -22,7 +22,7 @@ pub struct View {
     pub segments: Vec<SegmentView>,
     /// Loop instances; index 0 is the root.
     pub nodes: Vec<NodeView>,
-    /// The spec's tables, ordered by name.
+    /// The spec's tables, in the spec's order.
     pub tables: Vec<TableView>,
     /// Every diagnostic, in the order the core reports them.
     pub diagnostics: Vec<DiagnosticView>,

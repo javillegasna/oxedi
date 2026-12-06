@@ -61,11 +61,20 @@ def python_write(path: pathlib.Path, version: str, extra: dict[str, Any]) -> byt
 
 
 def copy_statement(path: pathlib.Path, version: str, options: str, target: pathlib.Path) -> str:
-    tables = oxedi.parse_file(str(path), spec=oxedi.Spec.builtin(version)).tables.keys()
+    tables = oxedi.parse_file(str(path), spec=oxedi.Spec.builtin(version)).tables
+    # A table with a `row` column lists its rows by it; the edges table has
+    # none and lists its rows by child loop and ordinal, since an unordered
+    # `list()` aggregate keeps no order.
+    order = {
+        name: ' ORDER BY t."row"'
+        if "row" in tables[name].columns
+        else " ORDER BY t.child_loop, t.child_ordinal"
+        for name in tables.keys()
+    }
     fields = ", ".join(
-        f"'{name}': (SELECT list(t ORDER BY t.\"row\") "
+        f"'{name}': (SELECT list(t{order[name]}) "
         f"FROM read_835('{path}', table_name := '{name}', version := '{version}') t)"
-        for name in tables
+        for name in tables.keys()
     )
     return (
         f"COPY (SELECT {{{fields}}}) TO '{target}' (FORMAT edi835, sender_id 'SENDER', "

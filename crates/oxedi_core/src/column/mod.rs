@@ -4,19 +4,27 @@
 //! row, least significant bit first, set when the row holds a value). Value
 //! buffers follow Arrow's physical layouts: `Binary` keeps `i32` offsets
 //! (one more than the rows, starting at 0) into one byte buffer, and the
-//! fixed-width types keep one slot per row, zero for a null row. A
+//! fixed-width types keep one slot per row, zero for a null row. A `Coded`
+//! column is a binary column of a few texts repeated on every row, such as
+//! loop names: it keeps one `u32` per row into its list of texts, and reads
+//! as binary. A
 //! [`Table`] is a named list of columns that always have the same length,
-//! and [`Tables`] is a list of tables ordered by name.
+//! and [`Tables`] is a list of tables in the order its maker gives them (a
+//! reading: its spec's order).
 //!
 //! The module is split by responsibility: `table` holds the tables and the
-//! row appends. This file holds the column types, the bitmap, the cells and
+//! row appends; `coded` the coded columns and the typed append of their rows. This file holds the column types, the bitmap, the cells and
 //! the column buffers.
+
+use std::sync::Arc;
 
 use crate::message::Quoted;
 use crate::value::{ColumnType, date_display, decimal_display, time_display};
 
+mod coded;
 mod table;
 
+pub(crate) use coded::Coded;
 pub use table::{RowError, Table, Tables};
 
 /// One validity bit per row, least significant bit first; a set bit means
@@ -75,6 +83,11 @@ impl Bitmap {
         self.len.saturating_sub(set)
     }
 
+    /// Makes room for `bits` more bits.
+    fn reserve(&mut self, bits: usize) {
+        self.bytes.reserve(bits.div_ceil(8));
+    }
+
     /// The packed bits; bits past `len` in the last byte are zero.
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes
@@ -111,9 +124,41 @@ pub enum Column {
     Date32(Vec<i32>),
     /// Seconds since midnight, one per row.
     Time32(Vec<i32>),
+    /// Binary values from a list: row `i` is `texts[codes[i]]`, and a null
+    /// row's code is 0.
+    Coded {
+        /// One code per row, an index into `texts`.
+        codes: Vec<u32>,
+        /// The texts the codes name, shared by every column that codes them.
+        texts: Arc<[Box<[u8]>]>,
+    },
 }
 
 impl Column {
+    /// The value of row `row`, null or not; `None` past the end.
+    fn cell(&self, row: usize) -> Option<Cell<'_>> {
+        match self {
+            Column::Binary { offsets, data } => binary_cell(offsets, data, row),
+            Column::Int64 { values, .. } => values.get(row).copied().map(Cell::Int64),
+            Column::Decimal128 { values, .. } => values.get(row).copied().map(Cell::Decimal128),
+            Column::Date32(values) => values.get(row).copied().map(Cell::Date32),
+            Column::Time32(values) => values.get(row).copied().map(Cell::Time32),
+            Column::Coded { codes, texts } => coded::cell(codes, texts, row),
+        }
+    }
+
+    /// Makes room for `rows` more rows; a binary column's bytes grow as
+    /// they come, since a row's length is not known ahead.
+    fn reserve(&mut self, rows: usize) {
+        match self {
+            Column::Binary { offsets, .. } => offsets.reserve(rows),
+            Column::Int64 { values, .. } => values.reserve(rows),
+            Column::Decimal128 { values, .. } => values.reserve(rows),
+            Column::Date32(values) | Column::Time32(values) => values.reserve(rows),
+            Column::Coded { codes, .. } => codes.reserve(rows),
+        }
+    }
+
     fn new(kind: ColumnType) -> Column {
         match kind {
             ColumnType::Binary => Column::Binary {
@@ -133,6 +178,13 @@ impl Column {
             ColumnType::Time32 => Column::Time32(Vec::new()),
         }
     }
+}
+
+/// Row `row` of a binary column: the bytes between its two offsets.
+fn binary_cell<'a>(offsets: &[i32], data: &'a [u8], row: usize) -> Option<Cell<'a>> {
+    let start = usize::try_from(*offsets.get(row)?).ok()?;
+    let end = usize::try_from(*offsets.get(row.checked_add(1)?)?).ok()?;
+    data.get(start..end).map(Cell::Binary)
 }
 
 /// The most bytes a binary column holds.
@@ -170,44 +222,44 @@ pub enum Cell<'a> {
     Time32(i32),
 }
 
+/// Bytes as text for an error message: quoted on one line with `\xNN` for
+/// invalid bytes, cut at 32 bytes without splitting a character and then
+/// followed by `...`.
+pub(crate) fn cut_quoted(bytes: &[u8]) -> String {
+    const CUT: usize = 32;
+    let shown = bytes.get(..cut_end(bytes, CUT)).unwrap_or(bytes);
+    let text = Quoted(shown).to_string();
+    if shown.len() < bytes.len() {
+        format!("{text}...")
+    } else {
+        text
+    }
+}
+
+/// Where to cut `bytes` at `cut` without splitting a character: a
+/// continuation byte at the cut belongs to a character that began up to
+/// three bytes earlier, so the cut steps back to that lead byte. Without a
+/// lead byte in reach the cut stays.
+fn cut_end(bytes: &[u8], cut: usize) -> usize {
+    let end = cut.min(bytes.len());
+    let continues = |at: usize| bytes.get(at).is_some_and(|byte| byte & 0xC0 == 0x80);
+    if !continues(end) {
+        return end;
+    }
+    (end.saturating_sub(3)..end)
+        .rev()
+        .find(|&at| !continues(at))
+        .filter(|&at| bytes.get(at).is_some_and(|byte| *byte >= 0xC0))
+        .unwrap_or(end)
+}
+
 impl Cell<'_> {
     /// The cell's value as text for an error message: numbers as stored,
-    /// bytes quoted on one line with `\xNN` for invalid bytes, cut at 32
-    /// bytes without splitting a character.
+    /// bytes as [`cut_quoted`] shows them.
     fn raw_text(&self) -> String {
-        const CUT: usize = 32;
         match self {
             Cell::Null => "null".to_string(),
-            Cell::Binary(bytes) => {
-                let mut end = CUT.min(bytes.len());
-                // A continuation byte at the cut may belong to a character
-                // that began up to three bytes earlier; step back to its lead
-                // byte. Without a lead byte in reach the cut stays.
-                if bytes.get(end).is_some_and(|byte| byte & 0xC0 == 0x80) {
-                    for back in 1..=3 {
-                        let Some(at) = end.checked_sub(back) else {
-                            break;
-                        };
-                        match bytes.get(at) {
-                            Some(byte) if byte & 0xC0 == 0x80 => {}
-                            Some(byte) => {
-                                if *byte >= 0xC0 {
-                                    end = at;
-                                }
-                                break;
-                            }
-                            None => break,
-                        }
-                    }
-                }
-                let shown = bytes.get(..end).unwrap_or(bytes);
-                let text = Quoted(shown).to_string();
-                if shown.len() < bytes.len() {
-                    format!("{text}...")
-                } else {
-                    text
-                }
-            }
+            Cell::Binary(bytes) => cut_quoted(bytes),
             Cell::Int64(value) => value.to_string(),
             Cell::Decimal128(value) => value.to_string(),
             Cell::Date32(value) | Cell::Time32(value) => value.to_string(),
@@ -246,16 +298,41 @@ pub enum CellError {
         /// The column's byte length the value would have produced.
         bytes: usize,
     },
+    /// The bytes are none of the texts a coded column lists.
+    NotListed {
+        /// How many texts the column lists.
+        texts: usize,
+        /// The bytes, quoted as in `TypeMismatch`, or `code N` for a code
+        /// appended by its position in the list.
+        value: String,
+    },
 }
 
 impl std::error::Error for CellError {}
 
 /// One typed column and the validity of each of its rows.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct ColumnData {
     column: Column,
     validity: Bitmap,
 }
+
+/// Two columns are equal when their types and rows are: a coded column
+/// equals any binary column, coded or not, that holds the same texts and
+/// nulls, whatever its list. Other columns compare their buffers.
+impl PartialEq for ColumnData {
+    fn eq(&self, other: &ColumnData) -> bool {
+        let coded = |data: &ColumnData| matches!(data.column, Column::Coded { .. });
+        if coded(self) || coded(other) {
+            return self.kind() == other.kind()
+                && self.len() == other.len()
+                && (0..self.len()).all(|row| self.get(row) == other.get(row));
+        }
+        self.column == other.column && self.validity == other.validity
+    }
+}
+
+impl Eq for ColumnData {}
 
 impl ColumnData {
     /// An empty column of the given type.
@@ -269,7 +346,7 @@ impl ColumnData {
     /// The column's type.
     pub fn kind(&self) -> ColumnType {
         match &self.column {
-            Column::Binary { .. } => ColumnType::Binary,
+            Column::Binary { .. } | Column::Coded { .. } => ColumnType::Binary,
             Column::Int64 { scale, .. } => ColumnType::Int64 { scale: *scale },
             Column::Decimal128 {
                 precision, scale, ..
@@ -312,17 +389,7 @@ impl ColumnData {
         if !self.validity.get(row)? {
             return Some(Cell::Null);
         }
-        Some(match &self.column {
-            Column::Binary { offsets, data } => {
-                let start = usize::try_from(*offsets.get(row)?).ok()?;
-                let end = usize::try_from(*offsets.get(row.checked_add(1)?)?).ok()?;
-                Cell::Binary(data.get(start..end)?)
-            }
-            Column::Int64 { values, .. } => Cell::Int64(*values.get(row)?),
-            Column::Decimal128 { values, .. } => Cell::Decimal128(*values.get(row)?),
-            Column::Date32(values) => Cell::Date32(*values.get(row)?),
-            Column::Time32(values) => Cell::Time32(*values.get(row)?),
-        })
+        self.column.cell(row)
     }
 
     /// Row `row` as text: bytes as UTF-8 (invalid sequences replaced),
@@ -346,6 +413,12 @@ impl ColumnData {
         }
     }
 
+    /// Makes room for `rows` more rows.
+    pub(super) fn reserve(&mut self, rows: usize) {
+        self.column.reserve(rows);
+        self.validity.reserve(rows);
+    }
+
     /// Appends a null row.
     pub fn push_null(&mut self) {
         match &mut self.column {
@@ -356,6 +429,7 @@ impl ColumnData {
             Column::Int64 { values, .. } => values.push(0),
             Column::Decimal128 { values, .. } => values.push(0),
             Column::Date32(values) | Column::Time32(values) => values.push(0),
+            Column::Coded { codes, .. } => codes.push(0),
         }
         self.validity.push(false);
     }
@@ -373,7 +447,10 @@ impl ColumnData {
         let fits = matches!(
             (&self.column, cell),
             (_, Cell::Null)
-                | (Column::Binary { .. }, Cell::Binary(_))
+                | (
+                    Column::Binary { .. } | Column::Coded { .. },
+                    Cell::Binary(_)
+                )
                 | (Column::Int64 { .. }, Cell::Int64(_))
                 | (Column::Decimal128 { .. }, Cell::Decimal128(_))
                 | (Column::Date32(_), Cell::Date32(_))
@@ -386,11 +463,20 @@ impl ColumnData {
                 value: cell.raw_text(),
             });
         }
-        if let (Column::Binary { data, .. }, Cell::Binary(bytes)) = (&self.column, cell) {
-            let total = data.len().saturating_add(bytes.len());
-            if total > offset_limit() {
-                return Err(CellError::BinaryOverflow { bytes: total });
+        match (&self.column, cell) {
+            (Column::Binary { data, .. }, Cell::Binary(bytes)) => {
+                let total = data.len().saturating_add(bytes.len());
+                if total > offset_limit() {
+                    return Err(CellError::BinaryOverflow { bytes: total });
+                }
             }
+            (Column::Coded { texts, .. }, Cell::Binary(bytes)) => {
+                coded::code_of(texts, bytes).ok_or_else(|| CellError::NotListed {
+                    texts: texts.len(),
+                    value: cell.raw_text(),
+                })?;
+            }
+            _ => {}
         }
         Ok(())
     }
@@ -410,6 +496,13 @@ impl ColumnData {
             (Column::Decimal128 { values, .. }, Cell::Decimal128(value)) => values.push(value),
             (Column::Date32(values), Cell::Date32(value))
             | (Column::Time32(values), Cell::Time32(value)) => values.push(value),
+            (Column::Coded { codes, texts }, Cell::Binary(bytes)) => {
+                let Some(code) = coded::code_of(texts, bytes) else {
+                    self.push_null();
+                    return;
+                };
+                codes.push(code);
+            }
             _ => {
                 self.push_null();
                 return;

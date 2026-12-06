@@ -6,9 +6,10 @@ use super::{Builtins, LookupError, Origin, SpecSchema};
 use crate::options::VersionOption;
 use crate::scan::BoundSpec;
 
-const TABLES: [&str; 5] = [
+const TABLES: [&str; 6] = [
     "adjustments",
     "claims",
+    "edges",
     "payments",
     "provider_adjustments",
     "services",

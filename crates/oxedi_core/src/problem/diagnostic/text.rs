@@ -138,6 +138,19 @@ impl fmt::Display for InOccurrence<'_> {
     }
 }
 
+/// What refused a dropped row: `column "child_loop" refused its value`, or
+/// the row's values as a whole when no one column did.
+pub(super) struct RefusedBy<'a>(pub(super) Option<&'a String>);
+
+impl fmt::Display for RefusedBy<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            Some(column) => write!(f, "column {column:?} refused its value"),
+            None => write!(f, "its values do not match the table's columns"),
+        }
+    }
+}
+
 /// Where a count of loop instances is taken: under one instance of the
 /// parent loop, or at the root.
 pub(super) struct Parent<'a>(pub(super) Option<&'a String>);

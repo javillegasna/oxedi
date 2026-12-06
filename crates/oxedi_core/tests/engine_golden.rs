@@ -142,7 +142,11 @@ fn event_streams_match_the_golden_files() {
             )
         });
     }
-    let failures = common::compare_goldens(&golden_dir(), &outputs, &["project", "spec", "837p"]);
+    let failures = common::compare_goldens(
+        &golden_dir(),
+        &outputs,
+        &["project", "spec", "837p", "write"],
+    );
     assert!(failures.is_empty(), "{failures:#?}");
 }
 

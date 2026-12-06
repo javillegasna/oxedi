@@ -4,7 +4,8 @@ use crate::spec::test_support::builtin;
 use std::collections::BTreeMap;
 
 use crate::spec::{
-    ColumnPlace, ColumnSource, OccurrencePlace, Reading, Relation, Spec, Target, table_columns,
+    ColumnPlace, ColumnSource, OccurrencePlace, Reading, Relation, Spec, TableKind, Target,
+    table_columns,
 };
 use crate::spec_load::Version;
 use crate::value::ColumnType;
@@ -32,11 +33,12 @@ fn each_column_place_has_its_schema_type() {
     let five = builtin(Version::V5010);
     let four = builtin(Version::V4010);
     for spec in [&five.spec, &four.spec, &compat.spec] {
-        for (at, def) in spec.tables().iter().enumerate() {
+        let tables = spec.tables().iter().enumerate();
+        for (at, def) in tables.filter(|(_, def)| def.kind == TableKind::Declared) {
             let kinds: Vec<ColumnType> = spec.places(at).iter().map(|p| p.kind).collect();
             let schema: Vec<ColumnType> = table_columns(spec, def)
                 .into_iter()
-                .skip(2 + def.ancestors.len())
+                .skip(2 + usize::from(spec.anchors_several_names(def)) + def.ancestors.len())
                 .map(|(_, kind)| kind)
                 .collect();
             assert_eq!(kinds, schema, "table {}", def.name);

@@ -92,18 +92,49 @@ def own_diagnostics(name, diagnostics):
 
 def arrow(tables):
     """Every table as a pyarrow table, without the anchor segment's index
-    (the written file holds fewer segments)."""
+    (the written file holds fewer segments); the edges table has none."""
     out = {}
     for name in tables.keys():
         table = pyarrow.table(tables[name])
-        out[name] = table.drop_columns(["segment"])
+        anchored = "segment" in table.column_names
+        out[name] = table.drop_columns(["segment"]) if anchored else table
     return out
 
 
-def assert_same(before, after):
+# The loops the 835's tables are anchored on.
+TABLE_LOOPS = {b"transaction", b"2100", b"2110"}
+
+
+def held_edges(tables):
+    """The edges whose child and parent loops both anchor a table, in order."""
+    return [
+        edge
+        for edge in pyarrow.table(tables["edges"]).to_pylist()
+        if edge["child_loop"] in TABLE_LOOPS and edge["parent_loop"] in TABLE_LOOPS
+    ]
+
+
+def claim_transactions(tables):
+    """Each claim's ordinal with its transaction's, found by climbing the edges."""
+    edges = pyarrow.table(tables["edges"]).to_pylist()
+    parent = {
+        (edge["child_loop"], edge["child_ordinal"]): (edge["parent_loop"], edge["parent_ordinal"])
+        for edge in edges
+    }
+    found = []
+    for edge in (edge for edge in edges if edge["child_loop"] == b"2100"):
+        at = (edge["child_loop"], edge["child_ordinal"])
+        while at[0] != b"transaction":
+            at = parent[at]
+        found.append((edge["child_ordinal"], at[1]))
+    return found
+
+
+def assert_same(before, after, apart=frozenset()):
+    """Every table but those named in ``apart`` is equal before and after."""
     first, second = arrow(before), arrow(after)
     assert first.keys() == second.keys()
-    for name in first:
+    for name in first.keys() - apart:
         assert first[name].equals(second[name]), name
 
 
@@ -154,15 +185,23 @@ def test_a_file_with_findings_is_refused_and_written_only_when_allowed(name):
     )
     for finding in refused:
         assert finding.table is not None and finding.row is not None
-        assert f'table "{finding.table}" row {finding.row}' in str(finding)
+        assert f'table "{finding.table}" row index {finding.row}' in str(finding)
     data, findings = oxedi.write(tables, envelope(), allow_findings=True)
     assert [str(f) for f in findings] == [str(f) for f in refused]
     again = oxedi.parse(data)
-    assert {table: len(again.tables[table]) for table in again.tables.keys()} == {
-        table: len(tables[table]) for table in tables.keys()
+    declared = [table for table in tables.keys() if table != "edges"]
+    assert {table: len(again.tables[table]) for table in declared} == {
+        table: len(tables[table]) for table in declared
     }
+    # The writer rebuilds the loop instances no table holds (such as 2000)
+    # from the rows, and a file with findings may nest its claims under more
+    # of them than the writer writes, so only the edges between two loops
+    # that tables hold must come back as they were read, and each claim must
+    # come back in its transaction through the instances between them.
+    assert held_edges(again.tables) == held_edges(tables)
+    assert claim_transactions(again.tables) == claim_transactions(tables)
     if name in EXCERPTS:
-        assert_same(tables, again.tables)
+        assert_same(tables, again.tables, apart={"edges"})
         assert [(f.kind, f.diagnostic.kind) for f in findings] == [
             ("ReadBack", "BalanceMismatch")
         ] * len(findings)
@@ -275,7 +314,7 @@ def test_a_finding_raises_with_every_finding_and_allow_findings_returns_them():
     assert isinstance(error, ValueError)
     assert str(error).startswith(
         "the tables do not make a valid file (1 finding); nothing was written\n"
-        '1. table "payments" row 0 column "total_payment_amount": SNIP 3 · balancing rule'
+        '1. table "payments" row index 0 column "total_payment_amount": SNIP 3 · balancing rule'
     )
     [finding] = error.findings
     assert finding.kind == "ReadBack"
@@ -340,7 +379,7 @@ def test_tables_that_do_not_fit_the_spec_are_refused():
         oxedi.write({"notes": pyarrow.table({"a": [1]})}, envelope())
     assert str(info.value) == (
         'table "notes" is not a table of the spec; its tables are '
-        '"adjustments", "claims", "payments", "provider_adjustments", "services"'
+        '"adjustments", "claims", "payments", "provider_adjustments", "services", "edges"'
     )
     assert info.value.findings == []
     with pytest.raises(oxedi.WriteError) as info:
@@ -355,7 +394,7 @@ def test_tables_that_do_not_fit_the_spec_are_refused():
         '"rendering_provider_id", "rendering_provider_id_qualifier", "rendering_provider_name", '
         '"statement_from", "statement_to"'
     )
-    with pytest.raises(oxedi.WriteError, match=r"column \"charge_amount\" row 0: an Arrow Float64"):
+    with pytest.raises(oxedi.WriteError, match=r"column \"charge_amount\" row index 0: an Arrow Float64"):
         oxedi.write(
             {"claims": pyarrow.table({"charge_amount": pyarrow.array([1.234])})},
             envelope(),
@@ -415,7 +454,7 @@ def test_a_float_for_a_decimal_column_is_refused():
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"charge_amount": [1.5]})}, envelope())
     assert str(info.value) == (
-        'table "claims" column "charge_amount" row 0: an Arrow Float64 column is refused: '
+        'table "claims" column "charge_amount" row index 0: an Arrow Float64 column is refused: '
         "a float may not hold the spec's decimal128(38, 2) values exactly; "
         "give decimal values (decimal.Decimal in Python)"
     )
@@ -434,7 +473,7 @@ def test_a_decimal_of_negative_scale_that_overflows_is_reported_as_overflow():
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"charge_amount": amount})}, envelope())
     assert str(info.value) == (
-        'table "claims" column "charge_amount" row 0: 1 at scale -40 overflows scale 2'
+        'table "claims" column "charge_amount" row index 0: 1 at scale -40 overflows scale 2'
     )
 
 
@@ -455,7 +494,7 @@ def test_a_dictionary_key_outside_its_values_is_refused():
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"claim_status": status})}, envelope())
     assert str(info.value) == (
-        'table "claims" column "claim_status" row 1: '
+        'table "claims" column "claim_status" row index 1: '
         "the dictionary key 5 is outside the column's 2 dictionary values"
     )
 
@@ -490,7 +529,8 @@ def test_a_dictionary_of_dictionaries_writes_as_its_plain_column():
     assert written(nested) == written(plain)
 
 
-def test_a_reference_against_the_parent_chain_is_a_finding():
+def services_moved_to_payment_5():
+    """The emedny tables as polars frames, the first service's payment set to 5."""
     result = parse_named("emedny_sample.txt")
     frames = {name: result.tables[name].to_polars() for name in result.tables.keys()}
     import polars
@@ -502,11 +542,64 @@ def test_a_reference_against_the_parent_chain_is_a_finding():
         .otherwise(polars.col("payment"))
         .alias("payment")
     )
+    return frames
+
+
+def test_a_reference_against_the_parent_chain_is_a_finding():
+    # The edges as read still put the service under payment 1; left out, the
+    # reference columns alone place the row.
+    frames = services_moved_to_payment_5()
+    del frames["edges"]
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write(frames, envelope())
     [finding] = info.value.findings
     assert finding.kind == "MismatchedReference"
     assert (finding.table, finding.row, finding.column) == ("services", 0, "payment")
+
+
+def test_a_reference_against_the_edges_given_is_refused():
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write(services_moved_to_payment_5(), envelope())
+    assert info.value.findings == []
+    assert str(info.value) == (
+        "the edges table is refused at the first fault, in row order, of the first check that "
+        "fails (its cells, the rows it names, the reference columns): the edges from table "
+        '"edges" row index 6 lead table "services" row index 0 to "payment" 1, but its column '
+        '"payment" is 5: make them agree, or leave the column empty to take the edges\' value'
+    )
+
+
+def test_a_malformed_edges_table_is_refused_with_its_first_fault():
+    tables = parse_named("balanced_5010_sample.txt").tables
+    frames = {name: pyarrow.table(tables[name]) for name in tables.keys()}
+    edges = frames["edges"]
+    index = edges.schema.get_field_index("kind")
+    frames["edges"] = edges.set_column(index, "kind", pyarrow.array([b"sibling"] * len(edges)))
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write(frames, envelope())
+    assert info.value.findings == []
+    assert str(info.value) == (
+        "the edges table is refused at the first fault, in row order, of the first check that "
+        'fails (its cells, the rows it names, the reference columns): table "edges" row index 0: '
+        'column "kind" is "sibling"; the only kind is "nesting": write "nesting"'
+    )
+
+
+def test_write_takes_parents_from_edges():
+    tables = parse_named("balanced_5010_sample.txt").tables
+    frames = {name: pyarrow.table(tables[name]) for name in tables.keys()}
+    services = frames["services"]
+    index = services.schema.get_field_index("claim")
+    empty = pyarrow.nulls(len(services), type=services.schema.field(index).type)
+    frames["services"] = services.set_column(index, "claim", empty)
+    assert oxedi.write(frames, envelope()) == oxedi.write(tables, envelope())
+    del frames["edges"]
+    with pytest.raises(oxedi.WriteError) as info:
+        oxedi.write(frames, envelope())
+    missing = [f for f in info.value.findings if f.kind == "MissingParent"]
+    assert [(f.table, f.row, f.column) for f in missing] == [
+        ("services", row, "claim") for row in range(4)
+    ]
 
 
 def test_envelope_defaults_are_the_core_constants():

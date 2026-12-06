@@ -1,6 +1,6 @@
 //! Table definitions and their errors.
 
-use super::{TABLED, assert_model_faults, table_error};
+use super::{TABLED, assert_model_faults, compat, table_error};
 use crate::spec::*;
 use crate::spec_load::*;
 use crate::vocabulary::Pick;
@@ -9,7 +9,10 @@ use crate::vocabulary::Pick;
 fn tables_are_read_in_name_order_with_their_sources() {
     let spec = Spec::from_json(TABLED).unwrap();
     let names: Vec<&str> = spec.tables().iter().map(|t| t.name.as_str()).collect();
-    assert_eq!(names, vec!["adjustments", "bodies", "heads", "lines"]);
+    assert_eq!(
+        names,
+        vec!["adjustments", "bodies", "heads", "lines", "edges"]
+    );
     let id = |name: &str| spec.loop_id(name).unwrap();
     let heads = spec.table("heads").unwrap();
     assert_eq!(heads.reference, "head");
@@ -180,6 +183,30 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             },
         ),
         (
+            r#"{"t":{"loops":["A"],"ref":"loop"}}"#,
+            "t",
+            None,
+            TableDefError::ReservedName {
+                name: "loop".into(),
+            },
+        ),
+        (
+            r#"{"edges":{"loops":["A"]}}"#,
+            "edges",
+            None,
+            TableDefError::ReservedTable {
+                name: "edges".into(),
+            },
+        ),
+        (
+            r#"{"t":{"loops":["A"],"ref":"edges"}}"#,
+            "t",
+            None,
+            TableDefError::ReservedTable {
+                name: "edges".into(),
+            },
+        ),
+        (
             r#"{"a":{"loops":["A"],"ref":"x"},"b":{"loops":["B"],"ref":"x"}}"#,
             "b",
             None,
@@ -250,6 +277,14 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             "t",
             Some("row"),
             TableDefError::ReservedName { name: "row".into() },
+        ),
+        (
+            r#"{"t":{"loops":["A"],"columns":{"loop":{"segment":"AA","element":1}}}}"#,
+            "t",
+            Some("loop"),
+            TableDefError::ReservedName {
+                name: "loop".into(),
+            },
         ),
         (
             r#"{"a":{"loops":["A"],"ref":"head"},"b":{"loops":["B"],"columns":{"head":{"segment":"BB","element":1}}}}"#,
@@ -371,6 +406,15 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             TableDefError::UnrelatedLoop {
                 loop_name: "D".into(),
                 anchor: "C".into(),
+            },
+        ),
+        (
+            r#"{"parties":{"loops":["B","D"],"ref":"party"},"notes":{"loops":["C"]}}"#,
+            "notes",
+            None,
+            TableDefError::ParentOfSeveralNames {
+                parent: "parties".into(),
+                loops: vec!["B".into(), "D".into()],
             },
         ),
     ];
@@ -589,6 +633,12 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             "the name \"row\" is taken by an automatic column",
         ),
         (
+            TableDefError::ReservedTable {
+                name: "edges".into(),
+            },
+            "the name \"edges\" is taken by the automatic table that links each loop instance to its parent; choose another name",
+        ),
+        (
             TableDefError::RefTaken {
                 name: "claim".into(),
                 table: "claims".into(),
@@ -760,6 +810,13 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             TableDefError::ComponentOnIndex,
             "\"component\" does not apply to \"segment_index\"",
         ),
+        (
+            TableDefError::ParentOfSeveralNames {
+                parent: "parties".into(),
+                loops: vec!["p".into(), "q".into()],
+            },
+            "table \"parties\" above it anchors loops of several names (\"p\", \"q\"), whose ordinals count apart, so its reference column cannot tell its rows apart; anchor \"parties\" on loops of one name",
+        ),
     ];
     for (reason, expected) in cases {
         let in_column = SpecError::BadTable {
@@ -800,4 +857,32 @@ fn require_table_returns_the_table_or_the_error() {
     let error = spec.require_table("nope").unwrap_err();
     assert_eq!(error.name, "nope");
     assert_eq!(error.tables, spec.table_names());
+}
+
+#[test]
+fn every_spec_ends_with_the_edges_table() {
+    let spec = Spec::builtin_835();
+    let (last, declared) = spec.tables().split_last().unwrap();
+    assert_eq!(last.name, EDGES_TABLE);
+    assert_eq!(last.kind, TableKind::Edges);
+    let names: Vec<&str> = declared.iter().map(|t| t.name.as_str()).collect();
+    let mut sorted = names.clone();
+    sorted.sort_unstable();
+    assert_eq!(names.len(), 5);
+    assert_eq!(names, sorted);
+    assert!(declared.iter().all(|t| t.kind == TableKind::Declared));
+
+    let id = PackageId::parse("oxedi/guide/005010/837/X222A1").unwrap();
+    let claims = Builtin::get(&id).unwrap().loaded().unwrap().spec;
+    let names: Vec<&str> = claims.tables().iter().map(|t| t.name.as_str()).collect();
+    assert_eq!(names, [EDGES_TABLE]);
+}
+
+#[test]
+fn the_compat_spec_loads_with_its_table_on_two_loop_names_below_none() {
+    let spec = compat().spec;
+    let organizations = spec.table("rows_organizations").unwrap();
+    assert!(spec.anchors_several_names(organizations));
+    let at = (spec.tables().iter()).position(|table| table.name == "rows_organizations");
+    assert!(spec.tables().iter().all(|table| table.parent != at));
 }

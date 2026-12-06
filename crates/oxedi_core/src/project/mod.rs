@@ -14,11 +14,27 @@
 //! one per element group when the segment repeats a group. Every row also
 //! carries its number, the index of its anchor segment and, for each table
 //! above it, the number of that table's open row (null when none is open).
-//! Row numbers count from 0 across the whole stream, so they keep their
-//! meaning when the tables are drained part way. A projector made with
+//! A table anchored on loops of several names also carries, after its
+//! number, the name of the row's anchor loop, coded by loop id: ordinals
+//! count each name apart, so the number alone does not tell its rows apart.
+//! A row's number is the ordinal of its anchor loop instance, the engine's
+//! 1-based count of the instances of its loop name over the whole stream;
+//! a table anchored on a segment, which has no instance of its own, counts
+//! its rows from 1 across the stream. Either way a number keeps its meaning
+//! when the tables are drained part way. A projector made with
 //! [`Projector::with_tables`] fills only some tables: the others still
-//! number their rows, so the parent references of the kept ones do not
+//! number their open rows, so the parent references of the kept ones do not
 //! change, but read no column and store no row.
+//!
+//! The `edges` table gets one row each time an instance opens inside
+//! another: the instance and the one it opens in, each named by its loop and
+//! its ordinal among the instances of its loop name (the engine's count,
+//! which runs over the whole stream), and the kind of the link. The
+//! projector keeps a stack of the open instances, pushed when one opens and
+//! popped when it closes, so the parent is the top of the stack when an
+//! instance opens: one push, one look and one row per instance, in the same
+//! pass as every other table. An instance at the root opens in nothing and
+//! has no row.
 //!
 //! Every captured segment the spec defines is checked element by element as
 //! it arrives: required elements, types, lengths, codes and composite
@@ -43,7 +59,9 @@
 //! copies the bytes of its text columns into a buffer that is reused from one
 //! instance to the next, and the per-segment state (the checked values and
 //! the text of a composite read as one) lives in buffers that are cleared and
-//! reused.
+//! reused. The `edges` table keeps each loop name and the kind as a code
+//! into the names of the spec's loops and of the kinds, so an edge's row is
+//! three codes and two integers, appended without per-cell type checks.
 //!
 //! Limit: a text column addresses its bytes with `i32` offsets, so it holds at
 //! most `i32::MAX` bytes between two drains of the tables. A text value that
@@ -64,11 +82,13 @@
 //! `carry` the values read from loops above a table's anchor; `mask` the
 //! masking of rows and datums; `quote` the rewrite of another validator's
 //! message so it no longer quotes flagged values; `row` the row and slot
-//! state and the opening and closing of a row.
+//! state and the opening and closing of a row; `edges` the stack of open
+//! instances and the rows of the `edges` table.
 //! This file holds the projector and its event dispatch.
 
 mod carry;
 mod check;
+mod edges;
 mod fill;
 mod mask;
 mod plan;
@@ -77,18 +97,17 @@ mod row;
 #[cfg(test)]
 mod tests;
 
-use crate::column::{Cell, Table, Tables};
+use crate::column::{Cell, Tables};
 use crate::delimiters::Delimiters;
 use crate::diagnostic::{Diagnostic, locate};
 use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::{
-    LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, UnknownTable, table_columns,
-};
+use crate::spec::{LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, TableKind, UnknownTable};
 
 use carry::{Carried, carried};
 use check::Checked;
+use edges::{OpenInstances, declared_table, edges_table, loop_names};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -116,6 +135,10 @@ pub struct Projector<'s> {
     mask: Option<&'s Mask>,
     /// The positions flagged columns read, for masking diagnostic datums.
     datums: Option<mask::DatumMask<'s>>,
+    /// The loop instances open at this point of the stream, outermost first.
+    open: OpenInstances,
+    /// The index of the `edges` table in [`Spec::tables`], when the spec has one.
+    edges: Option<usize>,
 }
 
 impl<'s> Projector<'s> {
@@ -131,25 +154,34 @@ impl<'s> Projector<'s> {
                 checks.insert_with(id, || SegmentCheck::new(spec, id, def));
             }
         }
+        let loops = loop_names(spec);
         let mut tables = Vec::with_capacity(spec.tables().len());
         for (index, def) in spec.tables().iter().enumerate() {
-            let columns = table_columns(spec, def);
             let carried = if def.segment.is_none() {
                 carried(spec.places(index))
             } else {
                 Vec::new()
             };
+            let table = match def.kind {
+                TableKind::Edges => edges_table(&def.name, &loops),
+                TableKind::Declared => declared_table(spec, def, &loops),
+            };
             tables.push(TableState {
-                next: 0,
+                taken: 0,
+                loop_column: spec.anchors_several_names(def),
                 open: false,
                 row: Row::default(),
                 carried,
                 kept: true,
                 collect: true,
                 masked: false,
-                table: Table::new(def.name.clone(), columns),
+                table,
             });
         }
+        let edges = spec
+            .tables()
+            .iter()
+            .position(|def| def.kind == TableKind::Edges);
         Self {
             spec,
             separator: delimiters.component,
@@ -163,6 +195,8 @@ impl<'s> Projector<'s> {
             diagnostics: Vec::new(),
             mask: None,
             datums: None,
+            open: OpenInstances::default(),
+            edges,
         }
     }
 
@@ -209,15 +243,16 @@ impl<'s> Projector<'s> {
 
     /// Consumes the events `LoopEngine::finish` returned, which close every
     /// loop still open, appending the rows they were collecting. The projector
-    /// is then back at the root and its row numbers restart at 0, so the
+    /// is then back at the root and its row numbers start over, so the
     /// tables should be taken before it is fed a new stream.
     pub fn finish(&mut self, events: &[Event]) -> &[Diagnostic] {
         self.diagnostics.clear();
         self.handle(None, events, &[]);
         for state in &mut self.tables {
-            state.next = 0;
+            state.taken = 0;
             state.carried.iter_mut().for_each(Carried::clear);
         }
+        self.open.clear();
         if let Some(datums) = &self.datums {
             datums.apply(&mut self.diagnostics, None);
         }
@@ -225,7 +260,7 @@ impl<'s> Projector<'s> {
     }
 
     /// Moves every appended row of the kept tables out, leaving them empty,
-    /// and returns those tables only. Rows still
+    /// and returns those tables only, in the spec's order. Rows still
     /// being collected stay, and keep their numbers. A text column holds at
     /// most `i32::MAX` bytes until it is drained; draining per transaction
     /// stays far below that (see the module notes for what happens past it).
@@ -258,7 +293,7 @@ impl<'s> Projector<'s> {
                 instance,
                 segment: trigger,
                 ..
-            } => self.opened(instance.loop_id, trigger),
+            } => self.opened(instance, trigger),
             Event::Captured {
                 instance,
                 occurrence,
@@ -269,7 +304,7 @@ impl<'s> Projector<'s> {
                     self.captured(instance.loop_id, segment, occurrence);
                 }
             }
-            Event::LoopClosed { instance } => self.closed(instance.loop_id),
+            Event::LoopClosed { instance } => self.closed(instance),
             Event::Unmatched { .. } | Event::Empty { .. } => {}
         }
     }

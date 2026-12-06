@@ -1,7 +1,10 @@
 //! The schema of a spec's tables, known without a file.
 
-use crate::spec::test_support::{builtin, patched, spec};
-use crate::spec::{ColumnSchema, Spec, require_column, spec_schema, table_columns};
+use crate::spec::test_support::{builtin, patched, spec, two_names, two_parents_with};
+use crate::spec::{
+    ColumnSchema, EdgeKind, Spec, edges_table, require_column, spec_schema, table_columns,
+    table_schema,
+};
 use crate::spec_load::Version;
 use crate::value::ColumnType;
 
@@ -36,11 +39,51 @@ fn reference_columns_name_the_table_they_point_at() {
 }
 
 #[test]
+fn the_edges_table_has_its_five_columns() {
+    let schema = table_schema(&spec(), &edges_table());
+    assert_eq!(schema.name, "edges");
+    let names: Vec<&str> = schema.columns.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "child_loop",
+            "child_ordinal",
+            "parent_loop",
+            "parent_ordinal",
+            "kind"
+        ]
+    );
+    let kinds: Vec<ColumnType> = schema.columns.iter().map(|c| c.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            ColumnType::Binary,
+            INDEX,
+            ColumnType::Binary,
+            INDEX,
+            ColumnType::Binary
+        ]
+    );
+    assert!(schema.columns.iter().all(|c| c.parent.is_none()));
+}
+
+#[test]
+fn an_edge_kind_reads_back_only_from_its_own_spelling() {
+    assert_eq!(EdgeKind::from_name(b"nesting"), Some(EdgeKind::Nesting));
+    assert_eq!(EdgeKind::from_name(b"Nesting"), None);
+    assert_eq!(EdgeKind::Nesting.name(), "nesting");
+    for kind in EdgeKind::ALL {
+        let code = usize::try_from(kind.code()).unwrap();
+        assert_eq!(EdgeKind::ALL[code], kind);
+    }
+}
+
+#[test]
 fn the_tables_come_in_spec_order_with_their_columns() {
     let spec = spec();
     let schema = spec_schema(&spec);
     let names: Vec<&str> = schema.iter().map(|table| table.name.as_str()).collect();
-    assert_eq!(names, ["adjustments", "claims", "heads", "lines"]);
+    assert_eq!(names, ["adjustments", "claims", "heads", "lines", "edges"]);
     for (table, def) in schema.iter().zip(spec.tables()) {
         let pairs: Vec<(String, ColumnType)> = table
             .columns
@@ -76,6 +119,41 @@ fn two_columns() -> Vec<(String, ColumnType)> {
         ("row".to_owned(), INDEX),
         ("claim_id".to_owned(), ColumnType::Binary),
     ]
+}
+
+#[test]
+fn a_table_on_loops_of_several_names_has_a_loop_column_after_row() {
+    let spec = two_names();
+    let parties = spec.table("parties").unwrap();
+    assert!(spec.anchors_several_names(parties));
+    let names: Vec<String> = table_schema(&spec, parties)
+        .columns
+        .into_iter()
+        .map(|column| column.name)
+        .collect();
+    assert_eq!(names, ["row", "loop", "segment"]);
+}
+
+#[test]
+fn copies_of_one_loop_name_and_a_segment_anchor_have_no_loop_column() {
+    let copies = two_parents_with(r#","tables":{"claims":{"loops":["claim"]}}"#);
+    assert!(!copies.anchors_several_names(copies.table("claims").unwrap()));
+    let segment = spec();
+    assert!(!segment.anchors_several_names(segment.table("adjustments").unwrap()));
+}
+
+#[test]
+fn the_835_tables_have_no_loop_column() {
+    for spec in [Spec::builtin_835(), Spec::builtin_835_4010()] {
+        for table in spec_schema(&spec) {
+            assert!(
+                table.columns.iter().all(|column| column.name != "loop"),
+                "{} {}",
+                spec.name(),
+                table.name
+            );
+        }
+    }
 }
 
 #[test]

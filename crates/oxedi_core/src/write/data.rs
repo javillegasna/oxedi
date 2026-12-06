@@ -6,6 +6,8 @@ use crate::spec::{ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, require_column, ta
 use crate::value::ColumnType;
 
 use super::finding::WriteError;
+use super::lineage::Lineage;
+use super::settle::checked_edges;
 
 /// One spec table's data: absent tables have no rows, absent columns are
 /// null.
@@ -23,6 +25,11 @@ pub(super) struct Data<'t> {
     pub(super) refs: Vec<(usize, Option<&'t ColumnData>)>,
     /// The declared columns, by index into the spec's columns.
     pub(super) columns: Vec<Option<&'t ColumnData>>,
+    /// The references the given edges fill where the row's cell is empty,
+    /// by the index of the table above, then by 0-based row. A table above
+    /// gets its vector when its first value is derived, so a table whose
+    /// reference cells are all given holds none.
+    pub(super) derived: Vec<(usize, Vec<Option<i64>>)>,
 }
 
 impl<'t> Data<'t> {
@@ -41,8 +48,18 @@ impl<'t> Data<'t> {
         self.columns.get(column).copied().flatten()
     }
 
-    /// The reference to table `above` of a row; `None` when null or absent.
+    /// The reference to table `above` of a row: its cell, else the value the
+    /// edges derived; `None` when neither gives one.
     pub(super) fn reference(&self, above: usize, row: usize) -> Option<i64> {
+        self.given_reference(above, row).or_else(|| {
+            let (_, values) = self.derived.iter().find(|(table, _)| *table == above)?;
+            values.get(row).copied().flatten()
+        })
+    }
+
+    /// The cell of the reference to table `above` of a row; `None` when
+    /// null or absent.
+    pub(super) fn given_reference(&self, above: usize, row: usize) -> Option<i64> {
         let data = self
             .refs
             .iter()
@@ -54,25 +71,37 @@ impl<'t> Data<'t> {
         }
     }
 
-    /// The row number of a row: its row number column, or its position
-    /// when that is null or absent.
+    /// The row number of a row: its row number column, or its 1-based
+    /// position when that is null or absent, as reading numbers its rows.
+    /// Once rows of a reading are filtered out, the positions of those left
+    /// no longer match the reading's ordinals: such a table without its row
+    /// number column is not to be written with the reading's `edges`.
     pub(super) fn key(&self, row: usize) -> i64 {
         match self.row.and_then(|data| data.get(row)) {
             Some(Cell::Int64(value)) => value,
-            _ => i64::try_from(row).unwrap_or(i64::MAX),
+            // A position past i64::MAX needs a table of 2^63 rows, which no
+            // memory holds; the saturation only keeps the function total.
+            _ => i64::try_from(row).map_or(i64::MAX, |at| at.saturating_add(1)),
         }
     }
 }
 
-/// Binds every spec table to the caller's table of the same name.
-pub(super) fn bind<'t>(spec: &Spec, tables: &'t Tables) -> Result<Vec<Data<'t>>, WriteError> {
+/// Binds every spec table to the caller's table of the same name, then
+/// reads the `edges` table when the caller gives one, once its columns'
+/// types are checked, keeps the edges whose child row is given, checks the
+/// rows' reference columns against them and fills the empty ones.
+pub(super) fn bind<'t>(
+    spec: &Spec,
+    tables: &'t Tables,
+) -> Result<(Vec<Data<'t>>, Option<Lineage>), WriteError> {
     for table in tables {
         spec.require_table(table.name())?;
     }
-    spec.tables()
-        .iter()
+    let mut data: Vec<Data<'t>> = (spec.tables().iter())
         .map(|def| bind_table(spec, def, tables.get(&def.name)))
-        .collect()
+        .collect::<Result<_, _>>()?;
+    let lineage = checked_edges(spec, tables, &mut data)?;
+    Ok((data, lineage))
 }
 
 /// One spec table bound to the caller's table of that name, when given.
@@ -113,6 +142,7 @@ fn bind_table<'t>(
             })
             .collect(),
         columns: def.columns.iter().map(|(name, _)| by_name(name)).collect(),
+        derived: Vec::new(),
     })
 }
 

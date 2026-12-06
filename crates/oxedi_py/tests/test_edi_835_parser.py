@@ -276,7 +276,7 @@ def test_each_transaction_of_a_file_has_only_its_own_rows():
             transaction_set.to_dataframe(extended=True).drop(columns="x_claim"),
             alone.to_dataframe(extended=True).drop(columns="x_claim"), check_exact=True)
         assert [c.claim.icn for c in transaction_set.claims] == ["ICN1"]
-    assert list(compat.parse_bytes(two_transactions()).to_dataframe(extended=True).x_claim) == [0, 1]
+    assert list(compat.parse_bytes(two_transactions()).to_dataframe(extended=True).x_claim) == [1, 2]
 
 
 def test_an_empty_address_and_location_are_kept_as_in_the_library(tmp_path):
@@ -334,7 +334,7 @@ def test_every_compat_column_reads_the_place_its_patch_names():
 
 
 def test_the_compat_takes_its_tables_trigger_and_dates_from_the_compiled_spec():
-    assert _patch.TABLES == spec().tables()
+    assert _patch.TABLES == [name for name in spec().tables() if name != "edges"]
     assert _tables.interchange_trigger() == b"ISA"
     assert _tables.position("rows_payments", "transaction_date") == (16, None)
     assert not hasattr(_patch, "PATCH")

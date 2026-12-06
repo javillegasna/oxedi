@@ -7,7 +7,34 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+### Added
+- `oxedi_schema` lists the `edges` table.
+- `read_835(…, table_name := 'edges')` reads one row per loop instance with the instance it sits
+  in, each named by its loop and its 1-based ordinal among the instances of that loop name in the
+  file.
+- A table anchored on loops of several names, in a spec from `packages`, has a `loop` column after
+  `row` with each row's loop name, since ordinals count each name apart.
+- `COPY … (FORMAT edi835)` checks an `edges` field given with the tables: a missing column, an
+  unknown loop, an unknown kind, an empty cell, an ordinal below 1, a parent the spec does not
+  allow, an instance with two parents, an edge naming a parent row the tables do not hold, or an
+  edge that contradicts a row's reference column is refused. The checks run in that order (the
+  cells, the rows named, the reference columns), and the first that fails names its first faulty
+  row. An edge whose child row is not given is left out.
+- A table anchored on a loop and written by `COPY … (FORMAT edi835)` with an `edges` field may
+  leave its reference columns empty: each row takes its parents from the edges; where both are
+  given they must agree. A table anchored on a segment (`adjustments`, `provider_adjustments`)
+  keeps its reference columns: an adjustment with an empty `service` is a claim-level adjustment,
+  as before.
+
 ### Changed
+- **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the
+  file (a table on a segment numbers its rows from 1), and the reference columns (`payment`, `claim`,
+  `service`) hold that `row` of the row above; both counted from 0 before. Joins of a reference to
+  the parent's `row` work as before. A query that selects a row by its number (`WHERE "row" = 0`)
+  adds 1; one that uses `row` or a reference as a position looks the row up by its `row` value
+  instead; for `COPY ... (FORMAT edi835)`, the rows below a table given without its `row` column
+  refer to its rows from 1. Errors name a position in a table as `row index N` and a value of the
+  column as `"row" N`.
 - `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it
   as an 835 before: a file whose first GS08 is none of the versions of the spec it is checked
   against, and whose `ST01` holds a code outside that spec's, is an error naming the file, the

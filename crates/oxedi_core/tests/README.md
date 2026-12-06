@@ -26,6 +26,7 @@ goldens (see below).
 UPDATE_GOLDEN=1 cargo test -p oxedi_core --test engine_golden
 UPDATE_GOLDEN=1 cargo test -p oxedi_core --test project_golden
 UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden
+UPDATE_GOLDEN=1 cargo test -p oxedi_core --test write_roundtrip   # only when the written bytes are meant to change
 make sandbox CMD="UPDATE_GOLDEN=1 make py-test"   # pyx12 findings per file (Python suite)
 git diff crates/oxedi_core/tests/golden crates/oxedi_py/tests/golden   # read it: every change must be intended
 ```
@@ -41,6 +42,7 @@ produced, and on a produced one that is missing.
 | `golden/project/` | `project_golden` | Tables (`*.tables.txt`, or `*.tables.summary.txt` for the large samples) and diagnostics (`*.diagnostics.txt`) under the built-in spec. |
 | `golden/project/edi_835_parser/` | `project_golden` | The same tables under the compat patch package (`edi_835_parser.json`, data of `oxedi.edi_835_parser`). |
 | `golden/project/masked/` | `project_golden` | The same, masked with a fixed key and dates reduced to the year; one file also with shifted dates. |
+| `golden/write/written.sha256.txt` | `write_roundtrip` | The sha256 of the bytes written from the tables of each file that reads clean, or reads with only the findings the suite allows, one line per file: writing from tables read another way gives the same bytes. |
 | `crates/oxedi_py/tests/golden/pyx12/` | `test_pyx12_golden.py` (pytest) | What `oxedi.pyx12.validate` finds in each file but the ISA-less fragment: level, X12 code, segment, element, component, datum and message, in the order `validate` returns them. |
 
 The Python goldens live next to the Python tests so the suite carries them when it runs from a copy. The sandbox audit lists the regenerated files, which is expected; `git add` keeps them.
@@ -82,13 +84,15 @@ the ISA-less fragment and every sample.
 |-------|------|------|
 | `project_golden` | Tables and every diagnostic per file, under each spec variant above. | All files, `golden/project/` |
 | `project_files` | Properties of the projection, for example streaming gives the rows of a whole-document run. | All files |
-| `mask` | Masked tables equal the unmasked ones except the flagged columns, which are deterministic per key; no original value survives in a cell or diagnostic. | All files |
+| `mask` | Masked tables equal the unmasked ones except the flagged columns, which are deterministic per key; no original value survives in a cell or diagnostic; the edges and identity columns of the 837P fixtures read as without a mask. | All files and the 837P fixtures |
+| `edges` | The `edges` table of whole files: a claim of the 837P names the subscriber or patient it sits under, ordinals count across interchanges and transactions, and a batch carries the edges of the instances that opened in it, a parent's edge in the same or an earlier batch. | Three 837P fixtures, one 835 fixture |
 
 ### Writer: rows become an 835 again
 
 | Suite | Pins | Data |
 |-------|------|------|
-| `write_roundtrip` | Parse, write, parse again: the tables match and the written file reads without a diagnostic. Files that do not read clean or do not balance are refused when written strictly. | All files |
+| `write_roundtrip` | Parse, write, parse again: the tables match and the written file reads without a diagnostic, and the written bytes match their pinned sha256. Files that do not read clean or do not balance are refused when written strictly. | All files, `golden/write/` |
+| `write_edges` | An `edges` table given with the tables: the edges a file reads into write the same bytes, coded as read or as plain text, and an unknown loop, an unknown kind, an empty cell, an ordinal below 1, a parent the spec does not allow, an instance with two parents, a parent row the tables do not hold, an edge that contradicts a row's reference column (a claim's service, or a claim's payment through a loop no table holds) or a column of another type is refused at its first row; an edge whose child row is not given is left out, so a claim, or a payment, dropped with its rows writes with the edges whole; a reference column left empty takes its value from the edges. | `balanced_5010_sample.txt` |
 | `write_findings` | The envelope written, how values become elements, and every finding and error with its full text. | Two fixtures and one sample |
 | `roundtrip_props` | Write then tokenize is the identity on `(id, elements)`; on real files the writer reproduces each segment's bytes. | Random input and the four enveloped original fixtures |
 

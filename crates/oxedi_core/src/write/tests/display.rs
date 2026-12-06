@@ -21,13 +21,13 @@ fn cell() -> ValueOrigin {
 fn origins_name_the_cell_the_row_or_the_envelope_field() {
     assert_eq!(
         cell().to_string(),
-        "table \"claims\" row 3 column \"claim_id\""
+        "table \"claims\" row index 3 column \"claim_id\""
     );
     let row = ValueOrigin::Row {
         table: "claims".into(),
         row: 3,
     };
-    assert_eq!(row.to_string(), "table \"claims\" row 3");
+    assert_eq!(row.to_string(), "table \"claims\" row index 3");
     let field = ValueOrigin::Envelope {
         field: EnvelopeSource::Caller(EnvelopeField::SenderId),
     };
@@ -45,7 +45,7 @@ fn findings_display_their_full_text() {
                 delimiter: b':',
                 role: DelimiterRole::Component,
             },
-            "table \"claims\" row 3 column \"claim_id\" writes CLP01 with \"A:B\", which holds the component separator \":\"; a value cannot hold the interchange's delimiters",
+            "table \"claims\" row index 3 column \"claim_id\" writes CLP01 with \"A:B\", which holds the component separator \":\"; a value cannot hold the interchange's delimiters",
         ),
         (
             Finding::MissingParent {
@@ -55,7 +55,7 @@ fn findings_display_their_full_text() {
                 value: Some(7),
                 parent: "claims".into(),
             },
-            "table \"services\" row 2 column \"claim\" refers to row 7, which table \"claims\" lacks, so the row has no place in the file",
+            "table \"services\" row index 2 column \"claim\" refers to \"row\" 7, which table \"claims\" lacks, so the row has no place in the file",
         ),
         (
             Finding::MissingParent {
@@ -65,7 +65,7 @@ fn findings_display_their_full_text() {
                 value: None,
                 parent: "claims".into(),
             },
-            "table \"services\" row 2 column \"claim\" is null, so the row has no place in the file",
+            "table \"services\" row index 2 column \"claim\" is null, so the row has no place in the file",
         ),
         (
             Finding::MismatchedReference {
@@ -78,7 +78,7 @@ fn findings_display_their_full_text() {
                 parent_row: 2,
                 expected: 0,
             },
-            "table \"services\" row 4 column \"payment\" is 1, but the row it belongs to by column \"claim\", row 2 of table \"claims\", has \"payment\" 0",
+            "table \"services\" row index 4 column \"payment\" is 1, but the row it belongs to by column \"claim\", row index 2 of table \"claims\", has \"payment\" 0",
         ),
         (
             Finding::DuplicateRowNumber {
@@ -87,7 +87,7 @@ fn findings_display_their_full_text() {
                 value: 1,
                 first: 1,
             },
-            "table \"claims\" row 4 carries row number 1, which row 1 already carries; references to it are ambiguous",
+            "table \"claims\" row index 4 carries \"row\" 1, which row index 1 already carries; references to it are ambiguous",
         ),
         (
             Finding::OutOfOrder {
@@ -97,7 +97,7 @@ fn findings_display_their_full_text() {
                 value: 2,
                 previous: 6,
             },
-            "table \"services\" row 0 (column \"claim\" = 2) is written after row 6; the rows of one parent must be together and in their parents' order",
+            "table \"services\" row index 0 (column \"claim\" = 2) is written after row index 6; the rows of one parent must be together and in their parents' order",
         ),
         (
             Finding::NotWritable {
@@ -106,7 +106,7 @@ fn findings_display_their_full_text() {
                 value: "date32(2147483647)".into(),
                 reason: ElementTextError::YearOutOfRange,
             },
-            "table \"claims\" row 3 column \"claim_id\" holds date32(2147483647), which DTM02 cannot hold: a date needs a year from 1 to 9999",
+            "table \"claims\" row index 3 column \"claim_id\" holds date32(2147483647), which DTM02 cannot hold: a date needs a year from 1 to 9999",
         ),
         (
             Finding::ReadBack {
@@ -122,7 +122,7 @@ fn findings_display_their_full_text() {
                     b"ZZ".to_vec(),
                 )),
             },
-            "table \"claims\" row 3 column \"claim_id\": SNIP 1 · segment \"ZZ\" is not part of the structure: no open loop holds it and it opens no loop · segment #4 · at the root · datum \"ZZ\"",
+            "table \"claims\" row index 3 column \"claim_id\": SNIP 1 · segment \"ZZ\" is not part of the structure: no open loop holds it and it opens no loop · segment #4 · at the root · datum \"ZZ\"",
         ),
         (
             Finding::ReadBack {
@@ -259,7 +259,7 @@ fn write_errors_display_their_full_text() {
                     previous: 6,
                 },
             ]),
-            "the tables do not make a valid file (2 findings); nothing was written\n1. table \"claims\" row 4 carries row number 1, which row 1 already carries; references to it are ambiguous\n2. table \"services\" row 0 (column \"claim\" = 2) is written after row 6; the rows of one parent must be together and in their parents' order",
+            "the tables do not make a valid file (2 findings); nothing was written\n1. table \"claims\" row index 4 carries \"row\" 1, which row index 1 already carries; references to it are ambiguous\n2. table \"services\" row index 0 (column \"claim\" = 2) is written after row index 6; the rows of one parent must be together and in their parents' order",
         ),
     ];
     for (error, text) in cases {

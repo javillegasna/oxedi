@@ -2,14 +2,15 @@
 //! state, and the opening and closing of a row when an anchor loop opens and
 //! closes.
 
-use crate::column::Table;
-use crate::spec::LoopId;
-use crate::spec::{Relation, Watcher};
+use crate::column::{Cell, Coded, Table};
+use crate::engine::Instance;
+use crate::spec::{LoopId, Relation, Watcher};
 use crate::vocabulary::Pick;
 
 use super::Projector;
 use super::carry::Carried;
-use super::fill::append;
+use super::edges::loop_code;
+use super::fill::{Push, append};
 
 /// A column value of a row being collected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,10 +26,32 @@ pub(super) enum Slot {
     Time(i32),
 }
 
+impl Slot {
+    /// The cell the slot gives a row of a table: an unset slot is null, and
+    /// a byte range is read from `bytes`, the row's buffer (null when it is
+    /// out of range).
+    #[inline]
+    pub(super) fn cell(self, bytes: &[u8]) -> Cell<'_> {
+        match self {
+            Slot::Unset | Slot::Null => Cell::Null,
+            Slot::Bytes(start, end) => bytes.get(start..end).map_or(Cell::Null, Cell::Binary),
+            Slot::Int(value) => Cell::Int64(value),
+            Slot::Decimal(value) => Cell::Decimal128(value),
+            Slot::Date(value) => Cell::Date32(value),
+            Slot::Time(value) => Cell::Time32(value),
+        }
+    }
+}
+
 /// A row being collected.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Row {
+    /// The row's `row`, 1-based: the ordinal of its anchor loop instance, or
+    /// for a table anchored on a segment its count among the table's rows.
     pub(super) ordinal: usize,
+    /// The row's anchor loop, for a table anchored on loops of several names;
+    /// `None` for a row no loop instance opened.
+    pub(super) anchor: Option<LoopId>,
     pub(super) segment: usize,
     pub(super) parents: Vec<Option<usize>>,
     pub(super) cells: Vec<Slot>,
@@ -41,8 +64,12 @@ pub(super) struct Row {
 /// What the projector keeps for one table.
 #[derive(Debug, Clone)]
 pub(super) struct TableState {
-    /// Number of the next row.
-    pub(super) next: usize,
+    /// Rows a table anchored on a segment has taken since the stream began:
+    /// the `row` of its last row, since such a table numbers its rows from 1.
+    pub(super) taken: usize,
+    /// Whether the table is anchored on loops of several names, so its rows
+    /// carry their anchor loop's name after `row`.
+    pub(super) loop_column: bool,
     /// `true` while an instance of an anchor loop is open (tables without
     /// `segment` only).
     pub(super) open: bool,
@@ -50,9 +77,9 @@ pub(super) struct TableState {
     /// The values of the columns that read a loop above the anchor, kept
     /// from the enclosing instance of that loop until a row opens.
     pub(super) carried: Vec<Carried>,
-    /// `false` for a table left out of the projection: its rows are still
-    /// numbered, so the tables below it keep their parent references, but
-    /// no column is read and no row is stored.
+    /// `false` for a table left out of the projection: its open row still
+    /// holds the instance's ordinal, so the tables below it keep their parent
+    /// references, but no column is read and no row is stored.
     pub(super) kept: bool,
     /// Whether the open row's columns are read: a kept table, or one left
     /// out whose seed column the rows below it shift their dates by.
@@ -116,6 +143,16 @@ impl<'a> Destination<'a> {
 }
 
 impl TableState {
+    /// How `row`'s cells go into the table: with its anchor loop's code when
+    /// the table has a `loop` column (null when no instance opened the row).
+    pub(super) fn push(&self, row: &Row) -> Push {
+        if self.loop_column {
+            Push::WithLoop(row.anchor.map_or(Coded::Null, loop_code))
+        } else {
+            Push::Cells
+        }
+    }
+
     /// Where `watcher`'s column takes its value in this table: `None` when
     /// the table does not collect, when the column reads into the open row
     /// and none is open, or when the first match is picked and has come.
@@ -134,7 +171,9 @@ impl TableState {
 }
 
 impl Projector<'_> {
-    pub(super) fn opened(&mut self, id: LoopId, trigger: usize) {
+    pub(super) fn opened(&mut self, instance: Instance, trigger: usize) {
+        self.edge_opened(&instance, trigger);
+        let id = instance.loop_id;
         self.reset_carried(id);
         let Some(index) = self.spec.reads().anchored(id) else {
             return;
@@ -142,8 +181,7 @@ impl Projector<'_> {
         let state = &mut self.tables[index];
         if !state.collect {
             // Only the number is needed, for the rows below that refer to it.
-            state.row.ordinal = state.next;
-            state.next = state.next.saturating_add(1);
+            state.row.ordinal = instance.ordinal_in_stream;
             state.open = true;
             return;
         }
@@ -163,14 +201,15 @@ impl Projector<'_> {
         for carried in &state.carried {
             carried.copy_into(&mut row);
         }
-        row.ordinal = state.next;
-        state.next = state.next.saturating_add(1);
+        row.ordinal = instance.ordinal_in_stream;
+        row.anchor = Some(id);
         state.row = row;
         state.open = true;
     }
 
-    pub(super) fn closed(&mut self, id: LoopId) {
-        if let Some(index) = self.spec.reads().anchored(id) {
+    pub(super) fn closed(&mut self, instance: Instance) {
+        self.open.pop();
+        if let Some(index) = self.spec.reads().anchored(instance.loop_id) {
             let state = &mut self.tables[index];
             let append_row = state.open && state.kept;
             state.open = false;
@@ -181,14 +220,16 @@ impl Projector<'_> {
                     self.tables[index].row = row;
                 }
                 let state = &mut self.tables[index];
-                let dropped = append(&mut state.table, &state.row, &mut self.cells);
+                let push = state.push(&state.row);
+                let dropped = append(&mut state.table, &state.row, push, &mut self.cells);
                 let segment = state.row.segment;
                 self.report_dropped(dropped, index, segment);
             }
         }
     }
 
-    /// The number of the row `table` is collecting, if an instance is open.
+    /// The `row` of the row `table` is collecting, the ordinal of its open
+    /// instance, if one is open.
     pub(super) fn open_row(&self, table: usize) -> Option<usize> {
         let state = &self.tables[table];
         state.open.then_some(state.row.ordinal)

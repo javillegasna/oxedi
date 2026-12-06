@@ -49,7 +49,7 @@ See [Sharing data without patient information](without-patient-data.md).
 
 ## Use the tables
 
-Every parse gives the same five tables:
+Every parse gives the same five tables, and the `edges` table after them:
 
 | Table | One row per | Linked by |
 |---|---|---|
@@ -58,6 +58,7 @@ Every parse gives the same five tables:
 | `services` | service line | `payment`, `claim` |
 | `adjustments` | claim or service adjustment | `payment`, `claim`, `service` |
 | `provider_adjustments` | provider-level adjustment | `payment` |
+| `edges` | loop instance that sits in another | see [Follow the edges](#follow-the-edges) |
 
 - `result.tables.keys()` lists the tables. `table.columns` lists a table's columns.
 - Amounts are exact decimals and dates are dates.
@@ -81,9 +82,9 @@ Every parse gives the same five tables:
     │ --- ┆ ---        ┆ ---           ┆ ---            │
     │ i64 ┆ binary     ┆ decimal[38,2] ┆ decimal[38,2]  │
     ╞═════╪════════════╪═══════════════╪════════════════╡
-    │ 0   ┆ b"CLM1001" ┆ 300.00        ┆ 200.00         │
-    │ 1   ┆ b"CLM1002" ┆ 700.00        ┆ 400.00         │
-    │ 2   ┆ b"CLM2001" ┆ 150.00        ┆ 120.00         │
+    │ 1   ┆ b"CLM1001" ┆ 300.00        ┆ 200.00         │
+    │ 2   ┆ b"CLM1002" ┆ 700.00        ┆ 400.00         │
+    │ 3   ┆ b"CLM2001" ┆ 150.00        ┆ 120.00         │
     └─────┴────────────┴───────────────┴────────────────┘
     ```
 
@@ -96,9 +97,9 @@ Every parse gives the same five tables:
 
     ```text
        row    claim_id charge_amount payment_amount
-    0    0  b'CLM1001'        300.00         200.00
-    1    1  b'CLM1002'        700.00         400.00
-    2    2  b'CLM2001'        150.00         120.00
+    0    1  b'CLM1001'        300.00         200.00
+    1    2  b'CLM1002'        700.00         400.00
+    2    3  b'CLM2001'        150.00         120.00
     ```
 
 === "DuckDB"
@@ -135,8 +136,11 @@ Every parse gives the same five tables:
 
 ### Join a child table to its parent
 
-`row` counts the rows of a table from 0. `payment`, `claim` and `service` hold the `row` of the
-parent. So a service joins to its claim on `services.claim = claims.row`:
+`row` numbers the rows of a table from 1, counted from the start of the file. In a table of
+loops (`payments`, `claims`, `services`) it is the ordinal of the row's loop instance. In a table
+of segments (`adjustments`, `provider_adjustments`) it counts the table's rows, and `edges`
+lists no row of those tables. `payment`, `claim` and `service` hold the `row` of the parent. So a
+service joins to its claim on `services.claim = claims.row`:
 
 ```python
 import polars as pl
@@ -159,6 +163,67 @@ print(lines.select(pl.col("claim_id", "procedure_code").cast(pl.String), "paymen
 │ CLM2001  ┆ 99212          ┆ 150.00         │
 └──────────┴────────────────┴────────────────┘
 ```
+
+### Follow the edges
+
+The `edges` table lists every loop instance with the instance it sits in. It has one row per
+instance that has a parent, and it is always the last table.
+
+| Column | Holds |
+|---|---|
+| `child_loop`, `child_ordinal` | the loop's name and the instance's ordinal (from 1, per loop name) |
+| `parent_loop`, `parent_ordinal` | the same for the instance it sits in |
+| `kind` | how it sits there: `nesting` |
+
+An ordinal is the `row` of that instance in its table, so an edge and a reference column say the
+same thing. Edges also cover loops no table holds, such as `2000`, the header of a group of
+claims. This reads the services of each claim from the edges:
+
+```python
+edges = result.tables["edges"].to_polars()
+edges = edges.with_columns(pl.col("child_loop", "parent_loop").cast(pl.String))
+service_edges = edges.filter(pl.col("child_loop") == "2110", pl.col("parent_loop") == "2100")
+print(service_edges.select("child_ordinal", "parent_ordinal"))
+```
+
+```text
+┌───────────────┬────────────────┐
+│ child_ordinal ┆ parent_ordinal │
+│ ---           ┆ ---            │
+│ i64           ┆ i64            │
+╞═══════════════╪════════════════╡
+│ 1             ┆ 1              │
+│ 2             ┆ 1              │
+│ 3             ┆ 2              │
+│ 4             ┆ 3              │
+└───────────────┴────────────────┘
+```
+
+Join the edges to `claims` and you get the same link as the `claim` column:
+
+```python
+linked = service_edges.join(
+    claims.select("row", "claim_id"), left_on="parent_ordinal", right_on="row"
+)
+print(linked.select("child_ordinal", pl.col("claim_id").cast(pl.String)))
+```
+
+```text
+┌───────────────┬──────────┐
+│ child_ordinal ┆ claim_id │
+│ ---           ┆ ---      │
+│ i64           ┆ str      │
+╞═══════════════╪══════════╡
+│ 1             ┆ CLM1001  │
+│ 2             ┆ CLM1001  │
+│ 3             ┆ CLM1002  │
+│ 4             ┆ CLM2001  │
+└───────────────┴──────────┘
+```
+
+Service 1 and service 2 sit in claim 1, service 3 in claim 2 and service 4 in claim 3. Loop
+names are text, so in Polars they are binary like every text column: cast them to compare. The
+mask hides no ordinal and no edge.
 
 ## Get the file back byte for byte
 

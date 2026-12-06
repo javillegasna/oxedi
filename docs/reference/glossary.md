@@ -56,6 +56,20 @@ payer), `1000B` (the payee), `2000` (a group of claims), `2100` (a claim), `2110
 line). A diagnostic's path names the open loops, with the instance number: `2100#2` is the
 second claim.
 
+### Ordinal
+
+The place of a loop instance among the instances of its loop, counted from 1 across the whole
+file. The third claim of a file is ordinal 3 of loop `2100`, even when it sits in the second
+transaction. In a table of loops, `row` holds the ordinal of the row's loop instance. In
+`adjustments` and `provider_adjustments`, which are tables of segments, it counts the table's rows.
+
+### Edges table
+
+The `edges` table of a reading. One row for each loop instance that has a parent, with five
+columns: `child_loop`, `child_ordinal`, `parent_loop`, `parent_ordinal` and `kind`. The kind is
+`nesting`. The interchange is the root and has no row. See
+[Edges](tables.md#edges).
+
 ### Implementation guide
 
 The published rules for using the 835 in health care: which segments, loops, elements and codes

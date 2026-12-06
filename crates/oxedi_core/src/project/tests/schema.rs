@@ -2,7 +2,7 @@
 
 use super::{delimiters, spec};
 use crate::project::Projector;
-use crate::spec::test_support::{builtin, patched};
+use crate::spec::test_support::{builtin, patched, two_names};
 use crate::spec::{Spec, TableSchema, spec_schema};
 use crate::spec_load::Version;
 use crate::value::ColumnType;
@@ -48,6 +48,7 @@ fn the_schema_is_what_the_projector_fills() {
         Spec::builtin_835(),
         Spec::builtin_835_4010(),
         patched,
+        two_names(),
     ] {
         assert_eq!(
             names_and_kinds(&spec_schema(&spec)),

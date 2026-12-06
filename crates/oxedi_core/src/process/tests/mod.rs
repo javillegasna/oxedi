@@ -197,7 +197,7 @@ fn a_processor_with_some_tables_fills_those_with_the_rows_of_a_full_run() {
     let claim = |row| services.column("claim").and_then(|c| c.get(row));
     assert_eq!(
         (claim(0), claim(1)),
-        (Some(Cell::Int64(0)), Some(Cell::Int64(1))),
+        (Some(Cell::Int64(1)), Some(Cell::Int64(2))),
         "a service refers to its claim's row although claims is not filled"
     );
 

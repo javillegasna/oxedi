@@ -1,7 +1,7 @@
 //! Row filling: columns read from captured segments, the rows appended to the
 //! tables, the diagnostic helpers and the text read of an element.
 
-use crate::column::{Cell, CellError, RowError, Table};
+use crate::column::{Cell, CellError, Coded, RowError, Table};
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::element::Element;
 use crate::segment::Segment;
@@ -129,16 +129,25 @@ impl<'s> Projector<'s> {
             self.mask_row(index, &mut row);
         }
         let state = &mut self.tables[index];
-        row.ordinal = state.next;
-        state.next = state.next.saturating_add(1);
-        let dropped = append(&mut state.table, &row, &mut self.cells);
+        state.taken = state.taken.saturating_add(1);
+        row.ordinal = state.taken;
+        let push = state.push(&row);
+        let dropped = append(&mut state.table, &row, push, &mut self.cells);
         state.row = row;
         self.report_dropped(dropped, index, segment.index);
     }
 
-    /// Reports each text value an append could not store.
+    /// Reports each text value an append could not store, and the row it
+    /// could not store at all.
     pub(super) fn report_dropped(&mut self, dropped: Vec<Dropped>, table: usize, segment: usize) {
-        for (column, bytes, value) in dropped {
+        for dropped in dropped {
+            let (column, bytes, value) = match dropped {
+                Dropped::Value(column, bytes, value) => (column, bytes, value),
+                Dropped::Row(error) => {
+                    self.report_row_dropped(error, segment);
+                    continue;
+                }
+            };
             let rule = Rule::ValueDropped {
                 table: self.spec.tables()[table].name.clone(),
                 column,
@@ -146,6 +155,16 @@ impl<'s> Projector<'s> {
             };
             self.push_diagnostic(rule, segment, None, None, &value);
         }
+    }
+
+    /// Reports the row `error` refused, which its table did not store; the
+    /// diagnostic sits on segment `segment` (0-based index).
+    pub(super) fn report_row_dropped(&mut self, error: RowError, segment: usize) {
+        let (table, column) = match error {
+            RowError::Cell { table, column, .. } => (table, Some(column)),
+            RowError::Arity { table, .. } | RowError::NoColumnAt { table, .. } => (table, None),
+        };
+        self.push_diagnostic(Rule::RowDropped { table, column }, segment, None, None, &[]);
     }
 
     pub(super) fn report(
@@ -276,19 +295,62 @@ fn no_value(segment: &Segment<'_>, at: ReadAt, bytes: &[u8]) -> Slot {
     }
 }
 
-/// A text value an append could not store: its column, the byte total the
-/// column would have reached, and the value.
-type Dropped = (String, usize, Vec<u8>);
+/// What an append could not store.
+#[derive(Debug)]
+pub(super) enum Dropped {
+    /// A text value: its column, the byte total the column would have
+    /// reached, and the value.
+    Value(String, usize, Vec<u8>),
+    /// The whole row, which its table refused for another reason than a
+    /// text too large.
+    Row(RowError),
+}
 
-/// Appends a collected row: its number, its anchor segment, the rows above
-/// it, then its columns; a column no segment matched is null. A text value
-/// that would take its column past what `i32` offsets address is stored as
-/// null and returned with its column name, the byte total it would have
-/// produced and the value itself, so row numbers stay aligned and nothing
-/// disappears unreported.
+/// How the cells of a row go into its table.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Push {
+    /// Every column takes its cell.
+    Cells,
+    /// The `loop` column, which follows `row`, takes this code of the row's
+    /// anchor loop, and the cells fill the other columns.
+    WithLoop(Coded),
+}
+
+/// The position of the `loop` column, after `row`, as the schema places it.
+const LOOP_AT: usize = 1;
+
+impl Push {
+    /// Appends `cells` to `table`: one per column, or one per column but
+    /// `loop`, which takes the code.
+    fn apply(self, table: &mut Table, cells: &[Cell<'_>]) -> Result<(), RowError> {
+        match self {
+            Push::Cells => table.push_row(cells),
+            Push::WithLoop(code) => table.push_row_with(cells, LOOP_AT, code),
+        }
+    }
+
+    /// The position in the cells of the table's column `column` (0-based);
+    /// `None` for the `loop` column, which takes no cell.
+    fn cell_of(self, column: usize) -> Option<usize> {
+        match self {
+            Push::Cells => Some(column),
+            Push::WithLoop(_) if column > LOOP_AT => Some(column - 1),
+            Push::WithLoop(_) => (column < LOOP_AT).then_some(column),
+        }
+    }
+}
+
+/// Appends a collected row: its number, its anchor loop when `push` carries
+/// it, its anchor segment, the rows above it, then its columns; a column no
+/// segment matched is null. A row its table refuses for another reason is
+/// returned as dropped whole. A text value that would take its column past
+/// what `i32` offsets address is stored as null and returned with its column
+/// name, the byte total it would have produced and the value itself, so row
+/// numbers stay aligned and nothing disappears unreported.
 pub(super) fn append(
     table: &mut Table,
     row: &Row,
+    push: Push,
     scratch: &mut Vec<Cell<'static>>,
 ) -> Vec<Dropped> {
     let index = |value: usize| i64::try_from(value).map_or(Cell::Null, Cell::Int64);
@@ -300,7 +362,7 @@ pub(super) fn append(
         .into_iter()
         .map_while(|_| None)
         .collect();
-    cells.reserve(2 + row.parents.len() + row.cells.len());
+    cells.reserve(3 + row.parents.len() + row.cells.len());
     cells.push(index(row.ordinal));
     cells.push(index(row.segment));
     cells.extend(
@@ -308,37 +370,88 @@ pub(super) fn append(
             .iter()
             .map(|parent| parent.map_or(Cell::Null, index)),
     );
-    cells.extend(row.cells.iter().map(|slot| match *slot {
-        Slot::Unset | Slot::Null => Cell::Null,
-        Slot::Bytes(start, end) => row.bytes.get(start..end).map_or(Cell::Null, Cell::Binary),
-        Slot::Int(value) => Cell::Int64(value),
-        Slot::Decimal(value) => Cell::Decimal128(value),
-        Slot::Date(value) => Cell::Date32(value),
-        Slot::Time(value) => Cell::Time32(value),
-    }));
-    let mut dropped = Vec::new();
-    // Every cell has its column's type, so only text can fail to fit; each
-    // retry nulls one cell, and nulls always fit.
-    while let Err(error) = table.push_row(&cells) {
-        let RowError::Cell {
-            column,
-            source: CellError::BinaryOverflow { bytes },
-            ..
-        } = error
-        else {
-            break;
-        };
-        let at = table.columns().iter().position(|(name, _)| *name == column);
-        let Some(cell) = at.and_then(|at| cells.get_mut(at)) else {
-            break;
-        };
-        let value = match std::mem::replace(cell, Cell::Null) {
-            Cell::Binary(value) => value.to_vec(),
-            _ => Vec::new(),
-        };
-        dropped.push((column, bytes, value));
-    }
+    cells.extend(row.cells.iter().map(|slot| slot.cell(&row.bytes)));
+    let dropped = push_or_drop(table, &mut cells, push);
     cells.clear();
     *scratch = cells.into_iter().map_while(|_| None).collect();
     dropped
+}
+
+/// Pushes `cells` as one row of `table`, as `push` says. A text value that
+/// would take its column past what `i32` offsets address is replaced by null
+/// and the push is tried again; each such value is returned with its column
+/// name and the byte total it would have produced, in the order they were
+/// dropped, and any other refusal drops the row, returned last.
+#[inline]
+fn push_or_drop(table: &mut Table, cells: &mut [Cell<'_>], push: Push) -> Vec<Dropped> {
+    // A row that fits, the usual case, costs one push and no allocation; the
+    // retries stay out of line.
+    match push.apply(table, cells) {
+        Ok(()) => Vec::new(),
+        Err(error) => drop_and_retry(table, cells, push, error),
+    }
+}
+
+/// The retries of [`push_or_drop`] after `error`, the first refusal.
+#[cold]
+fn drop_and_retry(
+    table: &mut Table,
+    cells: &mut [Cell<'_>],
+    push: Push,
+    error: RowError,
+) -> Vec<Dropped> {
+    let mut dropped = Vec::new();
+    let mut refused = Some(error);
+    // Each retry nulls the text cell that overflowed, and nulls always fit;
+    // a refusal of any other kind drops the row.
+    while let Some(error) = refused {
+        match overflowed(table, cells, push, error) {
+            Ok((column, bytes, cell)) => {
+                let value = take_text(cell);
+                dropped.push(Dropped::Value(column, bytes, value));
+            }
+            Err(error) => {
+                dropped.push(Dropped::Row(error));
+                break;
+            }
+        }
+        refused = push.apply(table, cells).err();
+    }
+    dropped
+}
+
+/// The cell of `cells` whose text overflowed its column, as `error` says,
+/// with the column's name and the byte total it would have reached; any
+/// other refusal comes back as it is.
+fn overflowed<'c, 'a>(
+    table: &Table,
+    cells: &'c mut [Cell<'a>],
+    push: Push,
+    error: RowError,
+) -> Result<(String, usize, &'c mut Cell<'a>), RowError> {
+    let RowError::Cell {
+        column,
+        source: CellError::BinaryOverflow { bytes },
+        ..
+    } = &error
+    else {
+        return Err(error);
+    };
+    let (column, bytes) = (column.clone(), *bytes);
+    let at = table.columns().iter().position(|(name, _)| *name == column);
+    match at
+        .and_then(|at| push.cell_of(at))
+        .and_then(|at| cells.get_mut(at))
+    {
+        Some(cell) => Ok((column, bytes, cell)),
+        None => Err(error),
+    }
+}
+
+/// The text of `cell`, which is left null.
+fn take_text(cell: &mut Cell<'_>) -> Vec<u8> {
+    match std::mem::replace(cell, Cell::Null) {
+        Cell::Binary(value) => value.to_vec(),
+        _ => Vec::new(),
+    }
 }

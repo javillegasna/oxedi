@@ -64,6 +64,11 @@ pub enum TableDefError {
         /// The name as written.
         name: String,
     },
+    /// A table name or `ref` is the name of the automatic `edges` table.
+    ReservedTable {
+        /// The name as written.
+        name: String,
+    },
     /// Another table already uses this `ref`.
     RefTaken {
         /// The `ref` as written.
@@ -109,6 +114,15 @@ pub enum TableDefError {
         second: String,
         /// The table names above each anchor loop.
         chains: Box<AnchorChains>,
+    },
+    /// The table above this one is anchored on loops of several names, whose
+    /// ordinals count apart, so a reference to one of its rows is not one
+    /// row.
+    ParentOfSeveralNames {
+        /// The table above.
+        parent: String,
+        /// The names of its anchor loops, in its order, each once.
+        loops: Vec<String>,
     },
     /// A column's `loop` is neither an anchor loop, a loop inside it nor a
     /// loop above it, for some anchor loop.

@@ -15,7 +15,7 @@ use oxedi_core::{
     document::Document,
     mask::Mask,
     process::Processor,
-    spec::Spec,
+    spec::{Spec, spec_schema},
     vocabulary::{DateMode, Phi},
 };
 
@@ -126,6 +126,42 @@ fn a_mask_keeps_the_shape_and_every_column_it_does_not_flag() {
             }
         },
     );
+}
+
+/// Loop names and ordinals are not patient data: under a mask, the `edges`
+/// table and, in every table, `row`, `segment` and each reference to a
+/// parent read as without one. The 835 files are covered by
+/// [`a_mask_keeps_the_shape_and_every_column_it_does_not_flag`], which
+/// compares every column the spec does not flag; this runs the 837P fixtures.
+#[test]
+fn a_mask_leaves_edges_and_identity_as_read() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    for (name, bytes, delims) in common::fixtures_837p_all() {
+        let spec = common::builtin_837p(name, &bytes, delims);
+        let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+        let (plain, _) = Processor::run(spec, &document, None);
+        let (masked, _) = Processor::run(spec, &document, Some(&mask));
+        let edges = common::edges(&plain);
+        assert!(!edges.is_empty(), "{name}: edges to compare");
+        assert_eq!(common::edges(&masked), edges, "{name}");
+        for schema in spec_schema(spec) {
+            let (before, after) = (named(&plain, &schema.name), named(&masked, &schema.name));
+            let identity = schema.columns.iter().filter(|column| {
+                column.parent.is_some() || column.name == "row" || column.name == "segment"
+            });
+            for column in identity {
+                for row in 0..before.len() {
+                    assert_eq!(
+                        cell_at(before, &column.name, row),
+                        cell_at(after, &column.name, row),
+                        "{name} {}.{} row {row}",
+                        schema.name,
+                        column.name
+                    );
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -428,9 +464,28 @@ fn cell_at<'t>(table: &'t Table, column: &str, row: usize) -> Option<Cell<'t>> {
         .get(row)
 }
 
+/// The position of the row of `table` whose `row` is `number`. A table's
+/// rows come in the order of their `row`, so a binary search finds it.
+fn position_of(table: &Table, number: i64) -> Option<usize> {
+    let row = |at| match cell_at(table, "row", at) {
+        Some(Cell::Int64(value)) => value,
+        _ => i64::MIN,
+    };
+    let (mut low, mut high) = (0, table.len());
+    while low < high {
+        let middle = low + (high - low) / 2;
+        if row(middle) < number {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    (low < table.len() && row(low) == number).then_some(low)
+}
+
 /// The unmasked seed of `row` of the table `index` of the spec: its own seed
 /// column, or that of the nearest table above it that has one, read at the
-/// row the reference column points to.
+/// row whose `row` the reference column holds.
 fn seed<'t>(spec: &Spec, plain: &'t Tables, index: usize, row: usize) -> Option<&'t [u8]> {
     let tables = spec.tables();
     let table = named(plain, &tables[index].name);
@@ -446,7 +501,7 @@ fn seed<'t>(spec: &Spec, plain: &'t Tables, index: usize, row: usize) -> Option<
             let Some(Cell::Int64(at)) = cell_at(table, &tables[above].reference, row) else {
                 return None;
             };
-            (above, usize::try_from(at).ok()?)
+            (above, position_of(named(plain, &tables[above].name), at)?)
         }
     };
     let column = &tables[owner].columns[tables[owner].phi_seed()?].0;

@@ -5,16 +5,16 @@ mod common;
 use std::collections::BTreeMap;
 
 use oxedi_core::{
-    column::{Cell, Column, Table},
+    column::{Cell, Column, ColumnData, Table, Tables},
     diagnostic::SnipLevel,
     document::Document,
     element::Element,
     process::Processor,
     segment::Segment,
-    spec::{LoopId, Spec},
+    spec::{EDGES_TABLE, LoopId, Spec, TableKind},
     spec_load::Version,
     tokenizer::Tokenizer,
-    tree::LoopTree,
+    tree::{LoopTree, Node},
 };
 
 /// Fed segment by segment from a tokenizer and drained after each
@@ -45,7 +45,7 @@ fn draining_after_each_transaction_adds_up_to_one_run_over_the_document() {
         drained.push(processor.take_tables());
 
         assert_eq!(incremental, diagnostics, "{name}");
-        assert_eq!(whole.len(), 5, "{name}");
+        assert_eq!(whole.len(), 6, "{name}");
         for table in &whole {
             let pieces: Vec<String> = drained
                 .iter()
@@ -115,9 +115,10 @@ fn row_counts_follow_the_segments_of_each_file() {
 }
 
 /// Every row's `segment` is captured by an instance of an anchor loop (its
-/// trigger, for a table without `segment`), and every row index of a table
-/// above points at the row of the instance that encloses that one, or is
-/// null when no instance of it does.
+/// trigger, for a table without `segment`), its `row` is that instance's
+/// ordinal (its 1-based position, for a table on a segment), and every
+/// reference to a table above holds the `row` of the instance that encloses
+/// that one, or is null when no instance of it does.
 #[test]
 fn every_row_points_at_its_anchor_and_at_the_rows_that_enclose_it() {
     let spec = Spec::builtin_835();
@@ -172,18 +173,30 @@ fn assert_rows_point_at_their_anchors(
         None
     };
     let (tables, _) = common::process(spec, bytes, delims, None);
-    for def in spec.tables() {
+    assert_edges_follow_the_tree(spec, name, &tables, nodes);
+    // Per table, the position of each row by its `row`, built once.
+    let positions: BTreeMap<&str, BTreeMap<usize, usize>> = tables
+        .iter()
+        .map(|table| {
+            let rows = (0..table.len()).filter_map(|at| Some((index_at(table, "row", at)?, at)));
+            (table.name(), rows.collect())
+        })
+        .collect();
+    for def in spec
+        .tables()
+        .iter()
+        .filter(|def| def.kind == TableKind::Declared)
+    {
         let table = tables.get(&def.name).unwrap();
         for row in 0..table.len() {
-            assert_eq!(
-                index_at(table, "row", row),
-                Some(row),
-                "{name}: {}",
-                def.name
-            );
             let at = index_at(table, "segment", row).unwrap();
             let node = owner[at].unwrap_or_else(|| panic!("{name}: segment #{at} is not captured"));
             let anchor = enclosing(node, &def.loops).unwrap();
+            let number = match def.segment {
+                None => nodes[anchor].ordinal,
+                Some(_) => Some(row + 1),
+            };
+            assert_eq!(index_at(table, "row", row), number, "{name}: {}", def.name);
             // An implicitly opened anchor captures no segment of its own: the
             // row's segment is the trigger of the descendant that needed it,
             // which the anchor records as `opened_by` and a descendant owns.
@@ -207,12 +220,10 @@ fn assert_rows_point_at_their_anchors(
                 let expected = enclosing(node, &parent.loops).and_then(|n| nodes[n].opened_by);
                 let found = index_at(table, &parent.reference, row).map(|r| {
                     let parent_rows = tables.get(&parent.name).unwrap();
-                    assert!(
-                        r < parent_rows.len(),
-                        "{name}: {} row {row} out of range",
-                        def.name
-                    );
-                    index_at(parent_rows, "segment", r).unwrap()
+                    let position = positions[parent.name.as_str()].get(&r);
+                    let position = position
+                        .unwrap_or_else(|| panic!("{name}: {} row {row}: no row {r}", def.name));
+                    index_at(parent_rows, "segment", *position).unwrap()
                 });
                 assert_eq!(
                     found, expected,
@@ -222,6 +233,26 @@ fn assert_rows_point_at_their_anchors(
             }
         }
     }
+}
+
+/// The `edges` table holds, in opening order, every loop instance that sits
+/// in another, named with its parent by loop name and ordinal as the tree
+/// numbers them.
+fn assert_edges_follow_the_tree(spec: &Spec, name: &str, tables: &Tables, nodes: &[Node]) {
+    let instance = |node: &Node| Some((spec.get(node.loop_id?).name.clone(), node.ordinal?));
+    let expected: Vec<String> = nodes
+        .iter()
+        .filter_map(|node| {
+            let (child, ordinal) = instance(node)?;
+            let (parent, at) = instance(&nodes[node.parent?.index()])?;
+            Some(format!("{child} | {ordinal} | {parent} | {at} | nesting"))
+        })
+        .collect();
+    let edges = tables.get(EDGES_TABLE).unwrap();
+    let found: Vec<String> = (0..edges.len())
+        .filter_map(|row| edges.render_row(row))
+        .collect();
+    assert_eq!(found, expected, "{name}: edges");
 }
 
 /// Every column of a table has the table's length; validity bitmaps and
@@ -238,32 +269,45 @@ fn columns_have_equal_lengths_and_arrow_buffers() {
                 assert_eq!(data.len(), rows, "{at}");
                 assert_eq!(data.validity().len(), rows, "{at}");
                 assert_eq!(data.validity().as_bytes().len(), rows.div_ceil(8), "{at}");
-                match data.column() {
-                    Column::Binary {
-                        offsets,
-                        data: bytes,
-                    } => {
-                        assert_eq!(offsets.len(), rows + 1, "{at}");
-                        assert_eq!(offsets.first(), Some(&0), "{at}");
-                        assert_eq!(
-                            offsets.last().map(|&end| end as usize),
-                            Some(bytes.len()),
-                            "{at}"
-                        );
-                        for row in 0..rows {
-                            assert!(offsets[row] <= offsets[row + 1], "{at}");
-                            if data.validity().get(row) == Some(false) {
-                                assert_eq!(offsets[row], offsets[row + 1], "{at}: null row {row}");
-                            }
-                        }
-                    }
-                    Column::Int64 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
-                    Column::Decimal128 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
-                    Column::Date32(values) | Column::Time32(values) => {
-                        assert_eq!(values.len(), rows, "{at}")
-                    }
+                assert_arrow_buffers(&at, rows, data);
+            }
+        }
+    }
+}
+
+/// The buffers of `data`, a column of `rows` rows, are laid out as Arrow
+/// expects; `at` names the column in a failure.
+fn assert_arrow_buffers(at: &str, rows: usize, data: &ColumnData) {
+    match data.column() {
+        Column::Binary {
+            offsets,
+            data: bytes,
+        } => {
+            assert_eq!(offsets.len(), rows + 1, "{at}");
+            assert_eq!(offsets.first(), Some(&0), "{at}");
+            assert_eq!(
+                offsets.last().map(|&end| end as usize),
+                Some(bytes.len()),
+                "{at}"
+            );
+            for row in 0..rows {
+                assert!(offsets[row] <= offsets[row + 1], "{at}");
+                if data.validity().get(row) == Some(false) {
+                    assert_eq!(offsets[row], offsets[row + 1], "{at}: null row {row}");
                 }
             }
+        }
+        Column::Int64 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
+        Column::Decimal128 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
+        Column::Date32(values) | Column::Time32(values) => {
+            assert_eq!(values.len(), rows, "{at}")
+        }
+        Column::Coded { codes, texts } => {
+            assert_eq!(codes.len(), rows, "{at}");
+            assert!(
+                codes.iter().all(|&code| (code as usize) < texts.len()),
+                "{at}"
+            );
         }
     }
 }

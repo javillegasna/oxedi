@@ -3,8 +3,11 @@
 //! The core lays its columns out as Arrow does (validity bitmap, `i32`
 //! offsets plus bytes, fixed-width values), so each buffer is handed to Arrow
 //! as it is: an Arrow `Buffer` that keeps the whole `Tables` alive through an
-//! `Arc` and points at the column's own allocation. Nothing is copied, and the
-//! tables stay readable from Rust (for `render`) while Arrow holds them.
+//! `Arc` and points at the column's own allocation, and the tables stay
+//! readable from Rust (for `render`) while Arrow holds them. Nothing is copied
+//! but a coded column (one code per row into a list of texts, such as loop
+//! names): each export writes its rows' texts into new offsets and bytes, and
+//! copies those into Arrow's buffers; its validity bitmap is shared.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -73,7 +76,8 @@ fn share(tables: &Arc<Tables>, table: usize, column: usize, part: Part) -> Buffe
 }
 
 /// The field metadata key that marks a reference column with the table it
-/// points at.
+/// points at; the column holds that table's `row`, the 1-based ordinal of
+/// the row's loop instance.
 const PARENT_KEY: &str = "oxedi.parent";
 
 /// The Arrow type of a column type, and the field metadata that keeps what
@@ -120,6 +124,7 @@ fn column_array(
             share(tables, table, column, Part::Offsets),
             share(tables, table, column, Part::Bytes),
         ],
+        Column::Coded { .. } => spelled(data)?,
         _ => vec![share(tables, table, column, Part::Values)],
     };
     let validity = (data.null_count() > 0).then(|| share(tables, table, column, Part::Validity));
@@ -129,6 +134,24 @@ fn column_array(
         .null_bit_buffer(validity)
         .build()?;
     Ok(make_array(array))
+}
+
+/// A coded column's rows as a binary column's offsets and bytes: the core
+/// keeps one code per row, and Arrow gets each row's text, so the column
+/// reads as every other binary column does.
+fn spelled(data: &ColumnData) -> Result<Vec<Buffer>, ArrowError> {
+    let spelled = data
+        .spelled()
+        .map_err(|err| ArrowError::InvalidArgumentError(err.to_string()))?;
+    match spelled.as_ref().map(ColumnData::column) {
+        Some(Column::Binary { offsets, data }) => Ok(vec![
+            Buffer::from_slice_ref(offsets),
+            Buffer::from_slice_ref(data),
+        ]),
+        _ => Err(ArrowError::InvalidArgumentError(
+            "a coded column did not spell out as binary".to_owned(),
+        )),
+    }
 }
 
 fn table_at(tables: &Tables, index: usize) -> Result<&Table, PyErr> {

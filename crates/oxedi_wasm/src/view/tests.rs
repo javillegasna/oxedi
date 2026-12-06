@@ -218,12 +218,20 @@ fn a_4010_file_uses_the_4010_spec() {
 }
 
 #[test]
-fn an_837p_file_uses_the_837p_spec_and_shows_no_table() {
+fn an_837p_file_uses_the_837p_spec_and_shows_only_the_edges_table() {
     let professional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~\
         GS*HC*SENDER*RECEIVER*20260101*1200*1*X*005010X222A1~ST*837*0001*005010X222A1~SE*2*0001~GE*1*1~IEA*1*000000001~";
     let view = view(professional).expect("view");
     assert_eq!(view.spec_version.as_deref(), Some("005010X222A1"));
-    assert!(view.tables.is_empty(), "{:?}", view.tables);
+    let [edges] = view.tables.as_slice() else {
+        panic!("{:?}", view.tables);
+    };
+    assert_eq!(edges.name, "edges");
+    let loops: Vec<&Option<String>> = edges.columns[0].values.iter().collect();
+    assert_eq!(
+        loops,
+        [&Some("group".to_string()), &Some("transaction".to_string())]
+    );
 }
 
 #[test]

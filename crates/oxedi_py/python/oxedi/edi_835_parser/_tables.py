@@ -126,39 +126,69 @@ def load(data):
     - an interchange without transactions gives one part with only its
       interchange rows.
     Any other ``ParseError`` (an opening segment that cannot be read, with
-    no mark before it) propagates."""
-    import pyarrow as pa
+    no mark before it) propagates.
 
+    The work runs in stages: find where parsing starts, parse, convert the
+    compat tables, leave out the interchange rows after a mark, then split
+    per transaction."""
     view = memoryview(data)
     trigger = interchange_trigger()
     start = opening(view, trigger)
-    bom = start is not None
+    body = view if start is None else view[start:]
     try:
-        result = parse(view[start:] if bom else data, spec=spec())
+        result = parse(body, spec=spec())
     except ParseError:
-        if not bom and bytes(view[:len(trigger)]) == trigger:
+        if start is None and bytes(view[:len(trigger)]) == trigger:
             raise
         return None, [{name: Rows.empty() for name in TABLES}]
-    tables = {name: _floats(pa.table(result.tables[name])) for name in result.tables}
-    padded = _padded(view[start:] if bom else view, result.document.delimiters)
-    arrow = unpad(result.document, result.diagnostics, tables, padded)
+    arrow = _arrow(result, body)
+    if start is not None:
+        arrow["rows_interchanges"] = arrow["rows_interchanges"].slice(0, 0)
+    return result.document, _per_transaction(arrow)
+
+
+def _arrow(result, body):
+    """The compat tables of ``result`` as Arrow tables, decimals as floats
+    and the cells the library strips unpadded; ``body`` is the parsed input."""
+    import pyarrow as pa
+
+    tables = {name: _floats(pa.table(result.tables[name])) for name in TABLES}
+    padded = _padded(body, result.document.delimiters)
+    return unpad(result.document, result.diagnostics, tables, padded)
+
+
+# The column each table is split on: the payment's own row, else the payment
+# it hangs from.
+_SPLIT_BY = {"rows_payments": "row"}
+
+
+def _per_transaction(arrow):
+    """One part per payment, each table limited to that payment's rows and
+    the interchange rows to its interchange; without payments, one part
+    with only the interchange rows."""
+    import pyarrow as pa
+
+    interchanges = arrow.pop("rows_interchanges")
     payments = arrow["rows_payments"]
-    interchanges = arrow["rows_interchanges"]
     if not payments.num_rows:
-        return result.document, [{
-            name: Rows(table if name == "rows_interchanges" and not bom else table.slice(0, 0))
-            for name, table in arrow.items()
-        }]
+        empty = {name: table.slice(0, 0) for name, table in arrow.items()}
+        return [_part(empty, interchanges)]
     keys = ints(payments.column("row"))
     split = {
-        name: _split(table, "row" if name == "rows_payments" else "payment", keys)
-        for name, table in arrow.items() if name != "rows_interchanges"
+        name: _split(table, _SPLIT_BY.get(name, "payment"), keys) for name, table in arrow.items()
     }
     rows = ints(interchanges.column("row"))
-    parts = []
-    for at, interchange in enumerate(ints(payments.column("interchange"))):
-        part = {name: Rows(tables[at]) for name, tables in split.items()}
-        own = interchanges.slice(0, 0) if bom else interchanges.filter(pa.array(rows == interchange))
-        part["rows_interchanges"] = Rows(own)
-        parts.append(part)
-    return result.document, parts
+    return [
+        _part(
+            {name: tables[at] for name, tables in split.items()},
+            interchanges.filter(pa.array(rows == interchange)),
+        )
+        for at, interchange in enumerate(ints(payments.column("interchange")))
+    ]
+
+
+def _part(tables, interchanges):
+    """One transaction's tables as ``Rows``, its interchange rows last."""
+    part = {name: Rows(table) for name, table in tables.items()}
+    part["rows_interchanges"] = Rows(interchanges)
+    return part

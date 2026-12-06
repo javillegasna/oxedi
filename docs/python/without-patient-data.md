@@ -36,6 +36,10 @@ so a token can be reproduced from the key. Two consequences follow:
 
 An empty value stays empty, and a missing value stays null.
 
+The ordinals are not masked: `row`, the reference columns (`payment`, `claim`, `service`) and the
+`edges` table read as they do without a mask, so the tables still join. They say how many
+claims and services a file holds and which sits in which, and nothing about the patient.
+
 The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from `DTM02`,
 `REF02`, `NM1` elements 3, 4 and 9, `CLP01`, `CLP07` or the reference of a `PLB` adjustment
 (the second component of each adjustment identifier, read into

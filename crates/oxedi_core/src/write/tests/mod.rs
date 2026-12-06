@@ -6,13 +6,15 @@
 //! (`remedy.rs`), of the cell a read-back names for a row that breaks a
 //! syntax rule (`read_back.rs`), of the syntax rules the plan refuses
 //! (`syntax.rs`) and of the loops under several parents it refuses
-//! (`parents.rs`). The writer itself is tested on parsed files in the crate's
+//! (`parents.rs`), and of the parent a read `edges` table gives an instance
+//! (`edges.rs`). The writer itself is tested on parsed files in the crate's
 //! `tests/write_*.rs`.
 
 use crate::message::ElementRef;
 use crate::spec::{Selector, Trigger};
 
 mod display;
+mod edges;
 mod envelope;
 mod layout;
 mod origin;

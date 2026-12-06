@@ -5,6 +5,7 @@ import threading
 import time
 from pathlib import Path
 
+import pyarrow as pa
 import pytest
 
 import oxedi
@@ -42,6 +43,23 @@ def test_one_batch_per_transaction():
     assert [len(b.tables["claims"]) for b in batches] == [1332, 1332, 1332, 0]
     # The group still says it holds one transaction; that is found at GE, after the last one.
     assert [[d.kind for d in b.diagnostics] for b in batches] == [[], [], [], ["ControlCountMismatch"]]
+
+
+def test_a_batch_holds_the_edges_of_the_instances_that_opened_in_it():
+    batches = list(oxedi.stream(read("balanced_5010_sample.txt"), by="2100"))
+    edges = [pa.table(batch.tables["edges"]).to_pylist() for batch in batches]
+    claim_edges = [
+        [(e["child_ordinal"], e["parent_ordinal"]) for e in rows if e["child_loop"] == b"2100"]
+        for rows in edges
+    ]
+    # Each claim edge arrives with its claim, naming the claim group (loop 2000) it sits in.
+    assert claim_edges == [[(1, 1), (2, 1)], [], [(3, 2), (4, 2)], [], []]
+    # The payment's row comes in the last batch; the edges that name it come before.
+    to_payment = [
+        [e["child_loop"] for e in rows if e["parent_loop"] == b"transaction"] for rows in edges
+    ]
+    assert to_payment == [[b"1000A", b"1000B", b"2000"], [b"2000"], [], [], []]
+    assert [len(batch.tables["payments"]) for batch in batches] == [0, 0, 0, 0, 1]
 
 
 def test_batches_render_as_the_whole_file_does():
@@ -97,8 +115,12 @@ def test_streaming_holds_one_transaction_not_the_file():
     # one transaction and parse holds every row and every segment's span.
     stream_beyond = stream["extra"] - stream["input"]
     parse_beyond = parse["extra"] - parse["input"]
-    # Measured over 20 runs: 8.03 to 8.34 MB beyond the input copy; the bound
-    # is that maximum plus 25 %, and parse holds four times more.
+    # What is measured: the peak resident set beyond the input copy while 20
+    # copies of the file stream, which holds the rows of one transaction (the
+    # edges included) and the room each table keeps for its next batch; 9.64
+    # to 9.68 MiB in the Linux sandbox (make sandbox). The bound of 10 MiB sits
+    # just above it, so streaming that held more than one transaction's rows,
+    # or kept room for more, fails; parse holds four times more.
     assert stream_beyond < 10 * mib, (parse, stream)
     assert parse_beyond > 4 * max(stream_beyond, mib), (parse, stream)
 
@@ -234,5 +256,5 @@ def test_the_batch_repr():
     (batch,) = list(oxedi.stream(read("emedny_sample.txt")))
     assert repr(batch) == (
         "Batch(tables=Tables(adjustments: 4 rows, claims: 3 rows, payments: 1 rows, "
-        "provider_adjustments: 0 rows, services: 10 rows), diagnostics=0)"
+        "provider_adjustments: 0 rows, services: 10 rows, edges: 18 rows), diagnostics=0)"
     )

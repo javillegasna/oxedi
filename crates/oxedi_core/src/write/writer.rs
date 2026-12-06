@@ -57,7 +57,9 @@ pub fn write_with_findings(
     envelope: &Envelope,
 ) -> Result<(Vec<u8>, Vec<Finding>), WriteError> {
     let plan = WritePlan::new(spec)?;
-    let data = bind(spec, tables)?;
+    // A given edges table is checked and fills the empty ancestor columns:
+    // rows are placed by their ancestor columns.
+    let (data, _lineage) = bind(spec, tables)?;
     let version = interchange_version(spec, envelope);
     let carries = version_carries_repetition(&version);
     let effective = for_spec(envelope, carries);

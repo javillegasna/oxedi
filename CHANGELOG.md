@@ -10,6 +10,24 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- Every spec lists an `edges` table, after its declared tables, and `edges` is reserved as a table
+  name and as a `ref`.
+- The `edges` table holds one row per loop instance with the instance it sits in: `child_loop`,
+  `child_ordinal`, `parent_loop`, `parent_ordinal` and `kind` (today always `nesting`); ordinals
+  count each loop name from 1 across the file; an interchange, which sits in nothing, has no row.
+- A table anchored on loops of several names has a `loop` column with each row's loop name, since
+  ordinals count each name apart. `loop` is reserved as a column name and as a `ref`. A table under
+  such a table is refused at load: its reference column could not tell the rows apart.
+- Writing checks an `edges` table given with the tables: a missing column, an unknown loop, an
+  unknown kind, an empty cell, an ordinal below 1, a parent the spec does not allow, an instance
+  with two parents, an edge naming a parent row the tables do not hold, or an edge that contradicts
+  a row's reference column is refused. The checks run in that order (the cells, the rows named,
+  the reference columns), and the first that fails names its first faulty row. An edge whose child
+  row is not given is left out, so rows can be dropped with the edges kept whole.
+- A table anchored on a loop and written with an `edges` table may leave its reference columns
+  empty: each row takes its parents from the edges; where both are given they must agree. A table
+  anchored on a segment (`adjustments`, `provider_adjustments`) keeps its reference columns: an
+  adjustment with an empty `service` is a claim-level adjustment, as before.
 - A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
   five X12 kinds. They are read, checked for form, checked against a file and written back.
   Package format 4 carries them.
@@ -68,6 +86,14 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
 
 ### Changed
+- **Breaking:** a table's `row` is the 1-based ordinal of its loop instance in the file (a table on a
+  segment numbers its rows from 1), and the reference columns (`payment`, `claim`, `service`) hold that
+  `row` of the row above; both counted from 0 before. Joins of a reference to the parent's `row` work
+  as before. Code that selects a row by its number (`pl.col("row") == 0`) adds 1; code that uses `row`
+  or a reference as a position in the table looks the row up by its `row` value instead. A table
+  written without its `row` column numbers its rows from 1, as reading does, and the rows below it
+  refer to them that way. Findings and errors name a position in a table as `row index N` and a
+  value of the column as `"row" N`.
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
   spec built on it, the 835 included, also defines the 837P's segments.
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

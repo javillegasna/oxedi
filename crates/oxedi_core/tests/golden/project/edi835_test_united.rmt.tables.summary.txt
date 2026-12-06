@@ -3,3 +3,4 @@ claims rows: 1332
 payments rows: 1
 provider_adjustments rows: 0
 services rows: 6192
+edges rows: 7578

@@ -8,10 +8,13 @@ use super::phi::compile_phi;
 use super::table_error::{AnchorChains, TableDefError};
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
-use crate::spec::{LoopId, ROW_COLUMN, Repeat, SEGMENT_COLUMN, Spec, TableDef};
+use crate::spec::{
+    AUTOMATIC_COLUMNS, EDGES_TABLE, LoopId, Repeat, Spec, TableDef, TableKind, edges_table,
+};
 
-/// Compiles the `tables` section against the loops of `spec`, then links
-/// every table to the tables above it.
+/// Compiles the `tables` section against the loops of `spec`, links every
+/// table to the tables above it, then appends the automatic `edges` table,
+/// which links no table and anchors on no loop.
 pub(super) fn compile_tables(
     spec: &Spec,
     defs: &BTreeMap<String, TableModel>,
@@ -21,7 +24,38 @@ pub(super) fn compile_tables(
         .map(|(name, def)| compile_table(spec, name, def))
         .collect::<Result<Vec<_>, _>>()?;
     link_tables(spec, &mut tables)?;
+    check_parents_of_one_name(spec, &tables)?;
+    tables.push(edges_table());
     Ok(tables)
+}
+
+/// Refuses a table under a table anchored on loops of several names: the
+/// ordinals of such a table's rows count each name apart, so the reference
+/// column of a table below could not tell its rows apart. A table further
+/// down sits under a table that this refuses, so each table's parent alone
+/// is checked: one look per table.
+fn check_parents_of_one_name(spec: &Spec, tables: &[TableDef]) -> Result<(), SpecError> {
+    let refused = tables.iter().find_map(|table| {
+        let parent = tables.get(table.parent?)?;
+        spec.anchors_several_names(parent)
+            .then_some((table, parent))
+    });
+    let Some((table, parent)) = refused else {
+        return Ok(());
+    };
+    let mut loops: Vec<String> = (parent.loops.iter())
+        .map(|&id| spec.loop_name(id).to_string())
+        .collect();
+    // The copies of one name are listed together.
+    loops.dedup();
+    Err(SpecError::BadTable {
+        table: table.name.clone(),
+        column: None,
+        reason: TableDefError::ParentOfSeveralNames {
+            parent: parent.name.clone(),
+            loops,
+        },
+    })
 }
 
 fn compile_table(spec: &Spec, name: &str, def: &TableModel) -> Result<TableDef, SpecError> {
@@ -65,6 +99,7 @@ impl<'a> TableBuild<'a> {
             columns: Vec::with_capacity(def.columns.len()),
             parent: None,
             ancestors: Vec::new(),
+            kind: TableKind::Declared,
             phi: Vec::new(),
             phi_seed: None,
             places: Vec::new(),
@@ -110,6 +145,11 @@ fn check_name(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     if build.name.is_empty() {
         return Err(build.fail(TableDefError::EmptyName { what: "table name" }));
     }
+    if build.name == EDGES_TABLE {
+        return Err(build.fail(TableDefError::ReservedTable {
+            name: build.name.to_string(),
+        }));
+    }
     Ok(())
 }
 
@@ -146,8 +186,11 @@ fn resolve_reference(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     if reference.is_empty() {
         return Err(build.fail(TableDefError::EmptyName { what: "ref" }));
     }
-    if reference == ROW_COLUMN || reference == SEGMENT_COLUMN {
+    if AUTOMATIC_COLUMNS.contains(&reference.as_str()) {
         return Err(build.fail(TableDefError::ReservedName { name: reference }));
+    }
+    if reference == EDGES_TABLE {
+        return Err(build.fail(TableDefError::ReservedTable { name: reference }));
     }
     build.table.reference = reference;
     Ok(())

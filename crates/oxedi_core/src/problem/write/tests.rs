@@ -49,12 +49,12 @@ fn every_piece_says_its_branches_in_full() {
         ),
         (
             reference(Some(7)),
-            "refers to row 7, which table \"claims\" lacks",
+            "refers to \"row\" 7, which table \"claims\" lacks",
         ),
         (reference(None), "is null"),
         (
             ReadBackOrigin(Some(&row)).to_string(),
-            "table \"claims\" row 3",
+            "table \"claims\" row index 3",
         ),
         (ReadBackOrigin(None).to_string(), "the written file"),
         (count(1), "1 finding"),
@@ -66,4 +66,139 @@ fn every_piece_says_its_branches_in_full() {
     for (text, expected) in cases {
         assert_eq!(text, expected);
     }
+}
+
+#[test]
+fn edge_errors_display_their_full_text() {
+    use crate::spec::EdgeColumn;
+    use crate::write::{EdgeFault, WriteError};
+    let edge = |row, fault| WriteError::Edge { row, fault }.to_string();
+    let first = "the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns):";
+    let cases = [
+        (
+            edge(
+                5,
+                EdgeFault::Null {
+                    column: EdgeColumn::ParentOrdinal,
+                },
+            ),
+            "table \"edges\" row index 5: column \"parent_ordinal\" is null; an edge names its child and its parent: fill it, or drop the row",
+        ),
+        (
+            edge(
+                6,
+                EdgeFault::NotAnOrdinal {
+                    column: EdgeColumn::ChildOrdinal,
+                    value: 0,
+                },
+            ),
+            "table \"edges\" row index 6: column \"child_ordinal\" is 0; ordinals count from 1: write the instance's ordinal",
+        ),
+        (
+            edge(
+                6,
+                EdgeFault::UnknownLoop {
+                    column: EdgeColumn::ChildLoop,
+                    name: b"2999".to_vec(),
+                },
+            ),
+            "table \"edges\" row index 6: column \"child_loop\" names loop \"2999\", which the spec does not define: name one of its loops",
+        ),
+        (
+            edge(
+                0,
+                EdgeFault::UnknownKind {
+                    value: b"sibling".to_vec(),
+                },
+            ),
+            "table \"edges\" row index 0: column \"kind\" is \"sibling\"; the only kind is \"nesting\": write \"nesting\"",
+        ),
+        (
+            edge(
+                6,
+                EdgeFault::NotAParent {
+                    child: "2110".into(),
+                    parent: "transaction".into(),
+                    parents: vec!["2100".into()],
+                },
+            ),
+            "table \"edges\" row index 6: loop \"2110\" does not sit in loop \"transaction\" in the spec, only in \"2100\": name the instance it sits in",
+        ),
+        (
+            edge(
+                0,
+                EdgeFault::NotAParent {
+                    child: "interchange".into(),
+                    parent: "group".into(),
+                    parents: Vec::new(),
+                },
+            ),
+            "table \"edges\" row index 0: loop \"interchange\" does not sit in loop \"group\" in the spec, which puts it in no loop: drop the row",
+        ),
+        (
+            edge(
+                14,
+                EdgeFault::DuplicateChild {
+                    loop_name: "2110".into(),
+                    ordinal: 1,
+                    first: 6,
+                },
+            ),
+            "table \"edges\" row index 14: instance \"2110\"#1 already has its parent in row index 6; an instance has one parent: drop one of the rows",
+        ),
+        (
+            edge(
+                9,
+                EdgeFault::NoSuchRow {
+                    loop_name: "2100".into(),
+                    ordinal: 7,
+                    table: "claims".into(),
+                },
+            ),
+            "table \"edges\" row index 9: column \"parent_ordinal\" names \"2100\"#7, but table \"claims\" has no row whose \"row\" is 7: give that row, drop the edge, or leave the edges table out",
+        ),
+        (
+            edge(
+                9,
+                EdgeFault::Contradicts {
+                    table: "services".into(),
+                    table_row: 2,
+                    column: "claim".into(),
+                    value: 2,
+                    edges: 1,
+                },
+            ),
+            "the edges from table \"edges\" row index 9 lead table \"services\" row index 2 to \"claim\" 1, but its column \"claim\" is 2: make them agree, or leave the column empty to take the edges' value",
+        ),
+    ];
+    for (text, expected) in cases {
+        assert_eq!(text, format!("{first} {expected}"));
+    }
+    let long = edge(
+        3,
+        EdgeFault::UnknownLoop {
+            column: EdgeColumn::ParentLoop,
+            name: [b'x'; 40].to_vec(),
+        },
+    );
+    assert_eq!(
+        long,
+        format!(
+            "{first} table \"edges\" row index 3: column \"parent_loop\" names loop \"{}\"..., which the spec does not define: name one of its loops",
+            "x".repeat(32)
+        )
+    );
+    let missing = WriteError::EdgesColumnMissing {
+        column: EdgeColumn::Kind,
+    };
+    assert_eq!(
+        missing.to_string(),
+        "table \"edges\" has no column \"kind\"; its columns are \"child_loop\", \"child_ordinal\", \"parent_loop\", \"parent_ordinal\", \"kind\": add the column, or leave the edges table out"
+    );
+    assert!(std::error::Error::source(&missing).is_none());
+    let error = WriteError::Edge {
+        row: 0,
+        fault: EdgeFault::UnknownKind { value: Vec::new() },
+    };
+    assert!(std::error::Error::source(&error).is_none());
 }

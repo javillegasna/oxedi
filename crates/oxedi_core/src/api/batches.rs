@@ -68,6 +68,12 @@ pub(super) fn innermost_envelope(spec: &Spec) -> Option<LoopId> {
 }
 
 /// The tables and diagnostics produced since the previous batch.
+///
+/// Its `edges` table holds the edges of the loop instances that opened since
+/// the previous batch. An edge's parent opened in the same batch or an
+/// earlier one, so the edges of a batch and of those before it name every
+/// parent; the parent's own data row may come in a later batch, since a row
+/// is appended when its instance closes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Batch {
     /// The rows appended since the previous batch.
@@ -85,6 +91,8 @@ impl Batch {
 
 /// Reads a stream and yields a batch each time an instance of the chosen loop
 /// closes, and one more at the end when it holds a row or a diagnostic.
+/// Joined in order, the batches hold the rows, edges and diagnostics of one
+/// run over the whole stream; [`Batch`] says which edges each one carries.
 /// `G` is the type that holds a given spec.
 #[derive(Debug)]
 pub struct Batches<'a, G = Arc<Spec>> {

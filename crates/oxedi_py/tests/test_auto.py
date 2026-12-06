@@ -53,18 +53,18 @@ def builtin_837p() -> oxedi.Spec:
     return oxedi.Spec.from_packages(top, packages)
 
 
-def test_an_837p_file_reads_with_the_837p_built_in_and_has_no_tables_yet(tmp_path):
+def test_an_837p_file_reads_with_the_837p_built_in_and_has_only_the_edges_table(tmp_path):
     path = tmp_path / "claims.837"
     path.write_bytes(PROFESSIONAL)
     for result in (oxedi.parse(PROFESSIONAL), oxedi.parse_file(path)):
         assert result.spec.to_json() == builtin_837p().to_json()
-        assert result.tables.keys() == []
+        assert result.tables.keys() == ["edges"]
         with pytest.raises(KeyError):
             result.tables["claims"]
     assert oxedi.parse_document(PROFESSIONAL)[1].to_json() == builtin_837p().to_json()
     for batch in oxedi.stream(PROFESSIONAL):
         assert batch.tables.spec.to_json() == builtin_837p().to_json()
-        assert batch.tables.keys() == []
+        assert batch.tables.keys() == ["edges"]
 
 
 VERSIONS = {oxedi.Version.V5010: '"005010X221A1"', oxedi.Version.V4010: '"004010X091A1", "004010X091", "004010"'}

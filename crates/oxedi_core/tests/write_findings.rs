@@ -10,7 +10,7 @@ use oxedi_core::{
     delimiters::Delimiters,
     document::Document,
     process::Processor,
-    spec::Spec,
+    spec::{EDGES_TABLE, Spec},
     spec_load::Version,
     value::ColumnType,
 };
@@ -75,6 +75,16 @@ fn set<'a>(tables: &'a Tables, table: &str, column: &str, row: usize, cell: Cell
             old
         }
     })
+}
+
+/// The tables without the `edges` table read with them. A test that moves a
+/// row under another parent, or renumbers a parent, changes its reference
+/// columns and leaves the edges as read; given together, the writer refuses
+/// the edges that contradict them before it reports the finding the test is
+/// about.
+fn without_edges(mut tables: Tables) -> Tables {
+    assert!(tables.remove(EDGES_TABLE).is_some());
+    tables
 }
 
 fn findings(result: Result<Vec<u8>, WriteError>) -> Vec<String> {
@@ -192,7 +202,7 @@ fn a_value_holding_a_delimiter_is_a_finding() {
     assert_eq!(
         findings(write(&spec, &edited, &envelope())),
         vec![
-            "table \"claims\" row 0 column \"claim_id\" writes CLP01 with \"A*B\", which holds the element separator \"*\"; a value cannot hold the interchange's delimiters"
+            "table \"claims\" row index 0 column \"claim_id\" writes CLP01 with \"A*B\", which holds the element separator \"*\"; a value cannot hold the interchange's delimiters"
         ]
     );
     let mut envelope = envelope();
@@ -274,7 +284,7 @@ fn a_value_holding_the_repetition_separator_is_a_finding_with_a_release_characte
     assert_eq!(
         found.iter().map(ToString::to_string).collect::<Vec<_>>(),
         vec![
-            "table \"claims\" row 0 column \"claim_id\" writes CLP01 with \"A^B\", which holds the repetition separator \"^\"; a value cannot hold the interchange's delimiters"
+            "table \"claims\" row index 0 column \"claim_id\" writes CLP01 with \"A^B\", which holds the repetition separator \"^\"; a value cannot hold the interchange's delimiters"
         ]
     );
 }
@@ -300,6 +310,7 @@ fn the_release_character_is_checked() {
 #[test]
 fn references_to_no_row_and_rows_out_of_order_are_findings() {
     let (spec, tables) = emedny();
+    let tables = without_edges(tables);
     let lost = set(&tables, "services", "claim", 0, Cell::Int64(99));
     let lost = set(&lost, "adjustments", "claim", 0, Cell::Null);
     let lost = set(&lost, "adjustments", "service", 0, Cell::Null);
@@ -307,8 +318,8 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
     assert_eq!(
         &found[..2],
         [
-            "table \"adjustments\" row 0 column \"claim\" is null, so the row has no place in the file",
-            "table \"services\" row 0 column \"claim\" refers to row 99, which table \"claims\" lacks, so the row has no place in the file",
+            "table \"adjustments\" row index 0 column \"claim\" is null, so the row has no place in the file",
+            "table \"services\" row index 0 column \"claim\" refers to \"row\" 99, which table \"claims\" lacks, so the row has no place in the file",
         ]
     );
     // The last service (of the last claim) listed first.
@@ -318,21 +329,37 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
     let moved = rebuild(&tables, "services", Some(&order), |_, _, cell| cell);
     let found = findings(write(&spec, &moved, &envelope()));
     // It is written first among its claim's (the last claim), after the
-    // services of the claims before, the last of them at row 6.
+    // services of the claims before, the last of them at row index 6.
     assert_eq!(
         found[0],
-        "table \"services\" row 0 (column \"claim\" = 2) is written after row 6; the rows of one parent must be together and in their parents' order"
+        "table \"services\" row index 0 (column \"claim\" = 3) is written after row index 6; the rows of one parent must be together and in their parents' order"
     );
 }
 
 #[test]
 fn two_rows_with_one_row_number_are_a_finding() {
     let (spec, tables) = emedny();
-    let twice = set(&tables, "claims", "row", 1, Cell::Int64(0));
+    let twice = without_edges(set(&tables, "claims", "row", 1, Cell::Int64(1)));
     let found = findings(write(&spec, &twice, &envelope()));
     assert_eq!(
         found[0],
-        "table \"claims\" row 1 carries row number 0, which row 0 already carries; references to it are ambiguous"
+        "table \"claims\" row index 1 carries \"row\" 1, which row index 0 already carries; references to it are ambiguous"
+    );
+}
+
+#[test]
+fn an_empty_row_number_takes_its_position_from_1_and_may_collide_with_a_given_one() {
+    let (spec, tables) = emedny();
+    // Row index 1 without its number takes 2, its position plus 1, which no
+    // other row carries.
+    let empty = without_edges(set(&tables, "claims", "row", 1, Cell::Null));
+    assert!(write(&spec, &empty, &envelope()).is_ok());
+    // Row index 0 carrying 2 collides with it.
+    let taken = set(&empty, "claims", "row", 0, Cell::Int64(2));
+    let found = findings(write(&spec, &taken, &envelope()));
+    assert_eq!(
+        found[0],
+        "table \"claims\" row index 1 carries \"row\" 2, which row index 0 already carries; references to it are ambiguous"
     );
 }
 
@@ -340,7 +367,7 @@ fn two_rows_with_one_row_number_are_a_finding() {
 /// PER01 `BL`, which the 4010 guide's list (`CX`) leaves out.
 fn contact_finding(segment: usize) -> String {
     format!(
-        "table \"payments\" row 0: SNIP 2 · element PER01 (contact_function_code) is not the one code the spec lists for it (\"CX\") · segment #{segment}, element 1 · at interchange#1/group#1/transaction#1/1000A#1 · datum \"BL\""
+        "table \"payments\" row index 0: SNIP 2 · element PER01 (contact_function_code) is not the one code the spec lists for it (\"CX\") · segment #{segment}, element 1 · at interchange#1/group#1/transaction#1/1000A#1 · datum \"BL\""
     )
 }
 
@@ -413,7 +440,7 @@ fn a_date_without_a_four_digit_year_is_not_writable() {
     let found = findings(write(&spec, &edited, &envelope()));
     assert_eq!(
         found[0],
-        "table \"payments\" row 0 column \"payment_date\" holds 10183-09-21, which BPR16 cannot hold: a date needs a year from 1 to 9999"
+        "table \"payments\" row index 0 column \"payment_date\" holds 10183-09-21, which BPR16 cannot hold: a date needs a year from 1 to 9999"
     );
 }
 
@@ -431,7 +458,7 @@ fn strict_writing_refuses_what_allow_findings_writes() {
     assert_eq!(
         refused,
         vec![
-            "table \"payments\" row 0 column \"total_payment_amount\": SNIP 3 · balancing rule \"transaction_balance\" fails in loop \"transaction\" opened at segment #2: BPR02 of transaction \"financial_information\" is 1.00, but sum of CLP04 of 2100 \"claim_payment_information\" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction \"provider_adjustment\" adds up to 45.75 (off by -44.75); read from segments #3, #13, #30, #40 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum \"1\""
+            "table \"payments\" row index 0 column \"total_payment_amount\": SNIP 3 · balancing rule \"transaction_balance\" fails in loop \"transaction\" opened at segment #2: BPR02 of transaction \"financial_information\" is 1.00, but sum of CLP04 of 2100 \"claim_payment_information\" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction \"provider_adjustment\" adds up to 45.75 (off by -44.75); read from segments #3, #13, #30, #40 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum \"1\""
         ]
     );
     let (bytes, allowed) = write_with_findings(&spec, &off, &envelope()).unwrap();
@@ -457,7 +484,7 @@ fn a_required_loop_without_data_is_written_and_its_gaps_reported() {
     let found: Vec<String> = found.iter().map(ToString::to_string).collect();
     assert!(
         found.iter().any(|f| f.starts_with(
-            "table \"payments\" row 0 column \"payee_name\": SNIP 2 · required element N102"
+            "table \"payments\" row index 0 column \"payee_name\": SNIP 2 · required element N102"
         )),
         "{found:#?}"
     );
@@ -472,7 +499,7 @@ fn tables_and_delimiters_that_do_not_fit_are_errors() {
     let stray = Tables::new(vec![Table::new("notes", Vec::new())]);
     assert_eq!(
         error(&stray, &envelope()),
-        "table \"notes\" is not a table of the spec; its tables are \"adjustments\", \"claims\", \"payments\", \"provider_adjustments\", \"services\""
+        "table \"notes\" is not a table of the spec; its tables are \"adjustments\", \"claims\", \"payments\", \"provider_adjustments\", \"services\", \"edges\""
     );
     let extra = Tables::new(vec![Table::new(
         "claims",
@@ -521,7 +548,7 @@ fn a_finding_names_where_its_value_came_from() {
     };
     assert_eq!(
         origin.as_ref().unwrap().to_string(),
-        "table \"claims\" row 0 column \"claim_status\""
+        "table \"claims\" row index 0 column \"claim_status\""
     );
     assert_eq!(diagnostic.element, Some(2));
 }
@@ -539,7 +566,7 @@ fn a_null_header_number_is_reported_on_its_column() {
     let found = findings(write(&spec, &null, &envelope()));
     assert!(
         found[0].starts_with(
-            "table \"claims\" row 0 column \"header_number\": SNIP 2 · required element LX01"
+            "table \"claims\" row index 0 column \"header_number\": SNIP 2 · required element LX01"
         ),
         "{found:#?}"
     );
@@ -559,7 +586,7 @@ fn a_missing_occurrence_names_the_row_that_opened_its_instance() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
         found[0].starts_with(
-            "table \"claims\" row 0: SNIP 2 · loop \"2100\" opened at segment #13 closed without its required occurrence \"patient_name\""
+            "table \"claims\" row index 0: SNIP 2 · loop \"2100\" opened at segment #13 closed without its required occurrence \"patient_name\""
         ),
         "{found:#?}"
     );
@@ -641,12 +668,13 @@ fn a_5010_interchange_needs_a_repetition_separator() {
 #[test]
 fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
     let (spec, tables) = emedny();
+    let tables = without_edges(tables);
     let edited = set(&tables, "services", "payment", 0, Cell::Int64(5));
     let found = findings(write(&spec, &edited, &envelope()));
     assert_eq!(
         found,
         vec![
-            "table \"services\" row 0 column \"payment\" is 5, but the row it belongs to by column \"claim\", row 0 of table \"claims\", has \"payment\" 0"
+            "table \"services\" row index 0 column \"payment\" is 5, but the row it belongs to by column \"claim\", row index 0 of table \"claims\", has \"payment\" 1"
         ]
     );
     // An adjustment of a service under claim 0 that names claim 1.
@@ -662,7 +690,7 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
     let found = findings(write(&spec, &edited, &envelope()));
     assert!(
         found[0].starts_with(&format!(
-            "table \"adjustments\" row {at} column \"claim\" is {}, but the row it belongs to by column \"service\"",
+            "table \"adjustments\" row index {at} column \"claim\" is {}, but the row it belongs to by column \"service\"",
             claim + 1
         )),
         "{found:#?}"
@@ -672,31 +700,32 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
 #[test]
 fn two_payments_write_two_transactions_with_their_own_counts() {
     let (spec, tables) = emedny();
-    let row_of = |at: usize| Cell::Int64(i64::try_from(at).unwrap());
-    // A second payment, and the last claim (row 2) with its rows moved to it.
+    let tables = without_edges(tables);
+    let row_of = |at: usize| Cell::Int64(i64::try_from(at + 1).unwrap());
+    // A second payment, and the last claim (`row` 3) with its rows moved to it.
     let two = rebuild(&tables, "payments", Some(&[0, 0]), |name, at, cell| {
         if name == "row" { row_of(at) } else { cell }
     });
     let claim_of = |tables: &Tables, table: &str, row: usize| {
-        tables.get(table).unwrap().column("claim").unwrap().get(row) == Some(Cell::Int64(2))
+        tables.get(table).unwrap().column("claim").unwrap().get(row) == Some(Cell::Int64(3))
     };
     let moved = rebuild(&two, "claims", None, |name, at, cell| {
         if name == "payment" && at == 2 {
-            Cell::Int64(1)
+            Cell::Int64(2)
         } else {
             cell
         }
     });
     let moved = rebuild(&moved, "services", None, |name, at, cell| {
         if name == "payment" && claim_of(&tables, "services", at) {
-            Cell::Int64(1)
+            Cell::Int64(2)
         } else {
             cell
         }
     });
     let moved = rebuild(&moved, "adjustments", None, |name, at, cell| {
         if name == "payment" && claim_of(&tables, "adjustments", at) {
-            Cell::Int64(1)
+            Cell::Int64(2)
         } else {
             cell
         }
@@ -719,7 +748,7 @@ fn two_payments_write_two_transactions_with_their_own_counts() {
             .map(|(name, _)| match name.as_str() {
                 "row" => row_of(at),
                 "segment" => Cell::Int64(1),
-                "payment" => Cell::Int64(0),
+                "payment" => Cell::Int64(1),
                 "provider_id" => Cell::Binary(b"P1"),
                 "fiscal_period_date" => Cell::Date32(19_723),
                 "reason_code" => Cell::Binary(&reason[..]),

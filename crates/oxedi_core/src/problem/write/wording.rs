@@ -7,7 +7,7 @@
 
 use std::fmt;
 
-use crate::problem::text::render_names;
+use crate::problem::text::{RowValue, render_names};
 
 use crate::write::ValueOrigin;
 
@@ -80,14 +80,19 @@ impl fmt::Display for Matches<'_> {
     }
 }
 
-/// A row reference of a column: the row it names in the parent table, or
-/// that it is null.
+/// A row reference of a column: the `row` value it names in the parent
+/// table, or that it is null.
 pub(super) struct Reference<'a>(pub(super) Option<i64>, pub(super) &'a str);
 
 impl fmt::Display for Reference<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.0 {
-            Some(value) => write!(f, "refers to row {value}, which table {:?} lacks", self.1),
+            Some(value) => write!(
+                f,
+                "refers to {}, which table {:?} lacks",
+                RowValue(value),
+                self.1
+            ),
             None => f.write_str("is null"),
         }
     }

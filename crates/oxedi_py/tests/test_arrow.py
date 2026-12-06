@@ -30,7 +30,7 @@ def test_polars_reads_a_table_with_its_rows_and_types():
     assert claims.schema["charge_amount"] == pl.Decimal(38, 2)
     assert claims.schema["statement_from"] == pl.Date
     first = claims.row(0, named=True)
-    assert (first["row"], first["segment"], first["charge_amount"]) == (0, 19, Decimal("85.00"))
+    assert (first["row"], first["segment"], first["charge_amount"]) == (1, 19, Decimal("85.00"))
     assert first["statement_from"] is None
 
 

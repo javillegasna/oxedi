@@ -15,3 +15,4 @@ rows_references rows: 0
 rows_remarks rows: 1098
 rows_service_amounts rows: 0
 rows_service_dates rows: 1778
+edges rows: 3078

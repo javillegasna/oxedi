@@ -58,7 +58,12 @@ The writer uses the spec that parsed the tables, else the built-in 5010 spec.
 ## Know what is written
 
 - A table you leave out has no rows. A column you leave out is null.
-- Rows nest by their `payment`, `claim` and `service` columns, the row number of their parent.
+- Rows nest by their `payment`, `claim` and `service` columns, the `row` (from 1) of their parent.
+- `result.tables` also holds `edges`. Written with the other tables, it fills an empty reference
+  column of `claims` and `services` (`adjustments` keep theirs as given) and is checked against
+  the filled ones. Leave it out to write by the reference columns
+  alone, for example after you change a reference or renumber a parent row. See
+  [Writing from your own tables](own-tables.md#let-the-edges-fill-the-references).
 - Only what the tables hold is written. Segments no column reads are left out, for example the
   payer's `PER*CX` or the bank details of `BPR`.
 

@@ -330,6 +330,13 @@ fn write_error_kinds() {
         },
         WriteError::Unreadable(DocumentError::Size(SizeError { len: 1 })),
         WriteError::Findings(Vec::new()),
+        WriteError::EdgesColumnMissing {
+            column: crate::spec::EdgeColumn::Kind,
+        },
+        WriteError::Edge {
+            row: 0,
+            fault: crate::write::EdgeFault::UnknownKind { value: Vec::new() },
+        },
     ];
     let kinds: Vec<&str> = errors.iter().map(Problem::kind).collect();
     assert_eq!(
@@ -343,8 +350,74 @@ fn write_error_kinds() {
             "DelimiterNotAllowed",
             "NoRepetition",
             "Unreadable",
-            "Findings"
+            "Findings",
+            "EdgesColumnMissing",
+            "Edge"
         ]
+    );
+}
+
+#[test]
+fn an_edge_error_points_at_its_cell_of_the_edges_table() {
+    use crate::spec::EdgeColumn;
+    use crate::write::EdgeFault;
+    let faults = [
+        EdgeFault::UnknownLoop {
+            column: EdgeColumn::ChildLoop,
+            name: b"2999".to_vec(),
+        },
+        EdgeFault::UnknownKind { value: Vec::new() },
+        EdgeFault::NotAParent {
+            child: "2110".into(),
+            parent: "transaction".into(),
+            parents: Vec::new(),
+        },
+        EdgeFault::DuplicateChild {
+            loop_name: "2110".into(),
+            ordinal: 1,
+            first: 0,
+        },
+        EdgeFault::NoSuchRow {
+            loop_name: "2100".into(),
+            ordinal: 7,
+            table: "claims".into(),
+        },
+        EdgeFault::Contradicts {
+            table: "services".into(),
+            table_row: 2,
+            column: "claim".into(),
+            value: 2,
+            edges: 1,
+        },
+    ];
+    let errors = faults.map(|fault| WriteError::Edge { row: 6, fault });
+    let places: Vec<Place<'_>> = errors.iter().map(Problem::place).collect();
+    let cell = |column| Place::Cell {
+        table: "edges",
+        row: Some(6),
+        column,
+    };
+    assert_eq!(
+        places,
+        [
+            cell(Some("child_loop")),
+            cell(Some("kind")),
+            cell(Some("parent_loop")),
+            cell(None),
+            cell(Some("parent_ordinal")),
+            cell(None)
+        ]
+    );
+    let missing = WriteError::EdgesColumnMissing {
+        column: EdgeColumn::Kind,
+    };
+    assert_eq!(
+        missing.place(),
+        Place::Cell {
+            table: "edges",
+            row: None,
+            column: Some("kind"),
+        }
     );
 }
 

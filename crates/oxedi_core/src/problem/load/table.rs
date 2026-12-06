@@ -4,6 +4,7 @@ use std::fmt;
 
 use super::table_chain::{Declared, render_chain};
 use crate::message::ElementRef;
+use crate::problem::text::render_names;
 use crate::spec_load::TableDefError;
 
 impl fmt::Display for TableDefError {
@@ -26,6 +27,10 @@ impl fmt::Display for TableDefError {
             TableDefError::ReservedName { name } => {
                 write!(f, "the name {name:?} is taken by an automatic column")
             }
+            TableDefError::ReservedTable { name } => write!(
+                f,
+                "the name {name:?} is taken by the automatic table that links each loop instance to its parent; choose another name"
+            ),
             TableDefError::RefTaken { name, table } => {
                 write!(f, "\"ref\" {name:?} is already used by table {table:?}")
             }
@@ -58,6 +63,11 @@ impl fmt::Display for TableDefError {
                 "anchor loops {first:?} and {second:?} sit under tables that are not one chain: {first:?} under {}, {second:?} under {}",
                 render_chain(&chains.first),
                 render_chain(&chains.second)
+            ),
+            TableDefError::ParentOfSeveralNames { parent, loops } => write!(
+                f,
+                "table {parent:?} above it anchors loops of several names ({}), whose ordinals count apart, so its reference column cannot tell its rows apart; anchor {parent:?} on loops of one name",
+                render_names(loops)
             ),
             TableDefError::UnrelatedLoop { loop_name, anchor } => write!(
                 f,

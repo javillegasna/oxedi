@@ -232,6 +232,14 @@ fn cell_errors_display_the_column_and_the_cell() {
         CellError::BinaryOverflow { bytes: 2147483650 }.to_string(),
         "a binary column holds at most 2147483647 bytes; this value would bring it to 2147483650"
     );
+    assert_eq!(
+        CellError::NotListed {
+            texts: 2,
+            value: "\"2200\"".into()
+        }
+        .to_string(),
+        "a coded binary column holds only the 2 texts it lists, and \"2200\" is none of them; give one of its texts, or build the table with a binary column"
+    );
 }
 
 #[test]
@@ -338,7 +346,7 @@ fn a_table_renders_its_title_header_and_rows() {
     let empty = Table::new("adjustments", [("n".to_string(), ColumnType::Date32)]);
     assert_eq!(empty.render_row(0), None);
     assert_eq!(
-        Tables::new(vec![claims, empty]).to_string(),
+        Tables::new(vec![empty, claims]).to_string(),
         "## adjustments (rows: 0)\nn: date32\n\n\
          ## claims (rows: 2)\nid: binary | charge: decimal128(38, 2)\nA1 | -12.50\n∅ | ∅\n\n"
     );
@@ -360,12 +368,14 @@ fn taking_rows_leaves_an_empty_table_with_the_same_columns() {
 }
 
 #[test]
-fn tables_are_ordered_by_name() {
+fn tables_keep_the_order_given() {
     let tables = Tables::new(vec![Table::new("services", []), Table::new("claims", [])]);
     let names: Vec<&str> = tables.iter().map(Table::name).collect();
-    assert_eq!(names, vec!["claims", "services"]);
+    assert_eq!(names, vec!["services", "claims"]);
     assert_eq!(tables.get("services").map(Table::name), Some("services"));
     assert_eq!(tables.len(), 2);
+    let sorted = Tables::new(vec![Table::new("claims", []), Table::new("services", [])]);
+    assert_ne!(tables, sorted);
 }
 
 proptest! {
@@ -434,5 +444,216 @@ fn removing_a_table_moves_it_out_and_keeps_the_others_in_order() {
     );
     assert_eq!(tables.remove("payments"), None);
     let names: Vec<&str> = tables.iter().map(Table::name).collect();
-    assert_eq!(names, vec!["claims", "services"]);
+    assert_eq!(names, vec!["services", "claims"]);
+}
+
+/// A table of a coded column over `head` and `claim`, and an integer column.
+fn coded_table() -> Table {
+    let texts: std::sync::Arc<[Box<[u8]>]> = [&b"head"[..], b"claim"]
+        .into_iter()
+        .map(Box::from)
+        .collect();
+    Table::with_columns(
+        "t",
+        [
+            ("loop".to_string(), ColumnData::coded(texts)),
+            (
+                "n".to_string(),
+                ColumnData::new(ColumnType::Int64 { scale: 0 }),
+            ),
+        ],
+    )
+}
+
+#[test]
+fn a_coded_column_reads_its_texts_as_binary_and_keeps_them_when_drained() {
+    let mut table = coded_table();
+    table
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    table.push_coded(&[Coded::Null, Coded::Int64(8)]).unwrap();
+    table
+        .push_row(&[Cell::Binary(b"head"), Cell::Null])
+        .unwrap();
+    let loops = table.column("loop").unwrap();
+    assert_eq!(loops.kind(), ColumnType::Binary);
+    assert_eq!(
+        (0..3).map(|row| loops.get(row)).collect::<Vec<_>>(),
+        [
+            Some(Cell::Binary(b"claim")),
+            Some(Cell::Null),
+            Some(Cell::Binary(b"head"))
+        ]
+    );
+    let drained = table.take_rows();
+    assert_eq!(drained.len(), 3);
+    table
+        .push_coded(&[Coded::Code(0), Coded::Int64(9)])
+        .unwrap();
+    assert_eq!(table.render_row(0).as_deref(), Some("head | 9"));
+}
+
+#[test]
+fn a_coded_row_that_does_not_fit_appends_nothing() {
+    let mut table = coded_table();
+    let refused = table
+        .push_coded(&[Coded::Code(2), Coded::Int64(1)])
+        .unwrap_err();
+    assert_eq!(
+        refused.to_string(),
+        "table \"t\" column \"loop\": a coded binary column holds only the 2 texts it lists, and code 2 is none of them; give one of its texts, or build the table with a binary column"
+    );
+    assert!(
+        table
+            .push_coded(&[Coded::Int64(1), Coded::Int64(1)])
+            .is_err()
+    );
+    assert!(table.push_coded(&[Coded::Code(0)]).is_err());
+    let unlisted = table
+        .push_row(&[Cell::Binary(b"2200"), Cell::Null])
+        .unwrap_err();
+    assert!(matches!(
+        unlisted,
+        RowError::Cell {
+            source: CellError::NotListed { texts: 2, .. },
+            ..
+        }
+    ));
+    assert!(table.is_empty());
+    assert!(table.columns().iter().all(|(_, data)| data.is_empty()));
+}
+
+#[test]
+fn a_row_of_cells_with_one_coded_value_is_appended_whole_or_not_at_all() {
+    let mut table = coded_table();
+    table
+        .push_row_with(&[Cell::Int64(7)], 0, Coded::Code(1))
+        .unwrap();
+    assert_eq!(table.render_row(0).as_deref(), Some("claim | 7"));
+    let unlisted = table
+        .push_row_with(&[Cell::Int64(8)], 0, Coded::Code(2))
+        .unwrap_err();
+    assert!(matches!(
+        unlisted,
+        RowError::Cell {
+            source: CellError::NotListed { texts: 2, .. },
+            ..
+        }
+    ));
+    let mistyped = table
+        .push_row_with(&[Cell::Binary(b"x")], 0, Coded::Code(0))
+        .unwrap_err();
+    assert!(matches!(mistyped, RowError::Cell { ref column, .. } if column == "n"));
+    let past = table
+        .push_row_with(&[Cell::Null], 2, Coded::Null)
+        .unwrap_err();
+    assert_eq!(
+        past.to_string(),
+        "table \"t\" has 2 columns; no column is at 0-based position 2"
+    );
+    assert!(std::error::Error::source(&past).is_none());
+    assert_eq!(table.len(), 1);
+    assert!(table.columns().iter().all(|(_, data)| data.len() == 1));
+}
+
+#[test]
+fn a_coded_column_equals_a_binary_column_with_the_same_rows() {
+    let mut coded = coded_table();
+    coded
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    coded.push_coded(&[Coded::Null, Coded::Int64(8)]).unwrap();
+    let mut binary = Table::new(
+        "t",
+        [
+            ("loop".to_string(), ColumnType::Binary),
+            ("n".to_string(), ColumnType::Int64 { scale: 0 }),
+        ],
+    );
+    binary
+        .push_row(&[Cell::Binary(b"claim"), Cell::Int64(7)])
+        .unwrap();
+    binary.push_row(&[Cell::Null, Cell::Int64(8)]).unwrap();
+    assert_eq!(coded, binary);
+    binary
+        .push_row(&[Cell::Binary(b"head"), Cell::Int64(9)])
+        .unwrap();
+    coded
+        .push_coded(&[Coded::Code(1), Coded::Int64(9)])
+        .unwrap();
+    assert_ne!(coded, binary, "row 2 holds claim, not head");
+}
+
+#[test]
+fn a_coded_column_spells_out_as_the_binary_column_of_its_texts() {
+    let mut table = coded_table();
+    table
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    table.push_coded(&[Coded::Null, Coded::Int64(8)]).unwrap();
+    let before: Vec<String> = (0..2).filter_map(|row| table.render_row(row)).collect();
+    table.spell_out().unwrap();
+    let loops = table.column("loop").unwrap();
+    assert_eq!(
+        loops.column(),
+        &Column::Binary {
+            offsets: vec![0, 5, 5],
+            data: b"claim".to_vec()
+        }
+    );
+    assert_eq!(loops.null_count(), 1);
+    let after: Vec<String> = (0..2).filter_map(|row| table.render_row(row)).collect();
+    assert_eq!(after, before);
+    let numbers = table.column("n").unwrap();
+    assert_eq!(
+        numbers.spelled(),
+        Ok(None),
+        "only a coded column is spelled"
+    );
+}
+
+/// The capacity of an `Int64` column's values.
+fn int_capacity(table: &Table) -> usize {
+    match table.columns()[0].1.column() {
+        Column::Int64 { values, .. } => values.capacity(),
+        _ => 0,
+    }
+}
+
+/// Fills `table` up to `rows` rows, drains them, then appends one row and
+/// returns the capacity that row found.
+fn drain_then_refill(table: &mut Table, rows: usize) -> usize {
+    while table.len() < rows {
+        table.push_row(&[Cell::Int64(1)]).unwrap();
+    }
+    assert_eq!(table.take_rows().len(), rows);
+    assert_eq!(int_capacity(table), 0, "no room is held until a row comes");
+    table.push_row(&[Cell::Int64(7)]).unwrap();
+    int_capacity(table)
+}
+
+#[test]
+fn a_drained_table_makes_room_for_the_smaller_of_its_last_two_drains() {
+    let mut table = Table::new("t", [("n".to_string(), ColumnType::Int64 { scale: 0 })]);
+    drain_then_refill(&mut table, 100);
+    assert_eq!(table.render_row(0).as_deref(), Some("7"));
+    assert!(
+        drain_then_refill(&mut table, 100) >= 100,
+        "two drains of 100"
+    );
+    let after_large = drain_then_refill(&mut table, 1000);
+    assert!(
+        (100..1000).contains(&after_large),
+        "one large drain reserves the drain before it: {after_large}"
+    );
+    let after_small = drain_then_refill(&mut table, 10);
+    assert!(
+        after_small < 100,
+        "a small drain after a large one: {after_small}"
+    );
+    table.take_rows();
+    assert_eq!(
+        table,
+        Table::new("t", [("n".to_string(), ColumnType::Int64 { scale: 0 })])
+    );
 }

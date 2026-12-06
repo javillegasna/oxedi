@@ -5,7 +5,7 @@ use crate::delimiters::DelimiterRole;
 use crate::diagnostic::Diagnostic;
 use crate::document::DocumentError;
 use crate::message::ElementRef;
-use crate::spec::{UnknownColumn, UnknownTable};
+use crate::spec::{EdgeColumn, UnknownColumn, UnknownTable};
 use crate::value::{ColumnType, ElementTextError};
 
 use super::envelope::Field as EnvelopeSource;
@@ -39,7 +39,9 @@ pub enum ValueOrigin {
 }
 
 /// One reason the tables do not make a valid file. Rows are 0-based
-/// positions in the table as given.
+/// positions in the table as given; a reference or a row number is a value
+/// of a `row` column, which reading fills with the 1-based ordinal of the
+/// row's loop instance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Finding {
     /// A value holds one of the interchange's delimiters, so written as it
@@ -65,7 +67,8 @@ pub enum Finding {
         row: usize,
         /// The reference column.
         column: String,
-        /// The reference; `None` when null.
+        /// The reference, the `row` of the parent row it names (1-based as
+        /// read); `None` when null.
         value: Option<i64>,
         /// The table the reference points into.
         parent: String,
@@ -97,7 +100,7 @@ pub enum Finding {
         table: String,
         /// The second row.
         row: usize,
-        /// The row number both carry.
+        /// The row number both carry, a `row` value (1-based as read).
         value: i64,
         /// The first row that carries it.
         first: usize,
@@ -184,6 +187,94 @@ pub enum WriteError {
     Unreadable(DocumentError),
     /// The tables do not make a valid file; nothing was written.
     Findings(Vec<Finding>),
+    /// The `edges` table given with the tables lacks one of its columns.
+    EdgesColumnMissing {
+        /// The first column of [`EdgeColumn::ALL`] it lacks.
+        column: EdgeColumn,
+    },
+    /// A row of the `edges` table given with the tables cannot be used. The
+    /// checks run in order (each edge's cells, the rows the edges name, the
+    /// reference columns the edges reach), and the first that fails reports
+    /// its first faulty row, in row order.
+    Edge {
+        /// The row's 0-based position in the given `edges` table.
+        row: usize,
+        /// What is wrong with it.
+        fault: EdgeFault,
+    },
+}
+
+/// What is wrong with a row of a given `edges` table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum EdgeFault {
+    /// A cell is null.
+    Null {
+        /// The column.
+        column: EdgeColumn,
+    },
+    /// An ordinal below 1.
+    NotAnOrdinal {
+        /// The column.
+        column: EdgeColumn,
+        /// The ordinal given.
+        value: i64,
+    },
+    /// A loop name the spec does not define.
+    UnknownLoop {
+        /// The column.
+        column: EdgeColumn,
+        /// The name given.
+        name: Vec<u8>,
+    },
+    /// A kind no [`crate::spec::EdgeKind`] spells.
+    UnknownKind {
+        /// The kind given.
+        value: Vec<u8>,
+    },
+    /// The spec does not put the child's loop inside the parent's.
+    NotAParent {
+        /// The child's loop name.
+        child: String,
+        /// The parent's loop name.
+        parent: String,
+        /// The loops the spec puts the child's loop in, in spec order; empty
+        /// for a top-level loop.
+        parents: Vec<String>,
+    },
+    /// An instance already given a parent by an earlier row.
+    DuplicateChild {
+        /// The instance's loop name.
+        loop_name: String,
+        /// The instance's 1-based ordinal.
+        ordinal: i64,
+        /// The 0-based position of the earlier row.
+        first: usize,
+    },
+    /// An instance the table of its loop has no row of: the parent of an
+    /// edge whose child row is given.
+    NoSuchRow {
+        /// The instance's loop name.
+        loop_name: String,
+        /// The instance's 1-based ordinal.
+        ordinal: i64,
+        /// The table that holds the instances of that loop.
+        table: String,
+    },
+    /// The edges put a row's instance under another instance than its
+    /// reference column names: the fault of the row's own edge.
+    Contradicts {
+        /// The table of the row.
+        table: String,
+        /// The row's 0-based position in that table.
+        table_row: usize,
+        /// The reference column, named after the ancestor table it refers to.
+        column: String,
+        /// The 1-based ordinal the column holds.
+        value: i64,
+        /// The 1-based ordinal of the instance the edges reach.
+        edges: i64,
+    },
 }
 
 impl WriteError {
@@ -210,7 +301,9 @@ impl std::error::Error for WriteError {
             | WriteError::DelimiterNotAllowed { .. }
             | WriteError::NoRepetition { .. }
             | WriteError::Unreadable(_)
-            | WriteError::Findings(_) => None,
+            | WriteError::Findings(_)
+            | WriteError::EdgesColumnMissing { .. }
+            | WriteError::Edge { .. } => None,
         }
     }
 }

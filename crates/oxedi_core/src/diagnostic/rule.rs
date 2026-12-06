@@ -126,6 +126,14 @@ pub enum Rule {
         /// The column's byte length the value would have produced.
         bytes: usize,
     },
+    /// A row was not stored: its table refused a value of it, which only
+    /// events of an engine over another spec than the projector's can give.
+    RowDropped {
+        /// The table.
+        table: String,
+        /// The column that refused its value, when one did.
+        column: Option<String>,
+    },
     /// A composite element has more components than its definition declares.
     CompositeShape {
         /// The segment id.
@@ -357,6 +365,7 @@ impl Rule {
             | Rule::CompositeShape { .. }
             | Rule::CodeNotInList { .. }
             | Rule::ValueDropped { .. }
+            | Rule::RowDropped { .. }
             | Rule::RequiredOccurrenceMissing { .. }
             | Rule::OccurrenceOverMax { .. }
             | Rule::LoopOverMax { .. }
@@ -405,6 +414,7 @@ impl Rule {
             Rule::TypeMismatch { .. } => "TypeMismatch",
             Rule::LengthOutOfRange { .. } => "LengthOutOfRange",
             Rule::ValueDropped { .. } => "ValueDropped",
+            Rule::RowDropped { .. } => "RowDropped",
             Rule::CompositeShape { .. } => "CompositeShape",
             Rule::CodeNotInList { .. } => "CodeNotInList",
             Rule::RequiredOccurrenceMissing { .. } => "RequiredOccurrenceMissing",

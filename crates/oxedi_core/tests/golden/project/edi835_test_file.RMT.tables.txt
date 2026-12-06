@@ -1,52 +1,90 @@
 ## adjustments (rows: 9)
 row: int64 | segment: int64 | payment: int64 | claim: int64 | service: int64 | amount: decimal128(38, 2) | group_code: binary | quantity: decimal128(38, 2) | reason_code: binary
-0 | 21 | 0 | 0 | 0 | 24.00 | PR | ∅ | 3
-1 | 26 | 0 | 0 | 3 | 235.00 | PR | ∅ | 3
-2 | 36 | 0 | 1 | 5 | 55.00 | PR | ∅ | 3
-3 | 38 | 0 | 1 | 6 | 40.00 | PR | ∅ | 3
-4 | 43 | 0 | 1 | 10 | 50.00 | PR | ∅ | 3
-5 | 45 | 0 | 1 | 11 | 100.00 | PR | ∅ | 3
-6 | 60 | 0 | 2 | 17 | 50.00 | PR | ∅ | 3
-7 | 69 | 0 | 3 | 18 | 12.00 | PR | ∅ | 3
-8 | 74 | 0 | 3 | 21 | 145.00 | PR | ∅ | 3
+1 | 21 | 1 | 1 | 1 | 24.00 | PR | ∅ | 3
+2 | 26 | 1 | 1 | 4 | 235.00 | PR | ∅ | 3
+3 | 36 | 1 | 2 | 6 | 55.00 | PR | ∅ | 3
+4 | 38 | 1 | 2 | 7 | 40.00 | PR | ∅ | 3
+5 | 43 | 1 | 2 | 11 | 50.00 | PR | ∅ | 3
+6 | 45 | 1 | 2 | 12 | 100.00 | PR | ∅ | 3
+7 | 60 | 1 | 3 | 18 | 50.00 | PR | ∅ | 3
+8 | 69 | 1 | 4 | 19 | 12.00 | PR | ∅ | 3
+9 | 74 | 1 | 4 | 22 | 145.00 | PR | ∅ | 3
 
 ## claims (rows: 4)
 row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) | claim_id: binary | claim_status: binary | coverage_amount: decimal128(38, 2) | discharge_fraction: decimal128(38, 4) | drg_code: binary | drg_weight: decimal128(38, 4) | facility_type: binary | filing_indicator: binary | frequency_code: binary | group_number: binary | header_number: int64 | patient_first_name: binary | patient_id: binary | patient_id_qualifier: binary | patient_last_name: binary | patient_responsibility: decimal128(38, 2) | payer_control_number: binary | payment_amount: decimal128(38, 2) | rendering_provider_entity_type: binary | rendering_provider_id: binary | rendering_provider_id_qualifier: binary | rendering_provider_name: binary | statement_from: date32 | statement_to: date32
-0 | 15 | 0 | 395.00 | 5074220218633018656 | 1 | 136.00 | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 70 | DIEGO | 72150837822 | MI | IBARRA | 259.00 | 260624793497 | 136.00 | ∅ | ∅ | ∅ | ∅ | 2024-01-05 | ∅
-1 | 30 | 0 | 245.00 | 1334641708262394415 | 4 | ∅ | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 9 | GRETA | N9870290850 | MI | WEBER | 245.00 | 195964685029 | 0.00 | ∅ | ∅ | ∅ | ∅ | 2023-12-28 | ∅
-2 | 47 | 0 | 145.00 | 4253683308588867011 | 1 | 95.00 | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 71 | GABRIEL | 33289090414 | MI | ZAMORA | 50.00 | 720064709295 | 95.00 | ∅ | ∅ | ∅ | ∅ | 2024-01-05 | ∅
-3 | 62 | 0 | 295.00 | 0992561922035121326 | 1 | 138.00 | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 29 | GRETA | 43936922186 | MI | JIMENEZ | 157.00 | 637821988020 | 138.00 | ∅ | ∅ | ∅ | ∅ | 2023-12-30 | ∅
+1 | 15 | 1 | 395.00 | 5074220218633018656 | 1 | 136.00 | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 70 | DIEGO | 72150837822 | MI | IBARRA | 259.00 | 260624793497 | 136.00 | ∅ | ∅ | ∅ | ∅ | 2024-01-05 | ∅
+2 | 30 | 1 | 245.00 | 1334641708262394415 | 4 | ∅ | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 9 | GRETA | N9870290850 | MI | WEBER | 245.00 | 195964685029 | 0.00 | ∅ | ∅ | ∅ | ∅ | 2023-12-28 | ∅
+3 | 47 | 1 | 145.00 | 4253683308588867011 | 1 | 95.00 | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 71 | GABRIEL | 33289090414 | MI | ZAMORA | 50.00 | 720064709295 | 95.00 | ∅ | ∅ | ∅ | ∅ | 2024-01-05 | ∅
+4 | 62 | 1 | 295.00 | 0992561922035121326 | 1 | 138.00 | ∅ | ∅ | ∅ | ∅ | OF | ∅ | ∅ | 29 | GRETA | 43936922186 | MI | JIMENEZ | 157.00 | 637821988020 | 138.00 | ∅ | ∅ | ∅ | ∅ | 2023-12-30 | ∅
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-0 | 2 | C | I | 8377 MAPLE AVE | SALEM | 479864355 | FI | COASTAL MEDICAL GROUP LLC | NY | 24835 | 618 RIVER BLVD | SPRINGFIELD | EYEMED | XV | 7027617678 | COASTAL BENEFITS CO | OH | ∅ | ∅ | ∅ | 81226 | 2024-01-08 | CCP | ACH | 2024-01-08 | ∅ | 8982.00 | 51621440131398625793
+1 | 2 | C | I | 8377 MAPLE AVE | SALEM | 479864355 | FI | COASTAL MEDICAL GROUP LLC | NY | 24835 | 618 RIVER BLVD | SPRINGFIELD | EYEMED | XV | 7027617678 | COASTAL BENEFITS CO | OH | ∅ | ∅ | ∅ | 81226 | 2024-01-08 | CCP | ACH | 2024-01-08 | ∅ | 8982.00 | 51621440131398625793
 
 ## provider_adjustments (rows: 0)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary
 
 ## services (rows: 23)
 row: int64 | segment: int64 | payment: int64 | claim: int64 | allowed_amount: decimal128(38, 2) | charge_amount: decimal128(38, 2) | line_item_control_number: binary | original_units: decimal128(38, 2) | payment_amount: decimal128(38, 2) | procedure_code: binary | procedure_qualifier: binary | service_date: date32 | units_paid: decimal128(38, 2)
-0 | 20 | 0 | 0 | 71.00 | 95.00 | ∅ | ∅ | 71.00 | V2020 | HC | ∅ | ∅
-1 | 23 | 0 | 0 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
-2 | 24 | 0 | 0 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
-3 | 25 | 0 | 0 | 65.00 | 300.00 | ∅ | ∅ | 65.00 | V2781 | HC | ∅ | ∅
-4 | 28 | 0 | 0 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
-5 | 35 | 0 | 1 | ∅ | 55.00 | ∅ | ∅ | 0.00 | V2020 | HC | ∅ | ∅
-6 | 37 | 0 | 1 | ∅ | 40.00 | ∅ | ∅ | 0.00 | V2100 | HC | ∅ | ∅
-7 | 39 | 0 | 1 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
-8 | 40 | 0 | 1 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
-9 | 41 | 0 | 1 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
-10 | 42 | 0 | 1 | ∅ | 50.00 | ∅ | ∅ | 0.00 | V2799 | HC | ∅ | ∅
-11 | 44 | 0 | 1 | ∅ | 100.00 | ∅ | ∅ | 0.00 | V2799 | HC | ∅ | ∅
-12 | 52 | 0 | 2 | 63.00 | 63.00 | ∅ | ∅ | 63.00 | V2020 | HC | ∅ | ∅
-13 | 54 | 0 | 2 | 32.00 | 32.00 | ∅ | ∅ | 32.00 | V2100 | HC | ∅ | ∅
-14 | 56 | 0 | 2 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
-15 | 57 | 0 | 2 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
-16 | 58 | 0 | 2 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
-17 | 59 | 0 | 2 | ∅ | 50.00 | ∅ | ∅ | 0.00 | V2799 | HC | ∅ | ∅
-18 | 68 | 0 | 3 | 83.00 | 95.00 | ∅ | ∅ | 83.00 | V2020 | HC | ∅ | ∅
-19 | 71 | 0 | 3 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
-20 | 72 | 0 | 3 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
-21 | 73 | 0 | 3 | 55.00 | 200.00 | ∅ | ∅ | 55.00 | V2781 | HC | ∅ | ∅
-22 | 76 | 0 | 3 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
+1 | 20 | 1 | 1 | 71.00 | 95.00 | ∅ | ∅ | 71.00 | V2020 | HC | ∅ | ∅
+2 | 23 | 1 | 1 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
+3 | 24 | 1 | 1 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
+4 | 25 | 1 | 1 | 65.00 | 300.00 | ∅ | ∅ | 65.00 | V2781 | HC | ∅ | ∅
+5 | 28 | 1 | 1 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
+6 | 35 | 1 | 2 | ∅ | 55.00 | ∅ | ∅ | 0.00 | V2020 | HC | ∅ | ∅
+7 | 37 | 1 | 2 | ∅ | 40.00 | ∅ | ∅ | 0.00 | V2100 | HC | ∅ | ∅
+8 | 39 | 1 | 2 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
+9 | 40 | 1 | 2 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
+10 | 41 | 1 | 2 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
+11 | 42 | 1 | 2 | ∅ | 50.00 | ∅ | ∅ | 0.00 | V2799 | HC | ∅ | ∅
+12 | 44 | 1 | 2 | ∅ | 100.00 | ∅ | ∅ | 0.00 | V2799 | HC | ∅ | ∅
+13 | 52 | 1 | 3 | 63.00 | 63.00 | ∅ | ∅ | 63.00 | V2020 | HC | ∅ | ∅
+14 | 54 | 1 | 3 | 32.00 | 32.00 | ∅ | ∅ | 32.00 | V2100 | HC | ∅ | ∅
+15 | 56 | 1 | 3 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
+16 | 57 | 1 | 3 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
+17 | 58 | 1 | 3 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
+18 | 59 | 1 | 3 | ∅ | 50.00 | ∅ | ∅ | 0.00 | V2799 | HC | ∅ | ∅
+19 | 68 | 1 | 4 | 83.00 | 95.00 | ∅ | ∅ | 83.00 | V2020 | HC | ∅ | ∅
+20 | 71 | 1 | 4 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2750 | HC | ∅ | ∅
+21 | 72 | 1 | 4 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2755 | HC | ∅ | ∅
+22 | 73 | 1 | 4 | 55.00 | 200.00 | ∅ | ∅ | 55.00 | V2781 | HC | ∅ | ∅
+23 | 76 | 1 | 4 | ∅ | 0.00 | ∅ | ∅ | 0.00 | V2784 | HC | ∅ | ∅
+
+## edges (rows: 35)
+child_loop: binary | child_ordinal: int64 | parent_loop: binary | parent_ordinal: int64 | kind: binary
+group | 1 | interchange | 1 | nesting
+transaction | 1 | group | 1 | nesting
+1000A | 1 | transaction | 1 | nesting
+1000B | 1 | transaction | 1 | nesting
+2000 | 1 | transaction | 1 | nesting
+2100 | 1 | 2000 | 1 | nesting
+2110 | 1 | 2100 | 1 | nesting
+2110 | 2 | 2100 | 1 | nesting
+2110 | 3 | 2100 | 1 | nesting
+2110 | 4 | 2100 | 1 | nesting
+2110 | 5 | 2100 | 1 | nesting
+2000 | 2 | transaction | 1 | nesting
+2100 | 2 | 2000 | 2 | nesting
+2110 | 6 | 2100 | 2 | nesting
+2110 | 7 | 2100 | 2 | nesting
+2110 | 8 | 2100 | 2 | nesting
+2110 | 9 | 2100 | 2 | nesting
+2110 | 10 | 2100 | 2 | nesting
+2110 | 11 | 2100 | 2 | nesting
+2110 | 12 | 2100 | 2 | nesting
+2000 | 3 | transaction | 1 | nesting
+2100 | 3 | 2000 | 3 | nesting
+2110 | 13 | 2100 | 3 | nesting
+2110 | 14 | 2100 | 3 | nesting
+2110 | 15 | 2100 | 3 | nesting
+2110 | 16 | 2100 | 3 | nesting
+2110 | 17 | 2100 | 3 | nesting
+2110 | 18 | 2100 | 3 | nesting
+2000 | 4 | transaction | 1 | nesting
+2100 | 4 | 2000 | 4 | nesting
+2110 | 19 | 2100 | 4 | nesting
+2110 | 20 | 2100 | 4 | nesting
+2110 | 21 | 2100 | 4 | nesting
+2110 | 22 | 2100 | 4 | nesting
+2110 | 23 | 2100 | 4 | nesting
 

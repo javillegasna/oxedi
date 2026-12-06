@@ -113,6 +113,18 @@ pub(crate) fn two_parents_with(extra: &str) -> Spec {
     Spec::from_json(&two_parents_json(extra)).unwrap()
 }
 
+/// `p` and `q`, two loops under `top`, both anchor the table `parties`: the
+/// ordinals of its rows count each loop name apart.
+pub(crate) const TWO_NAMES: &str = r#"{"name":"t","loops":{
+    "top":{"trigger":{"segment":"ST"},"end":"SE"},
+    "p":{"parent":"top","trigger":{"segment":"PA"}},
+    "q":{"parent":"top","trigger":{"segment":"QA"}}
+},"tables":{"parties":{"loops":["p","q"]}}}"#;
+
+pub(crate) fn two_names() -> Spec {
+    Spec::from_json(TWO_NAMES).unwrap()
+}
+
 /// The built-in 835 at `version`, its model beside its spec.
 pub(crate) fn builtin(version: Version) -> LoadedSpec {
     Builtin::find("835", version)

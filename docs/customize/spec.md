@@ -28,7 +28,7 @@ print(result.spec, result.summary("count_claims"))
 ```
 
 ```text
-Spec(name='835', loops=8, tables=5) 4
+Spec(name='835', loops=8, tables=6) 4
 ```
 
 `result.spec` is the spec that projected the tables: the one you gave, or the built-in one
@@ -384,7 +384,7 @@ file back, so a written level that breaks either is a finding on its column.
 | Key | Required | Meaning | Rust |
 |-----|----------|---------|------|
 | `loops` | yes | The anchors: one row per instance of each listed loop. In a table without `segment`, no anchor may sit inside another, and a loop anchors only one such table. | `TableDef::loops` |
-| `ref` | no | The name of the column that tables below this one use to refer to a row of it. Defaults to the table's name; unique among tables. | `TableDef::reference` |
+| `ref` | no | The name of the column that tables below this one use to refer to a row of it: it holds that row's `row`, the 1-based ordinal of its loop instance. Defaults to the table's name; unique among tables. | `TableDef::reference` |
 | `segment` | no | One row per occurrence of this segment in an anchor, instead of per loop instance. | `TableDef::segment` |
 | `repeat` | no | One row per element group of `segment`; needs `segment`. | `Repeat` |
 | `columns` | no | The declared columns, by name. | `ColumnSource`, `spec_load/columns.rs` |
@@ -393,8 +393,13 @@ file back, so a written level that breaks either is a finding on its column.
 `repeat`, both required: `from` (position of the first group's first element) and `step`
 (elements per group). Both are at least 1.
 
-The names `row` and `segment` are reserved for columns and for `ref`. The rows of a table are
-built by `oxedi_core::project`.
+The names `row`, `loop` and `segment` are reserved for columns and for `ref`. A table without
+`segment` whose `loops` have several names gets a `loop` column after `row`, with the name of
+each row's anchor loop: ordinals count each loop name apart, so `row` and `loop` together tell
+its rows apart; no table may sit under such a table, since its reference column would hold
+an ordinal without its loop name. The name `edges` is
+reserved as a table name and as a `ref`: every spec lists the automatic `edges` table after the
+tables it declares. The rows of a table are built by `oxedi_core::project`.
 
 ### `tables.<name>.columns.<name>`
 

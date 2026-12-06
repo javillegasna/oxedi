@@ -86,7 +86,7 @@ def test_a_patch_that_removes_a_summarized_table_fails_to_load():
         Spec.builtin().patch({"tables": {"payments": None}})
     assert str(info.value) == (
         'applying patch: summary "payee": row.table names the table "payments", which the spec '
-        "does not define; its tables are: adjustments, claims, provider_adjustments, services"
+        "does not define; its tables are: adjustments, claims, provider_adjustments, services, edges"
     )
 
 
@@ -199,5 +199,5 @@ def test_a_sum_that_overflows_names_the_table_row_and_amount():
     assert str(info.value) == (
         'Result.summary("sum_payments"): summary "sum_payments": the sum of "total_payment_amount" in the '
         'table "payments" '
-        f"overflows a 128-bit decimal at row 1 (amount {nines}.00)"
+        f"overflows a 128-bit decimal at row index 1 (amount {nines}.00)"
     )

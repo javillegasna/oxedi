@@ -83,7 +83,7 @@ The native API needs no pandas:
 | edi-835-parser | oxedi |
 |---|---|
 | `parse(path)` | `oxedi.parse_file(path)` returning a `Result` |
-| `.to_dataframe()` | `result.tables["services"].to_polars()` / `.to_pandas()` (`pip install "oxedi[polars]"` or `"oxedi[pandas]"`), joined to `claims` on `claim` and to `payments` on `payment` |
+| `.to_dataframe()` | `result.tables["services"].to_polars()` / `.to_pandas()` (`pip install "oxedi[polars]"` or `"oxedi[pandas]"`), joined to `claims` on `claim` and to `payments` on `payment` (both hold the parent's `row`, counted from 1) |
 | `.count_claims()` | `result.summary("count_claims")` |
 | `.count_patients()` | `result.summary("count_patients")` (a null id is not a patient. Ids are text, so `0123` and `123` are different patients, unlike edi-835-parser) |
 | `.sum_payments()` (float) | `result.summary("sum_payments")` (`Decimal`) |

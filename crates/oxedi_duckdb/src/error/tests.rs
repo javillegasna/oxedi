@@ -175,7 +175,7 @@ fn invalid_utf8() {
             index: 2,
             bytes: b"M\xfcLLER".to_vec(),
         }),
-        "read_835: \"a.835\", table \"claims\", column \"patient_last_name\", row 3: \
+        "read_835: \"a.835\", table \"claims\", column \"patient_last_name\", \"row\" 3: \
          a VARCHAR must be valid UTF-8; found b\"M\\xfcLLER\"; \
          pass binary := true to read text columns as BLOB"
     );

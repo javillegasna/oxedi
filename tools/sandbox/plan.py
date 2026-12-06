@@ -1,7 +1,7 @@
 """Where everything sits inside the containers of the two phases.
 
 Both see the checkout read-only at /src, the dev shell's environment at /sandbox/env.sh and the
-directories kept between runs at their places under /work. The fetch has the network, the shared
+directories kept between runs at their places (`KEPT`). The fetch has the network, the shared
 download caches writable and runs fetch.sh; the run has no network, the cargo registry read-only
 and runs inside.sh, which copies the listed files to /work, runs the command there and writes what
 changed to /out/change.patch.

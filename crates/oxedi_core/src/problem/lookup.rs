@@ -6,6 +6,7 @@ use std::fmt;
 use super::text::{RowIndex, render_names};
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
+use crate::process::ReadingError;
 use crate::spec::{
     AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, NamedTablesError,
     OtherTransaction, UnknownColumn, UnknownTable,
@@ -21,6 +22,15 @@ impl fmt::Display for UnknownTable {
             self.name,
             render_names(&self.tables)
         )
+    }
+}
+
+impl fmt::Display for ReadingError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ReadingError::Document(error) => write!(f, "{error}"),
+            ReadingError::Automatic(error) => write!(f, "{error}"),
+        }
     }
 }
 

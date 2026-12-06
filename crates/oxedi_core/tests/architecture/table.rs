@@ -91,6 +91,7 @@ pub const TABLE: &[Row] = &[
             "document",
             "mask",
             "message",
+            "process",
             "segment",
             "spec",
             "spec_load",

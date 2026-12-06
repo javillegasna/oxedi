@@ -8,18 +8,22 @@
 //! and [`Processor::with_mask`] mask the columns the spec flags as patient
 //! data and the datums of every diagnostic, the checker's included, read from
 //! a place such a column reads (see [`Projector::with_mask`]); `None` masks
-//! nothing.
+//! nothing. [`Processor::with_set`] and [`Processor::run_with`] fill the
+//! tables of a [`TableSet`], the automatic ones included for
+//! [`TableSet::All`].
+//!
+//! It also holds [`ReadingError`], why a read of a whole file cannot be made.
 
 use crate::check::StructureChecker;
 use crate::column::Tables;
 use crate::delimiters::Delimiters;
 use crate::diagnostic::Diagnostic;
-use crate::document::Document;
+use crate::document::{Document, DocumentError};
 use crate::engine::{Event, LoopEngine};
 use crate::mask::Mask;
 use crate::project::Projector;
 use crate::segment::Segment;
-use crate::spec::{NamedTablesError, Spec};
+use crate::spec::{AutomaticTablesError, NamedTablesError, Spec, TableSet};
 
 /// What one segment, or the end of the stream, produced.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -40,6 +44,18 @@ impl Output {
     }
 }
 
+/// Why a read of a whole file cannot be made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReadingError {
+    /// The bytes cannot be indexed as a document.
+    Document(DocumentError),
+    /// The read asks for every table, and the spec cannot derive its
+    /// automatic tables.
+    Automatic(AutomaticTablesError),
+}
+
+impl std::error::Error for ReadingError {}
+
 /// The loop engine, the structure checker and the projector, fed together.
 #[derive(Debug, Clone)]
 pub struct Processor<'s> {
@@ -59,6 +75,23 @@ impl<'s> Processor<'s> {
             projector: Projector::new(spec, delimiters),
             output: Output::default(),
         }
+    }
+
+    /// A processor whose projector fills the tables of `set`; see
+    /// [`Projector::with_set`]. The events and the diagnostics are those of
+    /// [`Processor::new`]. Why the automatic tables of [`TableSet::All`]
+    /// cannot be derived is an [`AutomaticTablesError`].
+    pub fn with_set(
+        spec: &'s Spec,
+        delimiters: &Delimiters,
+        set: TableSet,
+    ) -> Result<Self, AutomaticTablesError> {
+        Ok(Self {
+            engine: LoopEngine::new(spec),
+            checker: StructureChecker::new(spec, delimiters),
+            projector: Projector::with_set(spec, delimiters, set)?,
+            output: Output::default(),
+        })
     }
 
     /// A processor whose projector fills only the tables named in `names`;
@@ -159,6 +192,19 @@ impl<'s> Processor<'s> {
         Processor::new(spec, document.delimiters())
             .with_mask(mask)
             .run_document(document)
+    }
+
+    /// Processes a whole document as [`Processor::run`] does, filling the
+    /// tables of `set`. Why the automatic tables of [`TableSet::All`] cannot
+    /// be derived is an [`AutomaticTablesError`].
+    pub fn run_with(
+        spec: &Spec,
+        document: &Document<'_>,
+        mask: Option<&Mask>,
+        set: TableSet,
+    ) -> Result<(Tables, Vec<Diagnostic>), AutomaticTablesError> {
+        let processor = Processor::with_set(spec, document.delimiters(), set)?;
+        Ok(processor.with_mask(mask).run_document(document))
     }
 
     /// Processes a whole document as [`Processor::run`] does, filling only

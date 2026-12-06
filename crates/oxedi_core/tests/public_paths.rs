@@ -71,6 +71,7 @@ mod by_module {
     use oxedi_core::problem::SpecPlace;
     use oxedi_core::process::Output;
     use oxedi_core::process::Processor;
+    use oxedi_core::process::ReadingError;
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
     use oxedi_core::segment::SegmentWriteError;
@@ -336,6 +337,7 @@ mod api_door {
     use oxedi_core::api::ROW_COLUMN;
     use oxedi_core::api::ReadOptions;
     use oxedi_core::api::Reading;
+    use oxedi_core::api::ReadingError;
     use oxedi_core::api::Reasons;
     use oxedi_core::api::Repeat;
     use oxedi_core::api::RowError;
@@ -353,6 +355,7 @@ mod api_door {
     use oxedi_core::api::SummaryValue;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;
+    use oxedi_core::api::TableSet;
     use oxedi_core::api::Tables;
     use oxedi_core::api::TimeUnit;
     use oxedi_core::api::Tokenizer;
@@ -378,6 +381,8 @@ mod api_door {
     use oxedi_core::api::read;
     use oxedi_core::api::read_tables;
     use oxedi_core::api::read_tree;
+    use oxedi_core::api::read_tree_with;
+    use oxedi_core::api::read_with;
     use oxedi_core::api::require_column;
     use oxedi_core::api::rescale;
     use oxedi_core::api::run_kit;

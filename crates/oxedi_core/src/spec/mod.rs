@@ -72,7 +72,7 @@ pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
 pub use tables::{ColumnSource, Repeat, Summary, TableDef, TableKind, TableSet};
 pub use transaction::OtherTransaction;
-pub use unknown::{BatchLoopError, BatchesError, UnknownColumn, UnknownTable};
+pub use unknown::{BatchLoopError, BatchesError, NamedTablesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 
 pub(crate) use automatic::Derive;

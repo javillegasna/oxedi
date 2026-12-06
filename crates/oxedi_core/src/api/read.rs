@@ -13,7 +13,7 @@ use crate::element::Element;
 use crate::mask::Mask;
 use crate::process::Processor;
 use crate::segment::Segment;
-use crate::spec::{DeclaredVersion, OtherTransaction, Spec, UnknownTable};
+use crate::spec::{DeclaredVersion, NamedTablesError, OtherTransaction, Spec};
 use crate::tree::LoopTree;
 
 /// What a read takes besides the bytes.
@@ -135,14 +135,15 @@ fn refusal(
 }
 
 /// Reads an indexed `document` with a `spec` already chosen, filling only the
-/// tables named in `names` and collecting no diagnostics. A name the spec does
-/// not define is an [`UnknownTable`].
+/// tables named in `names`, declared or automatic, and collecting no
+/// diagnostics. A name no table has, or an automatic table the spec cannot
+/// derive, is a [`NamedTablesError`].
 pub fn read_tables(
     document: &Document<'_>,
     spec: &Spec,
     names: &[&str],
     mask: Option<&Mask>,
-) -> Result<Tables, UnknownTable> {
+) -> Result<Tables, NamedTablesError> {
     Processor::run_tables(spec, document, names, mask)
 }
 

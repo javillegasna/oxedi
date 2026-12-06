@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use common::{NO_ISA_FIXTURE, all_files, load_fixture};
 use oxedi_core::api::{
-    BatchBy, Batches, ChosenSpec, DelimiterChoice, ReadOptions, SpecChoice, read, read_tables,
-    read_tree,
+    BatchBy, Batches, ChosenSpec, DelimiterChoice, NamedTablesError, ReadOptions, SpecChoice, read,
+    read_tables, read_tree,
 };
 use oxedi_core::{
     document::Document,
@@ -89,12 +89,8 @@ fn read_tables_fills_only_the_named_table() {
         tables,
         Processor::run_tables(spec, &document, &["claims"], None).unwrap()
     );
-    assert_eq!(
-        read_tables(&document, spec, &["nope"], None)
-            .unwrap_err()
-            .name,
-        "nope"
-    );
+    let unknown = read_tables(&document, spec, &["nope"], None).unwrap_err();
+    assert!(matches!(unknown, NamedTablesError::Unknown(error) if error.name == "nope"));
 }
 
 /// The node of each segment as the viewer finds it: a stack of open node

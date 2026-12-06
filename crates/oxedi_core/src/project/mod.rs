@@ -104,8 +104,8 @@ use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
-    AutomaticTablesError, LoopDef, LoopId, OccurrenceDef, OccurrenceId, Reads, Spec, TableDef,
-    TableKind, TableSet, UnknownTable,
+    AutomaticTablesError, LoopDef, LoopId, NamedTablesError, OccurrenceDef, OccurrenceId, Reads,
+    Spec, TableDef, TableKind, TableSet, UnknownTable,
 };
 
 use carry::{Carried, carried};
@@ -231,10 +231,13 @@ impl<'s> Projector<'s> {
         }
     }
 
-    /// A projector that fills only the tables named in `names`; a name the
-    /// spec does not define is an [`UnknownTable`]. The rows of the kept
+    /// A projector that fills only the tables named in `names`, declared or
+    /// automatic; a name no table has is an [`UnknownTable`] inside a
+    /// [`NamedTablesError`]. Naming only declared tables derives nothing;
+    /// naming another derives the automatic tables, and why they cannot be
+    /// derived is the error. The rows of the kept
     /// tables, their numbers and their parent references are those
-    /// [`Projector::new`] gives, and every element is still checked, so the
+    /// [`Projector::with_set`] gives, and every element is still checked, so the
     /// diagnostics are the same except for a text value too large to store,
     /// which is reported only for a kept table. [`Projector::take_tables`]
     /// returns the kept tables only.
@@ -242,11 +245,22 @@ impl<'s> Projector<'s> {
         spec: &'s Spec,
         delimiters: &Delimiters,
         names: &[&str],
-    ) -> Result<Self, UnknownTable> {
-        for name in names {
-            spec.require_table(name)?;
+    ) -> Result<Self, NamedTablesError> {
+        let declared = names.iter().all(|name| spec.table(name).is_some());
+        let set = if declared {
+            TableSet::Declared
+        } else {
+            TableSet::All
+        };
+        let mut projector = Self::with_set(spec, delimiters, set)?;
+        if let Some(name) = names
+            .iter()
+            .find(|name| !projector.defs.iter().any(|def| def.name == **name))
+        {
+            let tables = projector.defs.iter().map(|def| def.name.clone()).collect();
+            let name = (*name).to_owned();
+            return Err(NamedTablesError::Unknown(UnknownTable { name, tables }));
         }
-        let mut projector = Self::new(spec, delimiters);
         for (state, def) in projector.tables.iter_mut().zip(projector.defs) {
             state.kept = names.contains(&def.name.as_str());
             state.collect = state.kept;

@@ -503,3 +503,26 @@ fn automatic_tables_errors_display_the_table_the_column_and_what_to_do() {
         assert!(std::error::Error::source(&error).is_none());
     }
 }
+
+#[test]
+fn named_tables_errors_display_the_name_or_why_the_automatic_tables_cannot_be_derived() {
+    let cases = [
+        (
+            NamedTablesError::Unknown(UnknownTable {
+                name: "nope".into(),
+                tables: vec!["claims".into(), "claim".into()],
+            }),
+            "table \"nope\" is not a table of the spec; its tables are \"claims\", \"claim\"",
+        ),
+        (
+            NamedTablesError::Automatic(AutomaticTablesError::NameOfAutomaticTable {
+                name: "claim".into(),
+            }),
+            "table \"claim\": the name \"claim\" is taken by an automatic table, which each loop that repeats and each segment that repeats inside a loop gets; choose another name",
+        ),
+    ];
+    for (error, expected) in cases {
+        assert_eq!(error.to_string(), expected);
+        assert!(std::error::Error::source(&error).is_none());
+    }
+}

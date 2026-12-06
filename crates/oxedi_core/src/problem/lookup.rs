@@ -7,8 +7,8 @@ use super::text::{RowIndex, render_names};
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
 use crate::spec::{
-    AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, OtherTransaction,
-    UnknownColumn, UnknownTable,
+    AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, NamedTablesError,
+    OtherTransaction, UnknownColumn, UnknownTable,
 };
 use crate::summary::SummaryError;
 use crate::vocabulary::{DateMode, words_text};
@@ -21,6 +21,15 @@ impl fmt::Display for UnknownTable {
             self.name,
             render_names(&self.tables)
         )
+    }
+}
+
+impl fmt::Display for NamedTablesError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NamedTablesError::Unknown(error) => write!(f, "{error}"),
+            NamedTablesError::Automatic(error) => write!(f, "{error}"),
+        }
     }
 }
 

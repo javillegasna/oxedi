@@ -19,7 +19,7 @@ use crate::engine::{Event, LoopEngine};
 use crate::mask::Mask;
 use crate::project::Projector;
 use crate::segment::Segment;
-use crate::spec::{Spec, UnknownTable};
+use crate::spec::{NamedTablesError, Spec};
 
 /// What one segment, or the end of the stream, produced.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -64,13 +64,13 @@ impl<'s> Processor<'s> {
     /// A processor whose projector fills only the tables named in `names`;
     /// see [`Projector::with_tables`]. The events and the diagnostics are
     /// those of [`Processor::new`], except a text value too large to store
-    /// in a table left out, which is not reported. A name the spec does not
-    /// define is an [`UnknownTable`].
+    /// in a table left out, which is not reported. A name no table has, or an
+    /// automatic table the spec cannot derive, is a [`NamedTablesError`].
     pub fn with_tables(
         spec: &'s Spec,
         delimiters: &Delimiters,
         names: &[&str],
-    ) -> Result<Self, UnknownTable> {
+    ) -> Result<Self, NamedTablesError> {
         Ok(Self {
             engine: LoopEngine::new(spec),
             checker: StructureChecker::new(spec, delimiters),
@@ -164,13 +164,14 @@ impl<'s> Processor<'s> {
     /// Processes a whole document as [`Processor::run`] does, filling only
     /// the tables named in `names` and collecting no diagnostics. Each table
     /// it returns holds the rows `run` gives that table with the `mask`
-    /// given to `run`. A name the spec does not define is an [`UnknownTable`].
+    /// given to `run`. A name no table has, or an automatic table the spec
+    /// cannot derive, is a [`NamedTablesError`].
     pub fn run_tables(
         spec: &Spec,
         document: &Document<'_>,
         names: &[&str],
         mask: Option<&Mask>,
-    ) -> Result<Tables, UnknownTable> {
+    ) -> Result<Tables, NamedTablesError> {
         let processor = Processor::with_tables(spec, document.delimiters(), names)?;
         Ok(processor.with_mask(mask).run_document_tables(document))
     }

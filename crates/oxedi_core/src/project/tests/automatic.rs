@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::mask::Mask;
-use crate::spec::TableSet;
+use crate::spec::{NamedTablesError, TableSet};
 use crate::vocabulary::{DateMode, Phi};
 
 const INPUT: &str =
@@ -74,6 +74,27 @@ fn a_projector_fills_the_automatic_tables_only_when_asked() {
         column(&tables, "lines", "claim")
     );
     assert_eq!(tables.get("note").unwrap().len(), 0);
+}
+
+#[test]
+fn a_named_automatic_table_is_filled_alone() {
+    let spec = spec();
+    let all = fill(
+        &spec,
+        Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap(),
+    );
+    let alone = fill(
+        &spec,
+        Projector::with_tables(&spec, &delimiters(), &["line"]).unwrap(),
+    );
+    assert_eq!(names(&alone), ["line"]);
+    assert_eq!(rows(&alone, "line"), rows(&all, "line"));
+    let Err(NamedTablesError::Unknown(unknown)) =
+        Projector::with_tables(&spec, &delimiters(), &["nope"])
+    else {
+        panic!("an unknown name is refused");
+    };
+    assert_eq!(unknown.tables.last().map(String::as_str), Some("note"));
 }
 
 #[test]

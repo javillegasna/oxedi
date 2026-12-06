@@ -94,6 +94,7 @@ mod by_module {
     use oxedi_core::spec::LOOP_COLUMN;
     use oxedi_core::spec::LoopDef;
     use oxedi_core::spec::LoopId;
+    use oxedi_core::spec::NamedTablesError;
     use oxedi_core::spec::NamedTerm;
     use oxedi_core::spec::OccurrenceId;
     use oxedi_core::spec::OtherTransaction;
@@ -324,6 +325,7 @@ mod api_door {
     use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
+    use oxedi_core::api::NamedTablesError;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;
     use oxedi_core::api::OtherTransaction;

@@ -4,6 +4,7 @@ use super::*;
 use crate::column::Cell;
 use crate::delimiters::test_support::plain as delimiters;
 use crate::diagnostic::SnipLevel;
+use crate::spec::TableSet;
 use crate::tokenizer::Tokenizer;
 
 mod copies;
@@ -219,10 +220,13 @@ fn an_unknown_table_name_is_an_error_naming_it_and_the_spec_tables() {
     let input = interchange(&[CLAIM]);
     let document = Document::with_delimiters(input.as_bytes(), delimiters()).unwrap();
     let error = Processor::run_tables(&spec, &document, &["claims", "claim"], None).unwrap_err();
+    let NamedTablesError::Unknown(error) = error else {
+        panic!("the name is unknown, and the automatic tables derive: {error}");
+    };
     assert_eq!(error.name, "claim");
     assert_eq!(
         error.tables,
-        spec.tables()
+        (spec.tables_of(TableSet::All).unwrap())
             .iter()
             .map(|def| def.name.clone())
             .collect::<Vec<_>>()

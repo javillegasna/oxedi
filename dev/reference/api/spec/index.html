@@ -4496,17 +4496,22 @@ model cannot be read or written.</p>
 
 
 <a href="#oxedi.Spec.schema" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">schema</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">dict</span><span class="p">[</span><span class="n">builtins</span><span class="o">.</span><span class="n">str</span><span class="p">,</span> <span class="n">pyarrow</span><span class="o">.</span><span class="n">Schema</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">schema</span><span class="p">(</span>
+    <span class="n">which</span><span class="p">:</span> <span class="n">TableSet</span> <span class="o">=</span> <span class="n">TableSet</span><span class="o">.</span><span class="n">DECLARED</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">dict</span><span class="p">[</span><span class="n">builtins</span><span class="o">.</span><span class="n">str</span><span class="p">,</span> <span class="n">pyarrow</span><span class="o">.</span><span class="n">Schema</span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The schema of every table of the spec, by name, in table order: one
+        <p>The schema of every table of <code>which</code>, by name, in table order: one
 <code>pyarrow.Schema</code> per table, with the column names and Arrow types the
-tables of a parse with this spec have. A reference column (such as
-<code>claim</code> in <code>services</code>) holds the <code>row</code> of a row in another table, the
-1-based ordinal of that row's loop instance, and its field metadata
-names that table under the key <code>oxedi.parent</code>.
+tables of a parse with this spec have. <code>which</code> defaults to
+<code>TableSet.DECLARED</code>; <code>TableSet.ALL</code> adds the automatic tables, derived
+when first asked for, and raises <code>SpecError</code> when the spec cannot
+derive them. A reference column (such as <code>claim</code> in <code>services</code>) holds
+the <code>row</code> of a row in another table, the 1-based ordinal of that row's
+loop instance, and its field metadata names that table under the key
+<code>oxedi.parent</code>.
 Needs pyarrow.</p>
 
 
@@ -4566,12 +4571,17 @@ element of a repeated group, which has no single element.</p>
 
 
 <a href="#oxedi.Spec.tables" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">tables</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">list</span><span class="p">[</span><span class="n">builtins</span><span class="o">.</span><span class="n">str</span><span class="p">]</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">tables</span><span class="p">(</span>
+    <span class="n">which</span><span class="p">:</span> <span class="n">TableSet</span> <span class="o">=</span> <span class="n">TableSet</span><span class="o">.</span><span class="n">DECLARED</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">list</span><span class="p">[</span><span class="n">builtins</span><span class="o">.</span><span class="n">str</span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The table names: the declared tables in name order, then <code>edges</code>.</p>
+        <p>The table names of <code>which</code>: the declared tables in name order, then
+<code>edges</code>, then for <code>TableSet.ALL</code> the automatic tables, derived when
+first asked for; <code>which</code> defaults to <code>TableSet.DECLARED</code>. Raises
+<code>SpecError</code> when the spec cannot derive its automatic tables.</p>
 
 
     </div>

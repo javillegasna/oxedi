@@ -1970,6 +1970,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.TableSet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TableSet
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TableSet">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TableSet.DECLARED" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DECLARED
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TableSet.ALL" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ALL
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.Document" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3238,6 +3277,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.TableSet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TableSet
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TableSet">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TableSet.DECLARED" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DECLARED
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TableSet.ALL" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ALL
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.Document" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3598,6 +3676,7 @@
     <span class="n">delimiters</span><span class="p">:</span> <span class="n">Delimiters</span>
     <span class="o">|</span> <span class="n">DelimitersAuto</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="n">TableSet</span> <span class="o">=</span> <span class="n">TableSet</span><span class="o">.</span><span class="n">DECLARED</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span>
 </code></pre></div>
 
@@ -3609,9 +3688,12 @@ tables and every diagnostic. With <code>SpecAuto.FROM_FILE</code>, the built-in 
 of the version the file declares is used, else the default one; with
 <code>DelimitersAuto.FROM_HEADER</code>, the delimiters are the ones the <abbr title="Interchange control header segment">ISA</abbr> states.
 With <code>mask</code>, the patient data of the tables and diagnostics is hidden.
-A file that declares none of the spec's versions and whose transaction
-header holds a code the spec does not read there (an 837 read with an 835
-spec) raises <code>ParseError</code>.</p>
+<code>tables</code> is the set the reading fills: <code>TableSet.DECLARED</code> by default, or
+<code>TableSet.ALL</code> for the automatic tables too, derived when first asked for;
+a spec that cannot derive them raises <code>SpecError</code>. A file that declares
+none of the spec's versions and whose transaction header holds a code the
+spec does not read there (an 837 read with an 835 spec) raises
+<code>ParseError</code>.</p>
 
 
     </div>
@@ -3633,6 +3715,7 @@ spec) raises <code>ParseError</code>.</p>
         <span class="n">Delimiters</span><span class="p">,</span> <span class="n">DelimitersAuto</span>
     <span class="p">]</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="n">TableSet</span> <span class="o">=</span> <span class="n">TableSet</span><span class="o">.</span><span class="n">DECLARED</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Result</span>
 </code></pre></div>
 
@@ -3688,6 +3771,7 @@ default 835.</p>
     <span class="n">delimiters</span><span class="p">:</span> <span class="n">Delimiters</span>
     <span class="o">|</span> <span class="n">DelimitersAuto</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
     <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">tables</span><span class="p">:</span> <span class="n">TableSet</span> <span class="o">=</span> <span class="n">TableSet</span><span class="o">.</span><span class="n">DECLARED</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Stream</span>
 </code></pre></div>
 
@@ -3698,8 +3782,11 @@ closes, and one more at the end when anything is left. With
 <code>SpecAuto.FROM_FILE</code>, the built-in spec of the version the file declares is
 used, else the default one; <code>ByAuto.INNERMOST_ENVELOPE</code> is the spec's
 innermost envelope loop (the transaction for the 835). With <code>mask</code>, the
-patient data of every batch is hidden. A given spec checks <code>by</code> before the
-input is read; the spec the file chooses checks it once the header is read.</p>
+patient data of every batch is hidden. <code>tables</code> is the set each batch
+fills: <code>TableSet.DECLARED</code> by default, or <code>TableSet.ALL</code> for the automatic
+tables too, derived when first asked for; a spec that cannot derive them
+raises <code>SpecError</code>. A given spec checks <code>by</code> before the input is read; the
+spec the file chooses checks it once the header is read.</p>
 
 
     </div>
@@ -4597,6 +4684,102 @@ allows.</p>
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.TableSet" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">TableSet</span>
+
+
+<a href="#oxedi.TableSet" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Which tables a reading fills and a spec lists: the ones the spec declares,
+or every table, the automatic ones included.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.TableSet.DECLARED" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">DECLARED</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.TableSet.DECLARED" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">DECLARED</span><span class="p">:</span> <span class="n">TableSet</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The tables the spec declares and edges: what a reading fills by
+default.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.TableSet.ALL" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">ALL</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.TableSet.ALL" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">ALL</span><span class="p">:</span> <span class="n">TableSet</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every table: the declared ones, edges and the automatic tables.</p>
+
+    </div>
+
+</div>
+
+
+
 
 
 

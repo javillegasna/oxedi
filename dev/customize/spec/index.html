@@ -3101,7 +3101,7 @@ file back, so a written level that breaks either is a finding on its column.</p>
 <tr>
 <td><code>loops</code></td>
 <td>yes</td>
-<td>The anchors: one row per instance of each listed loop. In a table without <code>segment</code>, no anchor may sit inside another, and a loop anchors only one such table.</td>
+<td>The anchors: one row per instance of each listed loop. In a table without <code>segment</code>, no anchor may sit inside another, and a loop anchors only one such table. A table refers to every table above any of its anchors; a row that does not sit under one of them holds null there.</td>
 <td><code>TableDef::loops</code></td>
 </tr>
 <tr>

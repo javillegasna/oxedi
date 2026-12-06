@@ -50,8 +50,14 @@ fn a_projector_fills_the_automatic_tables_only_when_asked() {
             "lines",
             "edges",
             "claim",
+            "claim_aj",
+            "claim_dt",
+            "claim_rf",
             "head",
+            "head_zz",
             "line",
+            "line_aj",
+            "line_dt",
             "note"
         ]
     );
@@ -74,6 +80,28 @@ fn a_projector_fills_the_automatic_tables_only_when_asked() {
         column(&tables, "lines", "claim")
     );
     assert_eq!(tables.get("note").unwrap().len(), 0);
+}
+
+#[test]
+fn a_segment_that_repeats_fills_its_own_table() {
+    let spec = spec();
+    let projector = Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap();
+    let tables = fill(&spec, projector);
+    assert_eq!(
+        rows(&tables, "claim_aj"),
+        [
+            "row | segment | head | claim | aj01 | aj02 | aj03 | aj04 | aj05",
+            "1 | 2 | 1 | 1 | CO | 45 | 10.00 | ∅ | ∅",
+        ]
+    );
+    assert_eq!(
+        rows(&tables, "line_aj"),
+        [
+            "row | segment | head | claim | line | aj01 | aj02 | aj03 | aj04 | aj05",
+            "1 | 4 | 1 | 1 | 1 | PR | 1 | 2.00 | ∅ | ∅",
+            "2 | 8 | 1 | 2 | 3 | OA | 3 | 4.00 | 5 | 6.00",
+        ]
+    );
 }
 
 #[test]
@@ -118,6 +146,17 @@ fn a_masked_automatic_column_is_a_token_or_empty() {
         );
     }
     assert_eq!(rows(&masked, "claims"), rows(&plain, "claims"));
+    assert_eq!(
+        column(&masked, "line_aj", "aj01"),
+        [token(b"PR"), token(b"OA")]
+    );
+    assert_eq!(column(&masked, "line_aj", "aj03"), ["∅", "∅"]);
+    for shared in ["row", "segment", "claim", "line"] {
+        assert_eq!(
+            column(&masked, "line_aj", shared),
+            column(&plain, "line_aj", shared)
+        );
+    }
 }
 
 #[test]

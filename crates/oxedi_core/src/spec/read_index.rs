@@ -1,7 +1,8 @@
 //! What reading a file needs from the spec per loop and per segment id.
 
 use super::{
-    ColumnSource, IdMap, LoopId, OccurrencePlace, Reading, Relation, Spec, TableDef, Target,
+    ColumnSource, IdMap, LoopId, OccurrenceId, OccurrencePlace, Reading, Relation, Spec, TableDef,
+    Target,
 };
 use crate::value::ColumnType;
 use crate::vocabulary::Pick;
@@ -59,8 +60,10 @@ pub(crate) struct Watcher {
 pub(crate) struct ReadIndex {
     /// Per loop: the table without `segment` anchored in it.
     anchored: Vec<Option<usize>>,
-    /// Per loop: the tables anchored on a segment inside it, in table order.
-    segment_tables: Vec<Vec<usize>>,
+    /// Per loop: the tables anchored on a segment inside it, in table order,
+    /// each with the occurrence its segment must take in that loop; `None`
+    /// takes every segment with the table's id.
+    segment_tables: Vec<Vec<(usize, Option<OccurrenceId>)>>,
     /// Per loop: `(table, carried slot)` of the values read from it, which
     /// start over when an instance of it opens.
     resets: Vec<Vec<(usize, usize)>>,
@@ -85,7 +88,7 @@ impl ReadIndex {
             watchers: IdMap::default(),
         };
         for (at, table) in tables.iter().enumerate().skip(from) {
-            index.add_loops(at, table);
+            index.add_loops(spec, at, table);
             index.add_resets(at, table);
             index.add_marks(spec, table);
             index.add_watchers(spec, at, table);
@@ -93,12 +96,21 @@ impl ReadIndex {
         index
     }
 
-    /// Records the loops table `at` is anchored in.
-    fn add_loops(&mut self, at: usize, table: &TableDef) {
+    /// Records the loops table `at` is anchored in. A table that names an
+    /// occurrence takes, in each copy of its loop, the occurrence of that
+    /// name; a copy that lacks it gives the table no row.
+    fn add_loops(&mut self, spec: &Spec, at: usize, table: &TableDef) {
         for &id in &table.loops {
-            match table.segment {
-                Some(_) => self.segment_tables[id.index()].push(at),
-                None => self.anchored[id.index()] = Some(at),
+            let occurrence = match &table.occurrence {
+                Some(name) => spec.get(id).occurrence_named(name).map(Some),
+                None => Some(None),
+            };
+            match (&table.segment, occurrence) {
+                (Some(_), Some(occurrence)) => {
+                    self.segment_tables[id.index()].push((at, occurrence))
+                }
+                (Some(_), None) => {}
+                (None, _) => self.anchored[id.index()] = Some(at),
             }
         }
     }
@@ -171,8 +183,9 @@ impl ReadIndex {
         self.anchored.get(id.index()).copied().flatten()
     }
 
-    /// The tables anchored on a segment inside loop `id`, in table order.
-    pub(crate) fn segment_tables(&self, id: LoopId) -> &[usize] {
+    /// The tables anchored on a segment inside loop `id`, in table order,
+    /// each with the occurrence its segment must take.
+    pub(crate) fn segment_tables(&self, id: LoopId) -> &[(usize, Option<OccurrenceId>)] {
         self.segment_tables
             .get(id.index())
             .map_or(&[], Vec::as_slice)

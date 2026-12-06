@@ -103,6 +103,7 @@ pub(crate) fn edges_table() -> TableDef {
         loops: Vec::new(),
         segment: None,
         repeat: None,
+        occurrence: None,
         columns: Vec::new(),
         parent: None,
         ancestors: Vec::new(),

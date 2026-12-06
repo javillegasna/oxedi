@@ -59,6 +59,14 @@ impl fmt::Display for AutomaticTablesError {
                 f,
                 "automatic table {table:?} column {name:?}: the automatic name {name:?} is derived from {first} and from {second}; rename one of them"
             ),
+            AutomaticTablesError::TableNamedTwice {
+                name,
+                first,
+                second,
+            } => write!(
+                f,
+                "automatic table {name:?}: the table name {name:?} is derived from {first} and from {second}; rename one of them"
+            ),
             AutomaticTablesError::ReservedName { table, column } => write!(
                 f,
                 "automatic table {table:?} column {column:?}: the name {column:?} is taken by the reference column of a table above; rename the occurrence or the loop it comes from"

@@ -100,6 +100,7 @@ impl<'a> TableBuild<'a> {
             loops: Vec::with_capacity(def.loops.len()),
             segment: None,
             repeat: None,
+            occurrence: None,
             columns: Vec::with_capacity(def.columns.len()),
             parent: None,
             ancestors: Vec::new(),
@@ -312,16 +313,17 @@ pub(super) fn link_tables(
 }
 
 /// Links the automatic tables as [`link_tables`] links declared ones. Each
-/// anchors every copy of one loop of its own, so no loop anchors two tables
-/// and no `ref` repeats; what can fail is a column named like the reference
-/// column of a table above.
+/// loop table anchors every copy of one loop of its own, so no loop anchors
+/// two tables and no `ref` repeats; what can fail is a column named like the
+/// reference column of a table above.
 pub(super) fn link_automatic(
     spec: &Spec,
     tables: &mut [TableDef],
     offset: usize,
 ) -> Result<(), AutomaticTablesError> {
     let mut anchored = vec![None; spec.loops().len()];
-    for (index, table) in tables.iter().enumerate() {
+    let loop_tables = (tables.iter().enumerate()).filter(|(_, table)| table.segment.is_none());
+    for (index, table) in loop_tables {
         for id in &table.loops {
             anchored[id.index()] = Some(index);
         }

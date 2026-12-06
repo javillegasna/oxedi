@@ -43,6 +43,15 @@ pub enum AutomaticTablesError {
         /// Where it comes from again.
         second: Box<DerivedFrom>,
     },
+    /// Two automatic tables take one name.
+    TableNamedTwice {
+        /// The name both take.
+        name: String,
+        /// Where the first table comes from, in derivation order.
+        first: Box<DerivedFrom>,
+        /// Where the second comes from.
+        second: Box<DerivedFrom>,
+    },
     /// A column of an automatic table is named like the reference column of
     /// a table above it.
     ReservedName {

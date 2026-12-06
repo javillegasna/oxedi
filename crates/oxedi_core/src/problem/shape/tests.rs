@@ -978,6 +978,12 @@ fn a_batches_error_names_its_kind_and_place() {
         column: Some("nm_nm01"),
     });
     assert_eq!((twice.kind(), twice.place()), ("DerivedTwice", column));
+    let named = AutomaticTablesError::TableNamedTwice {
+        name: "claim".into(),
+        first: from("a"),
+        second: from("b"),
+    };
+    assert_eq!((named.kind(), named.place()), ("TableNamedTwice", table));
 }
 
 #[test]

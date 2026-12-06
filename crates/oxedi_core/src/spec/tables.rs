@@ -137,6 +137,10 @@ pub struct TableDef {
     pub segment: Option<Vec<u8>>,
     /// With a repeat, one row per element group of the segment.
     pub repeat: Option<Repeat>,
+    /// With `segment`, the occurrence of the anchor loop the segment must
+    /// take to give a row; `None` takes every segment with that id. Only an
+    /// automatic table sets it.
+    pub occurrence: Option<String>,
     /// The declared columns by name, in name order.
     pub columns: Vec<(String, ColumnSource)>,
     /// The last of `ancestors`: the nearest table above this one when its

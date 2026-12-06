@@ -55,12 +55,14 @@ impl<'s> Projector<'s> {
         }
     }
 
-    /// Appends the rows of the tables anchored on this segment.
+    /// Appends the rows of the tables anchored on this segment; a table that
+    /// names an occurrence takes only a segment that matched it.
     pub(super) fn segment_rows(&mut self, id: LoopId, segment: &Segment<'_>, joined: &mut Vec<u8>) {
         let reads = self.reads;
-        for &index in reads.each().flat_map(|reads| reads.segment_tables(id)) {
+        for &(index, occurrence) in reads.each().flat_map(|reads| reads.segment_tables(id)) {
             let def = &self.defs[index];
-            if !self.tables[index].kept || def.segment.as_deref() != Some(segment.id) {
+            let other = occurrence.is_some_and(|occurrence| self.matched != Some(occurrence));
+            if !self.tables[index].kept || def.segment.as_deref() != Some(segment.id) || other {
                 continue;
             }
             let Some(repeat) = def.repeat else {

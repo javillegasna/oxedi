@@ -1,6 +1,7 @@
 //! The automatic tables a spec derives the first time every table is asked
 //! for: one per loop that repeats, with the loops that appear at most once
-//! inside it flattened into its columns.
+//! inside it flattened into its columns, and one per segment that repeats
+//! inside a loop.
 
 use std::fmt::Write as _;
 
@@ -30,8 +31,9 @@ struct Part<'s> {
 pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTablesError> {
     let holders = holders(spec);
     // The copies of a name share its occurrences, so each name gives its
-    // parts once, through its first copy.
+    // parts and its segment tables once, through its first copy.
     let mut parts = Vec::new();
+    let mut tables = Vec::new();
     for (index, def) in spec.loops().iter().enumerate() {
         let member = LoopId(index);
         let Some(holder) = holders[index].filter(|_| spec.first_copy(member) == member) else {
@@ -42,14 +44,19 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
             member,
             occurrence,
         };
-        parts.extend(column_parts(def).map(part));
+        let (columns, repeating) = split_parts(def);
+        parts.extend(columns.into_iter().map(part));
+        let segment_table = |occurrence| segment_table(spec, member, occurrence);
+        tables.extend(repeating.into_iter().map(segment_table));
     }
-    // Spec order is name order, so the tables come in name order.
-    let mut tables: Vec<TableDef> = (0..holders.len())
-        .map(LoopId)
-        .filter(|&id| holders[id.index()] == Some(id))
-        .map(|anchor| table(spec, anchor, &parts))
-        .collect();
+    tables.extend(
+        (0..holders.len())
+            .map(LoopId)
+            .filter(|&id| holders[id.index()] == Some(id))
+            .map(|anchor| table(spec, anchor, &parts)),
+    );
+    // A stable sort keeps a segment table before a loop table of its name.
+    tables.sort_by(|a, b| a.name.cmp(&b.name));
     check_names(spec, &tables)?;
     link_automatic(spec, &mut tables, spec.tables().len())?;
     let places = place_columns(spec, &tables);
@@ -80,10 +87,18 @@ pub(super) fn check_loop_names(spec: &Spec) -> Result<(), SpecError> {
     })
 }
 
-/// Refuses a declared table named like an automatic one and a column name
-/// derived twice in one automatic table. `tables` is in name order, so each
-/// declared name is a binary search.
+/// Refuses two automatic tables of one name, a declared table named like an
+/// automatic one and a column name derived twice in one automatic table.
+/// `tables` is in name order, so a name taken twice is two neighbours and
+/// each declared name is a binary search.
 fn check_names(spec: &Spec, tables: &[TableDef]) -> Result<(), AutomaticTablesError> {
+    if let Some([first, second]) = (tables.windows(2)).find(|pair| pair[0].name == pair[1].name) {
+        return Err(AutomaticTablesError::TableNamedTwice {
+            name: first.name.clone(),
+            first: Box::new(table_origin(spec, first)),
+            second: Box::new(table_origin(spec, second)),
+        });
+    }
     for table in tables {
         derived_twice(spec, table)?;
     }
@@ -93,6 +108,20 @@ fn check_names(spec: &Spec, tables: &[TableDef]) -> Result<(), AutomaticTablesEr
             name: declared.name.clone(),
         }),
         None => Ok(()),
+    }
+}
+
+/// Where the name of an automatic table comes from: the occurrence a segment
+/// table reads, or the loop a loop table is anchored on.
+fn table_origin(spec: &Spec, table: &TableDef) -> DerivedFrom {
+    match (&table.occurrence, table.loops.first()) {
+        (Some(occurrence), Some(&id)) => DerivedFrom::Occurrence {
+            loop_name: spec.loop_name(id).to_string(),
+            occurrence: occurrence.clone(),
+        },
+        _ => DerivedFrom::Loop {
+            name: table.name.clone(),
+        },
     }
 }
 
@@ -180,13 +209,18 @@ fn holder(spec: &Spec, id: LoopId, holders: &mut [Option<LoopId>]) -> LoopId {
     found
 }
 
-/// The occurrences of `def` that give columns: those that appear at most
-/// once, and the one its trigger opens on.
-fn column_parts(def: &LoopDef) -> impl Iterator<Item = &OccurrenceDef> {
+/// The occurrences of `def`, split in one pass: those that give columns
+/// (they appear at most once, or the trigger opens on them), then those that
+/// get a segment table.
+fn split_parts(def: &LoopDef) -> (Vec<&OccurrenceDef>, Vec<&OccurrenceDef>) {
     let trigger = def.trigger_occurrence();
-    (def.occurrences.iter().enumerate())
-        .filter(move |&(at, occurrence)| occurrence.max == Some(1) || Some(at) == trigger)
-        .map(|(_, occurrence)| occurrence)
+    let mut split = (Vec::new(), Vec::new());
+    for (at, occurrence) in def.occurrences.iter().enumerate() {
+        let columns = occurrence.max == Some(1) || Some(at) == trigger;
+        let side = if columns { &mut split.0 } else { &mut split.1 };
+        side.push(occurrence);
+    }
+    split
 }
 
 /// The automatic table anchored on every copy of `anchor`, its columns read
@@ -204,6 +238,7 @@ fn table(spec: &Spec, anchor: LoopId, parts: &[Part<'_>]) -> TableDef {
         loops: spec.copies(anchor).collect(),
         segment: None,
         repeat: None,
+        occurrence: None,
         columns: Vec::new(),
         parent: None,
         ancestors: Vec::new(),
@@ -217,6 +252,24 @@ fn table(spec: &Spec, anchor: LoopId, parts: &[Part<'_>]) -> TableDef {
             part.push_columns(spec, &mut table);
         }
     }
+    table
+}
+
+/// The segment table of `occurrence`, which sits in `member` (its first
+/// copy): one row per segment that takes it, in every copy of the loop.
+fn segment_table(spec: &Spec, member: LoopId, occurrence: &OccurrenceDef) -> TableDef {
+    let mut table = table(spec, member, &[]);
+    table.name.push('_');
+    table.name.push_str(&occurrence.name);
+    table.reference.clone_from(&table.name);
+    table.segment = Some(occurrence.segment.clone());
+    table.occurrence = Some(occurrence.name.clone());
+    let part = Part {
+        holder: member,
+        member,
+        occurrence,
+    };
+    part.push_columns(spec, &mut table);
     table
 }
 
@@ -237,7 +290,9 @@ impl Part<'_> {
         }
     }
 
-    /// Adds the column that reads `def`, at `element` and `component`.
+    /// Adds the column that reads `def`, at `element` and `component`: of
+    /// the occurrence in a loop table, of the anchor segment in a segment
+    /// table, whose column names drop the occurrence.
     /// Nothing classifies an automatic column yet, so each is masked: a date
     /// as a date, any other value as an id.
     fn push(
@@ -248,16 +303,17 @@ impl Part<'_> {
         component: Option<usize>,
     ) {
         let occurrence = self.occurrence;
+        let named = table.segment.is_none().then_some(occurrence.name.as_str());
         let source = ColumnSource::Element {
             loop_id: (self.member != self.holder).then_some(self.member),
             segment: occurrence.segment.clone(),
             conditions: Vec::new(),
-            occurrence: Some(occurrence.name.clone()),
+            occurrence: named.map(str::to_string),
             pick: Pick::First,
             element,
             component,
         };
-        let name = column_name(occurrence, element, component);
+        let name = column_name(named, &occurrence.segment, element, component);
         table.columns.push((name, source));
         let phi = match def.kind {
             ElementType::Dt => Phi::Date,
@@ -268,12 +324,21 @@ impl Part<'_> {
 }
 
 /// `<occurrence>_<segment id in lowercase><element>`, then `_<component>`
-/// for a component, each position in at least two digits.
-fn column_name(occurrence: &OccurrenceDef, element: usize, component: Option<usize>) -> String {
-    let segment = String::from_utf8_lossy(&occurrence.segment);
-    let mut name = String::with_capacity(occurrence.name.len() + segment.len() + 6);
-    name.push_str(&occurrence.name);
-    name.push('_');
+/// for a component, each position in at least two digits; without the
+/// occurrence and its `_` when `occurrence` is `None`.
+fn column_name(
+    occurrence: Option<&str>,
+    segment: &[u8],
+    element: usize,
+    component: Option<usize>,
+) -> String {
+    let segment = String::from_utf8_lossy(segment);
+    let prefix = occurrence.map_or(0, |name| name.len() + 1);
+    let mut name = String::with_capacity(prefix + segment.len() + 6);
+    if let Some(occurrence) = occurrence {
+        name.push_str(occurrence);
+        name.push('_');
+    }
     name.extend(segment.chars().map(|c| c.to_ascii_lowercase()));
     // Writing into a `String` cannot fail.
     let _ = write!(name, "{element:02}");

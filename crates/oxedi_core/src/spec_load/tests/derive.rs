@@ -21,6 +21,15 @@ fn columns(table: &TableDef) -> String {
     joined(table.columns.iter().map(|(name, _)| name.as_str()))
 }
 
+/// The automatic tables anchored on loops, not on a segment.
+fn loop_tables(spec: &Spec) -> Vec<TableDef> {
+    let automatic = spec.automatic_tables().unwrap().iter();
+    automatic
+        .filter(|table| table.segment.is_none())
+        .cloned()
+        .collect()
+}
+
 fn automatic<'s>(spec: &'s Spec, name: &str) -> &'s TableDef {
     spec.table_in(TableSet::All, name).unwrap().unwrap()
 }
@@ -39,16 +48,41 @@ fn ancestors(spec: &Spec, name: &str) -> String {
 #[test]
 fn each_loop_that_repeats_gets_an_automatic_table() {
     let spec = spec();
-    assert_eq!(
-        names(spec.automatic_tables().unwrap()),
-        "claim head line note"
-    );
+    assert_eq!(names(&loop_tables(&spec)), "claim head line note");
     for table in spec.automatic_tables().unwrap() {
         assert_eq!(table.kind, TableKind::Automatic);
         assert_eq!(table.reference, table.name);
     }
     assert_eq!(names(spec.tables()), "adjustments claims heads lines edges");
-    assert_eq!(spec.tables_of(TableSet::All).unwrap().len(), 9);
+    assert_eq!(spec.tables_of(TableSet::All).unwrap().len(), 15);
+}
+
+#[test]
+fn each_segment_that_repeats_gets_a_table() {
+    let spec = spec();
+    assert_eq!(
+        names(spec.automatic_tables().unwrap()),
+        "claim claim_aj claim_dt claim_rf head head_zz line line_aj line_dt note"
+    );
+    let claim_aj = automatic(&spec, "claim_aj");
+    assert_eq!(claim_aj.segment.as_deref(), Some(&b"AJ"[..]));
+    assert_eq!(claim_aj.occurrence.as_deref(), Some("aj"));
+    assert_eq!(columns(claim_aj), "aj01 aj02 aj03 aj04 aj05");
+    assert_eq!(ancestors(&spec, "claim_aj"), "head claim");
+    assert_eq!(ancestors(&spec, "line_aj"), "head claim line");
+    let built = |transaction| &Builtin::find(transaction, Version::V5010).unwrap().spec;
+    for (transaction, count, name) in [
+        ("837", 51, "1000A_submitter_edi_contact_information"),
+        ("835", 25, "2100_claim_adjustment"),
+    ] {
+        let spec = built(transaction);
+        assert_eq!(
+            spec.automatic_tables().unwrap().len(),
+            count,
+            "{transaction}"
+        );
+        assert!(automatic(spec, name).occurrence.is_some(), "{name}");
+    }
 }
 
 #[test]
@@ -102,7 +136,7 @@ const FLATTENED: &str = r#"{"name":"t","loops":{
 #[test]
 fn a_loop_that_appears_at_most_once_is_flattened_into_the_table_above() {
     let spec = Spec::from_json(FLATTENED).unwrap();
-    assert_eq!(names(spec.automatic_tables().unwrap()), "claim top");
+    assert_eq!(names(&loop_tables(&spec)), "claim top");
     let claim = automatic(&spec, "claim");
     assert_eq!(
         columns(claim),
@@ -123,10 +157,7 @@ fn a_loop_that_appears_at_most_once_is_flattened_into_the_table_above() {
 #[test]
 fn a_claim_under_two_parents_refers_to_both_levels_above() {
     let spec = two_parents();
-    assert_eq!(
-        names(spec.automatic_tables().unwrap()),
-        "a b c claim line top"
-    );
+    assert_eq!(names(&loop_tables(&spec)), "a b c claim line top");
     assert_eq!(ancestors(&spec, "claim"), "top a b c");
     assert_eq!(ancestors(&spec, "line"), "top a b c claim");
 }
@@ -136,7 +167,7 @@ fn the_built_ins_derive_their_loop_tables() {
     let built = |transaction| &Builtin::find(transaction, Version::V5010).unwrap().spec;
     let professional = built("837");
     assert_eq!(
-        names(professional.automatic_tables().unwrap()),
+        names(&loop_tables(professional)),
         "2000A 2000B 2000C 2300 2310A 2320 2330C 2400 2420F 2430 2440 group interchange transaction"
     );
     let envelope = "interchange group transaction 2000A 2000B 2000C";
@@ -150,7 +181,7 @@ fn the_built_ins_derive_their_loop_tables() {
 
     let remittance = built("835");
     assert_eq!(
-        names(remittance.automatic_tables().unwrap()),
+        names(&loop_tables(remittance)),
         "2000 2100 2110 group interchange transaction"
     );
     assert_eq!(count(remittance, "2100"), 143);
@@ -179,7 +210,7 @@ fn the_automatic_tables_are_derived_when_first_asked_for() {
     assert!(spec.every.get().is_none());
     assert_eq!(spec.tables().len(), 5);
     assert!(spec.every.get().is_none());
-    assert_eq!(spec.automatic_tables().unwrap().len(), 4);
+    assert_eq!(spec.automatic_tables().unwrap().len(), 10);
     assert!(spec.every.get().is_some());
 }
 
@@ -232,6 +263,28 @@ fn a_column_name_derived_twice_is_refused_with_both_origins() {
         name: "name_nm01".into(),
         first: from("claim"),
         second: from("payer"),
+    };
+    assert_eq!(spec.automatic_tables(), Err(refused));
+}
+
+#[test]
+fn a_segment_table_named_like_a_loop_table_is_refused_with_both_origins() {
+    let json = r#"{"name":"t","loops":{
+        "top":{"trigger":{"segment":"ST"},"end":"SE"},
+        "c":{"parent":"top","trigger":{"segment":"CL"},
+            "occurrences":{"cl":{"segment":"CL","pos":1},"aj":{"segment":"AJ","pos":2}}},
+        "c_aj":{"parent":"top","trigger":{"segment":"AK"}}
+    }}"#;
+    let spec = Spec::from_json(json).unwrap();
+    let refused = AutomaticTablesError::TableNamedTwice {
+        name: "c_aj".into(),
+        first: Box::new(DerivedFrom::Occurrence {
+            loop_name: "c".into(),
+            occurrence: "aj".into(),
+        }),
+        second: Box::new(DerivedFrom::Loop {
+            name: "c_aj".into(),
+        }),
     };
     assert_eq!(spec.automatic_tables(), Err(refused));
 }

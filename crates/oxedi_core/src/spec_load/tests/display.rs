@@ -491,6 +491,19 @@ fn automatic_tables_errors_display_the_table_the_column_and_what_to_do() {
             "automatic table \"a\" column \"a\": the automatic name \"a\" is derived from loop \"a\" and from loop \"b\"; rename one of them",
         ),
         (
+            AutomaticTablesError::TableNamedTwice {
+                name: "c_aj".into(),
+                first: Box::new(DerivedFrom::Occurrence {
+                    loop_name: "c".into(),
+                    occurrence: "aj".into(),
+                }),
+                second: Box::new(DerivedFrom::Loop {
+                    name: "c_aj".into(),
+                }),
+            },
+            "automatic table \"c_aj\": the table name \"c_aj\" is derived from occurrence \"aj\" of loop \"c\" and from loop \"c_aj\"; rename one of them",
+        ),
+        (
             AutomaticTablesError::ReservedName {
                 table: "line".into(),
                 column: "claim".into(),

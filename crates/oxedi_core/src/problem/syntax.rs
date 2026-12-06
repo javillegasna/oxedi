@@ -6,7 +6,6 @@ use std::fmt;
 use super::text::Counted;
 use crate::delimiters::{DelimiterLength, HeaderPositions, ISA_ID, IsaError};
 use crate::document::{DocumentError, SegmentIndex, SegmentOutOfRange, SizeError};
-use crate::segment::SegmentWriteError;
 
 impl fmt::Display for SegmentOutOfRange {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -173,31 +172,6 @@ impl fmt::Display for DocumentError {
         match self {
             DocumentError::Isa(e) => write!(f, "{e}"),
             DocumentError::Size(e) => write!(f, "{e}"),
-        }
-    }
-}
-
-impl fmt::Display for SegmentWriteError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SegmentWriteError::Io(e) => write!(f, "write failed: {e}"),
-            SegmentWriteError::DelimiterInValue {
-                byte,
-                element,
-                component,
-            } => {
-                match (element, component) {
-                    (0, _) => write!(f, "segment id")?,
-                    (element, None) => write!(f, "element {element}")?,
-                    (element, Some(component)) => {
-                        write!(f, "element {element} component {component}")?;
-                    }
-                }
-                write!(
-                    f,
-                    " contains delimiter byte 0x{byte:02X} and no release byte is configured"
-                )
-            }
         }
     }
 }

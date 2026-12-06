@@ -63,8 +63,8 @@ the ISA-less fragment and every sample.
 | `tokenize_fixtures` | The tokenizer returns one segment per frame and concatenating the raw bytes gives the file back; the ISA-less fragment needs caller delimiters. | The five original fixtures |
 | `document_fixtures` | `Document` equals the tokenizer, borrowed and owned. | The five original fixtures |
 | `document_props` | The document yields what the tokenizer yields; its spans partition the input, and the spans derived from its compact index equal the ones recorded from framing. | Random bytes and all files |
-| `samples_fixtures` | The samples are lossless, identical through document and tokenizer, and write back byte for byte. | Samples |
-| `fixtures_837p` | The 837P fixtures are lossless and write back byte for byte; the engine captures each segment once with nothing unmatched or implicit; the loop tree gives the file back in order; no diagnostic in the clean ones; the hierarchy faults of `hierarchy_faults.837` read as their diagnostics, in full; a claim under a patient sits under the patient. | The 837P fixtures |
+| `samples_fixtures` | The samples are lossless, identical through document and tokenizer. | Samples |
+| `fixtures_837p` | The 837P fixtures are lossless; the engine captures each segment once with nothing unmatched or implicit; the loop tree gives the file back in order; no diagnostic in the clean ones; the hierarchy faults of `hierarchy_faults.837` read as their diagnostics, in full; a claim under a patient sits under the patient. | The 837P fixtures |
 | `byte_order_mark` | A leading UTF-8 mark is trivia of segment 0 and changes nothing else but one informational diagnostic. | All files and random input |
 
 ### Structure: segments become a loop tree
@@ -95,7 +95,6 @@ the ISA-less fragment and every sample.
 | `write_roundtrip` | Parse, write, parse again: the tables match and the written file reads without a diagnostic, and the written bytes match their pinned sha256. Files that do not read clean or do not balance are refused when written strictly. | All files, `golden/write/` |
 | `write_edges` | An `edges` table given with the tables: the edges a file reads into write the same bytes, coded as read or as plain text, and an unknown loop, an unknown kind, an empty cell, an ordinal below 1, a parent the spec does not allow, an instance with two parents, a parent row the tables do not hold, an edge that contradicts a row's reference column (a claim's service, or a claim's payment through a loop no table holds) or a column of another type is refused at its first row; an edge whose child row is not given is left out, so a claim, or a payment, dropped with its rows writes with the edges whole; a reference column left empty takes its value from the edges. | `balanced_5010_sample.txt` |
 | `write_findings` | The envelope written, how values become elements, and every finding and error with its full text. | Two fixtures and one sample |
-| `roundtrip_props` | Write then tokenize is the identity on `(id, elements)`; on real files the writer reproduces each segment's bytes. | Random input and the four enveloped original fixtures |
 
 ### The api door: the reads a binding uses
 

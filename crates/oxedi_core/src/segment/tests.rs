@@ -73,94 +73,51 @@ fn component_is_one_based_and_component_one_of_a_simple_element_is_the_element()
     assert_eq!(segment.component(3, 1), None);
 }
 
-fn written(segment: &Segment<'_>, delims: &Delimiters) -> Result<Vec<u8>, SegmentWriteError> {
+/// The bytes the serializer writes for `segment`: id, elements and
+/// terminator, kept trailing separators, nothing from `raw`.
+fn rebuilt(segment: &Segment<'_>, delims: &Delimiters) -> Vec<u8> {
     let mut out = Vec::new();
-    segment.write_to(delims, &mut out)?;
-    Ok(out)
+    let Ok(mut writer) =
+        SegmentSerializer::begin(&mut out, delims.syntax(), Trailing::Keep, segment.id);
+    for element in &segment.elements {
+        let Ok(()) = writer.element();
+        let parts: &[Cow<'_, [u8]>] = match element {
+            Element::Simple(value) => std::slice::from_ref(value),
+            Element::Composite(values) => values,
+        };
+        for (at, part) in parts.iter().enumerate() {
+            if at > 0 {
+                writer.component();
+            }
+            let Ok(()) = writer.value(part);
+        }
+    }
+    let Ok(()) = writer.end();
+    out
 }
 
 #[test]
-fn write_to_rebuilds_id_elements_and_terminator() {
-    let segment = parsed(0, b"SVC*HC:99213*100**12");
-    assert_eq!(
-        written(&segment, &plain()).unwrap(),
-        b"SVC*HC:99213*100**12~"
-    );
-}
-
-#[test]
-fn write_to_escapes_delimiters_inside_values_when_release_is_set() {
+fn a_parsed_segment_serializes_back_to_its_bytes_and_parses_again_equal() {
     let delims = plain().with_release(b'?');
-    let segment = Segment {
-        index: 0,
-        raw: b"",
-        id: b"N1",
-        elements: vec![Element::Simple(Cow::Owned(b"A*B~C?D".to_vec()))],
-        terminated: true,
-    };
-    assert_eq!(written(&segment, &delims).unwrap(), b"N1*A?*B?~C??D~");
+    for body in [
+        &b"SVC*HC:99213*100**12"[..],
+        b"N1*A?*B?~C??D",
+        b"NM1*QC*1*O?*NEIL*A?:B",
+        b"SVC*HC:99213::*1**",
+        b"LX",
+    ] {
+        let segment = Segment::parse(0, frame(body), &delims);
+        let written = rebuilt(&segment, &delims);
+        let mut expected = body.to_vec();
+        expected.push(b'~');
+        assert_eq!(written, expected, "{}", String::from_utf8_lossy(body));
+        let again = Segment::parse(0, frame(&written[..written.len() - 1]), &delims);
+        assert_eq!(again.elements, segment.elements);
+    }
 }
 
 #[test]
-fn write_to_without_release_rejects_a_delimiter_in_a_value() {
-    let delims = plain();
-    let segment = Segment {
-        index: 0,
-        raw: b"",
-        id: b"N1",
-        elements: vec![Element::Simple(Cow::Borrowed(b"A*B"))],
-        terminated: true,
-    };
-    assert!(matches!(
-        written(&segment, &delims),
-        Err(SegmentWriteError::DelimiterInValue {
-            byte: b'*',
-            element: 1,
-            component: None
-        })
-    ));
-}
-
-#[test]
-fn write_to_writes_nothing_of_a_refused_value() {
-    let segment = Segment {
-        index: 0,
-        raw: b"",
-        id: b"N1",
-        elements: vec![Element::Simple(Cow::Borrowed(b"A*B"))],
-        terminated: true,
-    };
-    let mut out = Vec::new();
-    assert!(segment.write_to(&plain(), &mut out).is_err());
-    assert_eq!(out, b"N1");
-}
-
-#[test]
-fn write_to_reports_the_element_and_component_holding_the_delimiter() {
-    let delims = plain();
-    let segment = Segment {
-        index: 0,
-        raw: b"",
-        id: b"SVC",
-        elements: vec![
-            Element::Simple(Cow::Borrowed(b"1")),
-            Element::Simple(Cow::Borrowed(b"2")),
-            Element::Composite(vec![Cow::Borrowed(b"HC"), Cow::Borrowed(b"A~B")]),
-        ],
-        terminated: true,
-    };
-    assert!(matches!(
-        written(&segment, &delims),
-        Err(SegmentWriteError::DelimiterInValue {
-            byte: b'~',
-            element: 3,
-            component: Some(2)
-        })
-    ));
-}
-
-#[test]
-fn write_to_does_not_write_trivia_from_raw() {
+fn the_serializer_writes_no_trivia_from_raw() {
     let delims = plain();
     let segment = Segment::parse(
         0,
@@ -171,80 +128,7 @@ fn write_to_does_not_write_trivia_from_raw() {
         },
         &delims,
     );
-    assert_eq!(written(&segment, &delims).unwrap(), b"SE*2*1~");
-}
-
-#[test]
-fn delimiter_in_value_displays_where_the_byte_is() {
-    assert_eq!(
-        SegmentWriteError::DelimiterInValue {
-            byte: b'*',
-            element: 3,
-            component: Some(2)
-        }
-        .to_string(),
-        "element 3 component 2 contains delimiter byte 0x2A and no release byte is configured"
-    );
-    assert_eq!(
-        SegmentWriteError::DelimiterInValue {
-            byte: b'*',
-            element: 1,
-            component: None
-        }
-        .to_string(),
-        "element 1 contains delimiter byte 0x2A and no release byte is configured"
-    );
-    assert_eq!(
-        SegmentWriteError::DelimiterInValue {
-            byte: b'*',
-            element: 0,
-            component: None
-        }
-        .to_string(),
-        "segment id contains delimiter byte 0x2A and no release byte is configured"
-    );
-}
-
-#[test]
-fn io_error_displays_the_sink_failure() {
-    let err = SegmentWriteError::Io(io::Error::other("disk full"));
-    assert_eq!(err.to_string(), "write failed: disk full");
-    assert!(std::error::Error::source(&err).is_none());
-}
-
-#[test]
-fn write_to_rejects_an_id_containing_a_delimiter_or_release_byte() {
-    let delims = plain();
-    for (id, byte) in [(&b"A*B"[..], b'*'), (b"A~B", b'~'), (b"A:B", b':')] {
-        let segment = Segment {
-            index: 0,
-            raw: b"",
-            id,
-            elements: vec![],
-            terminated: true,
-        };
-        assert!(
-            matches!(written(&segment, &delims), Err(SegmentWriteError::DelimiterInValue { byte: b, element: 0, component: None }) if b == byte),
-            "id {:?}",
-            id
-        );
-    }
-    let with_release = delims.with_release(b'?');
-    let segment = Segment {
-        index: 0,
-        raw: b"",
-        id: b"AB?",
-        elements: vec![],
-        terminated: true,
-    };
-    assert!(matches!(
-        written(&segment, &with_release),
-        Err(SegmentWriteError::DelimiterInValue {
-            byte: b'?',
-            element: 0,
-            component: None
-        })
-    ));
+    assert_eq!(rebuilt(&segment, &delims), b"SE*2*1~");
 }
 
 #[test]

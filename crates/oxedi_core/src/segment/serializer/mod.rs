@@ -9,7 +9,6 @@
 //! written in runs between the bytes that need the release byte.
 
 use std::convert::Infallible;
-use std::io;
 
 use crate::delimiters::Syntax;
 
@@ -28,17 +27,6 @@ impl SegmentOutput for Vec<u8> {
     fn put(&mut self, bytes: &[u8]) -> Result<(), Infallible> {
         self.extend_from_slice(bytes);
         Ok(())
-    }
-}
-
-/// An [`io::Write`] used as a [`SegmentOutput`].
-pub(crate) struct Sink<'w, W: io::Write>(pub(crate) &'w mut W);
-
-impl<W: io::Write> SegmentOutput for Sink<'_, W> {
-    type Error = io::Error;
-
-    fn put(&mut self, bytes: &[u8]) -> Result<(), io::Error> {
-        self.0.write_all(bytes)
     }
 }
 

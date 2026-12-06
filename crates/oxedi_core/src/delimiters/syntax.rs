@@ -19,9 +19,4 @@ impl Syntax {
             || byte == self.end.terminator
             || self.end.release == Some(byte)
     }
-
-    /// The first structural byte of `bytes`, if any.
-    pub(crate) fn first_structural(&self, bytes: &[u8]) -> Option<u8> {
-        bytes.iter().copied().find(|&byte| self.is_structural(byte))
-    }
 }

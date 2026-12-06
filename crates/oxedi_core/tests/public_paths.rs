@@ -74,7 +74,6 @@ mod by_module {
     use oxedi_core::process::ReadingError;
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
-    use oxedi_core::segment::SegmentWriteError;
     use oxedi_core::spec::AutomaticTablesError;
     use oxedi_core::spec::BatchLoopError;
     use oxedi_core::spec::BatchesError;

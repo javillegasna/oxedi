@@ -4,15 +4,13 @@
 //! position in the stream so that every later layer can point back at the
 //! exact input it came from.
 
-use std::io;
-
-use crate::delimiters::{Delimiters, Syntax};
+use crate::delimiters::Delimiters;
 use crate::element::{Element, Pieces};
 use crate::frame::Frame;
 
 mod serializer;
 
-pub(crate) use serializer::{SegmentOutput, SegmentSerializer, Sink, Trailing};
+pub(crate) use serializer::{SegmentOutput, SegmentSerializer, Trailing};
 
 /// One segment of the input. Everything borrows from the buffer except
 /// values that needed unescaping (see [`Element`]).
@@ -140,101 +138,6 @@ impl<'a> Segment<'a> {
         conditions.iter().all(|(position, value)| {
             self.element(*position).and_then(Element::simple) == Some(value.as_slice())
         })
-    }
-}
-
-/// Why a segment could not be written.
-#[derive(Debug)]
-pub enum SegmentWriteError {
-    /// The sink failed.
-    Io(io::Error),
-    /// A value contains a delimiter and no release byte is configured to escape it.
-    DelimiterInValue {
-        /// The offending byte.
-        byte: u8,
-        /// `0` for the segment id, otherwise the 1-based element position.
-        element: usize,
-        /// 1-based component position when the element is a composite.
-        component: Option<usize>,
-    },
-}
-
-impl std::error::Error for SegmentWriteError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Io` prints the I/O error in full, so the chain stops here
-        // instead of printing it a second time.
-        match self {
-            SegmentWriteError::Io(_) | SegmentWriteError::DelimiterInValue { .. } => None,
-        }
-    }
-}
-
-impl From<io::Error> for SegmentWriteError {
-    fn from(e: io::Error) -> Self {
-        SegmentWriteError::Io(e)
-    }
-}
-
-impl Segment<'_> {
-    /// Writes `id`, `elements` and the terminator using `delims`. Delimiter
-    /// bytes inside values are escaped with the release byte; without one they
-    /// are an error. The id is written verbatim, so an id holding a delimiter
-    /// or the release byte is an error too: escaping it would change the id
-    /// that reads back. Trivia in `raw` is not written: this rebuilds from data.
-    pub fn write_to<W: io::Write>(
-        &self,
-        delims: &Delimiters,
-        out: &mut W,
-    ) -> Result<(), SegmentWriteError> {
-        let syntax = delims.syntax();
-        if let Some(byte) = syntax.first_structural(self.id) {
-            return Err(delimiter_in_value(byte, 0, None));
-        }
-        let mut sink = Sink(out);
-        let mut writer = SegmentSerializer::begin(&mut sink, syntax, Trailing::Keep, self.id)?;
-        for (position, element) in (1..).zip(&self.elements) {
-            writer.element()?;
-            write_element(&mut writer, &syntax, element, position)?;
-        }
-        Ok(writer.end()?)
-    }
-}
-
-/// Writes the values of one element; `position` locates them for the error.
-/// Without a release byte a value holding a structural byte is refused before
-/// anything of it is written.
-fn write_element<O: SegmentOutput<Error = io::Error>>(
-    writer: &mut SegmentSerializer<'_, O>,
-    syntax: &Syntax,
-    element: &Element<'_>,
-    position: usize,
-) -> Result<(), SegmentWriteError> {
-    let (values, composite) = match element {
-        Element::Simple(value) => (std::slice::from_ref(value), false),
-        Element::Composite(values) => (values.as_slice(), true),
-    };
-    for (component, value) in (1..).zip(values) {
-        if component > 1 {
-            writer.component();
-        }
-        let at = composite.then_some(component);
-        if syntax.end.release.is_none()
-            && let Some(byte) = syntax.first_structural(value)
-        {
-            return Err(delimiter_in_value(byte, position, at));
-        }
-        writer.value(value)?;
-    }
-    Ok(())
-}
-
-/// The error for a value holding the structural `byte` at `element` (`0` is
-/// the id) and `component`.
-fn delimiter_in_value(byte: u8, element: usize, component: Option<usize>) -> SegmentWriteError {
-    SegmentWriteError::DelimiterInValue {
-        byte,
-        element,
-        component,
     }
 }
 

@@ -222,44 +222,44 @@ pub enum Cell<'a> {
     Time32(i32),
 }
 
+/// Bytes as text for an error message: quoted on one line with `\xNN` for
+/// invalid bytes, cut at 32 bytes without splitting a character and then
+/// followed by `...`.
+pub(crate) fn cut_quoted(bytes: &[u8]) -> String {
+    const CUT: usize = 32;
+    let shown = bytes.get(..cut_end(bytes, CUT)).unwrap_or(bytes);
+    let text = Quoted(shown).to_string();
+    if shown.len() < bytes.len() {
+        format!("{text}...")
+    } else {
+        text
+    }
+}
+
+/// Where to cut `bytes` at `cut` without splitting a character: a
+/// continuation byte at the cut belongs to a character that began up to
+/// three bytes earlier, so the cut steps back to that lead byte. Without a
+/// lead byte in reach the cut stays.
+fn cut_end(bytes: &[u8], cut: usize) -> usize {
+    let end = cut.min(bytes.len());
+    let continues = |at: usize| bytes.get(at).is_some_and(|byte| byte & 0xC0 == 0x80);
+    if !continues(end) {
+        return end;
+    }
+    (end.saturating_sub(3)..end)
+        .rev()
+        .find(|&at| !continues(at))
+        .filter(|&at| bytes.get(at).is_some_and(|byte| *byte >= 0xC0))
+        .unwrap_or(end)
+}
+
 impl Cell<'_> {
     /// The cell's value as text for an error message: numbers as stored,
-    /// bytes quoted on one line with `\xNN` for invalid bytes, cut at 32
-    /// bytes without splitting a character.
+    /// bytes as [`cut_quoted`] shows them.
     fn raw_text(&self) -> String {
-        const CUT: usize = 32;
         match self {
             Cell::Null => "null".to_string(),
-            Cell::Binary(bytes) => {
-                let mut end = CUT.min(bytes.len());
-                // A continuation byte at the cut may belong to a character
-                // that began up to three bytes earlier; step back to its lead
-                // byte. Without a lead byte in reach the cut stays.
-                if bytes.get(end).is_some_and(|byte| byte & 0xC0 == 0x80) {
-                    for back in 1..=3 {
-                        let Some(at) = end.checked_sub(back) else {
-                            break;
-                        };
-                        match bytes.get(at) {
-                            Some(byte) if byte & 0xC0 == 0x80 => {}
-                            Some(byte) => {
-                                if *byte >= 0xC0 {
-                                    end = at;
-                                }
-                                break;
-                            }
-                            None => break,
-                        }
-                    }
-                }
-                let shown = bytes.get(..end).unwrap_or(bytes);
-                let text = Quoted(shown).to_string();
-                if shown.len() < bytes.len() {
-                    format!("{text}...")
-                } else {
-                    text
-                }
-            }
+            Cell::Binary(bytes) => cut_quoted(bytes),
             Cell::Int64(value) => value.to_string(),
             Cell::Decimal128(value) => value.to_string(),
             Cell::Date32(value) | Cell::Time32(value) => value.to_string(),

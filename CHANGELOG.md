@@ -125,6 +125,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   as the 4010 guide states: a file that lacks one gets a diagnostic, and writing refuses an empty
   one.
 - The browser viewer's WebAssembly module is 235 KB gzipped, down from 273 KB.
+- A table whose anchor loops sit under different tables (a loop under several parents with tables on
+  every level) now loads instead of being refused: it has a reference column for every table above
+  any of its anchors, empty on the rows that do not sit under that table.
 
 ## [0.7.0] - 2026-12-04
 

@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::table_chain::{Declared, render_chain};
+use super::table_chain::Declared;
 use crate::message::ElementRef;
 use crate::problem::text::render_names;
 use crate::spec_load::TableDefError;
@@ -53,16 +53,6 @@ impl fmt::Display for TableDefError {
             TableDefError::SharedAnchor { loop_name, other } => write!(
                 f,
                 "loop {loop_name:?} already anchors table {other:?}; a loop anchors at most one table without \"segment\""
-            ),
-            TableDefError::UnrelatedAnchors {
-                first,
-                second,
-                chains,
-            } => write!(
-                f,
-                "anchor loops {first:?} and {second:?} sit under tables that are not one chain: {first:?} under {}, {second:?} under {}",
-                render_chain(&chains.first),
-                render_chain(&chains.second)
             ),
             TableDefError::ParentOfSeveralNames { parent, loops } => write!(
                 f,

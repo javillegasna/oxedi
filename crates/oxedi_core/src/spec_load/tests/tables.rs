@@ -1,6 +1,6 @@
 //! Table definitions and their errors.
 
-use super::{TABLED, assert_model_faults, compat, table_error};
+use super::{TABLED, assert_model_faults, compat, table_error, with_tables};
 use crate::spec::*;
 use crate::spec_load::*;
 use crate::vocabulary::Pick;
@@ -122,6 +122,19 @@ fn a_table_hangs_from_the_tables_anchored_above_it() {
         "a segment table anchored in B and C hangs from the deepest chain"
     );
     assert_eq!(table(adjustments).parent, Some(lines));
+}
+
+#[test]
+fn a_table_whose_anchors_sit_under_different_tables_refers_to_each() {
+    let json = with_tables(
+        r#"{"b":{"loops":["B"]},"d":{"loops":["D"]},"x":{"loops":["C","D"],"segment":"XX"}}"#,
+    );
+    let spec = Spec::from_json(&json).unwrap();
+    let name = |index: usize| spec.tables()[index].name.as_str();
+    let x = spec.table("x").unwrap();
+    let ancestors: Vec<&str> = x.ancestors.iter().map(|&index| name(index)).collect();
+    assert_eq!(ancestors, ["b", "d"]);
+    assert_eq!(x.parent.map(name), Some("d"));
 }
 
 #[test]
@@ -249,19 +262,6 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             TableDefError::SharedAnchor {
                 loop_name: "B".into(),
                 other: "a".into(),
-            },
-        ),
-        (
-            r#"{"b":{"loops":["B"]},"d":{"loops":["D"]},"x":{"loops":["C","D"],"segment":"XX"}}"#,
-            "x",
-            None,
-            TableDefError::UnrelatedAnchors {
-                first: "C".into(),
-                second: "D".into(),
-                chains: Box::new(AnchorChains {
-                    first: vec!["b".into()],
-                    second: vec!["d".into()],
-                }),
             },
         ),
         (
@@ -518,13 +518,6 @@ fn anchor_conflicts_show_the_datum_as_the_spec_writes_it() {
         err.to_string(),
         "table \"t\" column \"c\": \"where\" ({\"2\":\"X\"}) does not apply in a table anchored on segment \"AA\": its columns read that segment"
     );
-    let err = table_error(
-        r#"{"b":{"loops":["B"]},"d":{"loops":["D"]},"x":{"loops":["C","D"],"segment":"XX"}}"#,
-    );
-    assert_eq!(
-        err.to_string(),
-        "table \"x\": anchor loops \"C\" and \"D\" sit under tables that are not one chain: \"C\" under b, \"D\" under d"
-    );
 }
 
 #[test]
@@ -671,28 +664,6 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
                 other: "claims".into(),
             },
             "loop \"2100\" already anchors table \"claims\"; a loop anchors at most one table without \"segment\"",
-        ),
-        (
-            TableDefError::UnrelatedAnchors {
-                first: "2110".into(),
-                second: "1000A".into(),
-                chains: Box::new(AnchorChains {
-                    first: vec!["payments".into(), "claims".into()],
-                    second: vec!["payers".into()],
-                }),
-            },
-            "anchor loops \"2110\" and \"1000A\" sit under tables that are not one chain: \"2110\" under payments/claims, \"1000A\" under payers",
-        ),
-        (
-            TableDefError::UnrelatedAnchors {
-                first: "2110".into(),
-                second: "1000A".into(),
-                chains: Box::new(AnchorChains {
-                    first: vec!["a b".into()],
-                    second: Vec::new(),
-                }),
-            },
-            "anchor loops \"2110\" and \"1000A\" sit under tables that are not one chain: \"2110\" under \"a b\", \"1000A\" under no table",
         ),
         (
             TableDefError::UnrelatedLoop {

@@ -127,7 +127,9 @@ pub struct TableDef {
     pub columns: Vec<(String, ColumnSource)>,
     /// The nearest table above this one, as an index into [`Spec::tables`].
     pub parent: Option<usize>,
-    /// Every table above this one, outermost first; the last is `parent`.
+    /// Every table above any of its anchors, each once, outermost first by
+    /// its largest distance from an anchor, ties by index; the last is
+    /// `parent`. A row that does not sit under one of them holds null there.
     /// Each one gets an automatic column named after its `reference`, which
     /// holds the `row` of that table's open row: the ordinal of the open
     /// instance of its anchor loop.

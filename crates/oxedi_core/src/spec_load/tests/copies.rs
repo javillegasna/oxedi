@@ -133,10 +133,10 @@ fn a_layer_that_names_a_loop_under_two_parents_reaches_every_copy() {
 }
 
 #[test]
-fn tables_on_every_level_around_a_loop_under_two_parents_are_not_one_chain_yet() {
+fn tables_on_every_level_around_a_loop_under_two_parents_refer_to_every_level() {
     // The claim under `b` sits under the subscribers' table only; the claim
-    // under `c` sits under the patients' table too, so the line's copies
-    // have chains that neither starts the other.
+    // under `c` sits under the patients' table too: the claims and the lines
+    // refer to every table above either copy.
     let json = two_parents_json(
         r#","tables":{
         "subscribers":{"loops":["b"],"columns":{"id":{"segment":"BB","element":1}}},
@@ -144,11 +144,20 @@ fn tables_on_every_level_around_a_loop_under_two_parents_are_not_one_chain_yet()
         "claims":{"loops":["claim"],"columns":{"id":{"segment":"CM","element":1}}},
         "lines":{"loops":["line"],"columns":{"id":{"segment":"LN","element":1}}}}"#,
     );
+    let spec = Spec::from_json(&json).unwrap();
+    let names = |indices: &[usize]| -> Vec<&str> {
+        (indices.iter())
+            .map(|&index| spec.tables()[index].name.as_str())
+            .collect()
+    };
+    let (claims, lines) = (spec.table("claims").unwrap(), spec.table("lines").unwrap());
     assert_eq!(
-        load_error(&json).to_string(),
-        "table \"lines\": anchor loops \"line\" and \"line\" sit under tables that are not one \
-         chain: \"line\" under subscribers/patients/claims, \"line\" under subscribers/claims"
+        names(&lines.ancestors),
+        ["subscribers", "patients", "claims"]
     );
+    assert_eq!(names(&claims.ancestors), ["subscribers", "patients"]);
+    assert_eq!(names(lines.parent.as_slice()), ["claims"]);
+    assert_eq!(names(claims.parent.as_slice()), ["patients"]);
 }
 
 #[test]

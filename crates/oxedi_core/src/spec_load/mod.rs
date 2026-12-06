@@ -88,5 +88,5 @@ pub use patch::merge_patch;
 pub use segments::ElementDefError;
 pub use summary_error::SummaryDefError;
 pub use syntax::{SyntaxRuleError, read_syntax_rule};
-pub use table_error::{AnchorChains, AnchorPositions, LoopSegments, TableDefError};
+pub use table_error::{AnchorPositions, LoopSegments, TableDefError};
 pub use vocabulary::ElementPosition;

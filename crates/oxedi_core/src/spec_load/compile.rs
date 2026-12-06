@@ -1,11 +1,12 @@
 //! Compilation of the `tables` section into table definitions.
 
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::columns::{check_held, compile_column};
 use super::error::SpecError;
 use super::phi::compile_phi;
-use super::table_error::{AnchorChains, TableDefError};
+use super::table_error::TableDefError;
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
 use crate::spec::{
@@ -23,7 +24,7 @@ pub(super) fn compile_tables(
         .iter()
         .map(|(name, def)| compile_table(spec, name, def))
         .collect::<Result<Vec<_>, _>>()?;
-    link_tables(spec, &mut tables)?;
+    link_tables(spec, &mut tables, 0)?;
     check_parents_of_one_name(spec, &tables)?;
     tables.push(edges_table());
     Ok(tables)
@@ -288,118 +289,114 @@ fn compile_table_phi(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
 }
 
 /// Rejects a loop anchoring two tables without `segment` and a `ref` used
-/// twice, then gives each table its chain of tables above: the tables
-/// anchored on the loops above each anchor (from the anchor loop itself for
-/// a table anchored on a segment, whose rows live inside that loop). Chains
-/// run outermost first, and every anchor's chain must begin the longest one.
-fn link_tables(spec: &Spec, tables: &mut [TableDef]) -> Result<(), SpecError> {
-    let bad = |table: &TableDef, column: Option<&str>, reason| SpecError::BadTable {
+/// twice, then gives each table the tables above it: the tables anchored on
+/// the loops above any of its anchors (from the anchor loop itself for a
+/// table anchored on a segment, whose rows live inside that loop). Indices
+/// count from `offset`, the position of `tables` in the spec's list.
+pub(super) fn link_tables(
+    spec: &Spec,
+    tables: &mut [TableDef],
+    offset: usize,
+) -> Result<(), SpecError> {
+    let anchored = anchored_tables(spec, tables)?;
+    check_references(tables)?;
+    for index in 0..tables.len() {
+        let ancestors = tables_above(spec, &anchored, &tables[index]);
+        check_reference_columns(tables, &tables[index], &ancestors)?;
+        let table = &mut tables[index];
+        table.ancestors = ancestors.iter().map(|&above| offset + above).collect();
+        table.parent = table.ancestors.last().copied();
+    }
+    Ok(())
+}
+
+fn bad_table(table: &TableDef, column: Option<&str>, reason: TableDefError) -> SpecError {
+    SpecError::BadTable {
         table: table.name.clone(),
         column: column.map(str::to_string),
         reason,
-    };
+    }
+}
+
+/// The table each loop anchors without `segment`, by loop index, built once;
+/// refuses a loop that anchors two.
+fn anchored_tables(spec: &Spec, tables: &[TableDef]) -> Result<Vec<Option<usize>>, SpecError> {
     let mut anchored: Vec<Option<usize>> = vec![None; spec.loops().len()];
-    for (index, table) in tables.iter().enumerate() {
-        if table.segment.is_some() {
-            continue;
-        }
-        for &id in &table.loops {
-            if let Some(other) = anchored[id.index()] {
-                return Err(bad(
-                    table,
-                    None,
-                    TableDefError::SharedAnchor {
-                        loop_name: spec.loop_name(id).to_string(),
-                        other: tables[other].name.clone(),
-                    },
-                ));
-            }
-            anchored[id.index()] = Some(index);
-        }
-    }
-    for (index, table) in tables.iter().enumerate() {
-        if let Some(first) = tables[..index]
-            .iter()
-            .find(|other| other.reference == table.reference)
-        {
-            return Err(bad(
-                table,
-                None,
-                TableDefError::RefTaken {
-                    name: table.reference.clone(),
-                    table: first.name.clone(),
-                },
-            ));
-        }
-    }
-    for index in 0..tables.len() {
-        let table = &tables[index];
-        let mut longest: Option<(LoopId, Vec<usize>)> = None;
-        let mut chains = Vec::with_capacity(table.loops.len());
-        for &anchor in &table.loops {
-            let mut chain = Vec::new();
-            let mut current = if table.segment.is_some() {
-                Some(anchor)
-            } else {
-                spec.get(anchor).parent
+    let anchors = (tables.iter().enumerate())
+        .filter(|(_, table)| table.segment.is_none())
+        .flat_map(|(index, table)| table.loops.iter().map(move |&id| (index, id)));
+    for (index, id) in anchors {
+        if let Some(other) = anchored[id.index()] {
+            let reason = TableDefError::SharedAnchor {
+                loop_name: spec.loop_name(id).to_string(),
+                other: tables[other].name.clone(),
             };
-            while let Some(id) = current {
-                if let Some(owner) = anchored[id.index()] {
-                    chain.push(owner);
-                }
-                current = spec.get(id).parent;
-            }
-            chain.reverse();
-            if longest
-                .as_ref()
-                .is_none_or(|(_, best)| chain.len() > best.len())
-            {
-                longest = Some((anchor, chain.clone()));
-            }
-            chains.push((anchor, chain));
+            return Err(bad_table(&tables[index], None, reason));
         }
-        let Some((first, ancestors)) = longest else {
-            continue;
-        };
-        for (anchor, chain) in &chains {
-            if !ancestors.starts_with(chain) {
-                return Err(bad(
-                    table,
-                    None,
-                    TableDefError::UnrelatedAnchors {
-                        first: spec.loop_name(first).to_string(),
-                        second: spec.loop_name(*anchor).to_string(),
-                        chains: Box::new(AnchorChains {
-                            first: ancestors
-                                .iter()
-                                .map(|&above| tables[above].name.clone())
-                                .collect(),
-                            second: chain
-                                .iter()
-                                .map(|&above| tables[above].name.clone())
-                                .collect(),
-                        }),
-                    },
-                ));
-            }
+        anchored[id.index()] = Some(index);
+    }
+    Ok(anchored)
+}
+
+/// Refuses a `ref` that an earlier table, in name order, already uses.
+fn check_references(tables: &[TableDef]) -> Result<(), SpecError> {
+    for (index, table) in tables.iter().enumerate() {
+        let first = tables[..index]
+            .iter()
+            .find(|other| other.reference == table.reference);
+        if let Some(first) = first {
+            let reason = TableDefError::RefTaken {
+                name: table.reference.clone(),
+                table: first.name.clone(),
+            };
+            return Err(bad_table(table, None, reason));
         }
-        for (column, _) in &table.columns {
-            if ancestors
-                .iter()
-                .any(|&above| tables[above].reference == *column)
-            {
-                return Err(bad(
-                    table,
-                    Some(column),
-                    TableDefError::ReservedName {
-                        name: column.clone(),
-                    },
-                ));
-            }
-        }
-        let table = &mut tables[index];
-        table.parent = ancestors.last().copied();
-        table.ancestors = ancestors;
     }
     Ok(())
+}
+
+/// The tables above any anchor of `table`, each once, outermost first: each
+/// chain of loops is walked up from its anchor with the distance of every
+/// loop, a table keeps its largest distance, and the tables run by that
+/// distance, largest first, ties by index. Within one chain the order is the
+/// chain's own; the chains of several parents merge into one list.
+fn tables_above(spec: &Spec, anchored: &[Option<usize>], table: &TableDef) -> Vec<usize> {
+    let start = |anchor: LoopId| match table.segment {
+        Some(_) => Some(anchor),
+        None => spec.get(anchor).parent,
+    };
+    let mut found: Vec<(usize, usize)> = (table.loops.iter())
+        .flat_map(|&anchor| {
+            std::iter::successors(start(anchor), |&id| spec.get(id).parent)
+                .enumerate()
+                .filter_map(|(distance, id)| anchored[id.index()].map(|owner| (owner, distance)))
+        })
+        .collect();
+    // Grouped by table, its largest distance first, so the dedup keeps it.
+    found.sort_unstable_by_key(|&(owner, distance)| (owner, Reverse(distance)));
+    found.dedup_by_key(|&mut (owner, _)| owner);
+    found.sort_unstable_by_key(|&(owner, distance)| (Reverse(distance), owner));
+    found.into_iter().map(|(owner, _)| owner).collect()
+}
+
+/// Refuses a column named like the reference column of a table above.
+fn check_reference_columns(
+    tables: &[TableDef],
+    table: &TableDef,
+    ancestors: &[usize],
+) -> Result<(), SpecError> {
+    let taken = table
+        .columns
+        .iter()
+        .find(|(column, _)| (ancestors.iter()).any(|&above| tables[above].reference == *column));
+    match taken {
+        Some((column, _)) => Err(bad_table(
+            table,
+            Some(column),
+            TableDefError::ReservedName {
+                name: column.clone(),
+            },
+        )),
+        None => Ok(()),
+    }
 }

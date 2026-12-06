@@ -390,6 +390,31 @@ fn a_row_is_the_ordinal_of_its_loop_instance_across_copies() {
 }
 
 #[test]
+fn a_row_refers_to_each_table_above_and_to_none_it_does_not_sit_under() {
+    let spec = crate::spec::test_support::two_parents_with(
+        r#","tables":{"subscribers":{"loops":["b"]},"patients":{"loops":["c"]},"claims":{"loops":["claim"]},"lines":{"loops":["line"]}}"#,
+    );
+    let (tables, _) = project(&spec, "ST~AA~BB~CM~LN~CC~CM~LN~LN~BB~CM~SE~");
+    assert_eq!(
+        rows(&tables, "claims"),
+        [
+            "row | segment | subscribers | patients",
+            "1 | 3 | 1 | ∅",
+            "2 | 6 | 1 | 1",
+            "3 | 10 | 2 | ∅"
+        ]
+    );
+    assert_eq!(
+        rows(&tables, "lines")[1..],
+        [
+            "1 | 4 | 1 | ∅ | 1",
+            "2 | 7 | 1 | 1 | 2",
+            "3 | 8 | 1 | 1 | 2"
+        ]
+    );
+}
+
+#[test]
 fn a_table_on_two_loop_names_names_each_rows_loop() {
     let spec = crate::spec::test_support::two_names();
     let (tables, diagnostics) = project(&spec, "ST~PA~QA~PA~SE~");

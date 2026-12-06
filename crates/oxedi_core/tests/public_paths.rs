@@ -119,7 +119,6 @@ mod by_module {
     use oxedi_core::spec::spec_schema;
     use oxedi_core::spec::table_columns;
     use oxedi_core::spec::table_schema;
-    use oxedi_core::spec_load::AnchorChains;
     use oxedi_core::spec_load::AnchorPositions;
     use oxedi_core::spec_load::BalanceError;
     use oxedi_core::spec_load::BalanceModel;

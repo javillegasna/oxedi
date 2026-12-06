@@ -47,6 +47,10 @@ and the extension has its own version.
   tables) masks every value the `diagnostics` table quotes as a token, instead of none.
 - The `diagnostics` table of `read_835` reports a broken syntax rule of the 835 (a pair, a required
   one, an exclusion, a conditional or a list conditional of elements of a segment) as a SNIP 2 row.
+- A table in a spec from `packages` whose anchor loops sit under different tables (a loop under
+  several parents with tables on every level) now loads instead of being refused: it has a
+  reference column for every table above any of its anchors, empty on the rows that do not sit
+  under that table.
 
 ## [0.3.2] - 2026-12-04
 

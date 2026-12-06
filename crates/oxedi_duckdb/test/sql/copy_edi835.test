@@ -359,7 +359,7 @@ COPY (
 ) TO '__TEST_DIR__/copy_left_out.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
 edi835: the tables do not make a valid file (1 finding); nothing was written
-1. table "payments" row 0 column "total_payment_amount": SNIP 3 · balancing rule "transaction_balance" fails in loop "transaction" opened at segment #2: BPR02 of transaction "financial_information" is 690.00, but sum of CLP04 of 2100 "claim_payment_information" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction "provider_adjustment" adds up to 720.00 (off by -30.00); read from segments #3, #15, #34, #45, #52 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum "690"
+1. table "payments" row index 0 column "total_payment_amount": SNIP 3 · balancing rule "transaction_balance" fails in loop "transaction" opened at segment #2: BPR02 of transaction "financial_information" is 690.00, but sum of CLP04 of 2100 "claim_payment_information" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction "provider_adjustment" adds up to 720.00 (off by -30.00); read from segments #3, #15, #34, #45, #52 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum "690"
 
 # A NULL field is a null cell; a field left out is a null column. A null in the middle of a
 # segment is written as an empty element, which reads back as empty text.
@@ -459,7 +459,7 @@ COPY (
     )
 ) TO '__TEST_DIR__/copy_value.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
-edi835: table "claims" column "charge_amount" row 0: 300001 at scale 3 has more decimals than the column's scale 2
+edi835: table "claims" column "charge_amount" row index 0: 300001 at scale 3 has more decimals than the column's scale 2
 
 statement error
 COPY (
@@ -471,7 +471,7 @@ COPY (
     )
 ) TO '__TEST_DIR__/copy_value.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
-edi835: table "claims" column "statement_from" row 0: timestamp 1704416400000000 is not at midnight; give dates
+edi835: table "claims" column "statement_from" row index 0: timestamp 1704416400000000 is not at midnight; give dates
 
 statement error
 COPY (
@@ -483,7 +483,7 @@ COPY (
     )
 ) TO '__TEST_DIR__/copy_value.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
-edi835: table "claims" column "payment" row 0: 9223372036854775808 does not fit a 64-bit integer
+edi835: table "claims" column "payment" row index 0: 9223372036854775808 does not fit a 64-bit integer
 
 query I
 SELECT count(*) FROM glob('__TEST_DIR__/copy_value.835');
@@ -496,11 +496,11 @@ statement error
 COPY (SELECT * FROM tables_multi) TO '__TEST_DIR__/copy_refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 ----
 edi835: the tables do not make a valid file (5 findings); nothing was written
-1. table "services" row 0 column "procedure_qualifier" writes SVC01-1 with "HC:99213", which holds the component separator ":"; a value cannot hold the interchange's delimiters
-2. table "services" row 1 column "procedure_qualifier" writes SVC01-1 with "HC:99214", which holds the component separator ":"; a value cannot hold the interchange's delimiters
-3. table "services" row 2 column "procedure_qualifier" writes SVC01-1 with "HC:99213", which holds the component separator ":"; a value cannot hold the interchange's delimiters
-4. table "services" row 3 column "procedure_qualifier" writes SVC01-1 with "HC:99214", which holds the component separator ":"; a value cannot hold the interchange's delimiters
-5. table "services" row 4 column "procedure_qualifier" writes SVC01-1 with "HC:99215", which holds the component separator ":"; a value cannot hold the interchange's delimiters
+1. table "services" row index 0 column "procedure_qualifier" writes SVC01-1 with "HC:99213", which holds the component separator ":"; a value cannot hold the interchange's delimiters
+2. table "services" row index 1 column "procedure_qualifier" writes SVC01-1 with "HC:99214", which holds the component separator ":"; a value cannot hold the interchange's delimiters
+3. table "services" row index 2 column "procedure_qualifier" writes SVC01-1 with "HC:99213", which holds the component separator ":"; a value cannot hold the interchange's delimiters
+4. table "services" row index 3 column "procedure_qualifier" writes SVC01-1 with "HC:99214", which holds the component separator ":"; a value cannot hold the interchange's delimiters
+5. table "services" row index 4 column "procedure_qualifier" writes SVC01-1 with "HC:99215", which holds the component separator ":"; a value cannot hold the interchange's delimiters
 
 query I
 SELECT count(*) FROM glob('__TEST_DIR__/copy_refused.835');

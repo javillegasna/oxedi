@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::text::render_names;
+use super::text::{RowIndex, render_names};
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
 use crate::spec::{BatchLoopError, BatchesError, OtherTransaction, UnknownColumn, UnknownTable};
@@ -152,7 +152,8 @@ impl fmt::Display for SummaryError {
             } => write!(
                 f,
                 "summary {summary:?}: the sum of {column:?} in the table {table:?} overflows a \
-                 128-bit decimal at row {row} (amount {amount})"
+                 128-bit decimal at {} (amount {amount})",
+                RowIndex(*row)
             ),
         }
     }

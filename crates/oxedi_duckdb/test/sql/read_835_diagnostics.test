@@ -117,7 +117,7 @@ read_835: "test/data/missing.835" could not be opened: Cannot open file
 statement error
 SELECT * FROM read_835('test/data/latin1_patient.835');
 ----
-read_835: "test/data/latin1_patient.835", table "claims", column "patient_last_name", row 0: a VARCHAR must be valid UTF-8; found b"M\xfcLLER"; pass binary := true to read text columns as BLOB
+read_835: "test/data/latin1_patient.835", table "claims", column "patient_last_name", "row" 0: a VARCHAR must be valid UTF-8; found b"M\xfcLLER"; pass binary := true to read text columns as BLOB
 
 query T
 SELECT patient_last_name FROM read_835('test/data/latin1_patient.835', binary := true) ORDER BY "row";

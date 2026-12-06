@@ -185,7 +185,7 @@ def test_a_file_with_findings_is_refused_and_written_only_when_allowed(name):
     )
     for finding in refused:
         assert finding.table is not None and finding.row is not None
-        assert f'table "{finding.table}" row {finding.row}' in str(finding)
+        assert f'table "{finding.table}" row index {finding.row}' in str(finding)
     data, findings = oxedi.write(tables, envelope(), allow_findings=True)
     assert [str(f) for f in findings] == [str(f) for f in refused]
     again = oxedi.parse(data)
@@ -314,7 +314,7 @@ def test_a_finding_raises_with_every_finding_and_allow_findings_returns_them():
     assert isinstance(error, ValueError)
     assert str(error).startswith(
         "the tables do not make a valid file (1 finding); nothing was written\n"
-        '1. table "payments" row 0 column "total_payment_amount": SNIP 3 · balancing rule'
+        '1. table "payments" row index 0 column "total_payment_amount": SNIP 3 · balancing rule'
     )
     [finding] = error.findings
     assert finding.kind == "ReadBack"
@@ -394,7 +394,7 @@ def test_tables_that_do_not_fit_the_spec_are_refused():
         '"rendering_provider_id", "rendering_provider_id_qualifier", "rendering_provider_name", '
         '"statement_from", "statement_to"'
     )
-    with pytest.raises(oxedi.WriteError, match=r"column \"charge_amount\" row 0: an Arrow Float64"):
+    with pytest.raises(oxedi.WriteError, match=r"column \"charge_amount\" row index 0: an Arrow Float64"):
         oxedi.write(
             {"claims": pyarrow.table({"charge_amount": pyarrow.array([1.234])})},
             envelope(),
@@ -454,7 +454,7 @@ def test_a_float_for_a_decimal_column_is_refused():
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"charge_amount": [1.5]})}, envelope())
     assert str(info.value) == (
-        'table "claims" column "charge_amount" row 0: an Arrow Float64 column is refused: '
+        'table "claims" column "charge_amount" row index 0: an Arrow Float64 column is refused: '
         "a float may not hold the spec's decimal128(38, 2) values exactly; "
         "give decimal values (decimal.Decimal in Python)"
     )
@@ -473,7 +473,7 @@ def test_a_decimal_of_negative_scale_that_overflows_is_reported_as_overflow():
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"charge_amount": amount})}, envelope())
     assert str(info.value) == (
-        'table "claims" column "charge_amount" row 0: 1 at scale -40 overflows scale 2'
+        'table "claims" column "charge_amount" row index 0: 1 at scale -40 overflows scale 2'
     )
 
 
@@ -494,7 +494,7 @@ def test_a_dictionary_key_outside_its_values_is_refused():
     with pytest.raises(oxedi.WriteError) as info:
         oxedi.write({"claims": pyarrow.table({"claim_status": status})}, envelope())
     assert str(info.value) == (
-        'table "claims" column "claim_status" row 1: '
+        'table "claims" column "claim_status" row index 1: '
         "the dictionary key 5 is outside the column's 2 dictionary values"
     )
 

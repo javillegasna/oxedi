@@ -14,6 +14,7 @@ and the extension has its own version.
   file.
 
 ### Changed
+- Errors name a position in a table as `row index N` and a value of the `row` column as `"row" N`.
 - `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it
   as an 835 before: a file whose first GS08 is none of the versions of the spec it is checked
   against, and whose `ST01` holds a code outside that spec's, is an error naming the file, the

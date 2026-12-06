@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::delimiters::{HeaderPositions, ISA_ID};
 use crate::message::Quoted;
-use crate::problem::text::{Counted, role_phrase};
+use crate::problem::text::{Counted, RowIndex, RowValue, role_phrase};
 use crate::write::{Finding, ValueOrigin, WriteError};
 
 use super::wording::{Numbered, ReadBackOrigin, Reference};
@@ -14,9 +14,9 @@ impl fmt::Display for ValueOrigin {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ValueOrigin::Cell { table, row, column } => {
-                write!(f, "table {table:?} row {row} column {column:?}")
+                write!(f, "table {table:?} {} column {column:?}", RowIndex(*row))
             }
-            ValueOrigin::Row { table, row } => write!(f, "table {table:?} row {row}"),
+            ValueOrigin::Row { table, row } => write!(f, "table {table:?} {}", RowIndex(*row)),
             ValueOrigin::Envelope { field } => write!(f, "envelope field {:?}", field.name()),
         }
     }
@@ -47,8 +47,8 @@ impl fmt::Display for Finding {
                 parent,
             } => write!(
                 f,
-                "table {table:?} row {row} column {column:?} {}, so the row has no place in the \
-                 file",
+                "table {table:?} {} column {column:?} {}, so the row has no place in the file",
+                RowIndex(*row),
                 Reference(*value, parent)
             ),
             Finding::MismatchedReference {
@@ -62,9 +62,10 @@ impl fmt::Display for Finding {
                 expected,
             } => write!(
                 f,
-                "table {table:?} row {row} column {column:?} is {value}, but the row it belongs \
-                 to by column {through:?}, row {parent_row} of table {parent:?}, has {column:?} \
-                 {expected}"
+                "table {table:?} {} column {column:?} is {value}, but the row it belongs to by \
+                 column {through:?}, {} of table {parent:?}, has {column:?} {expected}",
+                RowIndex(*row),
+                RowIndex(*parent_row)
             ),
             Finding::DuplicateRowNumber {
                 table,
@@ -73,8 +74,11 @@ impl fmt::Display for Finding {
                 first,
             } => write!(
                 f,
-                "table {table:?} row {row} carries row number {value}, which row {first} \
-                 already carries; references to it are ambiguous"
+                "table {table:?} {} carries {}, which {} already carries; references to it are \
+                 ambiguous",
+                RowIndex(*row),
+                RowValue(*value),
+                RowIndex(*first)
             ),
             Finding::OutOfOrder {
                 table,
@@ -84,8 +88,10 @@ impl fmt::Display for Finding {
                 previous,
             } => write!(
                 f,
-                "table {table:?} row {row} (column {column:?} = {value}) is written after row \
-                 {previous}; the rows of one parent must be together and in their parents' order"
+                "table {table:?} {} (column {column:?} = {value}) is written after {}; the rows \
+                 of one parent must be together and in their parents' order",
+                RowIndex(*row),
+                RowIndex(*previous)
             ),
             Finding::NotWritable {
                 origin,

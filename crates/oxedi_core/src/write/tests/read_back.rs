@@ -89,7 +89,7 @@ fn a_row_that_breaks_a_pair_is_a_finding_on_its_column() {
     );
     assert_eq!(
         finding.to_string(),
-        "table \"payments\" row 0 column \"payer_technical_contact_number\": SNIP 2 · syntax \
+        "table \"payments\" row index 0 column \"payer_technical_contact_number\": SNIP 2 · syntax \
          rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or \
          empty · segment #10, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · \
          datum \"\""
@@ -126,7 +126,7 @@ fn a_level_written_out_of_sequence_is_a_finding_on_its_column() {
     assert_eq!(
         finding.to_string(),
         format!(
-            "table \"claims\" row 2 column \"header_number\": SNIP 2 · LX01 is out of \
+            "table \"claims\" row index 2 column \"header_number\": SNIP 2 · LX01 is out of \
              sequence: hierarchical levels count up from 1 within loop \"transaction\" opened at \
              segment #{transaction}, and this is level 2: write 2 · segment #{level}, element 1 · \
              at interchange#1/group#1/transaction#1/2000#2 · datum \"3\""
@@ -174,7 +174,7 @@ fn a_parent_pointer_on_a_top_level_is_a_finding_on_its_column() {
     assert_eq!(
         finding.to_string(),
         format!(
-            "table \"claims\" row 2 column \"header_parent\": SNIP 2 · LX02 points to a parent, \
+            "table \"claims\" row index 2 column \"header_parent\": SNIP 2 · LX02 points to a parent, \
              but this hierarchical level is a top level: no level encloses it; leave LX02 empty \
              · segment #{level}, element 2 · at \
              interchange#1/group#1/transaction#1/2000#2 · datum \"1\""

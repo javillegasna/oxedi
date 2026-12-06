@@ -192,7 +192,7 @@ fn a_value_holding_a_delimiter_is_a_finding() {
     assert_eq!(
         findings(write(&spec, &edited, &envelope())),
         vec![
-            "table \"claims\" row 0 column \"claim_id\" writes CLP01 with \"A*B\", which holds the element separator \"*\"; a value cannot hold the interchange's delimiters"
+            "table \"claims\" row index 0 column \"claim_id\" writes CLP01 with \"A*B\", which holds the element separator \"*\"; a value cannot hold the interchange's delimiters"
         ]
     );
     let mut envelope = envelope();
@@ -274,7 +274,7 @@ fn a_value_holding_the_repetition_separator_is_a_finding_with_a_release_characte
     assert_eq!(
         found.iter().map(ToString::to_string).collect::<Vec<_>>(),
         vec![
-            "table \"claims\" row 0 column \"claim_id\" writes CLP01 with \"A^B\", which holds the repetition separator \"^\"; a value cannot hold the interchange's delimiters"
+            "table \"claims\" row index 0 column \"claim_id\" writes CLP01 with \"A^B\", which holds the repetition separator \"^\"; a value cannot hold the interchange's delimiters"
         ]
     );
 }
@@ -307,8 +307,8 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
     assert_eq!(
         &found[..2],
         [
-            "table \"adjustments\" row 0 column \"claim\" is null, so the row has no place in the file",
-            "table \"services\" row 0 column \"claim\" refers to row 99, which table \"claims\" lacks, so the row has no place in the file",
+            "table \"adjustments\" row index 0 column \"claim\" is null, so the row has no place in the file",
+            "table \"services\" row index 0 column \"claim\" refers to \"row\" 99, which table \"claims\" lacks, so the row has no place in the file",
         ]
     );
     // The last service (of the last claim) listed first.
@@ -318,10 +318,10 @@ fn references_to_no_row_and_rows_out_of_order_are_findings() {
     let moved = rebuild(&tables, "services", Some(&order), |_, _, cell| cell);
     let found = findings(write(&spec, &moved, &envelope()));
     // It is written first among its claim's (the last claim), after the
-    // services of the claims before, the last of them at row 6.
+    // services of the claims before, the last of them at row index 6.
     assert_eq!(
         found[0],
-        "table \"services\" row 0 (column \"claim\" = 2) is written after row 6; the rows of one parent must be together and in their parents' order"
+        "table \"services\" row index 0 (column \"claim\" = 2) is written after row index 6; the rows of one parent must be together and in their parents' order"
     );
 }
 
@@ -332,7 +332,7 @@ fn two_rows_with_one_row_number_are_a_finding() {
     let found = findings(write(&spec, &twice, &envelope()));
     assert_eq!(
         found[0],
-        "table \"claims\" row 1 carries row number 0, which row 0 already carries; references to it are ambiguous"
+        "table \"claims\" row index 1 carries \"row\" 0, which row index 0 already carries; references to it are ambiguous"
     );
 }
 
@@ -340,7 +340,7 @@ fn two_rows_with_one_row_number_are_a_finding() {
 /// PER01 `BL`, which the 4010 guide's list (`CX`) leaves out.
 fn contact_finding(segment: usize) -> String {
     format!(
-        "table \"payments\" row 0: SNIP 2 · element PER01 (contact_function_code) is not the one code the spec lists for it (\"CX\") · segment #{segment}, element 1 · at interchange#1/group#1/transaction#1/1000A#1 · datum \"BL\""
+        "table \"payments\" row index 0: SNIP 2 · element PER01 (contact_function_code) is not the one code the spec lists for it (\"CX\") · segment #{segment}, element 1 · at interchange#1/group#1/transaction#1/1000A#1 · datum \"BL\""
     )
 }
 
@@ -413,7 +413,7 @@ fn a_date_without_a_four_digit_year_is_not_writable() {
     let found = findings(write(&spec, &edited, &envelope()));
     assert_eq!(
         found[0],
-        "table \"payments\" row 0 column \"payment_date\" holds 10183-09-21, which BPR16 cannot hold: a date needs a year from 1 to 9999"
+        "table \"payments\" row index 0 column \"payment_date\" holds 10183-09-21, which BPR16 cannot hold: a date needs a year from 1 to 9999"
     );
 }
 
@@ -431,7 +431,7 @@ fn strict_writing_refuses_what_allow_findings_writes() {
     assert_eq!(
         refused,
         vec![
-            "table \"payments\" row 0 column \"total_payment_amount\": SNIP 3 · balancing rule \"transaction_balance\" fails in loop \"transaction\" opened at segment #2: BPR02 of transaction \"financial_information\" is 1.00, but sum of CLP04 of 2100 \"claim_payment_information\" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction \"provider_adjustment\" adds up to 45.75 (off by -44.75); read from segments #3, #13, #30, #40 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum \"1\""
+            "table \"payments\" row index 0 column \"total_payment_amount\": SNIP 3 · balancing rule \"transaction_balance\" fails in loop \"transaction\" opened at segment #2: BPR02 of transaction \"financial_information\" is 1.00, but sum of CLP04 of 2100 \"claim_payment_information\" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction \"provider_adjustment\" adds up to 45.75 (off by -44.75); read from segments #3, #13, #30, #40 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum \"1\""
         ]
     );
     let (bytes, allowed) = write_with_findings(&spec, &off, &envelope()).unwrap();
@@ -457,7 +457,7 @@ fn a_required_loop_without_data_is_written_and_its_gaps_reported() {
     let found: Vec<String> = found.iter().map(ToString::to_string).collect();
     assert!(
         found.iter().any(|f| f.starts_with(
-            "table \"payments\" row 0 column \"payee_name\": SNIP 2 · required element N102"
+            "table \"payments\" row index 0 column \"payee_name\": SNIP 2 · required element N102"
         )),
         "{found:#?}"
     );
@@ -521,7 +521,7 @@ fn a_finding_names_where_its_value_came_from() {
     };
     assert_eq!(
         origin.as_ref().unwrap().to_string(),
-        "table \"claims\" row 0 column \"claim_status\""
+        "table \"claims\" row index 0 column \"claim_status\""
     );
     assert_eq!(diagnostic.element, Some(2));
 }
@@ -539,7 +539,7 @@ fn a_null_header_number_is_reported_on_its_column() {
     let found = findings(write(&spec, &null, &envelope()));
     assert!(
         found[0].starts_with(
-            "table \"claims\" row 0 column \"header_number\": SNIP 2 · required element LX01"
+            "table \"claims\" row index 0 column \"header_number\": SNIP 2 · required element LX01"
         ),
         "{found:#?}"
     );
@@ -559,7 +559,7 @@ fn a_missing_occurrence_names_the_row_that_opened_its_instance() {
     assert_eq!(found.len(), 1, "{found:#?}");
     assert!(
         found[0].starts_with(
-            "table \"claims\" row 0: SNIP 2 · loop \"2100\" opened at segment #13 closed without its required occurrence \"patient_name\""
+            "table \"claims\" row index 0: SNIP 2 · loop \"2100\" opened at segment #13 closed without its required occurrence \"patient_name\""
         ),
         "{found:#?}"
     );
@@ -646,7 +646,7 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
     assert_eq!(
         found,
         vec![
-            "table \"services\" row 0 column \"payment\" is 5, but the row it belongs to by column \"claim\", row 0 of table \"claims\", has \"payment\" 0"
+            "table \"services\" row index 0 column \"payment\" is 5, but the row it belongs to by column \"claim\", row index 0 of table \"claims\", has \"payment\" 0"
         ]
     );
     // An adjustment of a service under claim 0 that names claim 1.
@@ -662,7 +662,7 @@ fn a_reference_that_contradicts_the_parent_row_is_a_finding() {
     let found = findings(write(&spec, &edited, &envelope()));
     assert!(
         found[0].starts_with(&format!(
-            "table \"adjustments\" row {at} column \"claim\" is {}, but the row it belongs to by column \"service\"",
+            "table \"adjustments\" row index {at} column \"claim\" is {}, but the row it belongs to by column \"service\"",
             claim + 1
         )),
         "{found:#?}"

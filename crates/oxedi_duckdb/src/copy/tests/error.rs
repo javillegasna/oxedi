@@ -271,7 +271,7 @@ fn value() {
             row: 4,
             reason: "1234 at scale 3 has more decimals than the column's scale 2".to_owned(),
         }),
-        "edi835: table \"claims\" column \"charge_amount\" row 4: 1234 at scale 3 has more \
+        "edi835: table \"claims\" column \"charge_amount\" row index 4: 1234 at scale 3 has more \
          decimals than the column's scale 2"
     );
 }

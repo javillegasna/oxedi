@@ -73,6 +73,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
 
 ### Changed
+- Findings and errors name a position in a table as `row index N` and a value of the `row` column
+  as `"row" N`.
 - The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
   spec built on it, the 835 included, also defines the 837P's segments.
 - A spec of your own that maps one side of a syntax rule without the other, or none of a required

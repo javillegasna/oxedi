@@ -3,14 +3,15 @@
 //! choices `TriggerConditions`), a list of names
 //! (`render_names`), the phrases of a delimiter's role and a header place
 //! (`role_phrase`, `place_phrase`), the longest code list a text spells out
-//! (`MAX_LISTED_CODES`), element positions as X12 names (`Elements`) and a
-//! syntax rule as a spec writes it (`RuleName`).
+//! (`MAX_LISTED_CODES`), element positions as X12 names (`Elements`), a
+//! syntax rule as a spec writes it (`RuleName`), and a row named by its
+//! position (`RowIndex`) or by its `row` value (`RowValue`).
 
 use std::fmt;
 
 use crate::delimiters::{DelimiterRole, HeaderPlace};
 use crate::message::ElementRef;
-use crate::spec::{SyntaxKind, Trigger};
+use crate::spec::{ROW_COLUMN, SyntaxKind, Trigger};
 
 /// What a delimiter is called in a message, by its role.
 pub(crate) const fn role_phrase(role: DelimiterRole) -> &'static str {
@@ -28,6 +29,25 @@ pub(crate) const fn place_phrase(place: HeaderPlace) -> &'static str {
     match place {
         HeaderPlace::Delimiter(role) => role_phrase(role),
         HeaderPlace::Version => "interchange version",
+    }
+}
+
+/// A row named by its 0-based position in its table: `row index 3`. The
+/// value of a table's `row` column, a 1-based ordinal, is a [`RowValue`].
+pub(crate) struct RowIndex(pub(crate) usize);
+
+impl fmt::Display for RowIndex {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "row index {}", self.0)
+    }
+}
+
+/// A value of a table's `row` column, as the column it comes from: `"row" 4`.
+pub(crate) struct RowValue(pub(crate) i64);
+
+impl fmt::Display for RowValue {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{ROW_COLUMN:?} {}", self.0)
     }
 }
 

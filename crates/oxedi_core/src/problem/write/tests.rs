@@ -49,12 +49,12 @@ fn every_piece_says_its_branches_in_full() {
         ),
         (
             reference(Some(7)),
-            "refers to row 7, which table \"claims\" lacks",
+            "refers to \"row\" 7, which table \"claims\" lacks",
         ),
         (reference(None), "is null"),
         (
             ReadBackOrigin(Some(&row)).to_string(),
-            "table \"claims\" row 3",
+            "table \"claims\" row index 3",
         ),
         (ReadBackOrigin(None).to_string(), "the written file"),
         (count(1), "1 finding"),

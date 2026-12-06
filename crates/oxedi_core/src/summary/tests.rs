@@ -315,7 +315,7 @@ fn every_summary_error_displays_in_full() {
                 amount: text("99.00"),
             },
             "summary \"sum_payments\": the sum of \"total_payment_amount\" in the table \
-             \"payments\" overflows a 128-bit decimal at row 1 (amount 99.00)",
+             \"payments\" overflows a 128-bit decimal at row index 1 (amount 99.00)",
         ),
     ];
     for (err, expected) in cases {

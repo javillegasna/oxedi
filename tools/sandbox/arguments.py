@@ -1,5 +1,6 @@
 """The `docker run` arguments of each phase: one hardened base plus what the phase changes."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -31,31 +32,39 @@ ADVISORY = "/sandbox/advisory"
 
 
 class ImageKind(Enum):
-    """The image a run uses: the base one, or the viewer one built on it with Node, Chromium and the
-    wasm tools."""
+    """The image a run uses: the base one, the viewer one built on it with Node, Chromium and the
+    wasm tools, or the Emscripten one built on it with Emscripten and its Rust target. What a kind
+    changes is data, in the tables below keyed by the kind."""
 
     BASE = "base"
     VIEWER = "viewer"
+    EMSCRIPTEN = "emscripten"
 
 
 # The venvs each image's runs mount, by their place in the container.
-VENVS = {ImageKind.BASE: (VENV,), ImageKind.VIEWER: (VENV, DOCS_VENV)}
+VENVS = {ImageKind.BASE: (VENV,), ImageKind.VIEWER: (VENV, DOCS_VENV), ImageKind.EMSCRIPTEN: (VENV,)}
 # The viewer's built module and its glue (make wasm): the viewer image's runs build it in the
 # checkout's storage, so the host's copy is never one a run wrote.
 VIEWER_PKG = f"{WORK}/viewer/pkg"
 # What each image's runs mount from the checkout's storage over the checkout: the venvs and, for the
 # viewer image, its built module.
-OWN_MOUNTS = {ImageKind.BASE: VENVS[ImageKind.BASE], ImageKind.VIEWER: (*VENVS[ImageKind.VIEWER], VIEWER_PKG)}
+OWN_MOUNTS = {
+    ImageKind.BASE: VENVS[ImageKind.BASE], ImageKind.VIEWER: (*VENVS[ImageKind.VIEWER], VIEWER_PKG),
+    ImageKind.EMSCRIPTEN: VENVS[ImageKind.EMSCRIPTEN],
+}
 # The browser interface's installed dependencies and its build: the viewer image's runs of a checkout
 # that tracks ui/bun.lock keep them in the checkout's storage, so the host never runs a package a
 # run wrote.
 UI = f"{WORK}/ui"
 UI_MODULES = f"{UI}/node_modules"
 UI_DIST = f"{UI}/dist"
-UI_MOUNTS = {ImageKind.BASE: (), ImageKind.VIEWER: (UI_MODULES, UI_DIST)}
+UI_MOUNTS = {ImageKind.BASE: (), ImageKind.VIEWER: (UI_MODULES, UI_DIST), ImageKind.EMSCRIPTEN: ()}
 # What each image's fetch installs into: the venvs and, for the viewer image, ui/node_modules (bound
 # only when the checkout tracks ui/bun.lock).
-FETCH_WRITES = {ImageKind.BASE: VENVS[ImageKind.BASE], ImageKind.VIEWER: (*VENVS[ImageKind.VIEWER], UI_MODULES)}
+FETCH_WRITES = {
+    ImageKind.BASE: VENVS[ImageKind.BASE], ImageKind.VIEWER: (*VENVS[ImageKind.VIEWER], UI_MODULES),
+    ImageKind.EMSCRIPTEN: VENVS[ImageKind.EMSCRIPTEN],
+}
 # Installs ui/bun.lock exactly (a lock that does not match package.json fails) and runs no
 # dependency's install script, so the fetch runs no code of a package.
 BUN_INSTALL = ["bun", "install", "--frozen-lockfile", "--ignore-scripts", "--cwd", UI]
@@ -220,23 +229,35 @@ def docker_args(
     return hardened_base(checkout, uid, gid, runtime, limits) + PHASE_DELTA[phase](checkout, storage, kind)
 
 
-def fetch_commands(kind: ImageKind, checkout: Checkout) -> list[list[str]]:
-    """The fetch phase, fixed here: it never runs make, a repository script, a build script or an
-    sdist. `cargo fetch` builds nothing; `--no-build` lets uv install wheels only. The venv is made
-    anew from the image's own CPython (`--managed-python`: the one under /opt/python), so the only
-    interpreter the fetch executes is one no run has written. The viewer image also gets the docs
-    venv, from the hashed docs/requirements.txt, and the stamp `make docs-venv` checks, and, when the
-    checkout tracks ui/bun.lock, the browser interface's dependencies (`BUN_INSTALL`)."""
-    venv = ["uv", "venv", "--managed-python", "--python", VENV_PYTHON, VENV]
-    install = ["uv", "pip", "install", "--python", f"{VENV}/bin/python", "--no-build", "--group", CONTRIBUTOR_GROUP]
-    base = [["cargo", "fetch", "--locked"], venv, install]
-    if kind is ImageKind.BASE:
-        return base
+def nothing_more(_checkout: Checkout) -> list[list[str]]:
+    return []
+
+
+def viewer_fetch(checkout: Checkout) -> list[list[str]]:
+    """The docs venv, from the hashed docs/requirements.txt, the stamp `make docs-venv` checks and,
+    when the checkout tracks ui/bun.lock, the browser interface's dependencies (`BUN_INSTALL`)."""
     docs_venv = ["uv", "venv", "--managed-python", "--python", VENV_PYTHON, DOCS_VENV]
     docs_install = ["uv", "pip", "install", "--python", f"{DOCS_VENV}/bin/python", "--no-build", "--require-hashes",
                     "-r", DOCS_REQUIREMENTS]
     ui = [BUN_INSTALL] if checkout.ui_lock else []
-    return [*base, docs_venv, docs_install, ["touch", f"{DOCS_VENV}/.ready"], *ui]
+    return [docs_venv, docs_install, ["touch", f"{DOCS_VENV}/.ready"], *ui]
+
+
+# What each image's fetch installs after the base fetch.
+EXTRA_FETCH: dict[ImageKind, Callable[[Checkout], list[list[str]]]] = {
+    ImageKind.BASE: nothing_more, ImageKind.VIEWER: viewer_fetch, ImageKind.EMSCRIPTEN: nothing_more,
+}
+
+
+def fetch_commands(kind: ImageKind, checkout: Checkout) -> list[list[str]]:
+    """The fetch phase, fixed here: it never runs make, a repository script, a build script or an
+    sdist. `cargo fetch` builds nothing; `--no-build` lets uv install wheels only. The venv is made
+    anew from the image's own CPython (`--managed-python`: the one under /opt/python), so the only
+    interpreter the fetch executes is one no run has written. Then what the image adds
+    (`EXTRA_FETCH`)."""
+    venv = ["uv", "venv", "--managed-python", "--python", VENV_PYTHON, VENV]
+    install = ["uv", "pip", "install", "--python", f"{VENV}/bin/python", "--no-build", "--group", CONTRIBUTOR_GROUP]
+    return [["cargo", "fetch", "--locked"], venv, install, *EXTRA_FETCH[kind](checkout)]
 
 
 def deny_command() -> list[str]:

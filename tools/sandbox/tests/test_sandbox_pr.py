@@ -120,6 +120,15 @@ class Flow(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         return json.loads(found[0].read_text())
 
+    def test_sandbox_pr_refuses_the_emscripten_kind(self):
+        status, out, err = self.review(kind="emscripten")
+        self.assertEqual((status, out), (2, ""))
+        self.assertEqual(err, "sandbox-pr: IMAGE=emscripten cannot review a change: a pull request clone has no "
+                              "submodule, so the Emscripten version DuckDB's build tools pin cannot be read; "
+                              "review with IMAGE=base or IMAGE=viewer\n")
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.reviews().exists())
+
     def test_pre_group_change_refused(self):
         self.change("crates/oxedi_py/pyproject.toml", '[dependency-groups]\ndev = ["pytest"]\n')
         status, out, err = self.review()

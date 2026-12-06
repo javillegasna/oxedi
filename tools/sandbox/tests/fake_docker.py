@@ -11,6 +11,7 @@ FAKE_NO_IMAGE      when set, `docker image inspect` fails until a `docker build`
 FAKE_PLAYWRIGHT_LABEL  when set, the image's oxedi.sandbox.playwright label (the viewer image's)
 FAKE_WASM_BINDGEN_LABEL, FAKE_BINARYEN_LABEL  when set, the viewer image's oxedi.sandbox.wasm-bindgen
                    and oxedi.sandbox.binaryen labels
+FAKE_EMSCRIPTEN_LABEL  when set, the Emscripten image's oxedi.sandbox.emscripten label
 FAKE_ARCH          the server architecture `docker version` prints; unset, it fails as with no daemon
 FAKE_RUN_EXIT      exit status of the run-phase container (`bash -c ...`); default 0
 FAKE_RUN_STDERR    what the run-phase container writes to stderr
@@ -46,10 +47,11 @@ DEFAULT_INFO = {
     "MemTotal": 22914514944,
 }
 LABELS = {"oxedi.sandbox.rust": "1.99.0", "oxedi.sandbox.python": "3.11.15 3.13.13"}
-VIEWER_LABELS = {
+PIN_LABELS = {
     "FAKE_PLAYWRIGHT_LABEL": "oxedi.sandbox.playwright",
     "FAKE_WASM_BINDGEN_LABEL": "oxedi.sandbox.wasm-bindgen",
     "FAKE_BINARYEN_LABEL": "oxedi.sandbox.binaryen",
+    "FAKE_EMSCRIPTEN_LABEL": "oxedi.sandbox.emscripten",
 }
 
 
@@ -98,8 +100,8 @@ def image_inspect(argv: list[str]) -> int:
         return 1
     template = argv[argv.index("--format") + 1] if "--format" in argv else ""
     if "Labels" in template:
-        viewer = {label: os.environ.get(variable, "") for variable, label in VIEWER_LABELS.items()}
-        print(json.dumps({**LABELS, **{label: value for label, value in viewer.items() if value}}))
+        pins = {label: os.environ.get(variable, "") for variable, label in PIN_LABELS.items()}
+        print(json.dumps({**LABELS, **{label: value for label, value in pins.items() if value}}))
     elif "Size" in template:
         print("1616000000")
     else:

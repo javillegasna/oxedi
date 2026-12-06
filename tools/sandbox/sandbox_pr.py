@@ -16,12 +16,12 @@ the modules beside it, the sensitive-path list and the cargo-deny policy (deny.t
 read-only into the audit container). Every git command of this process runs without the host's
 global and system configuration, hooks, attributes file or file transport.
 
-usage: sandbox_pr.py --image TAG --kind {base,viewer} --checkout DIR
+usage: sandbox_pr.py --image TAG --kind {base,viewer,emscripten} --checkout DIR
 The change comes from SANDBOX_PR (a pull request number; SANDBOX_HEAD=1 tests its head instead of
 its merge ref) or SANDBOX_REF (a ref of the host checkout). SANDBOX_TARGET is the command (default
 `make gates && make py-test`); `--kind viewer` runs it in the viewer image, with the docs venv
-fetched and audited too. SANDBOX_CONFIRM=yes answers every confirmation. SANDBOX_SOURCE, for
-tests, names another git checkout to clone from. The limits are those of sandbox.py.
+fetched and audited too; `--kind emscripten` is refused (`UNREVIEWABLE`). SANDBOX_CONFIRM=yes
+answers every confirmation. SANDBOX_SOURCE, for tests, names another git checkout to clone from. The limits are those of sandbox.py.
 Exit status: as sandbox.py (the command's, 2 refused, 3 dirty audit, 124 timeout, 129, 130 and
 143 on a signal), the fetch's when the fetch failed, and 4 when a confirmation was needed and not
 given.
@@ -64,6 +64,12 @@ AUDIT_BUDGET_S = 600
 GIT_MINIMUM = (2, 40)
 GIT_VERSION = re.compile(r"git version (\d+)\.(\d+)")
 YES = ("y", "yes")
+# The image kinds a review refuses, with the reason: the clone is made without submodules.
+UNREVIEWABLE = {
+    ImageKind.EMSCRIPTEN: "IMAGE=emscripten cannot review a change: a pull request clone has no submodule, so the "
+                          "Emscripten version DuckDB's build tools pin cannot be read; review with IMAGE=base or "
+                          "IMAGE=viewer",
+}
 
 
 @dataclass(frozen=True)
@@ -259,6 +265,8 @@ def stages(plan: Plan, risk: Risk, settings: Settings, risk_text: list[str]) -> 
 
 
 def review_change(image: str, kind: ImageKind, host: Path, env: dict[str, str]) -> int:
+    if kind in UNREVIEWABLE:
+        raise SandboxError(UNREVIEWABLE[kind])
     settings = Settings.parse(env)
     require_git()
     source = source_checkout(host, env)
@@ -282,7 +290,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--image", required=True,
                         help="the sandbox image, oxedi-sandbox:<hash> or oxedi-sandbox-viewer:<hash>")
     parser.add_argument("--kind", required=True, choices=[k.value for k in ImageKind],
-                        help="what the --image is: the base image or the viewer one")
+                        help="what the --image is: the base image or the viewer one (emscripten is refused)")
     parser.add_argument("--checkout", required=True, type=Path, help="the host checkout whose rules apply")
     args = parser.parse_args(argv)
     install_stop_handlers()

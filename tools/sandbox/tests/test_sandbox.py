@@ -23,10 +23,12 @@ SCRIPT = HERE.parent / "sandbox.py"
 REPO = HERE.parents[2]
 sys.path.insert(0, str(SCRIPT.parent))
 import arguments  # noqa: E402
+import emscripten_image  # noqa: E402
 import layout  # noqa: E402
 import sandbox  # noqa: E402
 import storage  # noqa: E402
 import viewer_image  # noqa: E402
+from test_emscripten_image import workflow  # noqa: E402
 
 UID, GID = os.getuid(), os.getgid()
 LIMITS = arguments.Limits(cpus=3, memory_gb=4, timeout_s=60)
@@ -934,9 +936,9 @@ class Images(World):
     def test_image_values(self):
         checkout = make_repo_copy(self.tmp / "repo")
         refusals = (
-            ({"args": ["IMAGE=Viewer"]}, "sandbox: IMAGE must be base or viewer, not 'Viewer'"),
-            ({"args": ["IMAGE=../x"]}, "sandbox: IMAGE must be base or viewer, not '../x'"),
-            ({"args": ["IMAGE="]}, "sandbox: IMAGE must be base or viewer, not ''"),
+            ({"args": ["IMAGE=Viewer"]}, "sandbox: IMAGE must be base, viewer or emscripten, not 'Viewer'"),
+            ({"args": ["IMAGE=../x"]}, "sandbox: IMAGE must be base, viewer or emscripten, not '../x'"),
+            ({"args": ["IMAGE="]}, "sandbox: IMAGE must be base, viewer or emscripten, not ''"),
             ({"args": [], "IMAGE": "viewer"},
              "sandbox: IMAGE is read from the command line only; pass it as make sandbox IMAGE=viewer"),
         )
@@ -948,7 +950,8 @@ class Images(World):
                 self.assertEqual(result.stderr.splitlines()[0], line)
                 self.assertEqual(self.calls(), [])
         pr = self.make(checkout, "sandbox-pr", "REF=x", "IMAGE=Viewer")
-        self.assertEqual(pr.stderr.splitlines()[0], "sandbox-pr: IMAGE must be base or viewer, not 'Viewer'")
+        self.assertEqual(pr.stderr.splitlines()[0],
+                         "sandbox-pr: IMAGE must be base, viewer or emscripten, not 'Viewer'")
         self.assertEqual(self.calls(), [])
         check = self.make(checkout, "sandbox-check", IMAGE="viewer")
         self.assertEqual(check.stderr.splitlines()[0],
@@ -1258,23 +1261,74 @@ class Images(World):
                 plan = sandbox.Plan("oxedi-sandbox:test", kind, surveyed, own, arguments.Runtime.RUNC, LIMITS)
                 self.assertIn(f"storage {own.target.parent} {names},", sandbox.describe(plan, {}))
 
-    def test_viewer_image_names_the_docker_server(self):
-        # The viewer image's wasm tools are amd64 only; with no daemon there is no architecture to blame.
+    def assert_built_on_amd64_only(self, target: str, pinned: str) -> None:
+        """`target` asks docker for its server's architecture only, and refuses another than amd64
+        before any build; with no daemon there is no architecture to blame."""
         checkout = make_repo_copy(self.tmp / "repo")
         cases = (
-            ({}, "sandbox-image-viewer: the docker daemon could not be reached (docker version names no server); "
+            ({}, f"{target}: the docker daemon could not be reached (docker version names no server); "
                  "start it and retry"),
-            ({"FAKE_ARCH": "arm64"},
-             "sandbox-image-viewer: the docker server is 'arm64' and the wasm tools are pinned for amd64"),
+            ({"FAKE_ARCH": "arm64"}, f"{target}: the docker server is 'arm64' and {pinned} pinned for amd64"),
         )
         for env, line in cases:
             with self.subTest(env=env):
-                result = self.make(checkout, "sandbox-image-viewer", **env)
+                result = self.make(checkout, target, **env)
                 self.assertNotEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stderr.splitlines()[0], line)
-                # No build or run: docker is only asked for its server's architecture.
                 self.assertEqual({c["argv"][0] for c in self.calls()}, {"version"})
                 (self.fake / "calls.jsonl").unlink(missing_ok=True)
+
+    def test_viewer_image_names_the_docker_server(self):
+        self.assert_built_on_amd64_only("sandbox-image-viewer", "the wasm tools are")
+
+    def test_the_emscripten_image_is_amd64_only(self):
+        self.assert_built_on_amd64_only("sandbox-image-emscripten", "the Emscripten archives are")
+
+    def test_an_unknown_image_is_refused_with_the_names(self):
+        checkout = make_repo_copy(self.tmp / "repo")
+        for target, args in (("sandbox", ["CMD=true"]), ("sandbox-pr", ["REF=x"])):
+            with self.subTest(target=target):
+                result = self.make(checkout, target, *args, "IMAGE=nope")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stderr.splitlines()[0],
+                                 f"{target}: IMAGE must be base, viewer or emscripten, not 'nope'")
+                self.assertEqual(self.calls(), [])
+
+    def emscripten_checkout(self) -> Path:
+        """A copy of the make entry points whose submodule pins Emscripten 6.0.9."""
+        checkout = make_repo_copy(self.tmp / "repo")
+        (checkout / emscripten_image.WORKFLOW).parent.mkdir(parents=True)
+        (checkout / emscripten_image.WORKFLOW).write_text(workflow("6.0.9"))
+        dockerfile = checkout / emscripten_image.DOCKERFILE
+        if not dockerfile.exists():
+            dockerfile.write_text("FROM base\n")
+        return git_init(checkout)
+
+    def test_the_emscripten_kind_fetches_what_the_base_kind_fetches(self):
+        checkout = layout.survey(self.ui_checkout())
+        kinds = (arguments.ImageKind.BASE, arguments.ImageKind.EMSCRIPTEN)
+        self.assertEqual(*(arguments.fetch_commands(kind, checkout) for kind in kinds))
+        self.assertEqual(*(arguments.own_dirs(kind, checkout) for kind in kinds))
+        self.assertEqual(*(arguments.audit_commands(kind) for kind in kinds))
+
+    def test_a_stale_emscripten_image_is_refused(self):
+        checkout = self.emscripten_checkout()
+        stale = self.make(checkout, "sandbox", "CMD=true", "IMAGE=emscripten", FAKE_EMSCRIPTEN_LABEL="6.0.8")
+        self.assertEqual((stale.returncode, stale.stderr.splitlines()[0]),
+                         (2, "sandbox: this checkout pins emscripten 6.0.9 but the emscripten image has 6.0.8; "
+                             "run make sandbox-image-emscripten"))
+        self.assertEqual(self.runs(), [])
+        result = self.make(checkout, "sandbox", "CMD=true", "IMAGE=emscripten", FAKE_EMSCRIPTEN_LABEL="6.0.9")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        image = emscripten_image.tag(checkout, base_tag())
+        self.assertIn(f"image {image} (emscripten, Rust 1.99.0)", result.stderr)
+        self.assertEqual(command_of_image(self.run_phase(), image)[:2], ["bash", "-c"])
+        (checkout / emscripten_image.WORKFLOW).unlink()
+        missing = self.sandbox(checkout, "emscripten", FAKE_EMSCRIPTEN_LABEL="6.0.9")
+        self.assertEqual(missing.returncode, 2)
+        self.assertEqual(missing.stderr.strip(),
+                         f"sandbox: {emscripten_image.WORKFLOW} is missing under {checkout}, so the submodule "
+                         f"{emscripten_image.SUBMODULE} is not checked out; run git submodule update --init")
 
     def test_image_refuses_a_channel_that_is_not_exact(self):
         checkout = make_repo_copy(self.tmp / "repo")
@@ -1317,7 +1371,7 @@ class Images(World):
             env=self.env(), capture_output=True, text=True, check=False, timeout=60,
         )
         self.assertEqual(result.returncode, 2)
-        self.assertIn("--image needs --kind base or --kind viewer", result.stderr)
+        self.assertIn("--image needs --kind base, viewer or emscripten", result.stderr)
         self.assertEqual(self.calls(), [])
 
 

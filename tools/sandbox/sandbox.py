@@ -20,13 +20,15 @@ while the first holds the run lock of the checkout's storage (lock.py), and so i
 Run it isolated (`python3 -I`), as make does, so no file in the checkout or variable of the shell
 can shadow a module it imports.
 
-usage: sandbox.py --image TAG --kind {base,viewer} --checkout DIR
+usage: sandbox.py --image TAG --kind {base,viewer,emscripten} --checkout DIR
        sandbox.py --clean {checkout,all} --checkout DIR
 `--kind viewer` names a viewer image (make sandbox-image-viewer): its runs also get the docs venv
 at .venv-docs, made by the fetch from the hashed docs/requirements.txt, and, when the checkout
 tracks ui/bun.lock, ui/dist and ui/node_modules, which the fetch installs with Bun. The run is
 refused when the checkout pins another Playwright, wasm-bindgen or binaryen than the image was
-built with.
+built with. `--kind emscripten` names an Emscripten image (make sandbox-image-emscripten), with the
+base image's mounts and fetch; the run is refused when the submodule of DuckDB's build tools pins
+another Emscripten than the image was built with.
 The command comes from SANDBOX_CMD. SANDBOX_CPUS (default: the daemon's CPUs minus one),
 SANDBOX_MEMORY (GB; default 60 % of the daemon's memory) and SANDBOX_TIMEOUT (seconds; default
 3600) set the limits.
@@ -50,6 +52,7 @@ from typing import TypeVar
 # Isolated mode leaves the script's own directory out of sys.path; tools/ is read-only in a run.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import emscripten_image  # noqa: E402
 import viewer_image  # noqa: E402
 from arguments import (  # noqa: E402
     ImageKind, Limits, Phase, Runtime, docker_args, fetch_commands, own_dirs, own_sources, run_command,
@@ -66,6 +69,8 @@ from storage import Storage, cache_root, clean, empty_dir, held_for, is_tree, ow
 FETCH_BUDGET_S = 600
 # The Playwright version the viewer image's browser was installed for.
 PLAYWRIGHT_LABEL = "oxedi.sandbox.playwright"
+# The Emscripten version the Emscripten image holds.
+EMSCRIPTEN_LABEL = "oxedi.sandbox.emscripten"
 # The signals that stop the runner the way Ctrl-C does: the container is killed and the checkout
 # audited before it exits 128 + the signal's number.
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
@@ -203,58 +208,71 @@ def checked_daemon() -> DaemonInfo:
     return info
 
 
-def checkout_pin(root: Path, relative: str, parse: Callable[[str], str]) -> str:
-    """One pin of the checkout's file `relative`, read as data on the host with viewer_image.py's
-    parser `parse`; a link anywhere on that path is refused, since its target, not the checkout's
-    file, would be read."""
-    refuse_links(root, relative, f"{relative} must be a real file of the checkout")
-    try:
-        return parse(viewer_image.read(root, relative))
-    except SystemExit as error:
-        # viewer_image.py ends its command line with one SystemExit line; here it is a refusal.
-        raise SandboxError(str(error.code).removeprefix(viewer_image.PREFIX).strip()) from None
-
-
 @dataclass(frozen=True)
 class ImagePin:
-    """A tool the viewer image holds at the version one of the checkout's files pins."""
+    """A tool an image holds at the version the checkout's file `source` pins, which `version` reads
+    from the checkout's root."""
 
     tool: str
     label: str
     source: str
-    parse: Callable[[str], str]
+    version: Callable[[Path], str]
+
+    @staticmethod
+    def parsed(tool: str, label: str, source: str, parse: Callable[[str], str]) -> "ImagePin":
+        """A pin read by `parse` from the text of `source`."""
+        return ImagePin(tool, label, source, lambda root: parse(viewer_image.read(root, source)))
 
 
-# What the viewer image was built from, each read from the checkout and compared with its label.
-IMAGE_PINS = (
-    ImagePin("playwright", PLAYWRIGHT_LABEL, viewer_image.DOCS_REQUIREMENTS, viewer_image.playwright_pin),
-    ImagePin("wasm-bindgen", "oxedi.sandbox.wasm-bindgen", viewer_image.INSTALL_TOOLS,
-             lambda text: viewer_image.wasm_pins(text).bindgen_version),
-    ImagePin("binaryen", "oxedi.sandbox.binaryen", viewer_image.INSTALL_TOOLS,
-             lambda text: viewer_image.wasm_pins(text).binaryen_version),
-)
+def checkout_pin(root: Path, pin: ImagePin) -> str:
+    """One pin of the checkout, read as data on the host; a link anywhere on the path of its file is
+    refused, since its target, not the checkout's file, would be read."""
+    refuse_links(root, pin.source, f"{pin.source} must be a real file of the checkout")
+    try:
+        return pin.version(root)
+    except SystemExit as error:
+        # The image modules end their command line with one SystemExit line; here it is a refusal.
+        message = str(error.code).removeprefix(viewer_image.PREFIX).removeprefix(emscripten_image.PREFIX)
+        raise SandboxError(message.strip()) from None
 
 
-def refuse_stale_image(root: Path, labels: dict[str, str]) -> None:
-    """The viewer image holds the browser one Playwright version installs and the wasm tools
-    install_tools.sh pins: a checkout that pins another version of any of them is refused here,
-    before any container, instead of failing in the run (Playwright finds no browser of its own
+# What each image was built from, read from the checkout and compared with its label.
+IMAGE_PINS = {
+    ImageKind.BASE: (),
+    ImageKind.VIEWER: (
+        ImagePin.parsed("playwright", PLAYWRIGHT_LABEL, viewer_image.DOCS_REQUIREMENTS, viewer_image.playwright_pin),
+        ImagePin.parsed("wasm-bindgen", "oxedi.sandbox.wasm-bindgen", viewer_image.INSTALL_TOOLS,
+                        lambda text: viewer_image.wasm_pins(text).bindgen_version),
+        ImagePin.parsed("binaryen", "oxedi.sandbox.binaryen", viewer_image.INSTALL_TOOLS,
+                        lambda text: viewer_image.wasm_pins(text).binaryen_version),
+    ),
+    ImageKind.EMSCRIPTEN: (
+        ImagePin("emscripten", EMSCRIPTEN_LABEL, emscripten_image.WORKFLOW, emscripten_image.emscripten_version),
+    ),
+}
+
+
+def refuse_stale_image(kind: ImageKind, root: Path, labels: dict[str, str]) -> None:
+    """An image holds the tools at the versions the checkout pinned when it was built (the viewer
+    image the browser of one Playwright and the wasm tools of install_tools.sh, the Emscripten image
+    the Emscripten of the submodule): a checkout that pins another version of any of them is refused
+    here, before any container, instead of failing in the run (Playwright finds no browser of its own
     revision, make wasm asks for a wasm-bindgen it cannot install offline) or passing with the
-    image's older wasm-opt."""
-    for pin in IMAGE_PINS:
-        pinned = checkout_pin(root, pin.source, pin.parse)
+    image's older tool."""
+    for pin in IMAGE_PINS[kind]:
+        pinned = checkout_pin(root, pin)
         installed = labels.get(pin.label, f"no {pin.label} label")
         if pinned != installed:
             raise SandboxError(
-                f"this checkout pins {pin.tool} {pinned} but the viewer image has {installed}; "
-                "run make sandbox-image-viewer"
+                f"this checkout pins {pin.tool} {pinned} but the {kind.value} image has {installed}; "
+                f"run make sandbox-image-{kind.value}"
             )
 
 
 def ready(image: str, kind: ImageKind, checkout_dir: Path, env: dict[str, str], info: DaemonInfo) -> Plan:
     """The plan for a checkout, once nothing refuses it: the image exists (a viewer image built for
-    the checkout's Playwright and wasm tools), no container of the checkout runs and no path of its
-    last dirty audit is left. Its storage is made and the plan printed."""
+    the checkout's Playwright and wasm tools, an Emscripten image for its Emscripten), no container
+    of the checkout runs and no path of its last dirty audit is left. Its storage is made and the plan printed."""
     runtime = Runtime.RUNSC if Runtime.RUNSC.value in info.runtimes else Runtime.RUNC
     # A running container of this checkout holds its placeholders; once none runs, any listed is a
     # killed run's, cleared before the survey would take it for the checkout's own file.
@@ -263,8 +281,7 @@ def ready(image: str, kind: ImageKind, checkout_dir: Path, env: dict[str, str], 
     checkout = survey(checkout_dir)
     plan = Plan(image, kind, checkout, storage_for(cache_root(env), checkout), runtime, limits_from(env, info))
     labels = image_labels(image)
-    if kind is ImageKind.VIEWER:
-        refuse_stale_image(checkout.root, labels)
+    refuse_stale_image(kind, checkout.root, labels)
     refuse_leftovers(checkout.root, plan.storage.record)
     prepare(plan.storage, checkout, ("target", *own_dirs(kind, checkout)))
     print(describe(plan, labels), file=sys.stderr)
@@ -326,15 +343,15 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="sandbox.py", description=__doc__.splitlines()[0])
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--image",
-                        help="run SANDBOX_CMD in this image, oxedi-sandbox:<hash> or oxedi-sandbox-viewer:<hash>")
+                        help="run SANDBOX_CMD in this image, oxedi-sandbox[-viewer|-emscripten]:<hash>")
     action.add_argument("--clean", choices=("checkout", "all"),
                         help="remove this checkout's storage, or all of the sandbox storage")
     parser.add_argument("--kind", choices=[k.value for k in ImageKind],
-                        help="what the --image is: the base image or the viewer one (required with --image)")
+                        help="what the --image is: the base, viewer or Emscripten image (required with --image)")
     parser.add_argument("--checkout", required=True, type=Path, help="the checkout to mount at /work")
     args = parser.parse_args(argv)
     if args.image is not None and args.kind is None:
-        parser.error("--image needs --kind base or --kind viewer")
+        parser.error("--image needs --kind base, viewer or emscripten")
     install_stop_handlers()
     try:
         if args.clean is not None:

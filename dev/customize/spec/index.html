@@ -3144,7 +3144,14 @@ each row's anchor loop: ordinals count each loop name apart, so <code>row</code>
 its rows apart; no table may sit under such a table, since its reference column would hold
 an ordinal without its loop name. The name <code>edges</code> is
 reserved as a table name and as a <code>ref</code>: every spec lists the automatic <code>edges</code> table after the
-tables it declares. The rows of a table are built by <code>oxedi_core::project</code>.</p>
+tables it declares.</p>
+<p>The core also derives an <a href="../../reference/tables/#automatic-tables">automatic table</a> from the loops
+and occurrences of the spec and the segments of its dictionary, the first time something asks for
+every table. A declared table may not take the name of an automatic table: the loop's name, or
+the loop's name, <code>_</code> and an occurrence's name. A loop that gets an automatic table (a root, or one that
+repeats) may not be named <code>row</code>, <code>loop</code>, <code>segment</code> or <code>edges</code>, which the spec refuses when it
+loads. Two automatic tables of one name, or two columns of one automatic table with one name, are
+refused when the tables are first asked for, with the names to change. The rows of a table are built by <code>oxedi_core::project</code>.</p>
 <h3 id="tablesnamecolumnsname"><code>tables.&lt;name&gt;.columns.&lt;name&gt;</code><a class="headerlink" href="#tablesnamecolumnsname" title="Permanent link">&para;</a></h3>
 <p>A column has exactly one source: <code>element</code>, <code>group_element</code> or <code>segment_index</code>.</p>
 <table>

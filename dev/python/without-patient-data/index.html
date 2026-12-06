@@ -852,6 +852,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What is masked">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#automatic-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2165,6 +2182,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What is masked">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#automatic-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2338,9 +2372,52 @@ so it also hides the value of a diagnostic about the payer, the payee or a provi
 about a <code>DTM*405</code> date or a payer <code>REF02</code>. Amounts a diagnostic quotes stay as they are.
 A <code>LengthOutOfRange</code> diagnostic still states the length of the original value. With
 <code>dates=oxedi.DateMode.SHIFT</code>, a date inside a diagnostic is reduced to its year.</p>
-<p>A spec that flags no column, such as the 837P built-in, which has no tables yet, says nothing
+<p>A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
 about where patient data sits. With a mask, every value its diagnostics quote is then masked
 as a token, codes and amounts included. Only the control numbers and counts of the envelope and the segment ids still print as written, as they do for an 835.</p>
+<h3 id="automatic-tables">Automatic tables<a class="headerlink" href="#automatic-tables" title="Permanent link">&para;</a></h3>
+<p>The <a href="../reading/#read-every-element-automatic-tables">automatic tables</a> hold every element
+of the file, and the spec does not say which of them is patient data. So a mask treats every
+automatic column as sensitive:</p>
+<table>
+<thead>
+<tr>
+<th>Column holds</th>
+<th>Masked as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text</td>
+<td>a token, as for a name or an id</td>
+</tr>
+<tr>
+<td>A date</td>
+<td>by the mask's <code>dates</code> mode</td>
+</tr>
+<tr>
+<td>Any other value (an amount, a number, a time)</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<p><code>row</code>, <code>segment</code> and the reference columns are not masked, so the tables still join.</p>
+<div class="highlight"><pre><span></span><code><span class="n">masked</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"claims.837"</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)</span>
+<span class="n">claims</span> <span class="o">=</span> <span class="n">masked</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"2300"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">claims</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"2000B"</span><span class="p">,</span> <span class="s2">"claim_information_clm01"</span><span class="p">,</span> <span class="s2">"claim_information_clm02"</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>shape: (2, 4)
+┌─────┬───────┬─────────────────────────┬─────────────────────────┐
+│ row ┆ 2000B ┆ claim_information_clm01 ┆ claim_information_clm02 │
+│ --- ┆ ---   ┆ ---                     ┆ ---                     │
+│ i64 ┆ i64   ┆ binary                  ┆ decimal[38,2]           │
+╞═════╪═══════╪═════════════════════════╪═════════════════════════╡
+│ 1   ┆ 1     ┆ b"94cf9a93a025c2f2"     ┆ null                    │
+│ 2   ┆ 2     ┆ b"5e45683defd4c102"     ┆ null                    │
+└─────┴───────┴─────────────────────────┴─────────────────────────┘
+</code></pre></div>
+<p>The claim id became a token and the claim's charge amount is empty. A date that the file holds as
+text is a token too, until the spec says it is a date.</p>
 <h2 id="choose-what-happens-to-dates">Choose what happens to dates<a class="headerlink" href="#choose-what-happens-to-dates" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2458,7 +2535,8 @@ parameter instead, so it never enters the SQL text:</p>
 <li><strong>The raw file.</strong> <code>result.document</code> and every <code>Segment</code> keep the original bytes, because oxedi
   never changes them. Do not share <code>result.document.write()</code>.</li>
 <li><strong>Payer, payee and provider data.</strong> Names, addresses and identification codes of the payer, the
-  payee and the rendering provider are not patient data and stay as they are.</li>
+  payee and the rendering provider are not patient data and stay as they are, in the declared
+  tables. In an automatic table they are masked like every other value.</li>
 </ul>
 <p>With the default <code>dates=oxedi.DateMode.YEAR</code>, this follows the HIPAA Safe Harbor identifiers that
 appear in the tables: names, member and claim numbers, and dates reduced to the year.

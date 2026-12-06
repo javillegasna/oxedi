@@ -821,6 +821,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-every-element-automatic-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read every element: automatic tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#get-the-file-back-byte-for-byte" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2202,6 +2213,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-every-element-automatic-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read every element: automatic tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#get-the-file-back-byte-for-byte" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2264,7 +2286,8 @@ start with an <code>ISA</code> segment. Anything else parses, and its problems c
 <p><code>parse</code>, <code>parse_file</code> and <code>stream</code> read the version the file declares and use the matching
 built-in spec. To choose another one or extend it, see <a href="../../customize/spec/">the spec</a>.</p>
 <p>A file whose first <code>GS08</code> is <code>005010X222A1</code> reads with the built-in 837 professional claim: its
-own loops and diagnostics, and no tables yet (<code>result.tables</code> is empty). Its hierarchical (<code>HL</code>) ids
+own loops and diagnostics, and no curated tables yet (<code>result.tables</code> holds <code>edges</code> only; read its
+data with <a href="#read-every-element-automatic-tables">automatic tables</a>). Its hierarchical (<code>HL</code>) ids
 and parent pointers are checked against the nesting of the file: ids count up from 1 in each
 transaction, and a pointer names the level the order of the file nests the level under. A file of another
 transaction set than the spec reads is refused with <code>oxedi.ParseError</code> when its first <code>GS08</code>
@@ -2466,6 +2489,60 @@ claims. This reads the services of each claim from the edges:</p>
 <p>Service 1 and service 2 sit in claim 1, service 3 in claim 2 and service 4 in claim 3. Loop
 names are text, so in Polars they are binary like every text column: cast them to compare. The
 mask hides no ordinal and no edge.</p>
+<h2 id="read-every-element-automatic-tables">Read every element: automatic tables<a class="headerlink" href="#read-every-element-automatic-tables" title="Permanent link">&para;</a></h2>
+<p>The five tables above are the ones the spec declares. Every spec also has an automatic table for
+each loop that repeats and for each segment that repeats inside a loop, with every element of the
+file in a column. A reading fills them when you ask for the whole set:</p>
+<div class="highlight"><pre><span></span><code><span class="n">claims_837</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"claims.837"</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">claims_837</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">keys</span><span class="p">()[:</span><span class="mi">4</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">claims_837</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 52
+</code></pre></div>
+<p>The default is <code>tables=oxedi.TableSet.DECLARED</code>. <code>parse</code>, <code>parse_file</code> and <code>stream</code> take the
+argument, and so do <code>Spec.tables</code> and <code>Spec.schema</code>, which list the tables without a file. The
+837P has no declared table but <code>edges</code>, so this is how to read its data today. Asking the spec for
+every table is also what derives the automatic ones, the first time, and keeps them in the spec.
+A custom spec that cannot derive them raises <code>oxedi.SpecError</code> with the name to change. A table a
+reading did not fill is a <code>KeyError</code> that says to parse with <code>TableSet.ALL</code>.</p>
+<p>Which loops get a table, and how the tables and columns are named, are in
+<a href="../../reference/tables/#automatic-tables">Automatic tables</a>. The short form:</p>
+<ul>
+<li>A loop table is named after its loop: <code>2300</code> holds one row per claim, <code>2400</code> one per service
+  line.</li>
+<li>A loop that appears at most once is flattened into the columns of the table above it.</li>
+<li>A column is named after its segment's place and its element: <code>claim_information_clm01</code> is
+  element 1 of <code>CLM</code>.</li>
+<li>A table that repeats inside a loop has a table of its own, named after the loop and the
+  segment's place, such as <code>2300_ambulance_certification</code>.</li>
+</ul>
+<p>Every table has a column for each table above it, named after that table. A service line holds
+the <code>row</code> of its claim in <code>2300</code>, of its subscriber in <code>2000B</code> and of its patient in <code>2000C</code>. The
+column is empty when that level is not in the file: a claim directly under its subscriber has no
+patient, so its <code>2000C</code> is null.</p>
+<div class="highlight"><pre><span></span><code><span class="n">claims</span> <span class="o">=</span> <span class="n">claims_837</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"2300"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="n">lines</span> <span class="o">=</span> <span class="n">claims_837</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"2400"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="n">joined</span> <span class="o">=</span> <span class="n">lines</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+    <span class="n">claims</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"claim_information_clm01"</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)),</span>
+    <span class="n">left_on</span><span class="o">=</span><span class="s2">"2300"</span><span class="p">,</span>
+    <span class="n">right_on</span><span class="o">=</span><span class="s2">"row"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">joined</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"2300"</span><span class="p">,</span> <span class="s2">"2000C"</span><span class="p">,</span> <span class="s2">"claim_information_clm01"</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>shape: (3, 4)
+┌─────┬──────┬───────┬─────────────────────────┐
+│ row ┆ 2300 ┆ 2000C ┆ claim_information_clm01 │
+│ --- ┆ ---  ┆ ---   ┆ ---                     │
+│ i64 ┆ i64  ┆ i64   ┆ str                     │
+╞═════╪══════╪═══════╪═════════════════════════╡
+│ 1   ┆ 1    ┆ null  ┆ CLAIM0904A              │
+│ 2   ┆ 1    ┆ null  ┆ CLAIM0904A              │
+│ 3   ┆ 2    ┆ null  ┆ CLAIM0904B              │
+└─────┴──────┴───────┴─────────────────────────┘
+</code></pre></div>
+<p>The same link is in <code>edges</code>. Join its rows of <code>child_loop == "2400"</code> and
+<code>parent_loop == "2300"</code> to <code>2300</code> on <code>parent_ordinal</code>, and you get the same claim for each line.
+<a href="../writing/">Writing</a> reads the declared tables and <code>edges</code>; <code>oxedi.write</code> refuses an automatic
+table and says so.</p>
 <h2 id="get-the-file-back-byte-for-byte">Get the file back byte for byte<a class="headerlink" href="#get-the-file-back-byte-for-byte" title="Permanent link">&para;</a></h2>
 <p>Nothing is dropped: every byte of the file belongs to exactly one segment. The document keeps
 them, so it returns the file exactly as it was read:</p>

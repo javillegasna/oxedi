@@ -1532,6 +1532,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automatic-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostics-duckdb-only" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2314,6 +2325,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#automatic-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostics-duckdb-only" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2357,7 +2379,8 @@
 
 <h1 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">&para;</a></h1>
 <p>oxedi reads every 835 into the same five tables and an <code>edges</code> table. This page shows how they
-link and lists every column, with its type, the element it comes from and what it holds.</p>
+link and lists every column, with its type, the element it comes from and what it holds. Every
+spec also has <a href="#automatic-tables">automatic tables</a> that hold every element of the file.</p>
 <p>New to the 835? <a href="../../start/the-835/">The 835 in five minutes</a> explains payments, claims and
 adjustments first.</p>
 <h2 id="how-the-tables-link">How the tables link<a class="headerlink" href="#how-the-tables-link" title="Permanent link">&para;</a></h2>
@@ -2377,7 +2400,8 @@ adjustments first.</p>
 <li>An adjustment of a claim has a null <code>service</code>. An adjustment of a service line has the
   line's <code>row</code> in <code>service</code>.</li>
 <li>Children also carry the <code>row</code> of every table above them. A service has both <code>claim</code> and
-  <code>payment</code>.</li>
+  <code>payment</code>. A table refers to every table above any of its anchors, and the reference is null for
+  a row whose level is not in the file.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Several files</p>
@@ -3046,6 +3070,76 @@ you give it one: <a href="../../python/own-tables/#let-the-edges-fill-the-refere
 edge's parent opened in the same batch or an earlier one. The parent's own row can come later,
 because a row is added when its loop closes: the edges that name the payment come in the first
 batches and its row in the last. See <a href="../../python/large-files/">Reading large files</a>.</p>
+<h2 id="automatic-tables">Automatic tables<a class="headerlink" href="#automatic-tables" title="Permanent link">&para;</a></h2>
+<p>The tables above are declared by the spec. Every spec also has automatic tables, which put every
+element of the file in a column, so a transaction set with no curated tables, such as the 837P, is
+readable today. A reading fills them only when you ask: <code>tables=oxedi.TableSet.ALL</code> in Python (see
+<a href="../../python/reading/#read-every-element-automatic-tables">Read every element</a>). The default reads the
+declared tables. DuckDB and the viewer read the declared tables only.</p>
+<p>Which loops get a table:</p>
+<ul>
+<li>A root loop, one with no parent, gets one.</li>
+<li>A loop that can repeat inside its parent gets one.</li>
+<li>A loop whose copies would flatten into different tables gets one.</li>
+<li>Any other loop is flattened: its columns are in the nearest table above it.</li>
+<li>A segment that can repeat inside a loop, other than the segment that opens the loop, gets a
+  table of its own, with one row per segment.</li>
+</ul>
+<p>How they are named:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Name</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A loop table, and the column that refers to it</td>
+<td>the loop's name</td>
+<td><code>2300</code></td>
+</tr>
+<tr>
+<td>A segment table</td>
+<td>the loop, <code>_</code>, the occurrence</td>
+<td><code>2300_ambulance_certification</code></td>
+</tr>
+<tr>
+<td>A column of a loop table</td>
+<td>the occurrence, <code>_</code>, the segment and its element number, and a component number for a component</td>
+<td><code>claim_information_clm01</code></td>
+</tr>
+<tr>
+<td>A column of a segment table</td>
+<td>the segment and its element number</td>
+<td><code>crc01</code></td>
+</tr>
+</tbody>
+</table>
+<p>A table has <code>row</code> and <code>segment</code> first, then a reference column for every table above it, outermost
+first, then its columns in the order of the segments in the loop. <code>row</code> counts a loop table's instances in the
+file from 1, and a segment table's rows from 1; <code>edges</code> lists no row of a segment table.
+<code>segment</code> is the index of the segment the row starts at. Automatic tables come after <code>edges</code>, in name
+order.</p>
+<p>Ask the spec for the list, without a file:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
+
+<span class="n">spec</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Version</span><span class="o">.</span><span class="n">V5010</span><span class="p">)</span>
+<span class="n">automatic</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">tables</span><span class="p">(</span><span class="n">which</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)[</span><span class="nb">len</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">tables</span><span class="p">()):]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">automatic</span><span class="p">),</span> <span class="n">automatic</span><span class="p">[:</span><span class="mi">6</span><span class="p">])</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>25 ['1000A_additional_payer_identification', '1000A_payer_technical_contact_information', '1000B_payee_additional_identification', '2000', '2100', '2100_claim_adjustment']
+</code></pre></div>
+<p>The 835 has 6 loop tables (<code>interchange</code>, <code>group</code>, <code>transaction</code>, <code>2000</code>, <code>2100</code> and <code>2110</code>) and 19
+segment tables. The 837P has 14 loop tables and 37 segment tables.</p>
+<p>A custom spec can fail to derive them. A declared table with the name of an automatic one, two
+automatic tables with one name, or two columns of a table with one name are refused with the
+names to change, and a loop named <code>row</code>, <code>loop</code>, <code>segment</code> or <code>edges</code> that would get a table is
+refused when the spec loads. See <a href="../../customize/spec/#tablesname">Customizing the spec</a>.</p>
+<p>Under a mask, every automatic column is hidden until the spec says what it holds: see
+<a href="../../python/without-patient-data/#what-is-masked">Sharing data without patient information</a>.
+Writing does not read them: <a href="../../python/writing/"><code>oxedi.write</code></a> refuses an automatic table.</p>
 <h2 id="diagnostics-duckdb-only">diagnostics (DuckDB only)<a class="headerlink" href="#diagnostics-duckdb-only" title="Permanent link">&para;</a></h2>
 <p>In DuckDB, <code>read_835(..., table_name := 'diagnostics')</code> returns the diagnostics of the parse as a
 table of its own, one row per diagnostic:</p>

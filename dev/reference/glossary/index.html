@@ -1583,6 +1583,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#automatic-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#flattened-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flattened loop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#table-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Table set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#implementation-guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2663,6 +2696,39 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#automatic-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Automatic table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#flattened-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flattened loop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#table-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Table set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#implementation-guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3054,6 +3120,17 @@ transaction. In a table of loops, <code>row</code> holds the ordinal of the row'
 columns: <code>child_loop</code>, <code>child_ordinal</code>, <code>parent_loop</code>, <code>parent_ordinal</code> and <code>kind</code>. The kind is
 <code>nesting</code>. The interchange is the root and has no row. See
 <a href="../tables/#edges">Edges</a>.</p>
+<h3 id="automatic-table">Automatic table<a class="headerlink" href="#automatic-table" title="Permanent link">&para;</a></h3>
+<p>A table the core derives from the spec, with every element of the file in a column: one for each loop
+that repeats and one for each segment that repeats inside a loop. It is filled when you read
+with <code>tables=oxedi.TableSet.ALL</code>, and it is derived the first time something asks for it. See
+<a href="../tables/#automatic-tables">Automatic tables</a>.</p>
+<h3 id="flattened-loop">Flattened loop<a class="headerlink" href="#flattened-loop" title="Permanent link">&para;</a></h3>
+<p>A loop that appears at most once inside the loop above it. It has no table of its own: its
+elements are columns of the nearest automatic table above it.</p>
+<h3 id="table-set">Table set<a class="headerlink" href="#table-set" title="Permanent link">&para;</a></h3>
+<p>Which tables a reading fills: <code>TableSet.DECLARED</code> (the default) is the tables the spec declares and
+<code>edges</code>; <code>TableSet.ALL</code> adds the automatic tables.</p>
 <h3 id="implementation-guide">Implementation guide<a class="headerlink" href="#implementation-guide" title="Permanent link">&para;</a></h3>
 <p>The published rules for using the 835 in health care: which segments, loops, elements and codes
 a file has. The 5010 guide is <code>005010X221A1</code> and the 4010 guide <code>004010X091A1</code>.</p>

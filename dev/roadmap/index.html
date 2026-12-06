@@ -2236,8 +2236,11 @@ and 999. The plan:</p>
   which elements are a level's id and parent; the 837P does. See
   <a href="../python/diagnostics/">Diagnostics</a>.</li>
 <li><strong>Read an 837P</strong>: a file declaring <code>005010X222A1</code> reads with its own built-in, generated from
-  pyx12's map, into loops and diagnostics. Tables come next. See
-  <a href="../python/reading/">Reading</a>.</li>
+  pyx12's map, into loops and diagnostics.</li>
+<li><strong>Every spec has automatic tables</strong> with every element of the file, and an 837P reads into them
+  with <code>tables=oxedi.TableSet.ALL</code>. A mask hides every value in them. For the 837P, next come
+  writing it from its tables, curated claim and service-line tables, and a classification of its
+  patient data. See <a href="../python/reading/#read-every-element-automatic-tables">Reading</a>.</li>
 <li><strong>Syntax rules between elements</strong>: a spec declares the five X12 kinds (paired, required,
   exclusion, conditional and list conditional) per segment. Reading reports a broken rule as a
   diagnostic, and writing refuses a spec that cannot keep one. The 835 declares its own. See

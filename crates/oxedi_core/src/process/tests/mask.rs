@@ -4,6 +4,7 @@ use crate::delimiters::test_support::plain as delimiters;
 use crate::diagnostic::Rule;
 use crate::mask::Mask;
 use crate::process::*;
+use crate::spec_load::derivation;
 use crate::value::parse_dt;
 use crate::vocabulary::{DateMode, Phi};
 
@@ -189,13 +190,14 @@ fn a_masked_run_of_some_tables_gives_the_rows_of_a_full_masked_run() {
     let text = interchange(&[&two_claims()]);
     let document = Document::with_delimiters(text.as_bytes(), delimiters()).unwrap();
     let (whole, _) = Processor::run(&spec, &document, Some(&mask));
-    let some = Processor::run_tables(&spec, &document, &["services"], Some(&mask)).unwrap();
+    let some =
+        Processor::run_tables(&spec, &document, &["services"], Some(&mask), derivation()).unwrap();
     assert_eq!(
         some.get("services"),
         whole.get("services"),
         "services shift by their claim's patient id although claims is not kept"
     );
-    let mut processor = Processor::with_tables(&spec, &delimiters(), &["claims"])
+    let mut processor = Processor::with_tables(&spec, &delimiters(), &["claims"], derivation())
         .unwrap()
         .with_mask(Some(&mask));
     let mut segment = Segment::empty();

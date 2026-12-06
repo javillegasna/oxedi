@@ -5,6 +5,7 @@ use crate::column::Cell;
 use crate::delimiters::test_support::plain as delimiters;
 use crate::diagnostic::SnipLevel;
 use crate::spec::TableSet;
+use crate::spec_load::derivation;
 use crate::tokenizer::Tokenizer;
 
 mod copies;
@@ -182,7 +183,8 @@ fn a_processor_with_some_tables_fills_those_with_the_rows_of_a_full_run() {
     let document = Document::with_delimiters(input.as_bytes(), delimiters()).unwrap();
     let (whole, diagnostics) = Processor::run(&spec, &document, None);
 
-    let mut processor = Processor::with_tables(&spec, &delimiters(), &["services"]).unwrap();
+    let mut processor =
+        Processor::with_tables(&spec, &delimiters(), &["services"], derivation()).unwrap();
     let mut by_hand = Vec::new();
     for segment in Tokenizer::with_delimiters(input.as_bytes(), delimiters()) {
         by_hand.extend_from_slice(processor.feed(&segment).diagnostics());
@@ -202,13 +204,20 @@ fn a_processor_with_some_tables_fills_those_with_the_rows_of_a_full_run() {
         "a service refers to its claim's row although claims is not filled"
     );
 
-    let only = Processor::run_tables(&spec, &document, &["claims", "payments"], None).unwrap();
+    let only = Processor::run_tables(
+        &spec,
+        &document,
+        &["claims", "payments"],
+        None,
+        derivation(),
+    )
+    .unwrap();
     assert_eq!(only.len(), 2);
     for name in ["claims", "payments"] {
         assert_eq!(only.get(name), whole.get(name), "{name}");
     }
     assert!(
-        Processor::run_tables(&spec, &document, &[], None)
+        Processor::run_tables(&spec, &document, &[], None, derivation())
             .unwrap()
             .is_empty()
     );
@@ -219,7 +228,8 @@ fn an_unknown_table_name_is_an_error_naming_it_and_the_spec_tables() {
     let spec = Spec::builtin_835();
     let input = interchange(&[CLAIM]);
     let document = Document::with_delimiters(input.as_bytes(), delimiters()).unwrap();
-    let error = Processor::run_tables(&spec, &document, &["claims", "claim"], None).unwrap_err();
+    let error = Processor::run_tables(&spec, &document, &["claims", "claim"], None, derivation())
+        .unwrap_err();
     let NamedTablesError::Unknown(error) = error else {
         panic!("the name is unknown, and the automatic tables derive: {error}");
     };
@@ -231,6 +241,6 @@ fn an_unknown_table_name_is_an_error_naming_it_and_the_spec_tables() {
             .map(|def| def.name.clone())
             .collect::<Vec<_>>()
     );
-    assert!(Processor::with_tables(&spec, &delimiters(), &["claim"]).is_err());
-    assert!(Projector::with_tables(&spec, &delimiters(), &["claim"]).is_err());
+    assert!(Processor::with_tables(&spec, &delimiters(), &["claim"], derivation()).is_err());
+    assert!(Projector::with_tables(&spec, &delimiters(), &["claim"], derivation()).is_err());
 }

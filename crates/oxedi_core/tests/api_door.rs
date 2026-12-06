@@ -2,6 +2,7 @@
 
 mod common;
 
+use oxedi_core::spec_load::derivation;
 use std::sync::Arc;
 
 use common::{NO_ISA_FIXTURE, all_files, load_fixture};
@@ -87,7 +88,7 @@ fn read_tables_fills_only_the_named_table() {
     let tables = read_tables(&document, spec, &["claims"], None).unwrap();
     assert_eq!(
         tables,
-        Processor::run_tables(spec, &document, &["claims"], None).unwrap()
+        Processor::run_tables(spec, &document, &["claims"], None, derivation()).unwrap()
     );
     let unknown = read_tables(&document, spec, &["nope"], None).unwrap_err();
     assert!(matches!(unknown, NamedTablesError::Unknown(error) if error.name == "nope"));

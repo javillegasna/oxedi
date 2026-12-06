@@ -3,6 +3,7 @@
 use super::*;
 use crate::mask::Mask;
 use crate::spec::{NamedTablesError, TableSet};
+use crate::spec_load::derivation;
 use crate::vocabulary::{DateMode, Phi};
 
 const INPUT: &str =
@@ -39,7 +40,7 @@ fn a_projector_fills_the_automatic_tables_only_when_asked() {
         ["adjustments", "claims", "heads", "lines", "edges"]
     );
     assert!(spec.every.get().is_none());
-    let projector = Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap();
+    let projector = Projector::with_set(&spec, &delimiters(), TableSet::All, derivation()).unwrap();
     let tables = fill(&spec, projector);
     assert_eq!(
         names(&tables),
@@ -85,7 +86,7 @@ fn a_projector_fills_the_automatic_tables_only_when_asked() {
 #[test]
 fn a_segment_that_repeats_fills_its_own_table() {
     let spec = spec();
-    let projector = Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap();
+    let projector = Projector::with_set(&spec, &delimiters(), TableSet::All, derivation()).unwrap();
     let tables = fill(&spec, projector);
     assert_eq!(
         rows(&tables, "claim_aj"),
@@ -109,16 +110,16 @@ fn a_named_automatic_table_is_filled_alone() {
     let spec = spec();
     let all = fill(
         &spec,
-        Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap(),
+        Projector::with_set(&spec, &delimiters(), TableSet::All, derivation()).unwrap(),
     );
     let alone = fill(
         &spec,
-        Projector::with_tables(&spec, &delimiters(), &["line"]).unwrap(),
+        Projector::with_tables(&spec, &delimiters(), &["line"], derivation()).unwrap(),
     );
     assert_eq!(names(&alone), ["line"]);
     assert_eq!(rows(&alone, "line"), rows(&all, "line"));
     let Err(NamedTablesError::Unknown(unknown)) =
-        Projector::with_tables(&spec, &delimiters(), &["nope"])
+        Projector::with_tables(&spec, &delimiters(), &["nope"], derivation())
     else {
         panic!("an unknown name is refused");
     };
@@ -130,7 +131,7 @@ fn a_masked_automatic_column_is_a_token_or_empty() {
     const KEY: &[u8] = b"oxedi-test-key-0";
     let spec = spec();
     let mask = Mask::new(KEY, DateMode::Year).unwrap();
-    let all = || Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap();
+    let all = || Projector::with_set(&spec, &delimiters(), TableSet::All, derivation()).unwrap();
     let plain = fill(&spec, all());
     let masked = fill(&spec, all().with_mask(&mask));
     let token = |value: &[u8]| String::from_utf8(mask.text(Phi::Id, value).to_vec()).unwrap();
@@ -169,7 +170,7 @@ fn a_masked_automatic_number_or_time_is_empty() {
     );
     let spec = Spec::from_json(&json).unwrap();
     let mask = Mask::new(b"oxedi-test-key-0", DateMode::Year).unwrap();
-    let all = || Projector::with_set(&spec, &delimiters(), TableSet::All).unwrap();
+    let all = || Projector::with_set(&spec, &delimiters(), TableSet::All, derivation()).unwrap();
     let input = "HD*B1~CL*C1*12.5*3~LN*L1~DT*472*20240107*1230~TR~";
     let read = |mut projector: Projector<'_>| {
         let tables = stream(&mut LoopEngine::new(&spec), &mut projector, input);

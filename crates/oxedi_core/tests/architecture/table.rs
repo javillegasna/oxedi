@@ -275,6 +275,9 @@ pub const SHORTCUTS: &[Shortcut] = &[
     shortcut("Spec::from_json", "spec_load", "spec"),
     shortcut("Spec::builtin_835", "spec_load", "spec"),
     shortcut("Spec::builtin_835_4010", "spec_load", "spec"),
+    shortcut("Spec::tables_of", "spec_load", "spec"),
+    shortcut("Spec::automatic_tables", "spec_load", "spec"),
+    shortcut("Spec::table_in", "spec_load", "spec"),
 ];
 
 /// A binding crate: its name, its folder from the core's manifest folder, and the root items of

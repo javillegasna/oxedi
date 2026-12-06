@@ -83,6 +83,7 @@ mod by_module {
     use oxedi_core::spec::Control;
     use oxedi_core::spec::ControlCount;
     use oxedi_core::spec::DeclaredVersion;
+    use oxedi_core::spec::Derivation;
     use oxedi_core::spec::DerivedFrom;
     use oxedi_core::spec::EDGES_TABLE;
     use oxedi_core::spec::EdgeColumn;
@@ -191,6 +192,7 @@ mod by_module {
     use oxedi_core::spec_load::Version;
     use oxedi_core::spec_load::VersionError;
     use oxedi_core::spec_load::VersionModel;
+    use oxedi_core::spec_load::derivation;
     use oxedi_core::spec_load::merge_patch;
     use oxedi_core::spec_load::read_syntax_rule;
     use oxedi_core::summary::SummaryError;

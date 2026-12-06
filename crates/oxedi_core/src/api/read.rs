@@ -14,6 +14,7 @@ use crate::mask::Mask;
 use crate::process::{Processor, ReadingError};
 use crate::segment::Segment;
 use crate::spec::{DeclaredVersion, NamedTablesError, OtherTransaction, Spec, TableSet};
+use crate::spec_load::derivation;
 use crate::tree::LoopTree;
 
 /// What a read takes besides the bytes.
@@ -79,7 +80,7 @@ pub fn read_with<'a, G: Deref<Target = Spec>>(
 ) -> Result<Reading<'a, G>, ReadingError> {
     let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
     let spec = options.spec.choose(document.segments());
-    let run = Processor::run_with(spec.spec(), &document, options.mask, set);
+    let run = Processor::run_with(spec.spec(), &document, options.mask, set, derivation());
     let (tables, diagnostics) = run.map_err(ReadingError::Automatic)?;
     Ok(Reading {
         document,
@@ -166,7 +167,7 @@ pub fn read_tables(
     names: &[&str],
     mask: Option<&Mask>,
 ) -> Result<Tables, NamedTablesError> {
-    Processor::run_tables(spec, document, names, mask)
+    Processor::run_tables(spec, document, names, mask, derivation())
 }
 
 /// [`read`], and the loop tree of the file. The tables and diagnostics are
@@ -198,7 +199,7 @@ pub fn read_tree_with<'a, G: Deref<Target = Spec>>(
 ) -> Result<(Reading<'a, G>, LoopTree), ReadingError> {
     let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
     let spec = options.spec.choose(document.segments());
-    let processor = (Processor::with_set(spec.spec(), document.delimiters(), set))
+    let processor = (Processor::with_set(spec.spec(), document.delimiters(), set, derivation()))
         .map_err(ReadingError::Automatic)?;
     let (tables, diagnostics, tree) = fold_tree(processor.with_mask(options.mask), &document);
     let reading = Reading {

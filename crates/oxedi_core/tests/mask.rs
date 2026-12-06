@@ -8,6 +8,7 @@
 
 mod common;
 
+use oxedi_core::spec_load::derivation;
 use std::collections::BTreeSet;
 
 use oxedi_core::value::{date_display, days_from_civil};
@@ -141,8 +142,10 @@ fn a_mask_leaves_edges_and_identity_as_read() {
     for (name, bytes, delims) in common::fixtures_837p_all() {
         let spec = common::builtin_837p(name, &bytes, delims);
         let document = Document::with_delimiters(&bytes[..], delims).unwrap();
-        let (plain, _) = Processor::run_with(spec, &document, None, TableSet::All).unwrap();
-        let (masked, _) = Processor::run_with(spec, &document, Some(&mask), TableSet::All).unwrap();
+        let (plain, _) =
+            Processor::run_with(spec, &document, None, TableSet::All, derivation()).unwrap();
+        let (masked, _) =
+            Processor::run_with(spec, &document, Some(&mask), TableSet::All, derivation()).unwrap();
         let edges = common::edges(&plain);
         assert!(!edges.is_empty(), "{name}: edges to compare");
         assert_eq!(common::edges(&masked), edges, "{name}");
@@ -174,7 +177,8 @@ fn a_masked_automatic_column_is_a_token_or_empty() {
     let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
     let spec = common::builtin_837p("two_subscribers.837", &bytes, delims);
     let document = Document::with_delimiters(&bytes[..], delims).unwrap();
-    let (masked, _) = Processor::run_with(spec, &document, Some(&mask), TableSet::All).unwrap();
+    let (masked, _) =
+        Processor::run_with(spec, &document, Some(&mask), TableSet::All, derivation()).unwrap();
     let cells = |table: &str, column: &str| {
         let data = named(&masked, table).column(column).unwrap();
         (0..data.len())

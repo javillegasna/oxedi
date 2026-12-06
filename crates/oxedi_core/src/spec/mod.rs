@@ -75,7 +75,7 @@ pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, NamedTablesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;
 
-pub(crate) use automatic::Derive;
+pub use automatic::Derivation;
 pub(crate) use edges::edges_table;
 pub(crate) use elements::{AUTOMATIC_COLUMNS, holds_code, rejects_code};
 pub(crate) use id_map::IdMap;
@@ -99,7 +99,10 @@ use crate::segment::Segment;
 /// reading the automatic ones needs.
 #[derive(Debug, Clone)]
 pub(crate) struct Every {
-    /// [`Spec::tables`], then the automatic tables.
+    /// [`Spec::tables`], then the automatic tables. The declared tables are
+    /// cloned here so that every table is one slice, which
+    /// [`Spec::tables_of`] returns; once every table was asked for, the spec
+    /// holds them twice.
     tables: Vec<TableDef>,
     /// What reading the automatic tables needs; the declared ones are read
     /// through [`Spec::reads`].
@@ -121,8 +124,6 @@ pub struct Spec {
     pub(crate) hierarchies: BTreeMap<Vec<u8>, Hierarchy>,
     /// The declared tables in name order, then `edges`.
     pub(crate) tables: Vec<TableDef>,
-    /// Derives the automatic tables, linked after `tables`; the loader sets it.
-    pub(crate) derive: Derive,
     /// `tables` then the automatic tables, with what reading the automatic
     /// ones needs, derived the first time every table is asked for and kept.
     pub(crate) every: OnceLock<Result<Every, AutomaticTablesError>>,
@@ -238,22 +239,24 @@ impl Spec {
         &self.tables
     }
 
-    /// The tables of `set`: [`Spec::tables`], then for [`TableSet::All`] the
-    /// automatic tables, derived the first time they are asked for; a table's
-    /// index is the same in either set. Why they cannot be derived is an
-    /// [`AutomaticTablesError`].
-    pub fn tables_of(&self, set: TableSet) -> Result<&[TableDef], AutomaticTablesError> {
+    /// The tables of `set`, as [`Spec::tables_of`] gives them, the automatic
+    /// ones derived by `derivation` the first time they are asked for.
+    pub(crate) fn tables_with(
+        &self,
+        set: TableSet,
+        derivation: Derivation,
+    ) -> Result<&[TableDef], AutomaticTablesError> {
         let TableSet::All = set else {
             return Ok(&self.tables);
         };
-        Ok(&self.every()?.tables)
+        Ok(&self.every(derivation)?.tables)
     }
 
     /// Every table and the read index of the automatic ones, derived the
     /// first time they are asked for.
-    fn every(&self) -> Result<&Every, AutomaticTablesError> {
+    fn every(&self, derivation: Derivation) -> Result<&Every, AutomaticTablesError> {
         let every = self.every.get_or_init(|| {
-            let automatic = (self.derive)(self)?;
+            let automatic = (derivation.0)(self)?;
             let tables: Vec<TableDef> = self.tables.iter().cloned().chain(automatic).collect();
             let reads = ReadIndex::build(self, &tables, self.tables.len());
             Ok(Every { tables, reads })
@@ -266,31 +269,18 @@ impl Spec {
         Reads::new(&self.reads, None)
     }
 
-    /// What reading the tables of `set` needs, deriving the automatic tables
-    /// as [`Spec::tables_of`] does.
-    pub(crate) fn reads_for(&self, set: TableSet) -> Result<Reads<'_>, AutomaticTablesError> {
-        let automatic = match set {
-            TableSet::Declared => None,
-            TableSet::All => Some(&self.every()?.reads),
-        };
-        Ok(Reads::new(&self.reads, automatic))
-    }
-
-    /// The automatic tables, in name order, as [`Spec::tables_of`] derives
-    /// them.
-    pub fn automatic_tables(&self) -> Result<&[TableDef], AutomaticTablesError> {
-        let every = self.tables_of(TableSet::All)?;
-        Ok(&every[self.tables.len()..])
-    }
-
-    /// A table of `set` by name, as [`Spec::tables_of`] gives them.
-    pub fn table_in(
+    /// What reading the tables of `set` needs, the automatic tables derived
+    /// as [`Spec::tables_with`] derives them.
+    pub(crate) fn reads_with(
         &self,
         set: TableSet,
-        name: &str,
-    ) -> Result<Option<&TableDef>, AutomaticTablesError> {
-        let tables = self.tables_of(set)?;
-        Ok(tables.iter().find(|table| table.name == name))
+        derivation: Derivation,
+    ) -> Result<Reads<'_>, AutomaticTablesError> {
+        let automatic = match set {
+            TableSet::Declared => None,
+            TableSet::All => Some(&self.every(derivation)?.reads),
+        };
+        Ok(Reads::new(&self.reads, automatic))
     }
 
     /// A table of either set by its 0-based index in [`Spec::tables_of`], an

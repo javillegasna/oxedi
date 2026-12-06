@@ -6,6 +6,7 @@ use crate::engine::{Instance, InstanceId, LoopEngine};
 use crate::project::Projector;
 use crate::spec::test_support::two_parents;
 use crate::spec::{LoopId, Spec};
+use crate::spec_load::derivation;
 
 /// The rows of the `edges` table, without its header.
 fn edges_of(tables: &Tables) -> Vec<String> {
@@ -27,7 +28,7 @@ fn claims_edges() -> Vec<&'static str> {
 
 /// The tables a projector keeping only `names` fills from `input`.
 fn project_kept(spec: &Spec, names: &[&str], input: &str) -> Tables {
-    let mut projector = Projector::with_tables(spec, &delimiters(), names).unwrap();
+    let mut projector = Projector::with_tables(spec, &delimiters(), names, derivation()).unwrap();
     stream(&mut LoopEngine::new(spec), &mut projector, input)
 }
 

@@ -104,8 +104,8 @@ use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
-    AutomaticTablesError, LoopDef, LoopId, NamedTablesError, OccurrenceDef, OccurrenceId, Reads,
-    Spec, TableDef, TableKind, TableSet, UnknownTable,
+    AutomaticTablesError, Derivation, LoopDef, LoopId, NamedTablesError, OccurrenceDef,
+    OccurrenceId, Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
 };
 
 use carry::{Carried, carried};
@@ -159,14 +159,17 @@ impl<'s> Projector<'s> {
 
     /// A projector that fills the tables of `set`, as [`Spec::tables_of`]
     /// gives them; [`TableSet::All`] derives the automatic tables the first
-    /// time, and why they cannot be derived is an [`AutomaticTablesError`].
+    /// time with `derivation`, and why they cannot be derived is an
+    /// [`AutomaticTablesError`].
     pub fn with_set(
         spec: &'s Spec,
         delimiters: &Delimiters,
         set: TableSet,
+        derivation: Derivation,
     ) -> Result<Self, AutomaticTablesError> {
-        let defs = spec.tables_of(set)?;
-        Ok(Self::build(spec, delimiters, defs, spec.reads_for(set)?))
+        let defs = spec.tables_with(set, derivation)?;
+        let reads = spec.reads_with(set, derivation)?;
+        Ok(Self::build(spec, delimiters, defs, reads))
     }
 
     /// A projector over the tables `defs`, which `reads` indexes.
@@ -245,6 +248,7 @@ impl<'s> Projector<'s> {
         spec: &'s Spec,
         delimiters: &Delimiters,
         names: &[&str],
+        derivation: Derivation,
     ) -> Result<Self, NamedTablesError> {
         let declared = names.iter().all(|name| spec.table(name).is_some());
         let set = if declared {
@@ -252,7 +256,7 @@ impl<'s> Projector<'s> {
         } else {
             TableSet::All
         };
-        let mut projector = Self::with_set(spec, delimiters, set)?;
+        let mut projector = Self::with_set(spec, delimiters, set, derivation)?;
         if let Some(name) = names
             .iter()
             .find(|name| !projector.defs.iter().any(|def| def.name == **name))

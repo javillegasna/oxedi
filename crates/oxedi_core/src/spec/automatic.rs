@@ -1,11 +1,19 @@
 //! Why the automatic tables of a spec cannot be derived, where an automatic
-//! name comes from, and the derivation the loader gives a spec.
+//! name comes from, and the derivation whoever asks for every table hands
+//! the spec.
 
 use super::{Spec, TableDef};
 
 /// Derives the automatic tables of a spec, in name order, linked after
 /// [`Spec::tables`].
 pub(crate) type Derive = fn(&Spec) -> Result<Vec<TableDef>, AutomaticTablesError>;
+
+/// The loader's derivation of the automatic tables, which whoever asks for
+/// every table hands the spec. Only the loader makes one, so a spec is never
+/// handed another function, and a build that never asks for every table
+/// holds no derivation.
+#[derive(Debug, Clone, Copy)]
+pub struct Derivation(pub(crate) Derive);
 
 /// Where an automatic name comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]

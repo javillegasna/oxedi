@@ -23,7 +23,7 @@ use crate::engine::{Event, LoopEngine};
 use crate::mask::Mask;
 use crate::project::Projector;
 use crate::segment::Segment;
-use crate::spec::{AutomaticTablesError, NamedTablesError, Spec, TableSet};
+use crate::spec::{AutomaticTablesError, Derivation, NamedTablesError, Spec, TableSet};
 
 /// What one segment, or the end of the stream, produced.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -85,11 +85,12 @@ impl<'s> Processor<'s> {
         spec: &'s Spec,
         delimiters: &Delimiters,
         set: TableSet,
+        derivation: Derivation,
     ) -> Result<Self, AutomaticTablesError> {
         Ok(Self {
             engine: LoopEngine::new(spec),
             checker: StructureChecker::new(spec, delimiters),
-            projector: Projector::with_set(spec, delimiters, set)?,
+            projector: Projector::with_set(spec, delimiters, set, derivation)?,
             output: Output::default(),
         })
     }
@@ -103,11 +104,12 @@ impl<'s> Processor<'s> {
         spec: &'s Spec,
         delimiters: &Delimiters,
         names: &[&str],
+        derivation: Derivation,
     ) -> Result<Self, NamedTablesError> {
         Ok(Self {
             engine: LoopEngine::new(spec),
             checker: StructureChecker::new(spec, delimiters),
-            projector: Projector::with_tables(spec, delimiters, names)?,
+            projector: Projector::with_tables(spec, delimiters, names, derivation)?,
             output: Output::default(),
         })
     }
@@ -202,8 +204,9 @@ impl<'s> Processor<'s> {
         document: &Document<'_>,
         mask: Option<&Mask>,
         set: TableSet,
+        derivation: Derivation,
     ) -> Result<(Tables, Vec<Diagnostic>), AutomaticTablesError> {
-        let processor = Processor::with_set(spec, document.delimiters(), set)?;
+        let processor = Processor::with_set(spec, document.delimiters(), set, derivation)?;
         Ok(processor.with_mask(mask).run_document(document))
     }
 
@@ -217,8 +220,9 @@ impl<'s> Processor<'s> {
         document: &Document<'_>,
         names: &[&str],
         mask: Option<&Mask>,
+        derivation: Derivation,
     ) -> Result<Tables, NamedTablesError> {
-        let processor = Processor::with_tables(spec, document.delimiters(), names)?;
+        let processor = Processor::with_tables(spec, document.delimiters(), names, derivation)?;
         Ok(processor.with_mask(mask).run_document_tables(document))
     }
 

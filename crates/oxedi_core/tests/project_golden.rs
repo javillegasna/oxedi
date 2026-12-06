@@ -15,6 +15,7 @@
 
 mod common;
 
+use oxedi_core::spec_load::derivation;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
@@ -146,7 +147,8 @@ fn automatic_tables_match_the_golden_files() {
             _ => common::builtin_837p(name, &bytes, delims),
         };
         let document = Document::with_delimiters(&bytes[..], delims).unwrap();
-        let (tables, _) = Processor::run_with(spec, &document, None, TableSet::All).unwrap();
+        let (tables, _) =
+            Processor::run_with(spec, &document, None, TableSet::All, derivation()).unwrap();
         outputs.push((dir.join(format!("{name}.tables.txt")), tables.to_string()));
     }
     let failures = common::compare_goldens(&dir, &outputs, &[]);

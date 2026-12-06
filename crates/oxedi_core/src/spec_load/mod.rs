@@ -21,6 +21,7 @@
 //! segment's hierarchy, `balance` that of the balancing rules,
 //! `summaries` that of the summaries and the default table, `compile` that of the tables,
 //! `derive` the automatic tables a spec derives the first time they are asked for,
+//! `every` the methods that ask for every table with that derivation,
 //! `columns` that of one table column and `column_occurrence` the reading of the occurrence
 //! a column names; `places` the type, target and the loops and occurrences each
 //! column reads; `phi` the check of the columns flagged as patient data and of
@@ -48,6 +49,7 @@ mod columns;
 mod compile;
 mod derive;
 mod error;
+mod every;
 mod hierarchy;
 mod kit;
 mod loaded;
@@ -72,6 +74,7 @@ pub use build::VersionError;
 pub use build_loops::ControlError;
 pub use builtin::{Builtin, UnknownVersion, Version};
 pub use error::{ListProblem, SpecError, UnderProblem};
+pub use every::derivation;
 pub use hierarchy::{HierarchyError, HierarchyRole};
 pub use kit::{Kit, KitCase, KitError, KitHeader, KitOutput, KitPath};
 pub use loaded::LoadedSpec;

@@ -10,6 +10,7 @@ use crate::diagnostic::Diagnostic;
 use crate::engine::Event;
 use crate::process::Processor;
 use crate::spec::{BatchLoopError, BatchesError, LoopId, Spec, TableSet};
+use crate::spec_load::derivation;
 use crate::tokenizer::Tokenizer;
 
 /// The loop whose closing ends a batch.
@@ -125,8 +126,8 @@ impl<'a, G: Deref<Target = Spec>> Batches<'a, G> {
         let spec = options.spec.choose(header);
         let chosen = spec_of(&spec);
         let by = by.resolve(chosen).map_err(BatchesError::Loop)?;
-        let processor =
-            Processor::with_set(chosen, &delimiters, set).map_err(BatchesError::Automatic)?;
+        let processor = Processor::with_set(chosen, &delimiters, set, derivation())
+            .map_err(BatchesError::Automatic)?;
         Ok(Self {
             spec,
             segments: Tokenizer::with_delimiters(bytes, delimiters),

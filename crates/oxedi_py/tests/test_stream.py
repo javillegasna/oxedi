@@ -9,7 +9,7 @@ import pyarrow as pa
 import pytest
 
 import oxedi
-from conftest import LARGEST, delimiters_for, parse_named, read
+from conftest import LARGEST, delimiters_for, parse_named, path_837p, read
 
 
 def repeated(name: str, copies: int) -> bytes:
@@ -257,4 +257,15 @@ def test_the_batch_repr():
     assert repr(batch) == (
         "Batch(tables=Tables(adjustments: 4 rows, claims: 3 rows, payments: 1 rows, "
         "provider_adjustments: 0 rows, services: 10 rows, edges: 18 rows), diagnostics=0)"
+    )
+
+
+def test_stream_fills_the_table_set_it_is_given():
+    data = path_837p("two_subscribers.837").read_bytes()
+    whole = oxedi.parse(data, tables=oxedi.TableSet.ALL)
+    batches = list(oxedi.stream(data, by="2300", tables=oxedi.TableSet.ALL))
+    claims = [pa.table(batch.tables["2300"]).column("claim_information_clm01").to_pylist() for batch in batches]
+    assert sum(len(rows) for rows in claims) == 3
+    assert [id_ for rows in claims for id_ in rows] == (
+        pa.table(whole.tables["2300"]).column("claim_information_clm01").to_pylist()
     )

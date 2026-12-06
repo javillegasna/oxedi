@@ -20,9 +20,13 @@ use arrow_array::{
 use arrow_buffer::{Buffer, ToByteSlice};
 use arrow_data::ArrayData;
 use arrow_schema::{ArrowError, DataType, Field, Schema, SchemaRef, TimeUnit};
-use oxedi_core::api::{Column, ColumnData, ColumnType, Spec, Table, Tables, spec_schema};
+use oxedi_core::api::{
+    Column, ColumnData, ColumnType, Spec, Table, TableSet, Tables, table_schema,
+};
 use pyo3::PyErr;
 use pyo3::exceptions::PyRuntimeError;
+
+use crate::spec::automatic_error;
 
 /// Which buffer of a column an Arrow buffer shares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -226,12 +230,13 @@ pub fn schema(tables: &Arc<Tables>, index: usize) -> Result<FFI_ArrowSchema, PyE
         .map_err(|err| export_error(table, &err))
 }
 
-/// The schema of every table of `spec`, by name, in the spec's table order:
-/// the Arrow types the tables of a parse with `spec` have, with each
-/// reference column's field metadata naming the table it points at.
-pub fn spec_schemas(spec: &Spec) -> Result<Vec<(String, Schema)>, PyErr> {
-    spec_schema(spec)
-        .into_iter()
+/// The schema of every table of `set` of `spec`, by name, in the spec's table
+/// order: the Arrow types the tables of a parse with `spec` and `set` have,
+/// with each reference column's field metadata naming the table it points at.
+pub fn spec_schemas(spec: &Spec, set: TableSet) -> Result<Vec<(String, Schema)>, PyErr> {
+    let defs = spec.tables_of(set).map_err(|err| automatic_error(&err))?;
+    defs.iter()
+        .map(|def| table_schema(spec, def))
         .map(|table| {
             let fields = table
                 .columns

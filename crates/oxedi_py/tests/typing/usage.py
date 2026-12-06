@@ -60,19 +60,21 @@ def results(data: bytes, path: str) -> list[Result]:
     component: int | None = source.component
     print(segment, source.element, component)
     tables: list[str] = spec.tables()
+    every: list[str] = spec.tables(which=oxedi.TableSet.ALL)
     trigger: bytes = spec.trigger_segment("interchange")
     fixed: dict[str, ElementSource] = spec.element_sources("services")
     group: GroupSource = spec.group_sources("adjustments")["amount"]
     offset: int = group.offset
     held: bool = group.holds(4)
     part: int | None = group.component
-    print(tables, trigger, fixed, offset, held, part)
+    print(tables, every, trigger, fixed, offset, held, part)
     schema_names: list[str] = list(spec.schema())
     assert schema_names
     delimiters = Delimiters(element=b"*", component=b":", segment=b"~", repetition=None, release=None)
     return [
         oxedi.parse(data),
         oxedi.parse(bytearray(data), spec=spec, delimiters=delimiters),
+        oxedi.parse(data, tables=oxedi.TableSet.ALL),
         oxedi.parse(memoryview(data), spec=oxedi.SpecAuto.FROM_FILE, delimiters=oxedi.DelimitersAuto.FROM_HEADER),
         oxedi.parse_file(path),
         oxedi.parse_file(path, spec=Spec.builtin(), delimiters=Delimiters()),

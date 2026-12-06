@@ -565,3 +565,17 @@ def test_a_loop_under_two_parents_is_listed_once():
     assert spec.loops() == ["a", "b", "c", "claim", "line", "top"]
     assert repr(spec) == "Spec(name='t', loops=6, tables=1)"
     assert spec.trigger_segment("claim") == b"CM"
+
+
+def test_spec_tables_lists_a_table_set():
+    spec = oxedi.Spec.builtin()
+    assert spec.tables() == ["adjustments", "claims", "payments", "provider_adjustments", "services", "edges"]
+    every = spec.tables(which=oxedi.TableSet.ALL)
+    assert every[:6] == spec.tables()
+    assert len(every) == 31
+    pa = pytest.importorskip("pyarrow")
+    schema = spec.schema(which=oxedi.TableSet.ALL)
+    assert list(schema) == every
+    assert schema["2100"].field("transaction").metadata == {b"oxedi.parent": b"transaction"}
+    assert list(spec.schema()) == spec.tables()
+    assert isinstance(schema["2100"], pa.Schema)

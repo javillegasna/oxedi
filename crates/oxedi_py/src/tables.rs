@@ -2,14 +2,14 @@
 
 use std::sync::Arc;
 
-use oxedi_core::api::{Table, Tables};
+use oxedi_core::api::{Table, TableSet, Tables, UnknownTable};
 use pyo3::exceptions::{PyImportError, PyKeyError, PyRuntimeError};
 use pyo3::prelude::*;
 use pyo3::types::{PyCapsule, PyDict, PyIterator, PyTuple};
 use pyo3_stub_gen::derive::{gen_methods_from_python, gen_stub_pyclass, gen_stub_pymethods};
 
 use crate::arrow;
-use crate::spec::{HeldSpec, PySpec};
+use crate::spec::{HeldSpec, PySpec, automatic_error};
 
 /// Imports `module`, or raises an `ImportError` that names the method, the
 /// module and the extra that provides it, with the original error as cause.
@@ -67,6 +67,50 @@ fn frames<'py>(
     Ok(frames)
 }
 
+/// Which tables a reading fills and a spec lists: the ones the spec declares,
+/// or every table, the automatic ones included.
+#[gen_stub_pyclass(module = "oxedi._core")]
+#[pyclass(name = "TableSet", module = "oxedi", eq, frozen, hash, from_py_object)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct PyTableSet(pub(crate) TableSet);
+
+impl std::hash::Hash for PyTableSet {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        std::mem::discriminant(&self.0).hash(state);
+    }
+}
+
+impl PyTableSet {
+    /// The default of every parameter that takes a table set.
+    pub(crate) const DECLARED: PyTableSet = PyTableSet(TableSet::Declared);
+}
+
+#[gen_stub_pymethods]
+#[pymethods]
+impl PyTableSet {
+    /// The tables the spec declares and edges: what a reading fills by
+    /// default.
+    #[classattr]
+    #[pyo3(name = "DECLARED")]
+    fn declared() -> PyTableSet {
+        PyTableSet(TableSet::Declared)
+    }
+
+    /// Every table: the declared ones, edges and the automatic tables.
+    #[classattr]
+    #[pyo3(name = "ALL")]
+    fn all() -> PyTableSet {
+        PyTableSet(TableSet::All)
+    }
+
+    fn __repr__(&self) -> &'static str {
+        match self.0 {
+            TableSet::Declared => "TableSet.DECLARED",
+            TableSet::All => "TableSet.ALL",
+        }
+    }
+}
+
 /// The tables of one parse or one batch, by name. Shared, never copied.
 #[gen_stub_pyclass(module = "oxedi._core")]
 #[pyclass(name = "Tables", module = "oxedi", frozen, mapping)]
@@ -104,6 +148,31 @@ impl PyTables {
         PyTable {
             tables: Arc::clone(&self.tables),
             index,
+        }
+    }
+
+    /// Why the reading holds no table `name`: an automatic table the reading
+    /// did not fill, a name no table of the spec has, or a spec that cannot
+    /// derive its automatic tables.
+    fn missing(&self, name: &str) -> PyErr {
+        let every = match self.spec.tables_of(TableSet::All) {
+            Ok(every) => every,
+            Err(error) => return automatic_error(&error),
+        };
+        match every.iter().find(|table| table.name == name) {
+            None => PyKeyError::new_err(
+                UnknownTable {
+                    name: name.to_owned(),
+                    tables: every.iter().map(|table| table.name.clone()).collect(),
+                }
+                .to_string(),
+            ),
+            Some(_) if self.spec.table(name).is_some() => PyRuntimeError::new_err(format!(
+                "table \"{name}\" is in the spec but these tables hold no such table; this is a bug in oxedi, please report it"
+            )),
+            Some(_) => PyKeyError::new_err(format!(
+                "table \"{name}\" is not in this reading: it is an automatic table; parse with tables=TableSet.ALL to read it"
+            )),
         }
     }
 
@@ -146,21 +215,10 @@ impl PyTables {
 
     #[gen_stub(skip)]
     fn __getitem__(&self, name: &str) -> PyResult<PyTable> {
-        self.spec
-            .require_table(name)
-            .map_err(|error| PyKeyError::new_err(error.to_string()))?;
-        self.tables
-            .iter()
-            .position(|table| table.name() == name)
-            .map(|index| PyTable {
-                tables: Arc::clone(&self.tables),
-                index,
-            })
-            .ok_or_else(|| {
-                PyRuntimeError::new_err(format!(
-                    "table \"{name}\" is in the spec but these tables hold no such table; this is a bug in oxedi, please report it"
-                ))
-            })
+        match self.tables.iter().position(|table| table.name() == name) {
+            Some(index) => Ok(self.table_at(index)),
+            None => Err(self.missing(name)),
+        }
     }
 
     /// Every table as text: title, header and one line per row.

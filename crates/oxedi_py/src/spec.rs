@@ -6,12 +6,12 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use oxedi_core::api::{
-    self, Builtin, ChosenSpec, Identity, LoadedSpec, Spec, SpecError as CoreSpecError, Validation,
-    Version,
+    self, AutomaticTablesError, Builtin, ChosenSpec, Identity, LoadedSpec, Spec,
+    SpecError as CoreSpecError, Validation, Version,
 };
 use pyo3::exceptions::{PyKeyError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyCapsule, PyDict, PyString};
+use pyo3::types::{IntoPyDict, PyBytes, PyCapsule, PyDict, PyString};
 
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};
 use pyo3_stub_gen::{PyStubType, TypeInfo};
@@ -20,7 +20,7 @@ use crate::arrow;
 use crate::element_source::{self, PyElementSource, PyGroupSource};
 use crate::envelope_loop::{self, PyEnvelopeLoop};
 use crate::json_arg::PatchArg;
-use crate::tables::extra;
+use crate::tables::{PyTableSet, extra};
 use crate::validate::Pool;
 
 native_exception!(
@@ -105,6 +105,12 @@ impl Deref for HeldSpec {
 }
 
 fn spec_error(err: CoreSpecError) -> PyErr {
+    SpecError::new_err(err.to_string())
+}
+
+/// The `SpecError` for a spec whose automatic tables cannot be derived, with
+/// the core's text.
+pub(crate) fn automatic_error(err: &AutomaticTablesError) -> PyErr {
     SpecError::new_err(err.to_string())
 }
 
@@ -346,28 +352,34 @@ impl PySpec {
         })
     }
 
-    /// The schema of every table of the spec, by name, in table order: one
+    /// The schema of every table of `which`, by name, in table order: one
     /// `pyarrow.Schema` per table, with the column names and Arrow types the
-    /// tables of a parse with this spec have. A reference column (such as
-    /// `claim` in `services`) holds the `row` of a row in another table, the
-    /// 1-based ordinal of that row's loop instance, and its field metadata
-    /// names that table under the key `oxedi.parent`.
+    /// tables of a parse with this spec have. `which` defaults to
+    /// `TableSet.DECLARED`; `TableSet.ALL` adds the automatic tables, derived
+    /// when first asked for, and raises `SpecError` when the spec cannot
+    /// derive them. A reference column (such as `claim` in `services`) holds
+    /// the `row` of a row in another table, the 1-based ordinal of that row's
+    /// loop instance, and its field metadata names that table under the key
+    /// `oxedi.parent`.
     /// Needs pyarrow.
     #[gen_stub(override_return_type(type_repr = "builtins.dict[builtins.str, pyarrow.Schema]", imports = ("builtins", "pyarrow")))]
-    fn schema<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+    #[pyo3(signature = (which = PyTableSet::DECLARED))]
+    fn schema<'py>(&self, py: Python<'py>, which: PyTableSet) -> PyResult<Bound<'py, PyDict>> {
         let make = extra(py, "Spec", "schema", "pyarrow", "pandas")?.getattr("schema")?;
-        let schemas = PyDict::new(py);
-        for (name, schema) in arrow::spec_schemas(&self.inner)? {
-            let export = Bound::new(
-                py,
-                SchemaExport {
-                    name: name.clone(),
-                    schema,
-                },
-            )?;
-            schemas.set_item(name, make.call1((export,))?)?;
-        }
-        Ok(schemas)
+        arrow::spec_schemas(&self.inner, which.0)?
+            .into_iter()
+            .map(|(name, schema)| {
+                let export = Bound::new(
+                    py,
+                    SchemaExport {
+                        name: name.clone(),
+                        schema,
+                    },
+                )?;
+                Ok((name, make.call1((export,))?))
+            })
+            .collect::<PyResult<Vec<_>>>()?
+            .into_py_dict(py)
     }
 
     /// The loop names, in spec order, each once: the copies of a loop under
@@ -387,13 +399,17 @@ impl PySpec {
         element_source::resolve(&self.inner, table, column)
     }
 
-    /// The table names: the declared tables in name order, then `edges`.
-    fn tables(&self) -> Vec<String> {
-        self.inner
-            .tables()
-            .iter()
-            .map(|table| table.name.clone())
-            .collect()
+    /// The table names of `which`: the declared tables in name order, then
+    /// `edges`, then for `TableSet.ALL` the automatic tables, derived when
+    /// first asked for; `which` defaults to `TableSet.DECLARED`. Raises
+    /// `SpecError` when the spec cannot derive its automatic tables.
+    #[pyo3(signature = (which = PyTableSet::DECLARED))]
+    fn tables(&self, which: PyTableSet) -> PyResult<Vec<String>> {
+        let tables = self
+            .inner
+            .tables_of(which.0)
+            .map_err(|e| automatic_error(&e))?;
+        Ok(tables.iter().map(|table| table.name.clone()).collect())
     }
 
     /// The id of the segment that opens loop `name`, such as `b"CLP"`, without

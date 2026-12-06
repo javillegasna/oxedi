@@ -8,7 +8,7 @@
 use std::sync::{Mutex, TryLockError};
 
 use oxedi_core::api::{
-    Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, ReadOptions, SpecChoice, TableSet,
+    Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, ReadOptions, SpecChoice,
 };
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -21,8 +21,8 @@ use crate::diagnostic;
 use crate::document::ParseError;
 use crate::mask::PyMask;
 use crate::parse::{DELIMITERS_FROM_HEADER, DelimitersArg, SPEC_FROM_FILE, SpecArg, copy_input};
-use crate::spec::HeldSpec;
-use crate::tables::PyTables;
+use crate::spec::{HeldSpec, SpecError};
+use crate::tables::{PyTableSet, PyTables};
 
 /// What the walk borrows from: the spec choice, the input and the mask.
 struct Source {
@@ -138,11 +138,13 @@ pub const BY_INNERMOST_ENVELOPE: ByArg = Choice::Auto(PyByAuto);
 /// `SpecAuto.FROM_FILE`, the built-in spec of the version the file declares is
 /// used, else the default one; `ByAuto.INNERMOST_ENVELOPE` is the spec's
 /// innermost envelope loop (the transaction for the 835). With `mask`, the
-/// patient data of every batch is hidden. A given spec checks `by` before the
-/// input is read; the spec the file chooses checks it once the header is read.
+/// patient data of every batch is hidden. `tables` is the set each batch
+/// fills: `TableSet.DECLARED` by default, or `TableSet.ALL` for the automatic
+/// tables too, derived when first asked for; a spec that cannot derive them
+/// raises `SpecError`. A given spec checks `by` before the input is read; the spec the file chooses checks it once the header is read.
 #[gen_stub_pyfunction]
 #[pyfunction]
-#[pyo3(signature = (data, spec = SPEC_FROM_FILE, by = BY_INNERMOST_ENVELOPE, delimiters = DELIMITERS_FROM_HEADER, mask = None))]
+#[pyo3(signature = (data, spec = SPEC_FROM_FILE, by = BY_INNERMOST_ENVELOPE, delimiters = DELIMITERS_FROM_HEADER, mask = None, tables = PyTableSet::DECLARED))]
 pub fn stream(
     py: Python<'_>,
     #[gen_stub(override_type(type_repr = "typing_extensions.Buffer", imports = ("typing_extensions",)))]
@@ -151,6 +153,7 @@ pub fn stream(
     by: ByArg,
     delimiters: DelimitersArg,
     mask: Option<&Bound<'_, PyMask>>,
+    tables: PyTableSet,
 ) -> PyResult<PyStream> {
     let bytes = copy_input("stream", data)?;
     let by = by.or(BatchBy::InnermostEnvelope, BatchBy::Loop);
@@ -174,7 +177,7 @@ pub fn stream(
                 delimiters,
                 mask: source.mask.as_ref(),
             };
-            Batches::new(&source.bytes, options, &by, TableSet::Declared)
+            Batches::new(&source.bytes, options, &by, tables.0)
         })
     });
     let walk = walk.map_err(start_error)?;
@@ -184,11 +187,12 @@ pub fn stream(
 }
 
 /// Why `stream` cannot start: no delimiters as a `ParseError`, a loop it
-/// cannot cut at or tables the spec cannot derive as a `ValueError`.
+/// cannot cut at as a `ValueError`, tables the spec cannot derive as a
+/// `SpecError`.
 fn start_error(error: BatchesError) -> PyErr {
     match error {
         BatchesError::Delimiters(error) => ParseError::new_err(error.to_string()),
         BatchesError::Loop(error) => PyValueError::new_err(format!("stream {error}")),
-        BatchesError::Automatic(error) => PyValueError::new_err(format!("stream {error}")),
+        BatchesError::Automatic(error) => SpecError::new_err(format!("stream {error}")),
     }
 }

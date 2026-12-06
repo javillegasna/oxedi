@@ -275,6 +275,7 @@ mod by_module {
 
 // The door a binding uses.
 mod api_door {
+    use oxedi_core::api::AutomaticTablesError;
     use oxedi_core::api::Batch;
     use oxedi_core::api::BatchBy;
     use oxedi_core::api::BatchLoopError;
@@ -392,6 +393,7 @@ mod api_door {
     use oxedi_core::api::spec_schema;
     use oxedi_core::api::summarize;
     use oxedi_core::api::table_columns;
+    use oxedi_core::api::table_schema;
     use oxedi_core::api::validate;
     use oxedi_core::api::write;
     use oxedi_core::api::write_with_findings;

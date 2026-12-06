@@ -70,7 +70,7 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Every exception, class and function of the module, one registration each.
-fn members() -> [Register; 45] {
+fn members() -> [Register; 46] {
     [
         |m| m.add("ParseError", m.py().get_type::<document::ParseError>()),
         |m| m.add("SpecError", m.py().get_type::<spec::SpecError>()),
@@ -107,6 +107,7 @@ fn members() -> [Register; 45] {
         |m| m.add_class::<stream::PyBatch>(),
         |m| m.add_class::<stream::PyStream>(),
         |m| m.add_class::<tables::PyTable>(),
+        |m| m.add_class::<tables::PyTableSet>(),
         |m| m.add_class::<tables::PyTables>(),
         |m| m.add_class::<write::PyEnvelope>(),
         |m| m.add_class::<write::PyWriteFinding>(),

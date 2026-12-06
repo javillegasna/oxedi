@@ -5,7 +5,7 @@ mod common;
 use std::collections::BTreeMap;
 
 use oxedi_core::{
-    column::{Cell, Column, Table},
+    column::{Cell, Column, ColumnData, Table},
     diagnostic::SnipLevel,
     document::Document,
     element::Element,
@@ -238,32 +238,38 @@ fn columns_have_equal_lengths_and_arrow_buffers() {
                 assert_eq!(data.len(), rows, "{at}");
                 assert_eq!(data.validity().len(), rows, "{at}");
                 assert_eq!(data.validity().as_bytes().len(), rows.div_ceil(8), "{at}");
-                match data.column() {
-                    Column::Binary {
-                        offsets,
-                        data: bytes,
-                    } => {
-                        assert_eq!(offsets.len(), rows + 1, "{at}");
-                        assert_eq!(offsets.first(), Some(&0), "{at}");
-                        assert_eq!(
-                            offsets.last().map(|&end| end as usize),
-                            Some(bytes.len()),
-                            "{at}"
-                        );
-                        for row in 0..rows {
-                            assert!(offsets[row] <= offsets[row + 1], "{at}");
-                            if data.validity().get(row) == Some(false) {
-                                assert_eq!(offsets[row], offsets[row + 1], "{at}: null row {row}");
-                            }
-                        }
-                    }
-                    Column::Int64 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
-                    Column::Decimal128 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
-                    Column::Date32(values) | Column::Time32(values) => {
-                        assert_eq!(values.len(), rows, "{at}")
-                    }
+                assert_arrow_buffers(&at, rows, data);
+            }
+        }
+    }
+}
+
+/// The buffers of `data`, a column of `rows` rows, are laid out as Arrow
+/// expects; `at` names the column in a failure.
+fn assert_arrow_buffers(at: &str, rows: usize, data: &ColumnData) {
+    match data.column() {
+        Column::Binary {
+            offsets,
+            data: bytes,
+        } => {
+            assert_eq!(offsets.len(), rows + 1, "{at}");
+            assert_eq!(offsets.first(), Some(&0), "{at}");
+            assert_eq!(
+                offsets.last().map(|&end| end as usize),
+                Some(bytes.len()),
+                "{at}"
+            );
+            for row in 0..rows {
+                assert!(offsets[row] <= offsets[row + 1], "{at}");
+                if data.validity().get(row) == Some(false) {
+                    assert_eq!(offsets[row], offsets[row + 1], "{at}: null row {row}");
                 }
             }
+        }
+        Column::Int64 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
+        Column::Decimal128 { values, .. } => assert_eq!(values.len(), rows, "{at}"),
+        Column::Date32(values) | Column::Time32(values) => {
+            assert_eq!(values.len(), rows, "{at}")
         }
     }
 }

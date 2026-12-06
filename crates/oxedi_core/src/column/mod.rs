@@ -115,6 +115,17 @@ pub enum Column {
 }
 
 impl Column {
+    /// The value of row `row`, null or not; `None` past the end.
+    fn cell(&self, row: usize) -> Option<Cell<'_>> {
+        match self {
+            Column::Binary { offsets, data } => binary_cell(offsets, data, row),
+            Column::Int64 { values, .. } => values.get(row).copied().map(Cell::Int64),
+            Column::Decimal128 { values, .. } => values.get(row).copied().map(Cell::Decimal128),
+            Column::Date32(values) => values.get(row).copied().map(Cell::Date32),
+            Column::Time32(values) => values.get(row).copied().map(Cell::Time32),
+        }
+    }
+
     fn new(kind: ColumnType) -> Column {
         match kind {
             ColumnType::Binary => Column::Binary {
@@ -134,6 +145,13 @@ impl Column {
             ColumnType::Time32 => Column::Time32(Vec::new()),
         }
     }
+}
+
+/// Row `row` of a binary column: the bytes between its two offsets.
+fn binary_cell<'a>(offsets: &[i32], data: &'a [u8], row: usize) -> Option<Cell<'a>> {
+    let start = usize::try_from(*offsets.get(row)?).ok()?;
+    let end = usize::try_from(*offsets.get(row.checked_add(1)?)?).ok()?;
+    data.get(start..end).map(Cell::Binary)
 }
 
 /// The most bytes a binary column holds.
@@ -313,17 +331,7 @@ impl ColumnData {
         if !self.validity.get(row)? {
             return Some(Cell::Null);
         }
-        Some(match &self.column {
-            Column::Binary { offsets, data } => {
-                let start = usize::try_from(*offsets.get(row)?).ok()?;
-                let end = usize::try_from(*offsets.get(row.checked_add(1)?)?).ok()?;
-                Cell::Binary(data.get(start..end)?)
-            }
-            Column::Int64 { values, .. } => Cell::Int64(*values.get(row)?),
-            Column::Decimal128 { values, .. } => Cell::Decimal128(*values.get(row)?),
-            Column::Date32(values) => Cell::Date32(*values.get(row)?),
-            Column::Time32(values) => Cell::Time32(*values.get(row)?),
-        })
+        self.column.cell(row)
     }
 
     /// Row `row` as text: bytes as UTF-8 (invalid sequences replaced),

@@ -8,7 +8,6 @@ crates/oxedi_core/scripts/anonymize_835.py	anonymize_elements	32	4
 crates/oxedi_core/scripts/anonymize_835.py	main	10	1
 crates/oxedi_core/scripts/anonymize_835.py	verify	14	1
 crates/oxedi_core/src/check/balance.rs	balance_captured	12	4
-crates/oxedi_core/src/column/mod.rs	get	17	1
 crates/oxedi_core/src/column/mod.rs	raw_text	12	3
 crates/oxedi_core/src/diagnostic/rule.rs	kind	24	0	flat
 crates/oxedi_core/src/element/mod.rs	unescape	6	4

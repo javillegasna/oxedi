@@ -26,7 +26,8 @@ def store_root(env: Mapping[str, str]) -> Path:
 @dataclass(frozen=True)
 class CheckoutStore:
     """The storage of one checkout. `record` holds the checkout's path, and its age is the
-    checkout's last run; `files` lists the files a run copies, NUL-separated."""
+    checkout's last run; `files` lists the files a run copies, NUL-separated; `patch` is where the
+    run writes its changes, which the host then keeps under a name of its own (`kept_patch`)."""
 
     root: Path
     record: Path
@@ -39,6 +40,13 @@ class CheckoutStore:
     def at(root: Path) -> "CheckoutStore":
         return CheckoutStore(root, root / "worktree", root / "lock", root / "files", root / "out",
                              root / "out" / "change.patch")
+
+    def kept_patch(self, stamp: str) -> Path:
+        return self.out / f"change-{stamp}.patch"
+
+    def patches(self) -> list[Path]:
+        """The patches kept from earlier runs, oldest first."""
+        return sorted(self.out.glob("change-*.patch")) if self.out.is_dir() else []
 
     def kept(self, name: str) -> Path:
         """A directory kept between runs (target, venv, venv-docs, node_modules)."""

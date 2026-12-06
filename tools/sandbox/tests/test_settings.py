@@ -19,6 +19,12 @@ class LimitsTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(SandboxError, "SANDBOX_CPUS="):
                 limits({"SANDBOX_CPUS": value}, DAEMON)
 
+    def test_more_than_the_daemon_has_is_refused_with_its_ceiling(self):
+        with self.assertRaisesRegex(SandboxError, "SANDBOX_CPUS=17 is more than the Docker daemon's 16 CPUs"):
+            limits({"SANDBOX_CPUS": "17"}, DAEMON)
+        with self.assertRaisesRegex(SandboxError, "SANDBOX_MEMORY=21 .* 20 GB .* set SANDBOX_MEMORY to 20"):
+            limits({"SANDBOX_MEMORY": "21"}, DAEMON)
+
     def test_a_small_daemon_still_gets_one_cpu_and_one_gb(self):
         self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB)).cpus, 1)
         self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB)).memory_gb, 1)

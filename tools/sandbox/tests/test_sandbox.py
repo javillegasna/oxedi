@@ -1,4 +1,6 @@
+import io
 import os
+from contextlib import redirect_stderr
 
 import sandbox
 from tests.fake import FakeDockerTest
@@ -13,6 +15,37 @@ class SandboxTest(FakeDockerTest):
 
     def run_main(self, *args: str) -> int:
         return sandbox.main(["run", "--root", str(self.checkout), *args])
+
+    def reported(self) -> tuple[int, str]:
+        """Runs `make gates` with a ready shell environment; the status and what the run said."""
+        os.environ["SANDBOX_CMD"] = "make gates"
+        envs = self.temp / "cache" / "oxedi-sandbox" / "shared" / "env"
+        envs.mkdir(parents=True, exist_ok=True)
+        (envs / f"default-{sandbox.flake_key(self.checkout)}.sh").write_text("")
+        said = io.StringIO()
+        with redirect_stderr(said):
+            status = self.run_main()
+        return status, said.getvalue()
+
+    def own(self):
+        return sandbox.Store.at(sandbox.store_root(os.environ)).checkout(self.checkout.resolve())
+
+    def test_a_run_that_wrote_no_record_says_nothing_came_back(self):
+        os.environ["FAKE_DOCKER_STATUS"] = "124"
+        status, said = self.reported()
+        self.assertEqual(status, 124)
+        self.assertIn("ended before its changes were recorded; nothing came back", said)
+        self.assertNotIn("changed no tracked or new file", said)
+
+    def test_each_patch_is_kept_under_its_own_name_and_named_by_the_next_run(self):
+        os.environ["FAKE_DOCKER_PATCH"] = "diff --git a/x b/x\n"
+        first = self.reported()[1]
+        second = self.reported()[1]
+        patches = self.own().patches()
+        self.assertEqual(len(patches), 2)
+        self.assertIn(str(patches[0]), first)
+        self.assertIn(f"1 earlier patch(es) kept in {self.own().out}, the latest {patches[0].name}", second)
+        self.assertFalse(self.own().patch.exists())
 
     def test_a_missing_command_is_refused_before_docker_runs(self):
         os.environ.pop("SANDBOX_CMD", None)

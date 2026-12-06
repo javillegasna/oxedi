@@ -3,7 +3,8 @@
 .PHONY: sandbox sandbox-pr sandbox-check sandbox-clean
 
 ##@ Sandbox
-SANDBOX_PY := $(PYTHON_BIN) -I tools/sandbox/sandbox.py
+# -B: the host Python writes no __pycache__ into the checkout.
+SANDBOX_PY := $(PYTHON_BIN) -I -B tools/sandbox/sandbox.py
 # The dev shell of flake.nix: default, viewer or wasm.
 TOOLS ?= default
 

@@ -28,6 +28,10 @@ class PlanTest(unittest.TestCase):
         self.assertNotIn("/sandbox/node_modules", mounts)
         self.assertIn(("SANDBOX_CMD", "make gates"), run.env)
 
+    def test_a_container_name_holds_only_the_hash(self):
+        run = plan.run(plan.Request(Path("/a b/my checkout"), Tools.DEFAULT, "x"), self.store, Path("/e"), LIMITS)
+        self.assertRegex(run.name, "^oxedi-sandbox-[0-9a-f]{12}$")
+
     def test_the_viewer_fetch_has_the_network_and_writable_caches(self):
         request = plan.Request(Path("/c"), Tools.VIEWER, "x")
         fetch = plan.fetch(request, self.store, Path("/env.sh"), LIMITS)

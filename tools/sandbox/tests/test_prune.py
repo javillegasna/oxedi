@@ -40,6 +40,18 @@ class PruneTest(unittest.TestCase):
         self.assertEqual(prune(self.store, keep, 7, self.now), [old.root])
         self.assertTrue(keep.root.is_dir() and fresh.root.is_dir())
 
+    def test_a_storage_holding_a_patch_outlives_its_worktree_until_unused(self):
+        keep, gone = self.checkout("keep"), self.checkout("gone", exists=False)
+        gone.kept_patch("1").write_text("diff")
+        self.assertEqual(prune(self.store, keep, 7, self.now), [])
+        self.assertEqual(prune(self.store, keep, 7, self.now + 8 * DAY_S), [gone.root])
+
+    def test_a_stray_file_in_the_store_is_removed_without_a_crash(self):
+        keep = self.checkout("keep")
+        stray = self.store.checkouts / "stray"
+        stray.write_text("x")
+        self.assertEqual(prune(self.store, keep, 7, self.now), [stray])
+
     def test_a_checkout_another_run_holds_is_kept(self):
         keep, gone = self.checkout("keep"), self.checkout("gone", exists=False)
         with locked(gone.lock):

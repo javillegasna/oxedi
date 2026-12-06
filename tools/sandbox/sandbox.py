@@ -13,6 +13,7 @@ import argparse
 import os
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 # Isolated mode leaves the script's own folder out of sys.path.
@@ -51,11 +52,33 @@ def ensure_env(store: Store, tools: settings.Tools, flake_root: Path) -> Path:
     return path
 
 
+def keep_patch(own: CheckoutStore) -> Path:
+    """Moves the run's patch to a name of its own, so no later run replaces it."""
+    kept = own.kept_patch(datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    own.patch.replace(kept)
+    return kept
+
+
 def report_patch(own: CheckoutStore, checkout: Path) -> None:
-    if own.patch.is_file() and own.patch.stat().st_size > 0:
-        say(f"the run changed files; the patch is {own.patch}\n  apply it with: git -C {checkout} apply {own.patch}")
-    else:
+    """Three outcomes: no record (the run ended before writing one), no change, or a patch."""
+    if not own.patch.is_file():
+        say("the run ended before its changes were recorded; nothing came back")
+    elif own.patch.stat().st_size == 0:
+        own.patch.unlink()
         say("the run changed no tracked or new file")
+    else:
+        kept = keep_patch(own)
+        say(f"the run changed files; the patch is {kept}\n  apply it with: git -C {checkout} apply {kept}")
+
+
+def report_earlier(own: CheckoutStore) -> None:
+    """Names the patches earlier runs left; they are never deleted by a run."""
+    if own.patch.is_file():
+        keep_patch(own)
+    patches = own.patches()
+    if patches:
+        say(f"{len(patches)} earlier patch(es) kept in {own.out}, the latest {patches[-1].name}; "
+            "this run copies the checkout without them, so apply or delete them")
 
 
 def phases(request: plan.Request, store: Store, env_file: Path, limits: settings.Limits) -> int:
@@ -63,10 +86,11 @@ def phases(request: plan.Request, store: Store, env_file: Path, limits: settings
     for name in REINSTALLED:
         for entry in own.kept(name).glob("*") if own.kept(name).is_dir() else ():
             remove(entry)
-    own.patch.unlink(missing_ok=True)
+    report_earlier(own)
     status = docker.run(plan.fetch(request, store, env_file, limits))
     if status != 0:
-        say(f"the fetch exited {status}: read its output above (no network, or a lockfile out of date)")
+        say(f"the fetch exited {status}: read its output above (125: Docker refused the container; "
+            "otherwise no network, or a lockfile out of date)")
         return status
     own.files.write_bytes(b"\0".join(os.fsencode(name) for name in listed_files(request.checkout)))
     status = docker.run(plan.run(request, store, env_file, limits))

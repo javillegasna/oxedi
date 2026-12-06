@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
+from unittest import mock
 
 import docker
 from docker import Container, Mount
+from errors import SandboxError
 from settings import Daemon, Limits
 from tests.fake import FakeDockerTest
 
@@ -30,6 +32,16 @@ class DockerTest(FakeDockerTest):
         self.assertIn("type=bind,src=/t,dst=/work/target", call)
         self.assertIn(f"type=volume,src={docker.NIX_VOLUME},dst=/nix,readonly", call)
         self.assertEqual(call[-3:], [docker.RUN_IMAGE, "bash", "/sandbox/inside.sh"])
+
+    def test_root_is_refused_before_docker_runs(self):
+        with mock.patch("os.getuid", return_value=0), self.assertRaisesRegex(SandboxError, r"uid 0\) .* without sudo"):
+            docker.run(container(network=False))
+        self.assertEqual(self.calls(), [])
+
+    def test_a_path_docker_would_split_is_refused(self):
+        for path in ("/a,b", "/a b"):
+            with self.subTest(path=path), self.assertRaisesRegex(SandboxError, "comma, a quote, a space"):
+                Mount(Path(path), "/src", False).args()
 
     def test_the_fetch_keeps_the_network(self):
         docker.run(container(network=True))

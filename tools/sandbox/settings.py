@@ -52,13 +52,23 @@ def number(env: Mapping[str, str], name: str, default: int) -> int:
     return int(value)
 
 
+def at_most(env: Mapping[str, str], name: str, default: int, ceiling: int, unit: str) -> int:
+    """`number`, refused when above what the Docker daemon has."""
+    value = number(env, name, default)
+    if value > ceiling:
+        raise SandboxError(f"{name}={value} is more than the Docker daemon's {ceiling} {unit}",
+                           "the environment of make", f"set {name} to {ceiling} or less, or unset it")
+    return value
+
+
 def limits(env: Mapping[str, str], daemon: Daemon) -> Limits:
     """Half the daemon's CPUs and 60 % of its memory unless SANDBOX_CPUS or SANDBOX_MEMORY (GB) say
     otherwise; an hour unless SANDBOX_TIMEOUT (seconds) does; a week of disuse before a checkout's
     storage is pruned unless SANDBOX_PRUNE_DAYS does."""
     return Limits(
-        cpus=number(env, "SANDBOX_CPUS", max(1, daemon.cpus // 2)),
-        memory_gb=number(env, "SANDBOX_MEMORY", max(1, daemon.memory_bytes * 6 // (10 * GB))),
+        cpus=at_most(env, "SANDBOX_CPUS", max(1, daemon.cpus // 2), daemon.cpus, "CPUs"),
+        memory_gb=at_most(env, "SANDBOX_MEMORY", max(1, daemon.memory_bytes * 6 // (10 * GB)),
+                          max(1, daemon.memory_bytes // GB), "GB"),
         timeout_s=number(env, "SANDBOX_TIMEOUT", 3600),
         prune_days=number(env, "SANDBOX_PRUNE_DAYS", 7),
     )

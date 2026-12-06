@@ -38,6 +38,12 @@ class Request:
     command: str
 
 
+def container_key(own: CheckoutStore) -> str:
+    """The hash that ends the storage's name: a container name allows no space or other byte the
+    checkout's folder name may hold."""
+    return own.root.name.rsplit("-", 1)[-1]
+
+
 def kept_mounts(own: CheckoutStore, tools: Tools) -> tuple[Mount, ...]:
     return tuple(Mount(own.kept(name), KEPT[name], True) for name in KEPT_BY_TOOLS[tools])
 
@@ -55,7 +61,7 @@ def fetch(request: Request, store: Store, env_file: Path, limits: Limits) -> Con
     caches = (Mount(store.cache("cargo"), CARGO_HOME, True), Mount(store.cache("uv"), "/sandbox/uv", True),
               Mount(store.cache("bun"), "/sandbox/bun", True))
     return Container(
-        name=f"oxedi-sandbox-fetch-{own.root.name}",
+        name=f"oxedi-sandbox-fetch-{container_key(own)}",
         command=("bash", "/sandbox/fetch.sh", request.tools.value),
         mounts=(*common(request, env_file, "fetch.sh"), *caches, *kept_mounts(own, request.tools)),
         env=(("HOME", HOME), ("CARGO_HOME", CARGO_HOME), ("UV_CACHE_DIR", "/sandbox/uv"), ("UV_LINK_MODE", "copy"),
@@ -68,7 +74,7 @@ def fetch(request: Request, store: Store, env_file: Path, limits: Limits) -> Con
 def run(request: Request, store: Store, env_file: Path, limits: Limits) -> Container:
     own = store.checkout(request.checkout)
     return Container(
-        name=f"oxedi-sandbox-{own.root.name}",
+        name=f"oxedi-sandbox-{container_key(own)}",
         command=("bash", "/sandbox/inside.sh"),
         mounts=(*common(request, env_file, "inside.sh"), Mount(own.files, "/sandbox/files", False),
                 Mount(store.cache("cargo"), CARGO_HOME, False), Mount(own.out, "/out", True),

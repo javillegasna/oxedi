@@ -29,6 +29,12 @@ class Mount:
     writable: bool
 
     def args(self) -> list[str]:
+        """The --mount option; Docker reads its value as comma-separated fields, so a path with a
+        comma, a quote, a space or a line break is refused."""
+        if any(character in str(self.source) for character in ',"\' \n'):
+            raise SandboxError(f"the path {str(self.source)!r} holds a comma, a quote, a space or a line break",
+                               f"the mount at {self.target}",
+                               "move the checkout, or set XDG_CACHE_HOME, to a path without them")
         return ["--mount", f"type=bind,src={self.source},dst={self.target}" + ("" if self.writable else ",readonly")]
 
 
@@ -73,11 +79,19 @@ def nix_env(shell: str, flake_root: Path, files: tuple[str, ...]) -> str:
     return result.stdout
 
 
+def user() -> str:
+    """The host's uid and gid; root is refused, since the container would run as root."""
+    if os.getuid() == 0:
+        raise SandboxError("the sandbox was started as root (uid 0)", "the host user",
+                           "run make sandbox as your own user, without sudo")
+    return f"{os.getuid()}:{os.getgid()}"
+
+
 def hardened(container: Container) -> list[str]:
     memory = f"{container.limits.memory_gb}g"
     network = [] if container.network else ["--network", "none"]
     return [
-        "--rm", "--init", "--name", container.name, "--user", f"{os.getuid()}:{os.getgid()}",
+        "--rm", "--init", "--name", container.name, "--user", user(),
         "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", *network,
         "--pids-limit", "4096", "--memory", memory, "--memory-swap", memory, "--cpus", str(container.limits.cpus),
         "--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=4g",

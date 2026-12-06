@@ -31,9 +31,10 @@ that volume read-only at `/nix` and the environment sourced. Both images are pin
 
 ## A run
 
-1. **Prune**: other checkouts' storage whose worktree no longer exists, or unused for
-   `SANDBOX_PRUNE_DAYS` (default 7) days, and old clones and shell environments. Only inside the
-   store; a link is removed, never followed.
+1. **Prune**: other checkouts' storage unused for `SANDBOX_PRUNE_DAYS` (default 7) days, or
+   whose worktree no longer exists and that holds no patch, and old clones and shell environments.
+   Only inside the store; a link is removed, never followed. The host must run Docker rootful, as
+   your own user, on amd64.
 2. **Fetch**, with the network and the checkout read-only at `/src`, running no code of the
    checkout (`fetch.sh`): `cargo fetch --locked`, the venvs from wheels only with uv, and for
    `TOOLS=viewer` the docs venv and `ui/` with `bun install --frozen-lockfile --ignore-scripts`.
@@ -44,7 +45,11 @@ that volume read-only at `/nix` and the environment sourced. Both images are pin
    checkout itself is never written, but the run can read all of it at `/src`, ignored files
    included: keep secrets out of the checkout.
 
-The patch is printed with the line that applies it: `git -C <checkout> apply <patch>`. A second
+The patch is printed with the line that applies it: `git -C <checkout> apply <patch>`. Each run's
+patch keeps a name of its own (`out/change-<time>.patch`) and is never deleted by a later run,
+which names the earlier ones: it copies the checkout without them, so apply or delete them first.
+When the run ends before recording its changes (timeout, Ctrl-C, out of memory), it says that
+nothing came back, never that nothing changed. A second
 run of the same checkout while one runs is refused. No host secret, home directory or variable
 other than the ones the phase sets reaches a container.
 

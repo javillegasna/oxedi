@@ -4,6 +4,7 @@ Only entries found inside the store's own folders are removed. A symbolic link i
 link, never followed, and a folder whose root is a link is not scanned at all.
 """
 
+import os
 import shutil
 from pathlib import Path
 
@@ -32,16 +33,19 @@ def unused(entry: Path, days: int, now: float) -> bool:
 
 
 def orphaned(entry: Path, days: int, now: float) -> bool:
-    """A checkout's storage whose worktree is gone, whose record is missing, or that is unused."""
-    record = CheckoutStore.at(entry).record
-    if entry.is_symlink() or not record.is_file():
+    """A checkout's storage that is unused, whose record is missing, or whose worktree is gone. A
+    storage that holds a patch outlives its worktree until it is unused: the worktree may only be
+    unmounted, and the patch may not be applied yet."""
+    own = CheckoutStore.at(entry)
+    if entry.is_symlink() or not own.record.is_file() or unused(own.record, days, now):
         return True
-    return not Path(record.read_text()).is_dir() or unused(record, days, now)
+    return not own.patches() and not Path(os.fsdecode(own.record.read_bytes())).is_dir()
 
 
 def remove_unlocked(entry: Path) -> bool:
-    """Removes a checkout's storage unless a run holds its lock; whether it did."""
-    if entry.is_symlink():
+    """Removes a checkout's storage unless a run holds its lock; whether it did. A stray file or
+    link is removed as it is."""
+    if entry.is_symlink() or not entry.is_dir():
         entry.unlink()
         return True
     try:

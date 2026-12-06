@@ -5,7 +5,7 @@ import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config.ts';
 
 // Chromium's own sandbox needs user namespaces, which the sandbox's container does not grant;
-// the viewer image sets this variable, and nothing else turns the browser's sandbox off.
+// the sandbox sets this variable, and nothing else turns the browser's sandbox off.
 const chromiumArgs = process.env.OXEDI_CHROMIUM_NO_SANDBOX === '1' ? ['--no-sandbox'] : [];
 
 // The vite config brings the alias to the generated engine module.

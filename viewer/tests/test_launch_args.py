@@ -1,4 +1,4 @@
-"""The Chromium launch arguments: --no-sandbox only when the sandbox image asks for it."""
+"""The Chromium launch arguments: --no-sandbox and the executable only when the sandbox asks for them."""
 
 from __future__ import annotations
 
@@ -22,3 +22,8 @@ def test_the_flag_is_appended_and_existing_args_are_kept():
 
 def test_the_flag_is_added_when_there_are_no_args():
     assert chromium_launch_args({"headless": True}, {"OXEDI_CHROMIUM_NO_SANDBOX": "1"})["args"] == ["--no-sandbox"]
+
+
+def test_the_executable_is_the_one_the_environment_names():
+    result = chromium_launch_args(BASE, {"OXEDI_CHROMIUM_EXECUTABLE": "/nix/store/x/chrome-headless-shell"})
+    assert result == {**BASE, "executable_path": "/nix/store/x/chrome-headless-shell"}

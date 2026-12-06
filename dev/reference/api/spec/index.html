@@ -4504,8 +4504,9 @@ model cannot be read or written.</p>
         <p>The schema of every table of the spec, by name, in table order: one
 <code>pyarrow.Schema</code> per table, with the column names and Arrow types the
 tables of a parse with this spec have. A reference column (such as
-<code>claim</code> in <code>services</code>) holds the <code>row</code> of a row in another table, and
-its field metadata names that table under the key <code>oxedi.parent</code>.
+<code>claim</code> in <code>services</code>) holds the <code>row</code> of a row in another table, the
+1-based ordinal of that row's loop instance, and its field metadata
+names that table under the key <code>oxedi.parent</code>.
 Needs pyarrow.</p>
 
 
@@ -4570,7 +4571,7 @@ element of a repeated group, which has no single element.</p>
 
     <div class="doc doc-contents ">
 
-        <p>The table names, in name order.</p>
+        <p>The table names: the declared tables in name order, then <code>edges</code>.</p>
 
 
     </div>

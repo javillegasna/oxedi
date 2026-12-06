@@ -2267,7 +2267,8 @@ and those of its service lines. The payment's total equals the
 claims' payments minus the provider adjustments. oxedi checks these rules and reports a
 diagnostic when one fails.</p>
 <h2 id="how-oxedi-maps-it-to-tables">How oxedi maps it to tables<a class="headerlink" href="#how-oxedi-maps-it-to-tables" title="Permanent link">&para;</a></h2>
-<p>Each level becomes one table. Each row points to its parent by the parent's row number.</p>
+<p>Each level becomes one table. Rows are numbered from 1, and each row points to its parent by the
+parent's row number.</p>
 <table>
 <thead>
 <tr>
@@ -2304,6 +2305,8 @@ diagnostic when one fails.</p>
 </tr>
 </tbody>
 </table>
+<p>A sixth table, <code>edges</code>, lists each loop instance that has a parent, including the loops that have
+no table of their own.</p>
 <p><a href="../../reference/tables/">Tables and columns</a> shows every column and the element it comes from.</p>
 <h2 id="what-the-file-looks-like">What the file looks like<a class="headerlink" href="#what-the-file-looks-like" title="Permanent link">&para;</a></h2>
 <p>An 835 is plain text. Each line here is a <strong>segment</strong>, ending with <code>~</code>. The first word is the

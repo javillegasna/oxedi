@@ -1170,6 +1170,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-with-the-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write with the edges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-copy-refuses" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2135,6 +2146,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-with-the-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write with the edges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-copy-refuses" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2222,6 +2244,9 @@ what <code>oxedi.write</code> gives.</p>
 <li>Temporary tables, views and the open transaction are visible.</li>
 <li>The lists of several rows of the query concatenate into one interchange.</li>
 <li>A table left out has no rows. A column left out is null.</li>
+<li>Each row's parent comes from its reference columns (<code>payment</code>, <code>claim</code>, <code>service</code>), which hold
+  the parent's <code>row</code>. You may add the <code>edges</code> table as a field; see
+  <a href="#write-with-the-edges">Write with the edges</a>.</li>
 </ul>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <table>
@@ -2341,6 +2366,31 @@ holds as <code>A?*B</code>, and reads it back:</p>
 └──────────┘
 </code></pre></div>
 <p>Without <code>delimiters</code>, <code>read_835</code> takes the delimiters from the <abbr title="Interchange control header segment">ISA</abbr>, and <code>A?*B</code> splits at the <code>*</code>.</p>
+<h2 id="write-with-the-edges">Write with the edges<a class="headerlink" href="#write-with-the-edges" title="Permanent link">&para;</a></h2>
+<p><code>edges</code> is optional. Without it, the reference columns place every row. With it, the writer
+checks it and uses it:</p>
+<ul>
+<li>An empty reference column of a loop table takes its value from the edges.</li>
+<li>An edge whose child row is not in your tables is not used, so you may filter rows and keep the
+  whole <code>edges</code> table.</li>
+<li>An edge whose child row is there and whose parent row is missing, or that disagrees with a
+  reference column, fails the <code>COPY</code> with its reason.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">COPY</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="err">{</span>
+<span class="w">    </span><span class="s1">'payments'</span><span class="p">:</span><span class="w">             </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>
+<span class="w">    </span><span class="s1">'claims'</span><span class="p">:</span><span class="w">               </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">claims</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>
+<span class="w">    </span><span class="s1">'services'</span><span class="p">:</span><span class="w">             </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">services</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>
+<span class="w">    </span><span class="s1">'adjustments'</span><span class="p">:</span><span class="w">          </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">adjustments</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>
+<span class="w">    </span><span class="s1">'provider_adjustments'</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">provider_adjustments</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>
+<span class="w">    </span><span class="s1">'edges'</span><span class="p">:</span><span class="w">                </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'edges'</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">)</span>
+<span class="w">  </span><span class="err">}</span>
+<span class="p">)</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="s1">'out.835'</span><span class="w"> </span><span class="p">(</span><span class="n">FORMAT</span><span class="w"> </span><span class="n">edi835</span><span class="p">,</span><span class="w"> </span><span class="n">sender_id</span><span class="w"> </span><span class="s1">'ACMEPAYER'</span><span class="p">,</span><span class="w"> </span><span class="n">receiver_id</span><span class="w"> </span><span class="s1">'SUNRISECLINIC'</span><span class="p">,</span>
+<span class="w">                </span><span class="nb">date</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="s1">'2024-01-10'</span><span class="p">,</span><span class="w"> </span><span class="k">time</span><span class="w"> </span><span class="k">TIME</span><span class="w"> </span><span class="s1">'09:00'</span><span class="p">);</span>
+</code></pre></div>
+<p>Only a table anchored on a loop takes an empty reference from the edges. <code>adjustments</code> and
+<code>provider_adjustments</code> keep their reference columns: an adjustment with an empty <code>service</code> is an
+adjustment of the claim.</p>
 <h2 id="when-copy-refuses">When COPY refuses<a class="headerlink" href="#when-copy-refuses" title="Permanent link">&para;</a></h2>
 <p><code>COPY</code> is strict, like <code>oxedi.write</code>. The written file is read back with the spec. Every
 diagnostic of that read is a finding, and so is anything the writer cannot place:</p>

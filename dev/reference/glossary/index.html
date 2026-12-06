@@ -1561,6 +1561,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ordinal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ordinal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#edges-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edges table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#implementation-guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2619,6 +2641,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ordinal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ordinal
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#edges-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Edges table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#implementation-guide" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3000,6 +3044,16 @@ segment, and oxedi reads them from there.</p>
 payer), <code>1000B</code> (the payee), <code>2000</code> (a group of claims), <code>2100</code> (a claim), <code>2110</code> (a service
 line). A diagnostic's path names the open loops, with the instance number: <code>2100#2</code> is the
 second claim.</p>
+<h3 id="ordinal">Ordinal<a class="headerlink" href="#ordinal" title="Permanent link">&para;</a></h3>
+<p>The place of a loop instance among the instances of its loop, counted from 1 across the whole
+file. The third claim of a file is ordinal 3 of loop <code>2100</code>, even when it sits in the second
+transaction. In a table of loops, <code>row</code> holds the ordinal of the row's loop instance. In
+<code>adjustments</code> and <code>provider_adjustments</code>, which are tables of segments, it counts the table's rows.</p>
+<h3 id="edges-table">Edges table<a class="headerlink" href="#edges-table" title="Permanent link">&para;</a></h3>
+<p>The <code>edges</code> table of a reading. One row for each loop instance that has a parent, with five
+columns: <code>child_loop</code>, <code>child_ordinal</code>, <code>parent_loop</code>, <code>parent_ordinal</code> and <code>kind</code>. The kind is
+<code>nesting</code>. The interchange is the root and has no row. See
+<a href="../tables/#edges">Edges</a>.</p>
 <h3 id="implementation-guide">Implementation guide<a class="headerlink" href="#implementation-guide" title="Permanent link">&para;</a></h3>
 <p>The published rules for using the 835 in health care: which segments, loops, elements and codes
 a file has. The 5010 guide is <code>005010X221A1</code> and the 4010 guide <code>004010X091A1</code>.</p>

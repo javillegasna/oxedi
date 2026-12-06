@@ -2159,17 +2159,17 @@ directory:</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">),</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"sum_payments"</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payer"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"paid"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payee"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>Result(segments=63, tables=5, diagnostics=0)
+<div class="highlight"><pre><span></span><code>Result(segments=63, tables=6, diagnostics=0)
 4 690.00
 ACME HEALTH PLAN paid SUNRISE CLINIC
 </code></pre></div>
-<p>The file has 63 segments, the lines of an 835. oxedi read them into five tables and found no
-problems. <code>summary("sum_payments")</code> is a <code>Decimal</code>, so money is exact.</p>
+<p>The file has 63 segments, the lines of an 835. oxedi read them into five tables, plus an <code>edges</code> table that lists each loop instance that has a
+parent, and found no problems. <code>summary("sum_payments")</code> is a <code>Decimal</code>, so money is exact.</p>
 <h2 id="look-at-the-claims">Look at the claims<a class="headerlink" href="#look-at-the-claims" title="Permanent link">&para;</a></h2>
-<p>The five tables are ready to use:</p>
+<p>The six tables are ready to use:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows)
+<div class="highlight"><pre><span></span><code>Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows, edges: 14 rows)
 </code></pre></div>
 <p>Open the claims in Polars:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
@@ -2182,14 +2182,14 @@ problems. <code>summary("sum_payments")</code> is a <code>Decimal</code>, so mon
 │ --- ┆ ---      ┆ ---          ┆ ---           ┆ ---            │
 │ i64 ┆ str      ┆ str          ┆ decimal[38,2] ┆ decimal[38,2]  │
 ╞═════╪══════════╪══════════════╪═══════════════╪════════════════╡
-│ 0   ┆ CLM1001  ┆ 1            ┆ 300.00        ┆ 200.00         │
-│ 1   ┆ CLM1002  ┆ 2            ┆ 700.00        ┆ 400.00         │
-│ 2   ┆ CLM2001  ┆ 1            ┆ 150.00        ┆ 120.00         │
-│ 3   ┆ CLM2002  ┆ 4            ┆ 80.00         ┆ 0.00           │
+│ 1   ┆ CLM1001  ┆ 1            ┆ 300.00        ┆ 200.00         │
+│ 2   ┆ CLM1002  ┆ 2            ┆ 700.00        ┆ 400.00         │
+│ 3   ┆ CLM2001  ┆ 1            ┆ 150.00        ┆ 120.00         │
+│ 4   ┆ CLM2002  ┆ 4            ┆ 80.00         ┆ 0.00           │
 └─────┴──────────┴──────────────┴───────────────┴────────────────┘
 </code></pre></div>
 <ul>
-<li>Each row is one claim the provider sent to the payer.</li>
+<li>Each row is one claim the provider sent to the payer. <code>row</code> counts the claims of the file from 1.</li>
 <li><code>charge_amount</code> is what the provider billed. <code>payment_amount</code> is what the payer paid.</li>
 <li>Claim status <code>4</code> is a denial: CLM2002 billed 80.00 and got nothing.</li>
 </ul>
@@ -2202,18 +2202,18 @@ encoding guess. Cast to <code>String</code> when you want to read or group by te
 <p>CLM1001 billed 300.00 and was paid 200.00. The adjustments explain the difference. They link
 to their claim through the <code>claim</code> column, which holds the claim's <code>row</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="n">adjustments</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"adjustments"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Binary</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">adjustments</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"service"</span><span class="p">,</span> <span class="s2">"group_code"</span><span class="p">,</span> <span class="s2">"reason_code"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">adjustments</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"service"</span><span class="p">,</span> <span class="s2">"group_code"</span><span class="p">,</span> <span class="s2">"reason_code"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>┌─────────┬────────────┬─────────────┬───────────────┐
 │ service ┆ group_code ┆ reason_code ┆ amount        │
 │ ---     ┆ ---        ┆ ---         ┆ ---           │
 │ i64     ┆ str        ┆ str         ┆ decimal[38,2] │
 ╞═════════╪════════════╪═════════════╪═══════════════╡
-│ 0       ┆ PR         ┆ 1           ┆ 30.00         │
-│ 0       ┆ CO         ┆ 45          ┆ 20.00         │
-│ 1       ┆ PR         ┆ 2           ┆ 20.00         │
-│ 1       ┆ PR         ┆ 3           ┆ 10.00         │
+│ 1       ┆ PR         ┆ 1           ┆ 30.00         │
 │ 1       ┆ CO         ┆ 45          ┆ 20.00         │
+│ 2       ┆ PR         ┆ 2           ┆ 20.00         │
+│ 2       ┆ PR         ┆ 3           ┆ 10.00         │
+│ 2       ┆ CO         ┆ 45          ┆ 20.00         │
 └─────────┴────────────┴─────────────┴───────────────┘
 </code></pre></div>
 <ul>

@@ -2314,7 +2314,7 @@ and <code>.span</code> its byte range in your file:</p>
 <tr>
 <td>2, requirements</td>
 <td>Required elements, types, lengths, codes, syntax rules and the loop structure</td>
-<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code>, <code>HierarchyIdOutOfSequence</code>, <code>HierarchyParentMismatch</code></td>
+<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RowDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code>, <code>HierarchyIdOutOfSequence</code>, <code>HierarchyParentMismatch</code></td>
 </tr>
 <tr>
 <td>3, balancing</td>
@@ -2384,6 +2384,10 @@ and <code>.span</code> its byte range in your file:</p>
 <tr>
 <td><code>ValueDropped</code></td>
 <td>A text value was too large to store in its column. Its cell is null.</td>
+</tr>
+<tr>
+<td><code>RowDropped</code></td>
+<td>A row was not stored: its table refused a value of it. Only a projector given the events of an engine over another spec meets it.</td>
 </tr>
 <tr>
 <td><code>RequiredOccurrenceMissing</code></td>

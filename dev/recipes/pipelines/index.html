@@ -2248,6 +2248,8 @@ bytes, look at the diagnostics, keep or reject, and write the result out.</p>
 <span class="n">problems</span> <span class="o">=</span> <span class="n">process</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"out"</span><span class="p">),</span> <span class="s2">"remittance"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"clean"</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">problems</span> <span class="k">else</span> <span class="n">problems</span><span class="p">)</span>
 </code></pre></div>
+<p>The step writes one Parquet file per table, <code>edges</code> included, so a reader can join an edge's
+<code>child_ordinal</code> and <code>parent_ordinal</code> to the tables' <code>row</code> and follow each row to its parent.</p>
 <p><code>parse</code> never raises on questionable data, only on a file that is not an 835. Diagnostics are
 the signal. To triage, filter on <code>level</code> (the <abbr title="Validation level (1, 2 or 3) of a rule, reported as the level of a diagnostic">SNIP</abbr> level) or <code>rule</code>. See
 <a href="../../python/diagnostics/">Diagnostics</a>.</p>

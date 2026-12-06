@@ -919,6 +919,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Number your rows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#let-the-edges-fill-the-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Let the edges fill the references
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2132,6 +2149,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Number your rows">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#let-the-edges-fill-the-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Let the edges fill the references
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2198,13 +2232,15 @@ envelope.</p>
 <li>A file whose totals do not balance or that lacks a required element.</li>
 </ul>
 <h2 id="number-your-rows">Number your rows<a class="headerlink" href="#number-your-rows" title="Permanent link">&para;</a></h2>
-<p>The spec's tables key their rows by position. If your tables have their own keys, translate
+<p>The spec's tables key their rows by number. If your tables have their own keys, translate
 them:</p>
 <ol>
-<li>Number the rows of each table from 0 in a <code>row</code> column.</li>
+<li>Number the rows of each table from 1 in a <code>row</code> column.</li>
 <li>Bring the parents' <code>row</code> in with a join, into <code>payment</code>, <code>claim</code> and <code>service</code>.</li>
 <li>Drop your own key columns.</li>
 </ol>
+<p>A reference column holds the <code>row</code> of the parent. A table at the top, such as <code>payments</code>, has no
+reference column.</p>
 <p>Order matters:</p>
 <ul>
 <li>Rows of one parent must be together and in their parents' order.</li>
@@ -2212,6 +2248,50 @@ them:</p>
   order for ties.</li>
 <li>The adjustments of a claim (no <code>service</code>) come before those of its services.</li>
 </ul>
+<h3 id="let-the-edges-fill-the-references">Let the edges fill the references<a class="headerlink" href="#let-the-edges-fill-the-references" title="Permanent link">&para;</a></h3>
+<p>The <code>edges</code> table lists each row with its parent (<code>child_loop</code>, <code>child_ordinal</code>, <code>parent_loop</code>,
+<code>parent_ordinal</code>, <code>kind</code>). You may pass one to <code>oxedi.write</code> with the other tables. An empty
+reference column of <code>claims</code> or <code>services</code> then takes its value from the edges:</p>
+<table>
+<thead>
+<tr>
+<th><code>services.claim</code></th>
+<th>An edge <code>2110</code> to <code>2100</code> for the row</th>
+<th>The row goes under</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2</code></td>
+<td>none</td>
+<td>claim 2</td>
+</tr>
+<tr>
+<td>empty</td>
+<td><code>2110</code> #4 in <code>2100</code> #3</td>
+<td>claim 3</td>
+</tr>
+<tr>
+<td><code>2</code></td>
+<td><code>2110</code> #4 in <code>2100</code> #3</td>
+<td>refused: they disagree</td>
+</tr>
+<tr>
+<td>empty</td>
+<td>none</td>
+<td>a missing-parent finding</td>
+</tr>
+</tbody>
+</table>
+<p><code>adjustments</code> and <code>provider_adjustments</code> keep their reference columns as you give them: an
+adjustment with an empty <code>service</code> stays an adjustment of the claim.</p>
+<p>A parse gives you this table with the others (<code>result.tables["edges"]</code>), so rows you keep from
+a reading write with their own edges, and you may drop rows and keep the edges whole: an edge
+whose child row is not given is not used. Leave <code>edges</code> out to write by the reference columns
+alone. A table written without its <code>row</code> column numbers its rows from 1 by position, so after
+filtering rows of a reading those numbers no longer match the reading's ordinals nor its <code>edges</code>:
+keep the <code>row</code> column when you pass <code>edges</code> with filtered tables. See
+<a href="../when-write-refuses/#when-the-edges-are-refused">When the writer refuses a file</a> for the errors.</p>
 <div class="admonition note">
 <p class="admonition-title">Provider adjustments and <code>PLB</code></p>
 <p>Keep the <code>segment</code> column of <code>provider_adjustments</code> when you have one. Adjustments with the
@@ -2277,9 +2357,9 @@ by table, row and column.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Polars</label><label for="__tabbed_2_2">SQL</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p>Use <code>with_row_index("row")</code> to number the rows.</p>
+<p>Use <code>with_row_index("row", offset=1)</code> to number the rows from 1.</p>
 <p>The examples need <code>my_*</code> tables. To try them, build them from the tables of a parse, with
-keys of your own in place of the positions:</p>
+keys of your own in place of the row numbers:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">datetime</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
@@ -2294,9 +2374,9 @@ keys of your own in place of the positions:</p>
 <span class="p">)</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">keyed</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">keys</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""The spec's table without its positions, keyed as your own system would."""</span>
+<span class="w">    </span><span class="sd">"""The spec's table without its row numbers, keyed as your own system would."""</span>
     <span class="n">table</span> <span class="o">=</span> <span class="n">frames</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
-        <span class="o">**</span><span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">keys</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="o">**</span><span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">source</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">keys</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
     <span class="p">)</span>
     <span class="k">return</span> <span class="n">table</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"payment"</span><span class="p">,</span> <span class="s2">"claim"</span><span class="p">,</span> <span class="s2">"service"</span><span class="p">,</span> <span class="s2">"segment"</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
@@ -2304,7 +2384,7 @@ keys of your own in place of the positions:</p>
 <span class="n">my_claims</span> <span class="o">=</span> <span class="n">keyed</span><span class="p">(</span><span class="s2">"claims"</span><span class="p">,</span> <span class="n">claim_key</span><span class="o">=</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">pay_key</span><span class="o">=</span><span class="s2">"payment"</span><span class="p">)</span>
 <span class="n">my_services</span> <span class="o">=</span> <span class="n">keyed</span><span class="p">(</span><span class="s2">"services"</span><span class="p">,</span> <span class="n">service_key</span><span class="o">=</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">claim_key</span><span class="o">=</span><span class="s2">"claim"</span><span class="p">)</span>
 <span class="n">my_adjustments</span> <span class="o">=</span> <span class="n">keyed</span><span class="p">(</span><span class="s2">"adjustments"</span><span class="p">,</span> <span class="n">claim_key</span><span class="o">=</span><span class="s2">"claim"</span><span class="p">)</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
-    <span class="n">service_key</span><span class="o">=</span><span class="n">frames</span><span class="p">[</span><span class="s2">"adjustments"</span><span class="p">][</span><span class="s2">"service"</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">service_key</span><span class="o">=</span><span class="n">frames</span><span class="p">[</span><span class="s2">"adjustments"</span><span class="p">][</span><span class="s2">"service"</span><span class="p">]</span>
 <span class="p">)</span>
 <span class="n">my_provider_adjustments</span> <span class="o">=</span> <span class="n">keyed</span><span class="p">(</span><span class="s2">"provider_adjustments"</span><span class="p">,</span> <span class="n">pay_key</span><span class="o">=</span><span class="s2">"payment"</span><span class="p">)</span>
 </code></pre></div>
@@ -2313,18 +2393,18 @@ keys of your own in place of the positions:</p>
 <span class="c1"># my_payments (pay_key), my_claims (claim_key, pay_key), my_services (service_key,</span>
 <span class="c1"># claim_key), my_adjustments (claim_key, service_key or null), my_provider_adjustments</span>
 <span class="c1"># (pay_key): your tables, each with the spec's other columns</span>
-<span class="n">payments</span> <span class="o">=</span> <span class="n">my_payments</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"pay_key"</span><span class="p">)</span><span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span>
+<span class="n">payments</span> <span class="o">=</span> <span class="n">my_payments</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"pay_key"</span><span class="p">)</span><span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">claims</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">my_claims</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">payments</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"pay_key"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"pay_key"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">rename</span><span class="p">({</span><span class="s2">"row"</span><span class="p">:</span> <span class="s2">"payment"</span><span class="p">})</span>
     <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"payment"</span><span class="p">,</span> <span class="s2">"claim_key"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="p">)</span>
 <span class="n">claim_rows</span> <span class="o">=</span> <span class="n">claims</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">claim</span><span class="o">=</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">payment</span><span class="o">=</span><span class="s2">"payment"</span><span class="p">,</span> <span class="n">claim_key</span><span class="o">=</span><span class="s2">"claim_key"</span><span class="p">)</span>
 <span class="n">services</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">my_services</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">claim_rows</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"claim_key"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">,</span> <span class="s2">"service_key"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="p">)</span>
 <span class="n">adjustments</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">my_adjustments</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">claim_rows</span><span class="p">,</span> <span class="n">on</span><span class="o">=</span><span class="s2">"claim_key"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span><span class="p">)</span>
@@ -2333,14 +2413,14 @@ keys of your own in place of the positions:</p>
         <span class="n">on</span><span class="o">=</span><span class="s2">"service_key"</span><span class="p">,</span> <span class="n">how</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">,</span> <span class="s2">"service"</span><span class="p">,</span> <span class="n">nulls_last</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="p">)</span>
 <span class="n">provider_adjustments</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">my_provider_adjustments</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
         <span class="n">payments</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">payment</span><span class="o">=</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">pay_key</span><span class="o">=</span><span class="s2">"pay_key"</span><span class="p">),</span> <span class="n">on</span><span class="o">=</span><span class="s2">"pay_key"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="s2">"left"</span>
     <span class="p">)</span>
     <span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="s2">"payment"</span><span class="p">,</span> <span class="n">maintain_order</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">with_row_index</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 <span class="p">)</span>
 <span class="n">frames</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s2">"payments"</span><span class="p">:</span> <span class="n">payments</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"pay_key"</span><span class="p">),</span>
@@ -2354,27 +2434,27 @@ keys of your own in place of the positions:</p>
 </div>
 <div class="tabbed-block">
 <p>The examples need <code>my_*</code> tables. To try them, build them from the tables of a file, with
-keys of your own in place of the positions. When the extension is not loaded yet:</p>
+keys of your own in place of the row numbers. When the extension is not loaded yet:</p>
 <p><!-- docs-test: skip the runner loads the locally built extension; INSTALL needs the network -->
 <div class="highlight"><pre><span></span><code><span class="n">INSTALL</span><span class="w"> </span><span class="n">oxedi</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">community</span><span class="p">;</span><span class="w">  </span><span class="c1">-- once</span>
 <span class="k">LOAD</span><span class="w"> </span><span class="n">oxedi</span><span class="p">;</span>
 </code></pre></div></p>
 <div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">my_payments</span><span class="w"> </span><span class="k">AS</span>
-<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pay_key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">)</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pay_key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">)</span>
 <span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'payments'</span><span class="p">);</span>
 <span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">my_claims</span><span class="w"> </span><span class="k">AS</span>
-<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim_key</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pay_key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="p">)</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim_key</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pay_key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="p">)</span>
 <span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'claims'</span><span class="p">);</span>
 <span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">my_services</span><span class="w"> </span><span class="k">AS</span>
-<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service_key</span><span class="p">,</span><span class="w"> </span><span class="n">claim</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim_key</span><span class="p">,</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service_key</span><span class="p">,</span><span class="w"> </span><span class="n">claim</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim_key</span><span class="p">,</span>
 <span class="w">         </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="n">claim</span><span class="p">)</span>
 <span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'services'</span><span class="p">);</span>
 <span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">my_adjustments</span><span class="w"> </span><span class="k">AS</span>
-<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">claim</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim_key</span><span class="p">,</span><span class="w"> </span><span class="n">service</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service_key</span><span class="p">,</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">claim</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim_key</span><span class="p">,</span><span class="w"> </span><span class="n">service</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service_key</span><span class="p">,</span>
 <span class="w">         </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="n">claim</span><span class="p">,</span><span class="w"> </span><span class="n">service</span><span class="p">)</span>
 <span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'adjustments'</span><span class="p">);</span>
 <span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">my_provider_adjustments</span><span class="w"> </span><span class="k">AS</span>
-<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">payment</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pay_key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="p">)</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">payment</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pay_key</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">segment</span><span class="p">,</span><span class="w"> </span><span class="n">payment</span><span class="p">)</span>
 <span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'provider_adjustments'</span><span class="p">);</span>
 </code></pre></div>
 <p>Give each table a <code>row</code> with <code>row_number()</code>. Put the parents' <code>row</code> in its parent columns
@@ -2387,22 +2467,22 @@ with a join, and drop your helper columns with <code>EXCLUDE</code>.</p>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="k">COPY</span><span class="w"> </span><span class="p">(</span>
 <span class="w">  </span><span class="k">WITH</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
-<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">pay_key</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">my_payments</span><span class="p">),</span>
+<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">pay_key</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">my_payments</span><span class="p">),</span>
 <span class="w">       </span><span class="n">claims</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
-<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">claim_key</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="o">*</span>
+<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">claim_key</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="o">*</span>
 <span class="w">         </span><span class="k">FROM</span><span class="w"> </span><span class="n">my_claims</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">pay_key</span><span class="p">)),</span>
 <span class="w">       </span><span class="n">services</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
-<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">service_key</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span>
+<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">service_key</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span>
 <span class="w">                </span><span class="k">c</span><span class="p">.</span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="o">*</span>
 <span class="w">         </span><span class="k">FROM</span><span class="w"> </span><span class="n">my_services</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">claims</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">claim_key</span><span class="p">)),</span>
 <span class="w">       </span><span class="n">adjustments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
-<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="n">NULLS</span><span class="w"> </span><span class="k">FIRST</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">rowid</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span>
+<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="n">NULLS</span><span class="w"> </span><span class="k">FIRST</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">rowid</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span>
 <span class="w">                </span><span class="k">c</span><span class="p">.</span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">service</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="o">*</span>
 <span class="w">         </span><span class="k">FROM</span><span class="w"> </span><span class="n">my_adjustments</span><span class="w"> </span><span class="n">a</span>
 <span class="w">         </span><span class="k">JOIN</span><span class="w"> </span><span class="n">claims</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">claim_key</span><span class="p">)</span>
 <span class="w">         </span><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">services</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">service_key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">service_key</span><span class="p">),</span>
 <span class="w">       </span><span class="n">provider_adjustments</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
-<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">rowid</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="o">*</span>
+<span class="w">         </span><span class="k">SELECT</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="n">rowid</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="ss">"row"</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payment</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">.</span><span class="o">*</span>
 <span class="w">         </span><span class="k">FROM</span><span class="w"> </span><span class="n">my_provider_adjustments</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">pay_key</span><span class="p">))</span>
 <span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="err">{</span>
 <span class="w">    </span><span class="s1">'payments'</span><span class="p">:</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="p">(</span><span class="n">pay_key</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>

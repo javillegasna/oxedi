@@ -2327,6 +2327,9 @@ so a token can be reproduced from the key. Two consequences follow:</p>
 <li>Without the key the original cannot be recovered from a token.</li>
 </ul>
 <p>An empty value stays empty, and a missing value stays null.</p>
+<p>The ordinals are not masked: <code>row</code>, the reference columns (<code>payment</code>, <code>claim</code>, <code>service</code>) and the
+<code>edges</code> table read as they do without a mask, so the tables still join. They say how many
+claims and services a file holds and which sits in which, and nothing about the patient.</p>
 <p>The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from <code>DTM02</code>,
 <code>REF02</code>, <code>NM1</code> elements 3, 4 and 9, <code>CLP01</code>, <code>CLP07</code> or the reference of a <code>PLB</code> adjustment
 (the second component of each adjustment identifier, read into

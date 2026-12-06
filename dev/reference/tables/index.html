@@ -1521,6 +1521,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        edges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostics-duckdb-only" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2292,6 +2303,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        edges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostics-duckdb-only" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2334,8 +2356,8 @@
 
 
 <h1 id="tables-and-columns">Tables and columns<a class="headerlink" href="#tables-and-columns" title="Permanent link">&para;</a></h1>
-<p>oxedi reads every 835 into the same five tables. This page shows how they link and lists every
-column, with its type, the element it comes from and what it holds.</p>
+<p>oxedi reads every 835 into the same five tables and an <code>edges</code> table. This page shows how they
+link and lists every column, with its type, the element it comes from and what it holds.</p>
 <p>New to the 835? <a href="../../start/the-835/">The 835 in five minutes</a> explains payments, claims and
 adjustments first.</p>
 <h2 id="how-the-tables-link">How the tables link<a class="headerlink" href="#how-the-tables-link" title="Permanent link">&para;</a></h2>
@@ -2346,7 +2368,10 @@ adjustments first.</p>
     claims ||--o{ adjustments : "claim"
     services ||--o{ adjustments : "service"</code></pre>
 <ul>
-<li><code>row</code> numbers the rows of a table, from 0.</li>
+<li><code>row</code> numbers the rows of a table from 1, counted from the start of the file. In a table of
+  loops (<code>payments</code>, <code>claims</code>, <code>services</code>) it is the ordinal of the row's loop instance: 1 for the
+  first claim of the file, 2 for the second. In a table of segments (<code>adjustments</code>,
+  <code>provider_adjustments</code>) it counts the table's rows, and <code>edges</code> lists no row of those tables.</li>
 <li><code>payment</code>, <code>claim</code> and <code>service</code> hold the <code>row</code> of the parent.</li>
 <li>A service joins to its claim on <code>services.claim = claims.row</code>.</li>
 <li>An adjustment of a claim has a null <code>service</code>. An adjustment of a service line has the
@@ -2363,7 +2388,8 @@ recipes show how.</p>
 <details class="note">
 <summary>Details: row numbers in one file</summary>
 <p><code>row</code> counts across the whole file, not per transaction. In a file with two payments, the
-claims of the second payment carry on from the last claim of the first.</p>
+claims of the second payment carry on from the last claim of the first. A table anchored on
+loops of several names has a <code>loop</code> column after <code>row</code>; no built-in table has one.</p>
 </details>
 <h2 id="columns-every-table-has">Columns every table has<a class="headerlink" href="#columns-every-table-has" title="Permanent link">&para;</a></h2>
 <table>
@@ -2378,7 +2404,7 @@ claims of the second payment carry on from the last claim of the first.</p>
 <tr>
 <td><code>row</code></td>
 <td>int64</td>
-<td>The row's number in its table, from 0.</td>
+<td>From 1. In a table of loops, the ordinal of the row's loop instance. In <code>adjustments</code> and <code>provider_adjustments</code>, the count of the table's rows.</td>
 </tr>
 <tr>
 <td><code>segment</code></td>
@@ -2964,9 +2990,65 @@ and fiscal period: an identifier and an amount each. Each becomes its own row.</
 </table>
 <p>Adjustments that share a <code>segment</code> came from the same <code>PLB</code>. The writer keeps them together, as
 <a href="../../python/own-tables/">Writing from your own tables</a> explains.</p>
+<h2 id="edges">edges<a class="headerlink" href="#edges" title="Permanent link">&para;</a></h2>
+<p>Every reading has an <code>edges</code> table, the sixth table, listed last. It has one row for each loop
+instance that has a parent, so it covers the loops that have no table of their own. It lists loop
+instances only: <code>adjustments</code> and <code>provider_adjustments</code> have no row in it.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>child_loop</code></td>
+<td>text</td>
+<td>The loop of the child, as the spec names it: <code>2100</code>, <code>2110</code>, <code>transaction</code>.</td>
+</tr>
+<tr>
+<td><code>child_ordinal</code></td>
+<td>int64</td>
+<td>The child's ordinal, counted per loop from 1.</td>
+</tr>
+<tr>
+<td><code>parent_loop</code></td>
+<td>text</td>
+<td>The loop of the parent.</td>
+</tr>
+<tr>
+<td><code>parent_ordinal</code></td>
+<td>int64</td>
+<td>The parent's ordinal.</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>text</td>
+<td><code>nesting</code>, the only kind today.</td>
+</tr>
+</tbody>
+</table>
+<p>The interchange is the root and has no row. Ordinals and edges are not masked. Some rows of the
+<code>edges</code> of <code>remittance.835</code>:</p>
+<div class="highlight"><pre><span></span><code>child_loop  child_ordinal  parent_loop  parent_ordinal  kind
+2100        1              2000         1               nesting
+2100        2              2000         1               nesting
+2110        1              2100         1               nesting
+2110        4              2100         3               nesting
+</code></pre></div>
+<p>A claim's parent loop is <code>2000</code>, the group of claims, so one edge does not join a claim to its
+payment. The <code>payment</code> column of <code>claims</code> does. The <code>edges</code> table is what the writer checks when
+you give it one: <a href="../../python/own-tables/#let-the-edges-fill-the-references">Let the edges fill the references</a>.</p>
+<p>A batch from <code>oxedi.stream</code> counts its ordinals from the start of the file, not of the batch. Its
+<code>edges</code> table holds the edges of the loop instances that opened since the previous batch. An
+edge's parent opened in the same batch or an earlier one. The parent's own row can come later,
+because a row is added when its loop closes: the edges that name the payment come in the first
+batches and its row in the last. See <a href="../../python/large-files/">Reading large files</a>.</p>
 <h2 id="diagnostics-duckdb-only">diagnostics (DuckDB only)<a class="headerlink" href="#diagnostics-duckdb-only" title="Permanent link">&para;</a></h2>
 <p>In DuckDB, <code>read_835(..., table_name := 'diagnostics')</code> returns the diagnostics of the parse as a
-sixth table, one row per diagnostic:</p>
+table of its own, one row per diagnostic:</p>
 <table>
 <thead>
 <tr>

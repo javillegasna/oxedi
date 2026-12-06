@@ -2180,8 +2180,9 @@
 <p>Read a folder of remittances into Polars frames and answer the usual questions: who denies,
 which adjustments cost the most, how charges compare with payments.</p>
 <h2 id="load-a-folder">Load a folder<a class="headerlink" href="#load-a-folder" title="Permanent link">&para;</a></h2>
-<p>Tables join across a file by row number, and row numbers restart in each file, so add the file
-name to every frame and join on it. Text columns are bytes in the tables. Cast them to
+<p>Tables join across a file by <code>row</code>, and <code>row</code> counts from 1 in each file, so add the file
+name to every frame and join on it. <code>edges</code> is one of the tables, so it gets the file name
+too. Text columns are bytes in the tables. Cast them to
 <code>String</code> where you want to read or group by them.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 

@@ -2181,8 +2181,9 @@
 in DuckDB with the <code>oxedi</code> extension (see <a href="../../duckdb/">DuckDB</a> to install it).</p>
 <h2 id="read-a-folder">Read a folder<a class="headerlink" href="#read-a-folder" title="Permanent link">&para;</a></h2>
 <p><code>read_835</code> takes a path, a glob or a list. Add <code>filename := true</code> to know which file each row
-came from. Row numbers restart in every file, so a child table joins its parent on the file
-name and the row number.</p>
+came from. <code>row</code> counts from 1 in every file, so a child table joins its parent on the file
+name and the row number. The <code>edges</code> table (<code>table_name := 'edges'</code>) joins on the file name, the loop name and
+<code>child_ordinal</code> or <code>parent_ordinal</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">filename</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claims</span><span class="p">,</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">payment_amount</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">paid</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remits/*.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'claims'</span><span class="p">,</span><span class="w"> </span><span class="n">filename</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">)</span>
 <span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">filename</span>

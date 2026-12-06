@@ -2164,7 +2164,7 @@
     <span class="n">services</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"services"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>Batch(tables=Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows), diagnostics=0)
+<div class="highlight"><pre><span></span><code>Batch(tables=Tables(adjustments: 15 rows, claims: 4 rows, payments: 1 rows, provider_adjustments: 3 rows, services: 4 rows, edges: 14 rows), diagnostics=0)
 </code></pre></div>
 <ul>
 <li>Each batch holds the tables and diagnostics of one transaction: the rows and diagnostics since
@@ -2184,8 +2184,30 @@
 0 0 1
 </code></pre></div>
 <p>A row is added to its table when its loop closes. So the payment, which closes after its
-claims, comes in the last batch. Row numbers count across the whole file, so <code>claim</code> and
-<code>payment</code> still point at the right rows from one batch to the next.</p>
+claims, comes in the last batch. <code>row</code> and the reference columns count from the start of the
+file, not of the batch (the second batch above holds claim 2).</p>
+<p>A batch's <code>edges</code> table holds the edges of the loop instances that opened since the previous
+batch. An edge's parent opened in the same batch or an earlier one. The parent's own row can
+come later, because a row is added when its loop closes. The payment is that case: the edges
+that name it come in the first two batches and its row in the last.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
+
+<span class="k">for</span> <span class="n">batch</span> <span class="ow">in</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"big.835"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="n">by</span><span class="o">=</span><span class="s2">"2100"</span><span class="p">):</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="n">batch</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"edges"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="n">edges</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"child_loop"</span><span class="p">,</span> <span class="s2">"parent_loop"</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
+    <span class="n">to_payment</span> <span class="o">=</span> <span class="n">edges</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"parent_loop"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"transaction"</span><span class="p">)[</span><span class="s2">"child_loop"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">batch</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"payments"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()[</span><span class="s2">"row"</span><span class="p">]</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span> <span class="n">to_payment</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>[] ['1000A', '1000B', '2000']
+[] ['2000']
+[] []
+[] []
+[1] []
+</code></pre></div>
+<p>The first list holds the payment rows of the batch, the second the loops whose edges name the
+transaction, which is the payment. The first batch holds the edges of <code>1000A</code>, <code>1000B</code> and the
+first <code>2000</code>, and the second the edge of the second <code>2000</code>. The row of payment 1 comes in the last
+batch. To join an edge to a row, keep the edges whose parent row has not come yet.</p>
 <h2 id="parse-files-in-parallel">Parse files in parallel<a class="headerlink" href="#parse-files-in-parallel" title="Permanent link">&para;</a></h2>
 <p>Parsing releases the <abbr title="Python's global interpreter lock">GIL</abbr>, so several files can be parsed in parallel from threads:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">concurrent.futures</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThreadPoolExecutor</span>

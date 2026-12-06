@@ -2272,7 +2272,12 @@ TRN*1*CHK100235*1512345678~
 <h2 id="know-what-is-written">Know what is written<a class="headerlink" href="#know-what-is-written" title="Permanent link">&para;</a></h2>
 <ul>
 <li>A table you leave out has no rows. A column you leave out is null.</li>
-<li>Rows nest by their <code>payment</code>, <code>claim</code> and <code>service</code> columns, the row number of their parent.</li>
+<li>Rows nest by their <code>payment</code>, <code>claim</code> and <code>service</code> columns, the <code>row</code> (from 1) of their parent.</li>
+<li><code>result.tables</code> also holds <code>edges</code>. Written with the other tables, it fills an empty reference
+  column of <code>claims</code> and <code>services</code> (<code>adjustments</code> keep theirs as given) and is checked against
+  the filled ones. Leave it out to write by the reference columns
+  alone, for example after you change a reference or renumber a parent row. See
+  <a href="../own-tables/#let-the-edges-fill-the-references">Writing from your own tables</a>.</li>
 <li>Only what the tables hold is written. Segments no column reads are left out, for example the
   payer's <code>PER*CX</code> or the bank details of <code>BPR</code>.</li>
 </ul>

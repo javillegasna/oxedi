@@ -961,6 +961,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-the-edges-are-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the edges are refused
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-anyway" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2168,6 +2179,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#when-the-edges-are-refused" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When the edges are refused
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-anyway" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2243,7 +2265,7 @@ it reports when it refuses, how to write anyway, and how it treats money and emp
 <h2 id="see-why-a-file-was-refused">See why a file was refused<a class="headerlink" href="#see-why-a-file-was-refused" title="Permanent link">&para;</a></h2>
 <p>Raise the payment of the first claim by 10.00, so the money no longer balances, and write:</p>
 <div class="highlight"><pre><span></span><code><span class="n">frames</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span> <span class="o">=</span> <span class="n">frames</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
-    <span class="n">payment_amount</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="n">payment_amount</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
     <span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="n">Decimal</span><span class="p">(</span><span class="s2">"210.00"</span><span class="p">)))</span>
     <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"payment_amount"</span><span class="p">))</span>
 <span class="p">)</span>
@@ -2262,12 +2284,14 @@ payments 0 total_payment_amount
 <li><code>error.findings</code> holds each one as an <code>oxedi.WriteFinding</code>. A finding names the table, row
   and column, or the envelope field, with the diagnostic behind it.</li>
 <li>Here the claim no longer balances, and neither does the payment's total.</li>
+<li>A finding counts rows by position from 0 (<code>row index 0</code>), as the table holds them. The <code>row</code>
+  column of your table counts from 1. Row 1 of <code>claims</code> is <code>row index 0</code>.</li>
 </ul>
 <details class="note">
 <summary>Details: the full message</summary>
 <div class="highlight"><pre><span></span><code>the tables do not make a valid file (2 findings); nothing was written
-1. table "claims" row 0 column "charge_amount": SNIP 3 · balancing rule "claim_balance" fails in loop "2100" opened at segment #15: CLP03 of 2100 "claim_payment_information" - CLP04 of 2100 "claim_payment_information" is 90.00, but sum of CAS03, CAS06, CAS09, CAS12, CAS15, CAS18 of 2100 "claim_adjustment" + sum of CAS03, CAS06, CAS09, CAS12, CAS15, CAS18 of 2110 "service_adjustment" adds up to 100.00 (off by -10.00); read from segments #15, #24, #25, #30, #31 · segment #15, element 3 · at interchange#1/group#1/transaction#1/2000#1/2100#1 · datum "300"
-2. table "payments" row 0 column "total_payment_amount": SNIP 3 · balancing rule "transaction_balance" fails in loop "transaction" opened at segment #2: BPR02 of transaction "financial_information" is 690.00, but sum of CLP04 of 2100 "claim_payment_information" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction "provider_adjustment" adds up to 700.00 (off by -10.00); read from segments #3, #15, #34, #45, #52, #56 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum "690"
+1. table "claims" row index 0 column "charge_amount": SNIP 3 · balancing rule "claim_balance" fails in loop "2100" opened at segment #15: CLP03 of 2100 "claim_payment_information" - CLP04 of 2100 "claim_payment_information" is 90.00, but sum of CAS03, CAS06, CAS09, CAS12, CAS15, CAS18 of 2100 "claim_adjustment" + sum of CAS03, CAS06, CAS09, CAS12, CAS15, CAS18 of 2110 "service_adjustment" adds up to 100.00 (off by -10.00); read from segments #15, #24, #25, #30, #31 · segment #15, element 3 · at interchange#1/group#1/transaction#1/2000#1/2100#1 · datum "300"
+2. table "payments" row index 0 column "total_payment_amount": SNIP 3 · balancing rule "transaction_balance" fails in loop "transaction" opened at segment #2: BPR02 of transaction "financial_information" is 690.00, but sum of CLP04 of 2100 "claim_payment_information" - sum of PLB04, PLB06, PLB08, PLB10, PLB12, PLB14 of transaction "provider_adjustment" adds up to 700.00 (off by -10.00); read from segments #3, #15, #34, #45, #52, #56 · segment #3, element 2 · at interchange#1/group#1/transaction#1 · datum "690"
 </code></pre></div>
 </details>
 <h2 id="what-counts-as-a-finding">What counts as a finding<a class="headerlink" href="#what-counts-as-a-finding" title="Permanent link">&para;</a></h2>
@@ -2295,7 +2319,7 @@ null. Empty <code>PER04</code> next to a filled <code>PER03</code> is a finding 
 and column in front of the rule's text:</p>
 <details class="note">
 <summary>Details: the full message</summary>
-<div class="highlight"><pre><span></span><code>table "payments" row 0 column "payer_technical_contact_number": SNIP 2 · syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty · segment #10, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
+<div class="highlight"><pre><span></span><code>table "payments" row index 0 column "payer_technical_contact_number": SNIP 2 · syntax rule P0304 of PER is broken: PER03 and PER04 go together, and PER04 is missing or empty · segment #10, element 4 · at interchange#1/group#1/transaction#1/1000A#1 · datum ""
 </code></pre></div>
 </details>
 <h2 id="a-spec-that-cannot-keep-a-syntax-rule">A spec that cannot keep a syntax rule<a class="headerlink" href="#a-spec-that-cannot-keep-a-syntax-rule" title="Permanent link">&para;</a></h2>
@@ -2311,6 +2335,41 @@ reasons:</p>
 gives each one's remedy: add a column for the missing element, or remove the column or code that
 writes the other side (for a required rule, add a column for one of its elements). An exclusion is
 never refused this way.</p>
+<h2 id="when-the-edges-are-refused">When the edges are refused<a class="headerlink" href="#when-the-edges-are-refused" title="Permanent link">&para;</a></h2>
+<p>A table <code>edges</code> that you give with the tables is checked before any row is written. The first
+fault, in row order, of the first check that fails (the checks are listed below) is the whole
+report: nothing else is listed and <code>error.findings</code> is empty.
+Move the first service to claim 3, and leave the edges as read:</p>
+<div class="highlight"><pre><span></span><code><span class="n">edge_frames</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
+<span class="n">edge_frames</span><span class="p">[</span><span class="s2">"services"</span><span class="p">]</span> <span class="o">=</span> <span class="n">frames</span><span class="p">[</span><span class="s2">"services"</span><span class="p">]</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+    <span class="n">claim</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"row"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">then</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">))</span>
+<span class="p">)</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">oxedi</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">edge_frames</span><span class="p">,</span> <span class="n">envelope</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">spec</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">WriteError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="o">.</span><span class="n">findings</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>[]
+the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns): the edges from table "edges" row index 6 lead table "services" row index 0 to "claim" 1, but its column "claim" is 3: make them agree, or leave the column empty to take the edges' value
+</code></pre></div>
+<p>The edge says service 1 sits in claim 1, and the column says claim 3. To go on, make them agree, leave the column empty so it
+takes the edge's value, or leave the <code>edges</code> table out so the columns alone place the rows.</p>
+<p>The checks run in this order, and each reports its first fault:</p>
+<ol>
+<li>The table itself: a missing column, then per row an unknown loop, an unknown <code>kind</code>, an empty
+   cell, an ordinal below 1, a parent the spec does not allow, or an instance with two parents.</li>
+<li>The rows it names: an edge whose child row you give, with a parent row you do not. An edge
+   whose child row you do not give is not used, so you can drop rows and keep the edges you
+   read.</li>
+<li>The agreement: an edge chain that reaches a row's ancestor and disagrees with its reference
+   column.</li>
+</ol>
+<p>For example, an edge that names a claim row the table does not hold:</p>
+<div class="highlight"><pre><span></span><code>the edges table is refused at the first fault, in row order, of the first check that fails (its cells, the rows it names, the reference columns): table "edges" row index 7: column "parent_ordinal" names "2100"#9, but table "claims" has no row whose "row" is 9: give that row, drop the edge, or leave the edges table out
+</code></pre></div>
+<p>A row with its reference column and no edge writes as it is.</p>
 <h2 id="write-anyway">Write anyway<a class="headerlink" href="#write-anyway" title="Permanent link">&para;</a></h2>
 <p>With <code>allow_findings=True</code>, <code>write</code> returns <code>(data, findings)</code> instead of raising. Use it, for
 example, to produce invalid files for tests:</p>

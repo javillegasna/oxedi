@@ -2315,7 +2315,7 @@ layer keeps the library's reading (no <code>interchange</code> for such a file).
 </tr>
 <tr>
 <td><code>.to_dataframe()</code></td>
-<td><code>result.tables["services"].to_polars()</code> / <code>.to_pandas()</code> (<code>pip install "oxedi[polars]"</code> or <code>"oxedi[pandas]"</code>), joined to <code>claims</code> on <code>claim</code> and to <code>payments</code> on <code>payment</code></td>
+<td><code>result.tables["services"].to_polars()</code> / <code>.to_pandas()</code> (<code>pip install "oxedi[polars]"</code> or <code>"oxedi[pandas]"</code>), joined to <code>claims</code> on <code>claim</code> and to <code>payments</code> on <code>payment</code> (both hold the parent's <code>row</code>, counted from 1)</td>
 </tr>
 <tr>
 <td><code>.count_claims()</code></td>

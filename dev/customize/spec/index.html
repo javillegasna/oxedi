@@ -2518,7 +2518,7 @@ built-in spec:</p>
 <span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">spec</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">spec</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>Spec(name='835', loops=8, tables=5) 4
+<div class="highlight"><pre><span></span><code>Spec(name='835', loops=8, tables=6) 4
 </code></pre></div>
 <p><code>result.spec</code> is the spec that projected the tables: the one you gave, or the built-in one
 selected from the file's version.</p>
@@ -3107,7 +3107,7 @@ file back, so a written level that breaks either is a finding on its column.</p>
 <tr>
 <td><code>ref</code></td>
 <td>no</td>
-<td>The name of the column that tables below this one use to refer to a row of it. Defaults to the table's name; unique among tables.</td>
+<td>The name of the column that tables below this one use to refer to a row of it: it holds that row's <code>row</code>, the 1-based ordinal of its loop instance. Defaults to the table's name; unique among tables.</td>
 <td><code>TableDef::reference</code></td>
 </tr>
 <tr>
@@ -3138,8 +3138,13 @@ file back, so a written level that breaks either is a finding on its column.</p>
 </table>
 <p><code>repeat</code>, both required: <code>from</code> (position of the first group's first element) and <code>step</code>
 (elements per group). Both are at least 1.</p>
-<p>The names <code>row</code> and <code>segment</code> are reserved for columns and for <code>ref</code>. The rows of a table are
-built by <code>oxedi_core::project</code>.</p>
+<p>The names <code>row</code>, <code>loop</code> and <code>segment</code> are reserved for columns and for <code>ref</code>. A table without
+<code>segment</code> whose <code>loops</code> have several names gets a <code>loop</code> column after <code>row</code>, with the name of
+each row's anchor loop: ordinals count each loop name apart, so <code>row</code> and <code>loop</code> together tell
+its rows apart; no table may sit under such a table, since its reference column would hold
+an ordinal without its loop name. The name <code>edges</code> is
+reserved as a table name and as a <code>ref</code>: every spec lists the automatic <code>edges</code> table after the
+tables it declares. The rows of a table are built by <code>oxedi_core::project</code>.</p>
 <h3 id="tablesnamecolumnsname"><code>tables.&lt;name&gt;.columns.&lt;name&gt;</code><a class="headerlink" href="#tablesnamecolumnsname" title="Permanent link">&para;</a></h3>
 <p>A column has exactly one source: <code>element</code>, <code>group_element</code> or <code>segment_index</code>.</p>
 <table>

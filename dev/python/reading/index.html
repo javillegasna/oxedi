@@ -804,6 +804,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#follow-the-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow the edges
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2174,6 +2185,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#follow-the-edges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow the edges
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2251,7 +2273,7 @@ under the spec's own <code>GS08</code> is a diagnostic. <code>stream</code> and 
 <p>To share a file's tables without the patient's name, ids and dates, pass <code>mask=</code> to any of them.
 See <a href="../without-patient-data/">Sharing data without patient information</a>.</p>
 <h2 id="use-the-tables">Use the tables<a class="headerlink" href="#use-the-tables" title="Permanent link">&para;</a></h2>
-<p>Every parse gives the same five tables:</p>
+<p>Every parse gives the same five tables, and the <code>edges</code> table after them:</p>
 <table>
 <thead>
 <tr>
@@ -2286,6 +2308,11 @@ See <a href="../without-patient-data/">Sharing data without patient information<
 <td>provider-level adjustment</td>
 <td><code>payment</code></td>
 </tr>
+<tr>
+<td><code>edges</code></td>
+<td>loop instance that sits in another</td>
+<td>see <a href="#follow-the-edges">Follow the edges</a></td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -2307,9 +2334,9 @@ See <a href="../without-patient-data/">Sharing data without patient information<
 │ --- ┆ ---        ┆ ---           ┆ ---            │
 │ i64 ┆ binary     ┆ decimal[38,2] ┆ decimal[38,2]  │
 ╞═════╪════════════╪═══════════════╪════════════════╡
-│ 0   ┆ b"CLM1001" ┆ 300.00        ┆ 200.00         │
-│ 1   ┆ b"CLM1002" ┆ 700.00        ┆ 400.00         │
-│ 2   ┆ b"CLM2001" ┆ 150.00        ┆ 120.00         │
+│ 1   ┆ b"CLM1001" ┆ 300.00        ┆ 200.00         │
+│ 2   ┆ b"CLM1002" ┆ 700.00        ┆ 400.00         │
+│ 3   ┆ b"CLM2001" ┆ 150.00        ┆ 120.00         │
 └─────┴────────────┴───────────────┴────────────────┘
 </code></pre></div>
 </div>
@@ -2318,9 +2345,9 @@ See <a href="../without-patient-data/">Sharing data without patient information<
 <span class="nb">print</span><span class="p">(</span><span class="n">claims</span><span class="p">[[</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"claim_id"</span><span class="p">,</span> <span class="s2">"charge_amount"</span><span class="p">,</span> <span class="s2">"payment_amount"</span><span class="p">]]</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>   row    claim_id charge_amount payment_amount
-0    0  b'CLM1001'        300.00         200.00
-1    1  b'CLM1002'        700.00         400.00
-2    2  b'CLM2001'        150.00         120.00
+0    1  b'CLM1001'        300.00         200.00
+1    2  b'CLM1002'        700.00         400.00
+2    3  b'CLM2001'        150.00         120.00
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -2352,8 +2379,11 @@ without copying the data:</p>
 </code></pre></div>
 </details>
 <h3 id="join-a-child-table-to-its-parent">Join a child table to its parent<a class="headerlink" href="#join-a-child-table-to-its-parent" title="Permanent link">&para;</a></h3>
-<p><code>row</code> counts the rows of a table from 0. <code>payment</code>, <code>claim</code> and <code>service</code> hold the <code>row</code> of the
-parent. So a service joins to its claim on <code>services.claim = claims.row</code>:</p>
+<p><code>row</code> numbers the rows of a table from 1, counted from the start of the file. In a table of
+loops (<code>payments</code>, <code>claims</code>, <code>services</code>) it is the ordinal of the row's loop instance. In a table
+of segments (<code>adjustments</code>, <code>provider_adjustments</code>) it counts the table's rows, and <code>edges</code>
+lists no row of those tables. <code>payment</code>, <code>claim</code> and <code>service</code> hold the <code>row</code> of the parent. So a
+service joins to its claim on <code>services.claim = claims.row</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 
 <span class="n">claims</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
@@ -2372,6 +2402,70 @@ parent. So a service joins to its claim on <code>services.claim = claims.row</co
 │ CLM2001  ┆ 99212          ┆ 150.00         │
 └──────────┴────────────────┴────────────────┘
 </code></pre></div>
+<h3 id="follow-the-edges">Follow the edges<a class="headerlink" href="#follow-the-edges" title="Permanent link">&para;</a></h3>
+<p>The <code>edges</code> table lists every loop instance with the instance it sits in. It has one row per
+instance that has a parent, and it is always the last table.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>child_loop</code>, <code>child_ordinal</code></td>
+<td>the loop's name and the instance's ordinal (from 1, per loop name)</td>
+</tr>
+<tr>
+<td><code>parent_loop</code>, <code>parent_ordinal</code></td>
+<td>the same for the instance it sits in</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>how it sits there: <code>nesting</code></td>
+</tr>
+</tbody>
+</table>
+<p>An ordinal is the <code>row</code> of that instance in its table, so an edge and a reference column say the
+same thing. Edges also cover loops no table holds, such as <code>2000</code>, the header of a group of
+claims. This reads the services of each claim from the edges:</p>
+<div class="highlight"><pre><span></span><code><span class="n">edges</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"edges"</span><span class="p">]</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="n">edges</span> <span class="o">=</span> <span class="n">edges</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"child_loop"</span><span class="p">,</span> <span class="s2">"parent_loop"</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
+<span class="n">service_edges</span> <span class="o">=</span> <span class="n">edges</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"child_loop"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"2110"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"parent_loop"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"2100"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">service_edges</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"child_ordinal"</span><span class="p">,</span> <span class="s2">"parent_ordinal"</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌───────────────┬────────────────┐
+│ child_ordinal ┆ parent_ordinal │
+│ ---           ┆ ---            │
+│ i64           ┆ i64            │
+╞═══════════════╪════════════════╡
+│ 1             ┆ 1              │
+│ 2             ┆ 1              │
+│ 3             ┆ 2              │
+│ 4             ┆ 3              │
+└───────────────┴────────────────┘
+</code></pre></div>
+<p>Join the edges to <code>claims</code> and you get the same link as the <code>claim</code> column:</p>
+<div class="highlight"><pre><span></span><code><span class="n">linked</span> <span class="o">=</span> <span class="n">service_edges</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+    <span class="n">claims</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"row"</span><span class="p">,</span> <span class="s2">"claim_id"</span><span class="p">),</span> <span class="n">left_on</span><span class="o">=</span><span class="s2">"parent_ordinal"</span><span class="p">,</span> <span class="n">right_on</span><span class="o">=</span><span class="s2">"row"</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">linked</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"child_ordinal"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"claim_id"</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌───────────────┬──────────┐
+│ child_ordinal ┆ claim_id │
+│ ---           ┆ ---      │
+│ i64           ┆ str      │
+╞═══════════════╪══════════╡
+│ 1             ┆ CLM1001  │
+│ 2             ┆ CLM1001  │
+│ 3             ┆ CLM1002  │
+│ 4             ┆ CLM2001  │
+└───────────────┴──────────┘
+</code></pre></div>
+<p>Service 1 and service 2 sit in claim 1, service 3 in claim 2 and service 4 in claim 3. Loop
+names are text, so in Polars they are binary like every text column: cast them to compare. The
+mask hides no ordinal and no edge.</p>
 <h2 id="get-the-file-back-byte-for-byte">Get the file back byte for byte<a class="headerlink" href="#get-the-file-back-byte-for-byte" title="Permanent link">&para;</a></h2>
 <p>Nothing is dropped: every byte of the file belongs to exactly one segment. The document keeps
 them, so it returns the file exactly as it was read:</p>

@@ -1,8 +1,8 @@
 # The sandbox
 
 `make sandbox CMD="..."` runs a command over this checkout in a throwaway Docker container with no
-network, and gives back what it changed as a patch. Nothing is installed on the host but Docker
-and Python 3; the tools come from Nix, inside containers.
+network, and gives back what it changed as a patch. The host needs only Docker, git and Python 3;
+the tools come from Nix, inside containers.
 
 ```bash
 make sandbox CMD="make gates"                      # the default shell
@@ -41,7 +41,8 @@ that volume read-only at `/nix` and the environment sourced. Both images are pin
    root, tmpfs `/tmp` and `/work`, and limits on processes, memory and CPUs (`inside.sh`): it copies
    the tracked and untracked non-ignored files from `/src` to `/work`, runs the command there,
    then writes every change to those files, and every new non-ignored file, as a patch. The
-   checkout itself is never written.
+   checkout itself is never written, but the run can read all of it at `/src`, ignored files
+   included: keep secrets out of the checkout.
 
 The patch is printed with the line that applies it: `git -C <checkout> apply <patch>`. A second
 run of the same checkout while one runs is refused. No host secret, home directory or variable

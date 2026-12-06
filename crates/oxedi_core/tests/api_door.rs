@@ -7,15 +7,15 @@ use std::sync::Arc;
 
 use common::{NO_ISA_FIXTURE, all_files, load_fixture};
 use oxedi_core::api::{
-    BatchBy, Batches, ChosenSpec, DelimiterChoice, NamedTablesError, ReadOptions, SpecChoice,
-    TableSet, read, read_tables, read_tree,
+    BatchBy, Batches, ChosenSpec, DelimiterChoice, ReadOptions, SpecChoice, TableSet, read,
+    read_tables, read_tree,
 };
 use oxedi_core::{
     document::Document,
     engine::{Event, LoopEngine},
     mask::Mask,
     process::Processor,
-    spec::Spec,
+    spec::{NamedTablesError, Spec},
     spec_load::Builtin,
     tree::LoopTree,
     vocabulary::DateMode,

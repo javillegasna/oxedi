@@ -266,7 +266,6 @@ mod api_door {
     use oxedi_core::api::AutomaticTablesError;
     use oxedi_core::api::Batch;
     use oxedi_core::api::BatchBy;
-    use oxedi_core::api::BatchLoopError;
     use oxedi_core::api::Batches;
     use oxedi_core::api::BatchesError;
     use oxedi_core::api::Builtin;
@@ -282,8 +281,6 @@ mod api_door {
     use oxedi_core::api::ColumnData;
     use oxedi_core::api::ColumnSource;
     use oxedi_core::api::ColumnType;
-    use oxedi_core::api::Control;
-    use oxedi_core::api::ConvertError;
     use oxedi_core::api::DateMode;
     use oxedi_core::api::DelimiterChoice;
     use oxedi_core::api::DelimiterLength;
@@ -297,27 +294,22 @@ mod api_door {
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
     use oxedi_core::api::EnvelopeValueError;
-    use oxedi_core::api::FilePosition;
     use oxedi_core::api::Finding;
     use oxedi_core::api::FloatForDecimal;
     use oxedi_core::api::GroupCode;
     use oxedi_core::api::Identity;
     use oxedi_core::api::Invalid;
-    use oxedi_core::api::IsaError;
     use oxedi_core::api::Kit;
     use oxedi_core::api::KitOutput;
     use oxedi_core::api::KitReport;
     use oxedi_core::api::LeadingTrivia;
     use oxedi_core::api::Line;
     use oxedi_core::api::LoadedSpec;
-    use oxedi_core::api::LoopDef;
-    use oxedi_core::api::LoopId;
     use oxedi_core::api::LoopPath;
     use oxedi_core::api::LoopRef;
     use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
-    use oxedi_core::api::NamedTablesError;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;
     use oxedi_core::api::OtherTransaction;
@@ -340,20 +332,16 @@ mod api_door {
     use oxedi_core::api::Spec;
     use oxedi_core::api::SpecChoice;
     use oxedi_core::api::SpecError;
-    use oxedi_core::api::SpecPlace;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;
     use oxedi_core::api::TableSet;
     use oxedi_core::api::Tables;
     use oxedi_core::api::TimeUnit;
-    use oxedi_core::api::Tokenizer;
     use oxedi_core::api::UnknownColumn;
-    use oxedi_core::api::UnknownLevel;
     use oxedi_core::api::UnknownTable;
     use oxedi_core::api::UnknownVersion;
     use oxedi_core::api::Valid;
     use oxedi_core::api::Validation;
-    use oxedi_core::api::ValueOrigin;
     use oxedi_core::api::Version;
     use oxedi_core::api::WriteError;
     use oxedi_core::api::builtin;
@@ -384,9 +372,10 @@ mod api_door {
 }
 use oxedi_core::api::{
     Builtin, CaseFault, DateMode, Delimiters, Diagnostic, DocumentError, Envelope, Finding,
-    IsaError, LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownVersion,
-    Validation, Version, WriteError, validate,
+    LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownVersion, Validation,
+    Version, WriteError, validate,
 };
+use oxedi_core::delimiters::IsaError;
 use oxedi_core::spec::DeclaredVersion;
 use oxedi_core::spec_load::{SpecModel, merge_patch};
 

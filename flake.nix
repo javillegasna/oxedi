@@ -17,20 +17,25 @@
         extensions = toolchain.components; inherit targets;
       };
       browsers = pkgs.playwright-driver.browsers-chromium;
+      # pip-audit asks its own interpreter's pip about the environment; the wrapper gives it one
+      # without putting pip-audit's packages on every interpreter's path.
+      pip-audit = pkgs.writeShellScriptBin "pip-audit" ''
+        PYTHONPATH=${pkgs.python3Packages.pip}/${pkgs.python3.sitePackages} exec ${pkgs.pip-audit}/bin/pip-audit "$@"
+      '';
       shell = name: targets: extra: env: pkgs.mkShell ({
         inherit name;
         # python313 comes first, so `python3` is 3.13.
         packages = [
           (rust targets) pkgs.python313 pkgs.python311 pkgs.uv pkgs.gcc pkgs.git pkgs.gnumake
-          pkgs.cargo-deny pkgs.pip-audit
+          pkgs.cargo-deny pip-audit
         ] ++ extra;
         # Native wheels from PyPI load libstdc++ from here.
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
         UV_PYTHON_DOWNLOADS = "never";
         # The certificates TLS checks against, since the run image carries none; set by the hook,
-        # since nix print-dev-env leaves SSL_CERT_FILE out of the variables it prints. PYTHONPATH
-        # would carry pip-audit's packages into every interpreter and venv (pip-audit's wrapper
-        # sets its own), and the _PYTHON_* variables would retag the wheels maturin builds.
+        # since nix print-dev-env leaves SSL_CERT_FILE out of the variables it prints. The python
+        # setup hook's PYTHONPATH would reach every interpreter and venv, and its _PYTHON_*
+        # variables would retag the wheels maturin builds.
         shellHook = ''
           export SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt
           unset PYTHONPATH _PYTHON_HOST_PLATFORM _PYTHON_SYSCONFIGDATA_NAME

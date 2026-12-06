@@ -105,7 +105,6 @@ sequenceDiagram
   P->>E: finish (closes open loops)
   P-->>A: Tables and diagnostics (masked when a Mask is set)
   A-->>K: Reading (document, spec, tables, diagnostics)
-  Note over K: summarize runs over the Tables
 ```
 
 Each stage has one module. Look one up here:
@@ -131,7 +130,6 @@ Each stage has one module. Look one up here:
 | Balance | | `check/balance.rs` | Amounts that do not balance. |
 | Hierarchy | | `check/hierarchy.rs` | The ids and parent pointers of hierarchical levels against the nesting, checked as each level opens. |
 | Result | `Tables`, `Vec<Diagnostic>` | `column/`, `diagnostic/` | `Tables` are Arrow-shaped columns, each row pointing at the `row` of the table that encloses it. The `edges` table comes last and relates every loop instance that has a parent to its parent; its loop and kind columns are coded (`Coded`). |
-| Summaries | `summarize`, `Spec::summaries` | `summary/` | Computes the summaries the spec declares over the tables. |
 
 **The order inside `Processor::feed` is a contract.** Both consumers read the events alone, so the
 projector and the checker do not depend on each other. The checker's diagnostics come first in
@@ -267,7 +265,7 @@ flowchart LR
 The layers raise typed values (the rule, the place, the offending value) and never prose.
 `problem/` (`problem/mod.rs` lists its files) writes every `Display` and `Refusal::remedy`.
 `problem/shape/` gives each of the ten families (`Diagnostic`, `Finding`, `Refusal`,
-`WriteError`, `SpecError`, `DocumentError`, `KitError`, `SummaryError`, `MaskError`,
+`WriteError`, `SpecError`, `DocumentError`, `KitError`, `MaskError`,
 `CaseFault`) the trait `Problem`:
 
 - `kind` is the variant's name, a stable word.
@@ -316,7 +314,7 @@ flowchart BT
 | `oxedi/dictionary/005010.json` | Every segment the 835 uses beyond the envelope's, its elements and components, on the envelope; each element's and component's name, type, scale and lengths; no usage and no codes. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/transaction-set/005010/835.json` | The 835 transaction set, on the dictionary: each loop's parent and trigger, and each occurrence's segment and position. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/guide/005010/835/X221A1.json` | The X221A1 guide, on the transaction set: each loop's usage and maximum; each occurrence's usage, maximum, qualifier and element entries; the usage and codes of segment elements; the version; the balancing rules. | `Builtin` (`spec_load/builtin.rs`) |
-| `oxedi/views/005010/835/X221A1.json` | The tables, the summaries and the default table, on the guide; the top of the 5010 stack. | `Builtin` (`spec_load/builtin.rs`) |
+| `oxedi/views/005010/835/X221A1.json` | The tables and the default table, on the guide; the top of the 5010 stack. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/envelope/004010.json` | ISA11 type and codes, ISA12 codes, ST03 removed; an edition of the envelope that inherits the loops' `control`. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/dictionary/004010.json` | The segments and elements 4010 removes or adds; an edition of the dictionary. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/transaction-set/005010/837.json` | The 837P transaction set, on the dictionary (generated from pyx12's 837P map): loops under several parents, triggers that list codes. | `Builtin` (`spec_load/builtin.rs`) |
@@ -354,7 +352,7 @@ flowchart BT
 
 | Layer | Module | What it holds |
 |---|---|---|
-| Schema | `spec/` | The compiled spec: `Spec` and its index-based definitions, `LoopDef` (by `LoopId`), `SegmentDef`, `ElementDef`, `OccurrenceDef` (with an `ElementEntry` per narrowed element, its facets `Setting`s), `TableDef` with a `ColumnSource` per column, `BalanceRule` (with `Terms`, one side of it as a message names it), `Selector` (what selects a loop, an occurrence or a column's segment (`Where`), as a message names it, `spec/selector.rs`), `Summary` and `DeclaredVersion`. The occurrence a segment takes in a loop (`spec/occurrence_index.rs`). The columns of each table, known from the spec alone (`spec_schema`, `spec/schema.rs`). Where each column reads, compiled once with the spec (`spec/places.rs`), and what reading a file needs per loop and segment id, indexed from those places (`spec/read_index.rs`). `UnknownTable` and `UnknownColumn` (`spec/unknown.rs`). The choice of a spec by the version it declares (`Spec::select`, `spec/version.rs`). The tables of a `TableSet` (`Spec::tables_of`) and the automatic tables once derived, with their `AutomaticTablesError` (`spec/automatic.rs`). It keeps no JSON. |
+| Schema | `spec/` | The compiled spec: `Spec` and its index-based definitions, `LoopDef` (by `LoopId`), `SegmentDef`, `ElementDef`, `OccurrenceDef` (with an `ElementEntry` per narrowed element, its facets `Setting`s), `TableDef` with a `ColumnSource` per column, `BalanceRule` (with `Terms`, one side of it as a message names it), `Selector` (what selects a loop, an occurrence or a column's segment (`Where`), as a message names it, `spec/selector.rs`), `DeclaredVersion`. The occurrence a segment takes in a loop (`spec/occurrence_index.rs`). The columns of each table, known from the spec alone (`spec_schema`, `spec/schema.rs`). Where each column reads, compiled once with the spec (`spec/places.rs`), and what reading a file needs per loop and segment id, indexed from those places (`spec/read_index.rs`). `UnknownTable` and `UnknownColumn` (`spec/unknown.rs`). The choice of a spec by the version it declares (`Spec::select`, `spec/version.rs`). The tables of a `TableSet` (`Spec::tables_of`) and the automatic tables once derived, with their `AutomaticTablesError` (`spec/automatic.rs`). It keeps no JSON. |
 | Loading | `spec_load/` | What turns JSON into a `Spec`. The typed model (`SpecModel` and every `*Model`, `spec_load/model/`) and its strict reader (`spec_load/strict/`). The compile steps. The load errors (`SpecError` and the reasons it holds). `LoadedSpec` and the merge patch. The registry of built-in specs (`Builtin`, `Version`). The package identity and the stack of packages composed into one spec, each package checked to only narrow its bases (`spec_load/package/`). The conformance kit's manifest, read strictly (`spec_load/kit/`). The spec's closed words (`spec_load/vocabulary.rs`). |
 
 Two modules above `write` read packages for tools. `validate` (`validate::validate`) answers
@@ -423,11 +421,11 @@ Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel:
    - the place of each column (`places.rs`) and the read index built from the places
      (`spec/read_index.rs`);
    - balancing (`balance.rs`);
-   - the summaries and the default table (`summaries.rs`).
+   - the default table (`default_table.rs`).
 
    A step that refuses the model returns a `SpecError` that names where in the spec the fault is.
    The reasons it holds (`ControlError`, `VersionError`, `ElementDefError`, `SyntaxRuleError`,
-   `OccurrenceError`, `TableDefError`, `BalanceError`, `SummaryDefError`) are loading types too.
+   `OccurrenceError`, `TableDefError`, `BalanceError`) are loading types too.
 3. The result is the schema: index-based definitions, so the engine compares indices, never
    strings.
 
@@ -497,8 +495,7 @@ Core paths above are relative to `crates/oxedi_core/src/` unless they start with
 
 1. Start with a row in the object's `spec_object!` declaration in `spec_load/model/` (field, model
    type, presence word). For an element, add a field of `ElementModel` plus `ELEMENT_MODEL_KEYS`
-   (both in `spec_load/model/segments.rs`, pinned in `spec_load/tests/model.rs`). For a summary
-   operation, add a field of `SummaryKeys` and its model in `spec_load/model/rules.rs`.
+   (both in `spec_load/model/segments.rs`, pinned in `spec_load/tests/model.rs`).
 2. When the compiled spec keeps the key, add a field on its schema definition in `spec/`
    (`LoopDef` in `spec/loops.rs`, `TableDef` in `spec/tables.rs`, …).
 3. Compile it in `spec_load/build.rs` or `spec_load/compile.rs`.
@@ -533,7 +530,6 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 | Column source (`TableDef::column`, `ColumnSource`, `Repeat::holds`) | `Spec.column_source(table, column)` → `ElementSource`; `Spec.element_sources(table)`, `Spec.group_sources(table)` → `GroupSource` (`element_source.rs`) | — | — |
 | Diagnostics (`Diagnostic`) | `Result.diagnostics`, `Diagnostic.kind`, `.rule`, `.datum`, `Diagnostic.external` (`diagnostic.rs`) | `table_name := 'diagnostics'` (`diagnostics/`, reading `Problem`) | `View.diagnostics` (`DiagnosticView`, from `Problem::record`) |
 | Segments (`Document`, `Segment`) | `Result.document[i]`, `Segment.element(position, component)`, `Segment.has(...)` over `Segment::component` (`document.rs`) | — | `View.segments` (`SegmentView`) |
-| Summaries (`summarize`, `Spec::summaries`) | `Result.summary(name)` (`native.rs`) | — | — |
 | Delimiters (`Delimiters`) | `Delimiters` | — | `View.delimiters` (`DelimitersView`) |
 | Loop tree (`LoopTree`) | — | — | `View.nodes` (`NodeView`, from `api::read_tree`) |
 | Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) | the page's mask switch (`mask_key`) |
@@ -623,7 +619,6 @@ Internal words used in the code. X12 and payment terms for users are in
 | origin | Which validator produced a diagnostic (`oxedi`, or for example `pyx12`). | `Rule::External` |
 | balancing | Amounts that must add up inside a loop instance (charge − payment = adjustments). | `spec/balance_rule.rs`, `spec_load/balance.rs`, `check/balance.rs` |
 | vocabulary | The closed words a typed value is written as (`Vocabulary`), one table each; `Phi`, `DateMode` and `Pick` live with the trait. | `vocabulary/`, `spec_load/vocabulary.rs` |
-| summary | A named figure the spec declares over its tables (a count, a distinct count, a sum, the fields of one row); `summarize` computes it. | `spec_load/summaries.rs`, `summary/` |
 | PHI / mask / phi seed | Patient-data columns flagged in the spec (`Phi`); a keyed digest replaces them; the seed column keys the date shift. User docs say "patient data". | `vocabulary/` (`Phi`), `mask/`, `spec_load/phi.rs`, `project/mask.rs` |
 | write plan | Where each written loop instance and element value comes from; built from the columns' places at the start of each write. | `write/plan.rs`, `write/build.rs` |
 | problem | What every error, diagnostic, finding or refusal is: a `kind`, a `place` and a text, and for some families a `detail`, read as one `ProblemRecord` (`Problem`). | `problem/shape/` |
@@ -641,5 +636,5 @@ Internal words used in the code. X12 and payment terms for users are in
 | `IsaError::datum`, `IsaError::skipped`, `IsaError::ISA_LEN` | The bytes an unreadable ISA is about, how many bytes precede it, and the most a truncated one keeps; Python's pyx12 adapter and the DuckDB `diagnostics` table share them. | `delimiters/` |
 | `parse_dt`, `parse_n`, `parse_r`, `parse_tm` | Parsers named after the X12 data types DT, N, R and TM. | `value/parse.rs` |
 | `LengthRange` | The lengths an element allows, the check against them and the text a message spells them as (`2 to 5`, `at least 2`, `at most 5`, `any length`). | `value/length.rs` |
-| `decimal_display`, `date_display`, `time_display`; `decimal_element`, `date_element`, `time_element`, `ElementTextError` | Decimals, dates and times as text: the display form tables, summaries and messages show (`12.50`, `2024-02-29`, `01:01:01`), and the element form the writer emits (`12.5`, `20240229`, `010101`) or why an element cannot hold the value. | `value/format.rs` |
+| `decimal_display`, `date_display`, `time_display`; `decimal_element`, `date_element`, `time_element`, `ElementTextError` | Decimals, dates and times as text: the display form tables and messages show (`12.50`, `2024-02-29`, `01:01:01`), and the element form the writer emits (`12.5`, `20240229`, `010101`) or why an element cannot hold the value. | `value/format.rs` |
 | fixture / sample / golden | Synthetic test file / anonymized real file / generated expected output. | `crates/oxedi_core/tests/` |

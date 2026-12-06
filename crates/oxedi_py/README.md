@@ -36,12 +36,14 @@ See [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) for reading with `read
 
 ```python
 import oxedi
+import polars as pl
 
 result = oxedi.parse_file("remittance.835")      # or oxedi.parse(data) from bytes
 
 claims = result.tables["claims"].to_polars()     # or .to_pandas()
-print(result.summary("count_claims"), result.summary("sum_payments"))  # a sum is a Decimal
-print(result.summary("payer")["name"], result.summary("payee")["name"])
+payments = result.tables["payments"].to_polars().with_columns(pl.col(pl.Binary).cast(pl.String))
+print(claims.height, payments["total_payment_amount"].sum())  # a sum is a Decimal
+print(payments["payer_name"][0], payments["payee_name"][0])
 
 for diagnostic in result.diagnostics:            # problems come back as data
     print(diagnostic)

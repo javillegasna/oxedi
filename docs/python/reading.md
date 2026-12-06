@@ -11,8 +11,13 @@ import oxedi
 
 result = oxedi.parse_file("remittance.835")   # or oxedi.parse(data) from bytes
 
-print(result.summary("count_claims"), result.summary("sum_payments"))  # a sum is a Decimal
-print(result.summary("payer")["name"], result.summary("payee")["name"])
+import polars as pl
+
+claims = result.tables["claims"].to_polars()
+payments = result.tables["payments"].to_polars().with_columns(pl.col(pl.Binary).cast(pl.String))
+
+print(claims.height, payments["total_payment_amount"].sum())  # a sum is a Decimal
+print(payments["payer_name"][0], payments["payee_name"][0])
 ```
 
 ```text
@@ -20,13 +25,12 @@ print(result.summary("payer")["name"], result.summary("payee")["name"])
 ACME HEALTH PLAN SUNRISE CLINIC
 ```
 
-`result.summary("payer")` and `result.summary("payee")` are dicts of text values: `name`, `identification_code`,
-`address`, `city`, `state` and `zip_code`.
+A count is the height of a table, and a sum is the `sum()` of a column. The payer and the payee are the
+`payer_*` and `payee_*` columns of `payments`: `name`, `id`, `address`, `city`, `state` and `zip`.
 
 !!! note "Files with more than one payment"
-    `summary("payer")` and `summary("payee")` are `None` when the file has no such party. They raise
-    `ValueError` when `payments` has more than one row. Read the `payer_*` and `payee_*`
-    columns of `payments` instead.
+    `payments` has one row per payment, each with its own payer and payee columns. A file with no
+    payer or payee loop holds nulls in them.
 
 !!! warning "A file that is not an 835"
     A file that is not an 835 at all raises `oxedi.ParseError`, for example one that does not

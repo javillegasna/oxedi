@@ -97,6 +97,21 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- **Breaking:** summaries are removed. `Result.summary(name)` is gone, and a spec that declares
+  `summaries` fails to load with an error that names the key. Read the table instead: the rows of
+  `claims` (`claims.height` in Polars), `claims["patient_id"].drop_nulls().n_unique()` for the
+  patients, `payments["total_payment_amount"].sum()` for the payments (a `Decimal`), and the
+  `payer_*` and `payee_*` columns of `payments`. `oxedi.edi_835_parser` keeps `count_claims()`,
+  `count_patients()`, `sum_payments()`, `payer` and `payee`.
+- **Breaking:** Rust: the `summary` module (`summarize`, `SummaryError`, `SummaryErrorClass`,
+  `SummaryValue`), `Summary`, `Spec::summaries`, `Spec::summary`, the `Summary*Model` types of
+  `spec_load` and `SummaryDefError` are removed.
+- **Breaking:** Rust: `Segment::write_to` and `SegmentWriteError` are removed; `write` writes a
+  file from tables.
+- **Breaking:** Rust: `oxedi_core::api` no longer exports `BatchLoopError`, `Control`,
+  `ConvertError`, `FilePosition`, `IsaError`, `LoopDef`, `LoopId`, `NamedTablesError`,
+  `SpecPlace`, `Tokenizer`, `UnknownLevel` and `ValueOrigin`; they stay public at their own
+  modules.
 - **Breaking:** a custom spec whose loop is named `row`, `loop`, `segment` or `edges` and repeats (or
   is a top-level loop) is refused at load: the automatic table of that loop and its reference column
   would take the name of an automatic column or of the `edges` table. Rename the loop.

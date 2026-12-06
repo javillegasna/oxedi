@@ -7,7 +7,7 @@ side. Every other change is in the
 
 | If your 0.6 code | In 0.7 |
 |---|---|
-| calls `count_claims()`, `count_patients()`, `sum_payments()`, `payer` or `payee` | [`result.summary("count_claims")`](#summaries-are-read-by-name) |
+| calls `count_claims()`, `count_patients()`, `sum_payments()`, `payer` or `payee` | [a query on the tables](#counts-sums-payer-and-payee-are-read-from-the-tables) |
 | gives `Mask` `dates="shift"` (or another text) | [`dates=oxedi.DateMode.SHIFT`](#mask-dates-are-a-datemode) |
 | passes `None` to `spec`, `delimiters`, `by` or an `Envelope` field | [leave the argument out](#none-is-no-longer-the-default) |
 | writes its own spec or patch with `"required"` or an occurrence's `codes` | [`"usage"` and `elements`](#your-own-specs-usage-and-elements) |
@@ -31,9 +31,9 @@ envelope = oxedi.Envelope(
 )
 ```
 
-## Summaries are read by name
+## Counts, sums, payer and payee are read from the tables
 
-The spec declares its summaries, and `result.summary(name)` reads any of them.
+`Result` has no `count_claims()` or `payer`: read the tables.
 
 Before (0.6):
 
@@ -43,16 +43,20 @@ result.count_claims()
 result.payer["name"]
 ```
 
-Now (0.7):
+Now:
 
 ```python
+import polars as pl
+
 result = oxedi.parse(data)
-result.summary("count_claims")
-result.summary("payer")["name"]
+claims = result.tables["claims"].to_polars()
+payments = result.tables["payments"].to_polars().with_columns(pl.col(pl.Binary).cast(pl.String))
+claims.height
+payments["payer_name"][0]
 ```
 
-A spec patch that removes a table or column a summary reads must remove that summary too (set it
-to `None`); otherwise `Spec.patch` raises `SpecError` naming the summary.
+`claims["patient_id"].drop_nulls().n_unique()` counts the patients, and
+`payments["total_payment_amount"].sum()` adds the payments as a `Decimal`.
 
 ## `Mask` dates are a `DateMode`
 

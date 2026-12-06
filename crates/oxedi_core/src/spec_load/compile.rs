@@ -32,14 +32,16 @@ pub(super) fn compile_tables(
 
 /// Refuses a table under a table anchored on loops of several names: the
 /// ordinals of such a table's rows count each name apart, so the reference
-/// column of a table below could not tell its rows apart. A table further
-/// down sits under a table that this refuses, so each table's parent alone
-/// is checked: one look per table.
+/// column of a table below could not tell its rows apart. Every table above
+/// is checked, not the parent alone: the tables above a table whose anchors
+/// sit under several parents need not be one chain, so one of them may sit
+/// above no other table that this checks.
 fn check_parents_of_one_name(spec: &Spec, tables: &[TableDef]) -> Result<(), SpecError> {
     let refused = tables.iter().find_map(|table| {
-        let parent = tables.get(table.parent?)?;
-        spec.anchors_several_names(parent)
-            .then_some((table, parent))
+        (table.ancestors.iter())
+            .filter_map(|&above| tables.get(above))
+            .find(|above| spec.anchors_several_names(above))
+            .map(|parent| (table, parent))
     });
     let Some((table, parent)) = refused else {
         return Ok(());
@@ -356,10 +358,11 @@ fn check_references(tables: &[TableDef]) -> Result<(), SpecError> {
 }
 
 /// The tables above any anchor of `table`, each once, outermost first: each
-/// chain of loops is walked up from its anchor with the distance of every
-/// loop, a table keeps its largest distance, and the tables run by that
-/// distance, largest first, ties by index. Within one chain the order is the
-/// chain's own; the chains of several parents merge into one list.
+/// chain of loops is walked up from its anchor, a table's distance is the
+/// number of tables met before it on the chain, a table keeps its largest
+/// distance, and the tables run by that distance, largest first, ties by
+/// index. Counting tables, not loops, keeps the order of any one chain, so a
+/// table above another on some chain comes before it.
 fn tables_above(spec: &Spec, anchored: &[Option<usize>], table: &TableDef) -> Vec<usize> {
     let start = |anchor: LoopId| match table.segment {
         Some(_) => Some(anchor),
@@ -368,8 +371,9 @@ fn tables_above(spec: &Spec, anchored: &[Option<usize>], table: &TableDef) -> Ve
     let mut found: Vec<(usize, usize)> = (table.loops.iter())
         .flat_map(|&anchor| {
             std::iter::successors(start(anchor), |&id| spec.get(id).parent)
+                .filter_map(|id| anchored[id.index()])
                 .enumerate()
-                .filter_map(|(distance, id)| anchored[id.index()].map(|owner| (owner, distance)))
+                .map(|(distance, owner)| (owner, distance))
         })
         .collect();
     // Grouped by table, its largest distance first, so the dedup keeps it.

@@ -138,6 +138,25 @@ fn a_table_whose_anchors_sit_under_different_tables_refers_to_each() {
 }
 
 #[test]
+fn a_table_above_of_several_names_is_refused_when_it_is_not_the_parent() {
+    // `x` sits under `b` through `C` and under `d` through `D`: `d` is its
+    // parent, and `b`, anchored on `B` and `E`, is above it on one chain only.
+    let json = with_tables(
+        r#"{"b":{"loops":["B","E"]},"d":{"loops":["D"]},"x":{"loops":["C","D"],"segment":"XX"}}"#,
+    )
+    .replace(
+        r#""D":"#,
+        r#""E":{"parent":"A","trigger":{"segment":"EE"}},"D":"#,
+    );
+    let err = Spec::from_json(&json).unwrap_err();
+    assert!(
+        matches!(&err, SpecError::BadTable { table, column: None, reason: TableDefError::ParentOfSeveralNames { parent, loops } }
+            if table == "x" && parent == "b" && *loops == ["B", "E"]),
+        "{err:?}"
+    );
+}
+
+#[test]
 fn element_definitions_are_found_by_segment_position_and_component() {
     let spec = Spec::from_json(TABLED).unwrap();
     assert_eq!(spec.element_def(b"BB", 2, None).unwrap().name, "amount");

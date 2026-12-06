@@ -103,7 +103,10 @@ use crate::diagnostic::{Diagnostic, locate};
 use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::{LoopDef, LoopId, OccurrenceDef, OccurrenceId, Spec, TableKind, UnknownTable};
+use crate::spec::{
+    AutomaticTablesError, LoopDef, LoopId, OccurrenceDef, OccurrenceId, Reads, Spec, TableDef,
+    TableKind, TableSet, UnknownTable,
+};
 
 use carry::{Carried, carried};
 use check::Checked;
@@ -116,6 +119,11 @@ use row::{Row, TableState};
 #[derive(Debug, Clone)]
 pub struct Projector<'s> {
     spec: &'s Spec,
+    /// The tables the projector fills, those of a set of the spec; the
+    /// states of `tables` are parallel to it.
+    defs: &'s [TableDef],
+    /// What reading `defs` needs per loop and per segment id.
+    reads: Reads<'s>,
     separator: u8,
     tables: Vec<TableState>,
     /// Per segment id: the element checks of the segment when it is captured.
@@ -137,28 +145,51 @@ pub struct Projector<'s> {
     datums: Option<mask::DatumMask<'s>>,
     /// The loop instances open at this point of the stream, outermost first.
     open: OpenInstances,
-    /// The index of the `edges` table in [`Spec::tables`], when the spec has one.
+    /// The index of the `edges` table in `defs`, when the spec has one.
     edges: Option<usize>,
 }
 
 impl<'s> Projector<'s> {
-    /// A projector at the root with empty tables. `delimiters` gives the
-    /// component separator, which an element read as one text keeps.
+    /// A projector at the root with empty tables: the declared tables and
+    /// `edges`. `delimiters` gives the component separator, which an element
+    /// read as one text keeps.
     pub fn new(spec: &'s Spec, delimiters: &Delimiters) -> Self {
+        Self::build(spec, delimiters, spec.tables(), spec.declared_reads())
+    }
+
+    /// A projector that fills the tables of `set`, as [`Spec::tables_of`]
+    /// gives them; [`TableSet::All`] derives the automatic tables the first
+    /// time, and why they cannot be derived is an [`AutomaticTablesError`].
+    pub fn with_set(
+        spec: &'s Spec,
+        delimiters: &Delimiters,
+        set: TableSet,
+    ) -> Result<Self, AutomaticTablesError> {
+        let defs = spec.tables_of(set)?;
+        Ok(Self::build(spec, delimiters, defs, spec.reads_for(set)?))
+    }
+
+    /// A projector over the tables `defs`, which `reads` indexes.
+    fn build(
+        spec: &'s Spec,
+        delimiters: &Delimiters,
+        defs: &'s [TableDef],
+        reads: Reads<'s>,
+    ) -> Self {
         // Only a segment some loop can capture is checked, so the checks are
         // those of the defined segments the loops capture, each once: a
         // dictionary shared by several transaction sets defines more.
         let mut checks = Checks::default();
         for id in spec.loops().iter().flat_map(LoopDef::captured_ids) {
             if let Some(def) = spec.segment(id) {
-                checks.insert_with(id, || SegmentCheck::new(spec, id, def));
+                checks.insert_with(id, || SegmentCheck::new(reads, id, def));
             }
         }
         let loops = loop_names(spec);
-        let mut tables = Vec::with_capacity(spec.tables().len());
-        for (index, def) in spec.tables().iter().enumerate() {
+        let mut tables = Vec::with_capacity(defs.len());
+        for def in defs {
             let carried = if def.segment.is_none() {
-                carried(spec.places(index))
+                carried(&def.places)
             } else {
                 Vec::new()
             };
@@ -179,12 +210,11 @@ impl<'s> Projector<'s> {
                 table,
             });
         }
-        let edges = spec
-            .tables()
-            .iter()
-            .position(|def| def.kind == TableKind::Edges);
+        let edges = defs.iter().position(|def| def.kind == TableKind::Edges);
         Self {
             spec,
+            defs,
+            reads,
             separator: delimiters.component,
             tables,
             checks,
@@ -217,7 +247,7 @@ impl<'s> Projector<'s> {
             spec.require_table(name)?;
         }
         let mut projector = Self::new(spec, delimiters);
-        for (state, def) in projector.tables.iter_mut().zip(spec.tables()) {
+        for (state, def) in projector.tables.iter_mut().zip(projector.defs) {
             state.kept = names.contains(&def.name.as_str());
             state.collect = state.kept;
         }
@@ -328,7 +358,9 @@ impl<'s> Projector<'s> {
             .map(|found| &spec.get(id).occurrences[found.index()])
             .filter(|occurrence| !occurrence.elements.is_empty());
         self.check(checks.get(segment.id), segment, &mut joined);
-        self.fill(spec.reads().watchers(id, segment.id), segment, &mut joined);
+        for index in self.reads.each() {
+            self.fill(index.watchers(id, segment.id), segment, &mut joined);
+        }
         self.checks = checks;
         self.segment_rows(id, segment, &mut joined);
         self.joined = joined;

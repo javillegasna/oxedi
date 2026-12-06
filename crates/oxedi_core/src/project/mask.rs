@@ -234,8 +234,7 @@ impl<'s> Projector<'s> {
     /// [`Projector::with_tables`] that declares a seed column still reads
     /// its rows, so the tables below it shift as in a full projection.
     pub fn with_mask(mut self, mask: &'s Mask) -> Self {
-        let spec = self.spec;
-        let defs = spec.tables();
+        let (spec, defs) = (self.spec, self.defs);
         for (index, (state, def)) in self.tables.iter_mut().zip(defs).enumerate() {
             state.masked = (0..def.columns.len()).any(|column| def.phi(column).is_some());
             if mask.dates() == DateMode::Shift && def.phi_seed().is_some() {
@@ -285,25 +284,32 @@ impl<'s> Projector<'s> {
         let Some(mask) = self.mask else {
             return;
         };
-        let def = &self.spec.tables()[index];
+        let def = &self.defs[index];
         let shift = match mask.dates() {
             DateMode::Shift => self.seed(index, row).map(|seed| mask.shift_days(seed)),
             DateMode::Year | DateMode::Keep => None,
         };
         let Row { cells, bytes, .. } = row;
         for (column, slot) in cells.iter_mut().enumerate() {
-            match (def.phi(column), *slot) {
-                (Some(kind @ (Phi::Name | Phi::Id)), Slot::Bytes(start, end)) if end > start => {
+            let Some(kind) = def.phi(column) else {
+                continue;
+            };
+            *slot = match (kind, *slot) {
+                (Phi::Name | Phi::Id, Slot::Bytes(start, end)) if end > start => {
                     let token = mask.text(kind, bytes.get(start..end).unwrap_or_default());
                     let from = bytes.len();
                     bytes.extend_from_slice(&token);
-                    *slot = Slot::Bytes(from, bytes.len());
+                    Slot::Bytes(from, bytes.len())
                 }
-                (Some(Phi::Date), Slot::Date(days)) => {
-                    *slot = masked_date(mask.dates(), days, shift).map_or(Slot::Null, Slot::Date);
+                (Phi::Date, Slot::Date(days)) => {
+                    masked_date(mask.dates(), days, shift).map_or(Slot::Null, Slot::Date)
                 }
-                _ => {}
-            }
+                // Text that is empty or not masked by its kind stays, and so
+                // does a cell with no value; a flagged cell of any other
+                // type holds no value its kind can mask, so it is emptied.
+                (_, kept @ (Slot::Bytes(..) | Slot::Unset | Slot::Null)) => kept,
+                (_, Slot::Int(_) | Slot::Decimal(_) | Slot::Date(_) | Slot::Time(_)) => Slot::Null,
+            };
         }
     }
 

@@ -84,7 +84,7 @@ pub(crate) use occurrences::element_def;
 pub(crate) use places::{
     ColumnPlace, LoopRead, OccurrencePlace, Reading, Relation, Target, Unplaced,
 };
-pub(crate) use read_index::{ReadIndex, ReadTarget, Watcher};
+pub(crate) use read_index::{ReadIndex, ReadTarget, Reads, Watcher};
 pub(crate) use rule::ElementRule;
 pub(crate) use schema::column_type;
 pub(crate) use version::chosen;
@@ -94,6 +94,17 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use crate::segment::Segment;
+
+/// Every table of a spec once the automatic ones are derived, with what
+/// reading the automatic ones needs.
+#[derive(Debug, Clone)]
+pub(crate) struct Every {
+    /// [`Spec::tables`], then the automatic tables.
+    tables: Vec<TableDef>,
+    /// What reading the automatic tables needs; the declared ones are read
+    /// through [`Spec::reads`].
+    reads: ReadIndex,
+}
 
 /// A loaded, validated loop structure.
 #[derive(Debug, Clone)]
@@ -112,10 +123,10 @@ pub struct Spec {
     pub(crate) tables: Vec<TableDef>,
     /// Derives the automatic tables, linked after `tables`; the loader sets it.
     pub(crate) derive: Derive,
-    /// `tables` then the automatic tables, derived the first time every
-    /// table is asked for and kept.
-    pub(crate) every: OnceLock<Result<Vec<TableDef>, AutomaticTablesError>>,
-    /// What reading a file needs per loop and per segment id.
+    /// `tables` then the automatic tables, with what reading the automatic
+    /// ones needs, derived the first time every table is asked for and kept.
+    pub(crate) every: OnceLock<Result<Every, AutomaticTablesError>>,
+    /// What reading the tables of `tables` needs per loop and per segment id.
     pub(crate) reads: ReadIndex,
     pub(crate) balancing: Vec<BalanceRule>,
     pub(crate) summaries: Vec<(String, Summary)>,
@@ -235,11 +246,34 @@ impl Spec {
         let TableSet::All = set else {
             return Ok(&self.tables);
         };
+        Ok(&self.every()?.tables)
+    }
+
+    /// Every table and the read index of the automatic ones, derived the
+    /// first time they are asked for.
+    fn every(&self) -> Result<&Every, AutomaticTablesError> {
         let every = self.every.get_or_init(|| {
             let automatic = (self.derive)(self)?;
-            Ok(self.tables.iter().cloned().chain(automatic).collect())
+            let tables: Vec<TableDef> = self.tables.iter().cloned().chain(automatic).collect();
+            let reads = ReadIndex::build(self, &tables, self.tables.len());
+            Ok(Every { tables, reads })
         });
-        every.as_deref().map_err(Clone::clone)
+        every.as_ref().map_err(Clone::clone)
+    }
+
+    /// What reading the tables of [`Spec::tables`] needs.
+    pub(crate) fn declared_reads(&self) -> Reads<'_> {
+        Reads::new(&self.reads, None)
+    }
+
+    /// What reading the tables of `set` needs, deriving the automatic tables
+    /// as [`Spec::tables_of`] does.
+    pub(crate) fn reads_for(&self, set: TableSet) -> Result<Reads<'_>, AutomaticTablesError> {
+        let automatic = match set {
+            TableSet::Declared => None,
+            TableSet::All => Some(&self.every()?.reads),
+        };
+        Ok(Reads::new(&self.reads, automatic))
     }
 
     /// The automatic tables, in name order, as [`Spec::tables_of`] derives
@@ -266,7 +300,7 @@ impl Spec {
     /// names a table.
     pub(crate) fn table_def(&self, index: usize) -> &TableDef {
         match self.every.get() {
-            Some(Ok(every)) => &every[index],
+            Some(Ok(every)) => &every.tables[index],
             Some(Err(_)) | None => &self.tables[index],
         }
     }

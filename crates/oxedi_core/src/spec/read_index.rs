@@ -73,8 +73,9 @@ pub(crate) struct ReadIndex {
 }
 
 impl ReadIndex {
-    /// The index of `spec`, whose places are compiled.
-    pub(crate) fn build(spec: &Spec) -> Self {
+    /// The index of the tables of `tables` from 0-based index `from` on,
+    /// whose places are compiled; a table keeps its index in `tables`.
+    pub(crate) fn build(spec: &Spec, tables: &[TableDef], from: usize) -> Self {
         let loops = spec.loops().len();
         let mut index = Self {
             anchored: vec![None; loops],
@@ -83,9 +84,9 @@ impl ReadIndex {
             read: IdMap::default(),
             watchers: IdMap::default(),
         };
-        for (at, table) in spec.tables().iter().enumerate() {
+        for (at, table) in tables.iter().enumerate().skip(from) {
             index.add_loops(at, table);
-            index.add_resets(spec, at);
+            index.add_resets(at, table);
             index.add_marks(spec, table);
             index.add_watchers(spec, at, table);
         }
@@ -104,8 +105,8 @@ impl ReadIndex {
 
     /// Records the loops whose opening resets a carried value of table `at`.
     /// An `Above` column reads the copies of its one named loop.
-    fn add_resets(&mut self, spec: &Spec, at: usize) {
-        for (slot, reads) in spec.places(at).iter().filter_map(|p| p.reading.above()) {
+    fn add_resets(&mut self, at: usize, table: &TableDef) {
+        for (slot, reads) in table.places.iter().filter_map(|p| p.reading.above()) {
             for read in reads {
                 self.resets[read.loop_id.index()].push((at, slot));
             }
@@ -132,8 +133,7 @@ impl ReadIndex {
             return;
         }
         let loops = spec.loops().len();
-        for (column, (place, (_, source))) in spec.places(at).iter().zip(&table.columns).enumerate()
-        {
+        for (column, (place, (_, source))) in table.places.iter().zip(&table.columns).enumerate() {
             let (
                 Reading::Watch { relation, reads },
                 Some((segment, conditions, pick)),
@@ -225,8 +225,38 @@ fn source_read(source: &ColumnSource) -> Option<(&[u8], &Conditions, Pick)> {
     }
 }
 
+/// The read indexes a projector consults: the declared tables', and the
+/// automatic tables' when it fills them.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Reads<'s> {
+    declared: &'s ReadIndex,
+    automatic: Option<&'s ReadIndex>,
+}
+
+impl<'s> Reads<'s> {
+    pub(super) fn new(declared: &'s ReadIndex, automatic: Option<&'s ReadIndex>) -> Self {
+        Self {
+            declared,
+            automatic,
+        }
+    }
+
+    /// Each index, the declared tables' first.
+    pub(crate) fn each(self) -> impl Iterator<Item = &'s ReadIndex> {
+        std::iter::once(self.declared).chain(self.automatic)
+    }
+
+    /// Whether a column of either index reads `element` (1-based), or its
+    /// 1-based `component`, of the segments with `id`.
+    pub(crate) fn is_read(self, id: &[u8], element: usize, component: Option<usize>) -> bool {
+        let read = |index: &ReadIndex| index.is_read(id, element, component);
+        read(self.declared) || self.automatic.is_some_and(read)
+    }
+}
+
 impl Spec {
-    /// What reading a file needs from the spec per loop and per segment id.
+    /// What reading the tables of [`Spec::tables`] needs per loop and per
+    /// segment id.
     pub(crate) fn reads(&self) -> &ReadIndex {
         &self.reads
     }

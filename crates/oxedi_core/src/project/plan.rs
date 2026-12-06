@@ -1,7 +1,7 @@
 //! The element checks and syntax rule tests each projector builds once from
 //! the spec's segment definitions, with the read marks of the spec's index.
 
-use crate::spec::{ElementDef, IdMap, SegmentDef, Spec, SyntaxRule, SyntaxTest};
+use crate::spec::{ElementDef, IdMap, Reads, SegmentDef, SyntaxRule, SyntaxTest};
 use crate::value::ColumnType;
 
 /// One value the check visits: a simple element, or one declared component.
@@ -43,9 +43,9 @@ pub(super) struct ElementCheck<'s> {
 
 impl<'s> ElementCheck<'s> {
     /// The check of the element at `position` of segment `id`, whose leaves
-    /// are marked read from the spec's index.
-    pub(super) fn new(spec: &Spec, id: &[u8], position: usize, def: &'s ElementDef) -> Self {
-        let read = |component| spec.reads().is_read(id, position, component);
+    /// are marked read from the projector's indexes.
+    pub(super) fn new(reads: Reads<'_>, id: &[u8], position: usize, def: &'s ElementDef) -> Self {
+        let read = |component| reads.is_read(id, position, component);
         let leaves = if def.composite.is_empty() {
             vec![LeafCheck::new(None, def, read(None))]
         } else {
@@ -80,12 +80,12 @@ pub(super) struct SegmentCheck<'s> {
 
 impl<'s> SegmentCheck<'s> {
     /// The checks of segment `id`, defined by `def`.
-    pub(super) fn new(spec: &Spec, id: &[u8], def: &'s SegmentDef) -> Self {
+    pub(super) fn new(reads: Reads<'_>, id: &[u8], def: &'s SegmentDef) -> Self {
         Self {
             elements: def
                 .elements
                 .iter()
-                .map(|(&position, element)| ElementCheck::new(spec, id, position, element))
+                .map(|(&position, element)| ElementCheck::new(reads, id, position, element))
                 .collect(),
             rules: def
                 .syntax

@@ -69,7 +69,8 @@ pub(super) fn carried(places: &[ColumnPlace]) -> Vec<Carried> {
 impl Projector<'_> {
     /// Forgets the values read from loop `id`: an instance of it opens.
     pub(super) fn reset_carried(&mut self, id: LoopId) {
-        for &(table, at) in self.spec.reads().resets(id) {
+        let resets = self.reads.each().flat_map(|reads| reads.resets(id));
+        for &(table, at) in resets {
             if let Some(carried) = self
                 .tables
                 .get_mut(table)

@@ -368,7 +368,7 @@ fn compile_place_section(build: &mut Build<'_>) -> Result<(), SpecError> {
 }
 
 fn index_reads(build: &mut Build<'_>) -> Result<(), SpecError> {
-    build.spec.reads = ReadIndex::build(&build.spec);
+    build.spec.reads = ReadIndex::build(&build.spec, build.spec.tables(), 0);
     Ok(())
 }
 

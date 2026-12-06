@@ -122,7 +122,7 @@ Each stage has one module. Look one up here:
 | Instance | `Instance`, `InstanceId` | `engine/` | One numbered occurrence of a loop, with its ordinal in the stream and its parent. Each `Event` names the `Instance` it concerns. `Captured` also names the occurrence of the loop the segment matched (`Spec::occurrence_of`, through the index of `spec/occurrence_index.rs`). `LoopEngine::path` lists the instances open now. |
 | Lineage | `lineage`, `named_lineage` | `engine/lineage.rs` | `lineage` gives the path of an instance from the open instances and the events of one step. `named_lineage` gives it as loop names and ordinals. |
 | Processor | `Processor`, `Processor::run` | `process/` | Feeds each segment to the engine, then hands the events to the projector and the checker. `Processor::run` does this over a whole `Document`. |
-| Projector | `Projector` | `project/` | Reads the occurrence of the captured segment from the event and the loop path of its diagnostics from `named_lineage` over the engine's open path. A row of a table of loops has the ordinal of its loop instance as `row`; a table of segments counts its rows from 1. It also keeps a stack of the open instances (`project/edges.rs`), so each instance that opens inside another adds one row to the `edges` table. |
+| Projector | `Projector` | `project/` | Reads the occurrence of the captured segment from the event and the loop path of its diagnostics from `named_lineage` over the engine's open path. A row of a table of loops has the ordinal of its loop instance as `row`; a table of segments counts its rows from 1. It also keeps a stack of the open instances (`project/edges.rs`), so each instance that opens inside another adds one row to the `edges` table. It fills the tables of the `TableSet` it is built with: the declared ones through the spec's own read index, `TableSet::All` through that index and the one of the automatic tables. |
 | Element checks | | `project/check.rs` | Checks every element the spec defines: required, type, length, code list, components; then the segment's syntax rules on which elements are present. |
 | Table fill | | `project/fill.rs`, `spec/read_index.rs` | Fills the spec's tables through the spec's read index: per segment id and loop, the columns the captured segment feeds, each with its place, conditions and pick, and the elements some column reads. An element no column reads is checked but not kept. |
 | Structure checker | `StructureChecker` | `check/` | Reports unknown segments, implicit and unterminated loops. It takes the loop path of its diagnostics from `named_lineage` over the engine's open path. |
@@ -214,7 +214,7 @@ each call. A spec that cannot be written is refused with a `PlanError` holding e
 
 | Step | Function | File | What it can raise |
 |---|---|---|---|
-| Bind | `bind` | `write/data.rs` | Matches the caller's tables and columns to the spec's. A table the spec does not define comes from `Spec::require_table` as `UnknownTable`. A column it does not have is an `UnknownColumn` from `spec::require_column` over `table_columns`. Both errors are in `spec/unknown.rs`, held by `WriteError`. `TableDef::require_column` is the same lookup over the declared columns only; the bindings call these instead of searching. |
+| Bind | `bind` | `write/data.rs` | Matches the caller's tables and columns to the spec's. A table the spec does not define comes from `Spec::require_table` as `UnknownTable`. A column it does not have is an `UnknownColumn` from `spec::require_column` over `table_columns`. Both errors are in `spec/unknown.rs`, held by `WriteError`. `TableDef::require_column` is the same lookup over the declared columns only; the bindings call these instead of searching. A name that is no declared table but is an automatic one is `WriteError::AutomaticTable`: writing reads the declared tables and `edges` only. |
 | Edges | `read_edges`, `Lineage`, `checked_edges` | `write/edges.rs`, `write/lineage.rs`, `write/settle.rs` | Reads a given `edges` table and checks it against the spec (`edges.rs`), keeps the edges of the rows the tables hold (`lineage.rs`) and checks them against the reference columns (`settle.rs`), in this order: its shape, the rows it names, its agreement with the columns. The first fault of the first check that fails is a `WriteError`. An empty reference column of a table anchored on a loop takes its value from the edges. |
 | Nest | `nest` | `write/nest.rs` | Nests the rows under their parent rows by their reference columns. |
 | Layout | `Layout::new` | `write/layout.rs` | Works out the order of segments and loops. |
@@ -354,7 +354,7 @@ flowchart BT
 
 | Layer | Module | What it holds |
 |---|---|---|
-| Schema | `spec/` | The compiled spec: `Spec` and its index-based definitions, `LoopDef` (by `LoopId`), `SegmentDef`, `ElementDef`, `OccurrenceDef` (with an `ElementEntry` per narrowed element, its facets `Setting`s), `TableDef` with a `ColumnSource` per column, `BalanceRule` (with `Terms`, one side of it as a message names it), `Selector` (what selects a loop, an occurrence or a column's segment (`Where`), as a message names it, `spec/selector.rs`), `Summary` and `DeclaredVersion`. The occurrence a segment takes in a loop (`spec/occurrence_index.rs`). The columns of each table, known from the spec alone (`spec_schema`, `spec/schema.rs`). Where each column reads, compiled once with the spec (`spec/places.rs`), and what reading a file needs per loop and segment id, indexed from those places (`spec/read_index.rs`). `UnknownTable` and `UnknownColumn` (`spec/unknown.rs`). The choice of a spec by the version it declares (`Spec::select`, `spec/version.rs`). It keeps no JSON. |
+| Schema | `spec/` | The compiled spec: `Spec` and its index-based definitions, `LoopDef` (by `LoopId`), `SegmentDef`, `ElementDef`, `OccurrenceDef` (with an `ElementEntry` per narrowed element, its facets `Setting`s), `TableDef` with a `ColumnSource` per column, `BalanceRule` (with `Terms`, one side of it as a message names it), `Selector` (what selects a loop, an occurrence or a column's segment (`Where`), as a message names it, `spec/selector.rs`), `Summary` and `DeclaredVersion`. The occurrence a segment takes in a loop (`spec/occurrence_index.rs`). The columns of each table, known from the spec alone (`spec_schema`, `spec/schema.rs`). Where each column reads, compiled once with the spec (`spec/places.rs`), and what reading a file needs per loop and segment id, indexed from those places (`spec/read_index.rs`). `UnknownTable` and `UnknownColumn` (`spec/unknown.rs`). The choice of a spec by the version it declares (`Spec::select`, `spec/version.rs`). The tables of a `TableSet` (`Spec::tables_of`) and the automatic tables once derived, with their `AutomaticTablesError` (`spec/automatic.rs`). It keeps no JSON. |
 | Loading | `spec_load/` | What turns JSON into a `Spec`. The typed model (`SpecModel` and every `*Model`, `spec_load/model/`) and its strict reader (`spec_load/strict/`). The compile steps. The load errors (`SpecError` and the reasons it holds). `LoadedSpec` and the merge patch. The registry of built-in specs (`Builtin`, `Version`). The package identity and the stack of packages composed into one spec, each package checked to only narrow its bases (`spec_load/package/`). The conformance kit's manifest, read strictly (`spec_load/kit/`). The spec's closed words (`spec_load/vocabulary.rs`). |
 
 Two modules above `write` read packages for tools. `validate` (`validate::validate`) answers
@@ -419,6 +419,7 @@ Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel:
    - the occurrence index (the schema's `spec/occurrence_index.rs`);
    - the version, then trigger ambiguity;
    - the tables (`compile.rs`, with `columns.rs`, `column_occurrence.rs` and `phi.rs`);
+   - the names of the loops that would take an automatic table (`derive.rs`);
    - the place of each column (`places.rs`) and the read index built from the places
      (`spec/read_index.rs`);
    - balancing (`balance.rs`);
@@ -438,6 +439,12 @@ A model writes no default and no `null`.
 `LoadedSpec::merge_patch` (`spec_load/patch.rs`) applies a patch to the model's canonical JSON,
 reads it back and compiles it again, so a patched spec goes through the same checks as a new one.
 A compiled `Spec` keeps no JSON: patching, writing back and the model live in the loading layer.
+
+The automatic tables are not a compile step. Whoever asks for every table (`TableSet::All`) hands
+the spec the loader's derivation (`Derivation`, `spec_load/every.rs`), and the spec derives them
+once, in `derive.rs`, the first time and keeps them with the read index of their columns. A reading
+of the declared set derives nothing. A spec that cannot derive them (a declared table named like an
+automatic one, two names derived twice) gives an `AutomaticTablesError` (`spec/automatic.rs`).
 
 The built-ins keep their spec and the package texts they ship (`include_str!`,
 `spec_load/builtin.rs`). At run time the stack's spec bodies are merged by value in order and read
@@ -598,6 +605,10 @@ Internal words used in the code. X12 and payment terms for users are in
 | loop tree | The tree of loop instances built from events; node 0 is the root. | `tree/` |
 | instance / ordinal | One occurrence of a loop in the file, numbered by the engine in opening order (`InstanceId`) / its 1-based number among the occurrences of that loop (`ordinal_in_stream`, the `2` of `2100#2`). | `engine/` (`Instance`), `LoopRef` |
 | edges table | One row for each loop instance that has a parent: its loop and ordinal, its parent's, and the kind of link (`nesting`). The interchange is the root and has no row. The projector builds it; the writer accepts and checks one. | `project/`, `write/` |
+| automatic table | A table the core derives from the spec's loops and occurrences, with every element of the file in a column: one per loop that repeats (the loops that appear at most once are flattened into it) and one per segment that repeats inside a loop (`TableKind::Automatic`). Derived the first time something asks for `TableSet::All`. | `spec_load/derive.rs`, `spec/automatic.rs` |
+| table set | Which tables a reading fills (`TableSet`): `Declared` is the declared tables and `edges`, `All` adds the automatic tables. | `spec/tables.rs` |
+| derivation | The loader's function that derives the automatic tables (`Derivation`), which whoever asks for every table hands the spec. | `spec/automatic.rs`, `spec_load/every.rs` |
+| automatic tables error | Why the automatic tables cannot be derived (`AutomaticTablesError`): a declared table, an automatic table or a column named twice. | `spec/automatic.rs` |
 | projection / projector | Filling the spec's tables from the event stream through the read index, with element checks. | `project/` |
 | place | Where one declared column reads, compiled once with the spec (`ColumnPlace`): its target, type, the loops it reads and in each the occurrence (`OccurrencePlace`: named, chosen by its segment and where, or unplaced with the reason). The reader reads it and the writer writes it. | `spec/places.rs`, `spec_load/places.rs` |
 | read index | Per loop and segment id, what reading a file needs from the places: the tables a loop anchors, the values that start over, the elements some column reads and the columns each captured segment feeds (`Watcher`). | `spec/read_index.rs` |

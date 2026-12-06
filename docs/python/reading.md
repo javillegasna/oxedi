@@ -37,7 +37,8 @@ ACME HEALTH PLAN SUNRISE CLINIC
 built-in spec. To choose another one or extend it, see [the spec](../customize/spec.md).
 
 A file whose first `GS08` is `005010X222A1` reads with the built-in 837 professional claim: its
-own loops and diagnostics, and no tables yet (`result.tables` is empty). Its hierarchical (`HL`) ids
+own loops and diagnostics, and no curated tables yet (`result.tables` holds `edges` only; read its
+data with [automatic tables](#read-every-element-automatic-tables)). Its hierarchical (`HL`) ids
 and parent pointers are checked against the nesting of the file: ids count up from 1 in each
 transaction, and a pointer names the level the order of the file nests the level under. A file of another
 transaction set than the spec reads is refused with `oxedi.ParseError` when its first `GS08`
@@ -224,6 +225,73 @@ print(linked.select("child_ordinal", pl.col("claim_id").cast(pl.String)))
 Service 1 and service 2 sit in claim 1, service 3 in claim 2 and service 4 in claim 3. Loop
 names are text, so in Polars they are binary like every text column: cast them to compare. The
 mask hides no ordinal and no edge.
+
+## Read every element: automatic tables
+
+The five tables above are the ones the spec declares. Every spec also has an automatic table for
+each loop that repeats and for each segment that repeats inside a loop, with every element of the
+file in a column. A reading fills them when you ask for the whole set:
+
+```python
+claims_837 = oxedi.parse_file("claims.837", tables=oxedi.TableSet.ALL)
+print(claims_837.tables.keys()[:4], len(claims_837.tables.keys()))
+```
+
+```text
+['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 52
+```
+
+The default is `tables=oxedi.TableSet.DECLARED`. `parse`, `parse_file` and `stream` take the
+argument, and so do `Spec.tables` and `Spec.schema`, which list the tables without a file. The
+837P has no declared table but `edges`, so this is how to read its data today. Asking the spec for
+every table is also what derives the automatic ones, the first time, and keeps them in the spec.
+A custom spec that cannot derive them raises `oxedi.SpecError` with the name to change. A table a
+reading did not fill is a `KeyError` that says to parse with `TableSet.ALL`.
+
+Which loops get a table, and how the tables and columns are named, are in
+[Automatic tables](../reference/tables.md#automatic-tables). The short form:
+
+- A loop table is named after its loop: `2300` holds one row per claim, `2400` one per service
+  line.
+- A loop that appears at most once is flattened into the columns of the table above it.
+- A column is named after its segment's place and its element: `claim_information_clm01` is
+  element 1 of `CLM`.
+- A table that repeats inside a loop has a table of its own, named after the loop and the
+  segment's place, such as `2300_ambulance_certification`.
+
+Every table has a column for each table above it, named after that table. A service line holds
+the `row` of its claim in `2300`, of its subscriber in `2000B` and of its patient in `2000C`. The
+column is empty when that level is not in the file: a claim directly under its subscriber has no
+patient, so its `2000C` is null.
+
+```python
+claims = claims_837.tables["2300"].to_polars()
+lines = claims_837.tables["2400"].to_polars()
+joined = lines.join(
+    claims.select("row", pl.col("claim_information_clm01").cast(pl.String)),
+    left_on="2300",
+    right_on="row",
+)
+print(joined.select("row", "2300", "2000C", "claim_information_clm01").head(3))
+```
+
+```text
+shape: (3, 4)
+┌─────┬──────┬───────┬─────────────────────────┐
+│ row ┆ 2300 ┆ 2000C ┆ claim_information_clm01 │
+│ --- ┆ ---  ┆ ---   ┆ ---                     │
+│ i64 ┆ i64  ┆ i64   ┆ str                     │
+╞═════╪══════╪═══════╪═════════════════════════╡
+│ 1   ┆ 1    ┆ null  ┆ CLAIM0904A              │
+│ 2   ┆ 1    ┆ null  ┆ CLAIM0904A              │
+│ 3   ┆ 2    ┆ null  ┆ CLAIM0904B              │
+└─────┴──────┴───────┴─────────────────────────┘
+```
+
+The same link is in `edges`. Join its rows of `child_loop == "2400"` and
+`parent_loop == "2300"` to `2300` on `parent_ordinal`, and you get the same claim for each line.
+[Writing](writing.md) reads the declared tables and `edges`; `oxedi.write` refuses an automatic
+table and says so.
 
 ## Get the file back byte for byte
 

@@ -23,6 +23,10 @@
 //! one `diagnostics` row whose `rule` is the error's text and no rows to any
 //! other table, and the scan goes on with the next file.
 //!
+//! `table_name := 'file'` returns one row per file, built by the core from the
+//! file and its spec: `spec_version`, `transaction_set`, `segments`, `bytes`
+//! and the delimiters `element`, `component`, `segment` and `repetition`.
+//!
 //! Glob patterns are expanded by a private in-memory DuckDB that follows the
 //! caller's settings (see `files::glob`): with `enable_external_access` off a
 //! pattern is an error, and a remote pattern (`s3://bucket/*.835`) sees the

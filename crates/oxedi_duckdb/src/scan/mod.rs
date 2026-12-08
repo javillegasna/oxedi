@@ -12,9 +12,9 @@ use std::sync::Arc;
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
-    ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, UnknownVersion, builtin, check_transaction,
-    read, read_tables,
+    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, FILE_TABLE,
+    Identity, Mask, ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, UnknownVersion, builtin,
+    check_transaction, file_table, read, read_tables,
 };
 
 use crate::builtins::{Builtins, SpecSchema};
@@ -44,8 +44,8 @@ pub struct Bound {
     pub spec: BoundSpec,
     /// Whether a `filename` column follows the table's columns.
     pub filename: bool,
-    /// Whether the table is `diagnostics`, which every spec shares.
-    pub diagnostics: bool,
+    /// Where the table's rows come from.
+    pub source: Source,
     /// Whether a file that cannot be parsed is reported instead of failing:
     /// as one row of `diagnostics`, and as no rows of any other table.
     pub ignore_errors: bool,
@@ -55,6 +55,29 @@ pub struct Bound {
     pub mask: Option<Mask>,
     /// Where each file's delimiters come from.
     pub delimiters: DelimiterChoice,
+}
+
+/// Where the rows of the bound table come from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// A table of the spec, projected from the file.
+    Spec,
+    /// The `diagnostics` table, which every spec shares.
+    Diagnostics,
+    /// The `file` table, which the core builds from the file itself.
+    File,
+}
+
+impl Source {
+    /// The source of the table named `table`: the two tables every spec
+    /// shares have their own, any other is the spec's.
+    pub fn of(table: &str) -> Source {
+        match table {
+            diagnostics::TABLE => Source::Diagnostics,
+            FILE_TABLE => Source::File,
+            _ => Source::Spec,
+        }
+    }
 }
 
 /// The spec a bind reads with.
@@ -172,14 +195,13 @@ impl Scan {
     }
 }
 
-/// Reads one file for the bound table: its rows, or for `diagnostics` the
-/// diagnostics of the file.
+/// Reads one file for the bound table: its rows, for `diagnostics` the
+/// diagnostics of the file, or for `file` its one row.
 fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
     let bytes = bound.file_system.read_all(file)?;
-    let mut table = if bound.diagnostics {
-        diagnostics_of(bound, file, &bytes)?
-    } else {
-        table_of(bound, file, &bytes)?
+    let mut table = match bound.source {
+        Source::Diagnostics => diagnostics_of(bound, file, &bytes)?,
+        Source::Spec | Source::File => table_of(bound, file, &bytes)?,
     };
     // The vectors take binary buffers: a coded column (the loop names of
     // `edges`) is spelled out once per file.
@@ -212,7 +234,8 @@ fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, Read
 }
 
 /// The bound table of a file, once its spec is checked to project it with
-/// the bound columns.
+/// the bound columns; the `file` table is the core's, built from the file and
+/// the spec it chose.
 fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
     let document = match bound.delimiters.document(bytes) {
         Ok(document) => document,
@@ -220,6 +243,11 @@ fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError>
     };
     let chosen = bound.spec.choice().choose(document.segments());
     of_bound_transaction(&bound.spec, chosen_builtin(&chosen), file, &document)?;
+    if bound.source == Source::File {
+        return file_table(&chosen, &document).map_err(|error| ReadError::Internal {
+            message: format!("{file:?}: {error}"),
+        });
+    }
     if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
         (&chosen, &bound.spec)
     {
@@ -243,7 +271,7 @@ fn unparsable(
     bytes: &[u8],
     source: DocumentError,
 ) -> Result<Table, ReadError> {
-    if bound.ignore_errors && !bound.diagnostics {
+    if bound.ignore_errors && bound.source != Source::Diagnostics {
         return Ok(Table::new(bound.table.clone(), bound.columns.clone()));
     }
     let datum = source.datum(bytes).to_vec();

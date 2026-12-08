@@ -5,12 +5,13 @@
 //!
 //! The folder holds: `choice.rs` (which spec and delimiters a read uses),
 //! `read.rs` (the reads over a whole file), `batches.rs` (a stream cut into
-//! batches), `identity.rs` (the built-in a transaction set and a version
-//! name), `mask.rs` (masking an external validator's diagnostics) and
-//! `tests/`.
+//! batches), `file.rs` (the `file` table), `identity.rs` (the built-in a
+//! transaction set and a version name), `mask.rs` (masking an external
+//! validator's diagnostics) and `tests/`.
 
 mod batches;
 mod choice;
+mod file;
 mod identity;
 mod mask;
 mod read;
@@ -18,6 +19,7 @@ mod read;
 // This door's own reads, choices and batches.
 pub use batches::{Batch, BatchBy, Batches};
 pub use choice::{ChosenSpec, DelimiterChoice, SpecChoice};
+pub use file::{FILE_TABLE, file_columns, file_table};
 pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
 pub use read::{

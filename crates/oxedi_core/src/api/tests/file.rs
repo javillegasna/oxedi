@@ -1,39 +1,43 @@
-use std::sync::Arc;
-
-use crate::api::{ChosenSpec, FILE_TABLE, file_table};
-use crate::column::{Cell, RowError};
+use crate::api::{FILE_TABLE, file_columns, file_table};
+use crate::column::{Cell, RowError, Table};
 use crate::document::Document;
-use crate::spec::Spec;
-use crate::spec_load::Builtin;
+use crate::spec_load::{Builtin, Version};
+use crate::value::ColumnType;
 
 const FIVE_TEN: &[u8] = include_bytes!("../../../tests/fixtures/balanced_5010_sample.txt");
 const FOUR_TEN: &[u8] = include_bytes!("../../../tests/fixtures/balanced_4010_sample.txt");
 
-fn row(table: &crate::column::Table) -> Vec<Cell<'_>> {
-    table
-        .columns()
-        .iter()
+fn row(table: &Table) -> Vec<Cell<'_>> {
+    (table.columns().iter())
         .map(|(_, data)| data.get(0).unwrap())
         .collect()
 }
 
-fn builtin_of(document: &Document<'_>) -> ChosenSpec {
-    ChosenSpec::Builtin(Builtin::select(document.segments()))
+fn built_in(version: Version) -> &'static Builtin {
+    Builtin::find("835", version).unwrap()
 }
 
 #[test]
-fn a_file_with_a_repetition_delimiter_gives_its_delimiters_and_size() {
+fn the_columns_are_eight_in_order() {
+    let (text, count) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
+    let kinds = [text, text, count, count, text, text, text, text];
+    let names = "spec_version transaction_set segments bytes element component segment repetition";
+    let expected = names.split(' ').map(str::to_owned).zip(kinds);
+    assert_eq!(file_columns(), expected.collect::<Vec<_>>());
+}
+
+#[test]
+fn a_built_in_gives_its_version_and_transaction_set_with_the_files_delimiters() {
     let document = Document::parse(FIVE_TEN).unwrap();
-    let table = file_table(&builtin_of(&document), &document).unwrap();
+    let table = file_table(Some(built_in(Version::V5010)), &document).unwrap();
     assert_eq!((table.name(), table.len()), (FILE_TABLE, 1));
-    assert_eq!(table.columns()[0].0, "spec_version");
     assert_eq!(
         row(&table),
         [
             Cell::Binary(b"5010"),
             Cell::Binary(b"835"),
-            Cell::Int64(i64::try_from(document.len()).unwrap()),
-            Cell::Int64(i64::try_from(FIVE_TEN.len()).unwrap()),
+            Cell::Int64(63),
+            Cell::Int64(1597),
             Cell::Binary(b"*"),
             Cell::Binary(b":"),
             Cell::Binary(b"~"),
@@ -45,29 +49,26 @@ fn a_file_with_a_repetition_delimiter_gives_its_delimiters_and_size() {
 #[test]
 fn a_file_without_a_repetition_delimiter_has_a_null_one() {
     let document = Document::parse(FOUR_TEN).unwrap();
-    let table = file_table(&builtin_of(&document), &document).unwrap();
-    let cells = row(&table);
-    assert_eq!(cells[0], Cell::Binary(b"4010"));
-    assert_eq!(cells[7], Cell::Null);
-}
-
-#[test]
-fn a_given_built_in_spec_is_known_by_its_version() {
-    let document = Document::parse(FOUR_TEN).unwrap();
-    let chosen = ChosenSpec::Given(Arc::clone(&Builtin::fallback().spec));
-    let table = file_table(&chosen, &document).unwrap();
-    let cells = row(&table);
+    let table = file_table(Some(built_in(Version::V4010)), &document).unwrap();
     assert_eq!(
-        (&cells[0], &cells[1]),
-        (&Cell::Binary(b"5010"), &Cell::Binary(b"835"))
+        row(&table),
+        [
+            Cell::Binary(b"4010"),
+            Cell::Binary(b"835"),
+            Cell::Int64(61),
+            Cell::Int64(1470),
+            Cell::Binary(b"*"),
+            Cell::Binary(b":"),
+            Cell::Binary(b"~"),
+            Cell::Null,
+        ]
     );
 }
 
 #[test]
-fn a_composed_spec_declares_no_version_or_transaction_set() {
+fn a_spec_that_is_no_built_in_declares_no_version_or_transaction_set() {
     let document = Document::parse(FIVE_TEN).unwrap();
-    let chosen = ChosenSpec::Given(Arc::new(Spec::builtin_835()));
-    let table = file_table(&chosen, &document).unwrap();
+    let table = file_table(None, &document).unwrap();
     let cells = row(&table);
     assert_eq!((&cells[0], &cells[1]), (&Cell::Null, &Cell::Null));
     assert_eq!(cells[4], Cell::Binary(b"*"));

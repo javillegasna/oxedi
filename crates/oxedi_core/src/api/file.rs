@@ -1,11 +1,7 @@
 //! The `file` table: one row about the file a read parsed.
 
-use std::ops::Deref;
-
-use super::choice::ChosenSpec;
 use crate::column::{Cell, CellError, RowError, Table};
 use crate::document::Document;
-use crate::spec::Spec;
 use crate::spec_load::Builtin;
 use crate::value::ColumnType;
 
@@ -34,16 +30,13 @@ pub fn file_columns() -> Vec<(String, ColumnType)> {
 }
 
 /// The `file` table of a read: one row with the version and transaction set
-/// of the spec the file was read with, the size of the file and the
-/// delimiters it uses. A spec that is none of the built-ins (one the caller
-/// composed) declares neither, so those two cells are NULL, as is the
-/// repetition delimiter of a file that has none. The row holds no value of
-/// the file's data, so no mask applies to it.
-pub fn file_table<G: Deref<Target = Spec>>(
-    chosen: &ChosenSpec<G>,
-    document: &Document<'_>,
-) -> Result<Table, RowError> {
-    let (version, transaction) = builtin_of(chosen).map_or((Cell::Null, Cell::Null), |builtin| {
+/// of `builtin`, the built-in the file was read with, the size of the file and
+/// the delimiters it uses. A read with a spec that is no built-in (`None`)
+/// declares neither, so those two cells are NULL, as is the repetition
+/// delimiter of a file that has none. The row holds no value of the file's
+/// data, so no mask applies to it.
+pub fn file_table(builtin: Option<&Builtin>, document: &Document<'_>) -> Result<Table, RowError> {
+    let (version, transaction) = builtin.map_or((Cell::Null, Cell::Null), |builtin| {
         (
             Cell::Binary(builtin.version.text().as_bytes()),
             Cell::Binary(builtin.transaction.as_str().as_bytes()),
@@ -66,17 +59,6 @@ pub fn file_table<G: Deref<Target = Spec>>(
             .map_or(Cell::Null, |byte| Cell::Binary(std::slice::from_ref(byte))),
     ])?;
     Ok(file)
-}
-
-/// The built-in the read used: the one chosen, or the one whose spec is the
-/// given spec itself (not an equal copy of it).
-fn builtin_of<G: Deref<Target = Spec>>(chosen: &ChosenSpec<G>) -> Option<&'static Builtin> {
-    match chosen {
-        ChosenSpec::Builtin(builtin) => Some(builtin),
-        ChosenSpec::Given(given) => Builtin::all()
-            .iter()
-            .find(|builtin| std::ptr::eq(&*builtin.spec, &**given)),
-    }
 }
 
 /// A count as an integer cell; one past `i64` is refused with its column.

@@ -307,6 +307,21 @@ table of its own, one row per diagnostic:
 In Python the same fields are on each `oxedi.Diagnostic`. See
 [Diagnostics](../python/diagnostics.md).
 
+## file (DuckDB only)
+
+In DuckDB, `read_835(..., table_name := 'file')` returns one row per file read, about the file
+itself:
+
+| Column | Type | Holds |
+|---|---|---|
+| `spec_version`, `transaction_set` | `VARCHAR` | The version and the transaction set of the built-in spec the file was read with; NULL for a spec from `packages`. |
+| `segments`, `bytes` | `BIGINT` | The number of segments and the size in bytes. |
+| `element`, `component`, `segment` | `VARCHAR` | The element delimiter, the component delimiter and the segment terminator. |
+| `repetition` | `VARCHAR` | The repetition delimiter; NULL when the file has none. |
+
+It holds no patient data, so a mask does not change it. See
+[Read the file](../duckdb/reading.md#read-the-file).
+
 ## See the columns of any table
 
 The spec decides the columns, so a patched spec can add some. To list them:

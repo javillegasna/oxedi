@@ -143,6 +143,7 @@ struct Shape {
     table: String,
     columns: Vec<(String, ColumnType)>,
     types: Vec<SqlType>,
+    source: Source,
 }
 
 impl Shape {
@@ -150,16 +151,18 @@ impl Shape {
     /// one of `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        match Source::of(name) {
-            Source::Diagnostics => Ok(Shape {
+        match name {
+            diagnostics::TABLE => Ok(Shape {
                 table: diagnostics::TABLE.to_owned(),
                 columns: diagnostics::columns(),
                 types: diagnostics::types(options.binary)?,
+                source: Source::Diagnostics,
             }),
-            Source::File => Shape::typed(FILE_TABLE, file_columns(), options.binary),
-            Source::Spec => {
+            FILE_TABLE => Shape::typed(FILE_TABLE, file_columns(), options.binary, Source::File),
+            _ => {
                 let table = table_of(builtin, name)?;
-                Shape::typed(&table.name, table.columns.clone(), options.binary)
+                let columns = table.columns.clone();
+                Shape::typed(&table.name, columns, options.binary, Source::Spec)
             }
         }
     }
@@ -170,6 +173,7 @@ impl Shape {
         table: &str,
         columns: Vec<(String, ColumnType)>,
         binary: bool,
+        source: Source,
     ) -> Result<Shape, ReadError> {
         let types = (columns.iter())
             .map(|(column, kind)| SqlType::of(table, column, *kind, binary))
@@ -178,6 +182,7 @@ impl Shape {
             table: table.to_owned(),
             columns,
             types,
+            source,
         })
     }
 }
@@ -287,7 +292,7 @@ fn bound_of(
         files,
         file_system,
         builtins: Arc::clone(builtins),
-        source: Source::of(&shape.table),
+        source: shape.source,
         table: shape.table,
         columns: shape.columns,
         types: shape.types,

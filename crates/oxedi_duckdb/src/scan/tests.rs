@@ -123,7 +123,7 @@ fn a_given_stack_reads_a_file_as_its_builtin_does() {
         .join("../oxedi_core/tests/fixtures/balanced_5010_sample.txt");
     let bytes = std::fs::read(path).unwrap();
     let given = ReadOptions {
-        spec: BoundSpec::Given(stack.spec).choice(),
+        spec: BoundSpec::Given(stack.spec, None).choice(),
         ..ReadOptions::default()
     };
     let declared = ReadOptions::<Arc<Spec>>::default();

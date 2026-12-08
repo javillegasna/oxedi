@@ -89,7 +89,7 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
         error.to_string(),
         "read_835: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
          \"claims\", \"payments\", \"provider_adjustments\", \"services\", \"edges\"; table_name may \
-         also be \"diagnostics\""
+         also be \"diagnostics\" or \"file\""
     );
 }
 
@@ -97,6 +97,8 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
 fn the_file_table_is_the_cores_columns() {
     let builtins = Builtins::load();
     let shape = Shape::of(builtins.fallback(), &options_of("file")).unwrap();
-    assert_eq!((shape.table.as_str(), shape.columns.len()), ("file", 8));
-    assert_eq!(shape.types.len(), 8);
+    assert_eq!(
+        (shape.table.as_str(), shape.columns.len(), shape.types.len()),
+        ("file", 8, 8)
+    );
 }

@@ -234,9 +234,8 @@ SELECT filename, spec_version, segments, bytes
 FROM read_835('remits/*.835', table_name := 'file', filename := true);
 ```
 
-The row holds no patient data, so a mask changes nothing in it. A delimiter that is not valid
-UTF-8 fails the query as any text column does; with `binary := true` the text columns are `BLOB`
-and it is returned as it is.
+A file of another transaction set (an 837P) is not refused here: its row names its own set.
+The row holds no patient data, so a mask changes nothing in it.
 
 ## Read the diagnostics
 

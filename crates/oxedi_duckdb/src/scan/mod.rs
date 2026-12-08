@@ -12,9 +12,9 @@ use std::sync::Arc;
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, FILE_TABLE,
-    Identity, Mask, ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, UnknownVersion, builtin,
-    check_transaction, file_table, read, read_tables,
+    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
+    ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, UnknownVersion, builtin, check_transaction,
+    file_table, read, read_tables,
 };
 
 use crate::builtins::{Builtins, SpecSchema};
@@ -60,24 +60,12 @@ pub struct Bound {
 /// Where the rows of the bound table come from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// A table of the spec, projected from the file.
+    /// A table of the spec.
     Spec,
-    /// The `diagnostics` table, which every spec shares.
+    /// The `diagnostics` table.
     Diagnostics,
-    /// The `file` table, which the core builds from the file itself.
+    /// The `file` table.
     File,
-}
-
-impl Source {
-    /// The source of the table named `table`: the two tables every spec
-    /// shares have their own, any other is the spec's.
-    pub fn of(table: &str) -> Source {
-        match table {
-            diagnostics::TABLE => Source::Diagnostics,
-            FILE_TABLE => Source::File,
-            _ => Source::Spec,
-        }
-    }
 }
 
 /// The spec a bind reads with.
@@ -89,8 +77,9 @@ pub enum BoundSpec {
         /// The built-in whose spec the columns were bound with.
         bound: Identity<'static>,
     },
-    /// Every file uses this spec.
-    Given(Arc<Spec>),
+    /// Every file uses this spec, which is `Some` built-in when the call
+    /// named a version.
+    Given(Arc<Spec>, Option<&'static Builtin>),
 }
 
 impl BoundSpec {
@@ -100,7 +89,15 @@ impl BoundSpec {
     pub fn columns_spec(&self) -> Result<&Spec, UnknownVersion> {
         match self {
             BoundSpec::Declared { bound } => builtin(*bound).map(|known| known.spec.as_ref()),
-            BoundSpec::Given(spec) => Ok(spec),
+            BoundSpec::Given(spec, _) => Ok(spec),
+        }
+    }
+
+    /// The built-in a file was read with, when it was one.
+    pub fn builtin_of<G>(&self, chosen: &ChosenSpec<G>) -> Option<&'static Builtin> {
+        match self {
+            BoundSpec::Declared { .. } => chosen_builtin(chosen),
+            BoundSpec::Given(_, named) => *named,
         }
     }
 
@@ -108,7 +105,7 @@ impl BoundSpec {
     pub fn choice(&self) -> SpecChoice<Arc<Spec>> {
         match self {
             BoundSpec::Declared { .. } => SpecChoice::Declared,
-            BoundSpec::Given(spec) => SpecChoice::Given(Arc::clone(spec)),
+            BoundSpec::Given(spec, _) => SpecChoice::Given(Arc::clone(spec)),
         }
     }
 }
@@ -199,16 +196,22 @@ impl Scan {
 /// diagnostics of the file, or for `file` its one row.
 fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
     let bytes = bound.file_system.read_all(file)?;
-    let mut table = match bound.source {
-        Source::Diagnostics => diagnostics_of(bound, file, &bytes)?,
-        Source::Spec | Source::File => table_of(bound, file, &bytes)?,
-    };
+    let mut table = rows_of(bound, file, &bytes)?;
     // The vectors take binary buffers: a coded column (the loop names of
     // `edges`) is spelled out once per file.
     table.spell_out().map_err(|err| ReadError::Internal {
         message: format!("{file:?}: {err}"),
     })?;
     Ok(table)
+}
+
+/// The rows of the bound table: one arm per source.
+fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
+    match bound.source {
+        Source::Diagnostics => diagnostics_of(bound, file, bytes),
+        Source::Spec => table_of(bound, file, bytes),
+        Source::File => file_of(bound, file, bytes),
+    }
 }
 
 /// The diagnostics of a file read with every table filled: a text value too
@@ -233,21 +236,32 @@ fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, Read
     }
 }
 
-/// The bound table of a file, once its spec is checked to project it with
-/// the bound columns; the `file` table is the core's, built from the file and
-/// the spec it chose.
-fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
-    let document = match bound.delimiters.document(bytes) {
-        Ok(document) => document,
-        Err(source) => return unparsable(bound, file, bytes, source),
-    };
-    let chosen = bound.spec.choice().choose(document.segments());
-    of_bound_transaction(&bound.spec, chosen_builtin(&chosen), file, &document)?;
-    if bound.source == Source::File {
-        return file_table(&chosen, &document).map_err(|error| ReadError::Internal {
-            message: format!("{file:?}: {error}"),
-        });
+/// A file indexed with the spec it chose, or the table a file that cannot be
+/// parsed gives instead.
+enum Opened<'a> {
+    Read(Document<'a>, ChosenSpec),
+    Skipped(Table),
+}
+
+/// Indexes `bytes` and chooses the spec the bound call reads them with.
+fn open<'a>(bound: &Bound, file: &str, bytes: &'a [u8]) -> Result<Opened<'a>, ReadError> {
+    match bound.delimiters.document(bytes) {
+        Ok(document) => {
+            let chosen = bound.spec.choice().choose(document.segments());
+            Ok(Opened::Read(document, chosen))
+        }
+        Err(source) => unparsable(bound, file, bytes, source).map(Opened::Skipped),
     }
+}
+
+/// The bound table of a file, once its spec is checked to project it with
+/// the bound columns.
+fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
+    let (document, chosen) = match open(bound, file, bytes)? {
+        Opened::Read(document, chosen) => (document, chosen),
+        Opened::Skipped(table) => return Ok(table),
+    };
+    of_bound_transaction(&bound.spec, chosen_builtin(&chosen), file, &document)?;
     if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
         (&chosen, &bound.spec)
     {
@@ -260,6 +274,18 @@ fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError>
         file,
         bound.mask.as_ref(),
     )
+}
+
+/// The one row of the `file` table. It binds no column of a spec, so the
+/// transaction set is not checked: a file of any set gives its own row.
+fn file_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
+    match open(bound, file, bytes)? {
+        Opened::Skipped(table) => Ok(table),
+        Opened::Read(document, chosen) => file_table(bound.spec.builtin_of(&chosen), &document)
+            .map_err(|error| ReadError::Internal {
+                message: format!("{file:?}: {error}"),
+            }),
+    }
 }
 
 /// What a file that cannot be parsed gives: its error, or with

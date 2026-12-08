@@ -111,7 +111,9 @@ impl VersionOption {
             VersionOption::FromFile => BoundSpec::Declared {
                 bound: Identity::fallback(),
             },
-            VersionOption::Named(_) => BoundSpec::Given(schema.shared_spec()),
+            VersionOption::Named(_) => {
+                BoundSpec::Given(schema.shared_spec(), schema.origin().builtin())
+            }
         }
     }
 }
@@ -146,7 +148,7 @@ impl SpecOption {
     pub fn bound_spec(&self, schema: &SpecSchema) -> BoundSpec {
         match self {
             SpecOption::Builtin(version) => version.bound_spec(schema),
-            SpecOption::Packages(_) => BoundSpec::Given(schema.shared_spec()),
+            SpecOption::Packages(_) => BoundSpec::Given(schema.shared_spec(), None),
         }
     }
 

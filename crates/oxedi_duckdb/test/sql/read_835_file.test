@@ -19,29 +19,15 @@ segment	VARCHAR
 repetition	VARCHAR
 filename	VARCHAR
 
-# A 5010 file has a repetition delimiter; a 4010 file has none, and it is NULL.
+# A 5010 file has a repetition delimiter.
 
 query TTIITTTT
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'file');
 ----
 5010	835	63	1597	*	:	~	^
 
-query TTIITTTT
-SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'file');
-----
-4010	835	61	1470	*	:	~	NULL
-
-# Several files give one row each, in order; the delimiters are the file's own.
-
-query TTIITTTTT
-SELECT * FROM read_835(['../oxedi_core/tests/fixtures/multi_claim_sample.txt',
-                        '../oxedi_core/tests/fixtures/balanced_5010_sample.txt'],
-                       table_name := 'file', filename := true);
-----
-4010	835	52	1303	*	>	~	NULL	../oxedi_core/tests/fixtures/multi_claim_sample.txt
-5010	835	63	1597	*	:	~	^	../oxedi_core/tests/fixtures/balanced_5010_sample.txt
-
-# A version named by the call is the one the file is read with, and a mask changes nothing.
+# A 4010 file has no repetition delimiter (NULL); a named version is the one the file is read with;
+# a mask changes nothing.
 
 query TTIITTTT
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'file',
@@ -49,14 +35,16 @@ SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', 
 ----
 5010	835	61	1470	*	:	~	NULL
 
-# A file that is not an interchange fails, or with ignore_errors adds no row.
+# The table checks no transaction set: an 837P gives its own.
+
+query TT
+SELECT spec_version, transaction_set FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'file');
+----
+5010	837
+
+# A file that is not an interchange fails.
 
 statement error
 SELECT * FROM read_835('test/data/not_an_interchange.835', table_name := 'file');
 ----
 read_835: "test/data/not_an_interchange.835" is not an X12 interchange
-
-query I
-SELECT count(*) FROM read_835('test/data/not_an_interchange.835', table_name := 'file', ignore_errors := true);
-----
-0

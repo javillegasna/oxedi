@@ -5,7 +5,8 @@
 //!
 //! The folder holds: `choice.rs` (which spec and delimiters a read uses),
 //! `read.rs` (the reads over a whole file), `batches.rs` (a stream cut into
-//! batches), `file.rs` (the `file` table), `identity.rs` (the built-in a
+//! batches), `file.rs` (the `file` table), `segments.rs` (the `segments` table),
+//! `identity.rs` (the built-in a
 //! transaction set and a version name), `mask.rs` (masking an external
 //! validator's diagnostics) and `tests/`.
 
@@ -15,6 +16,7 @@ mod file;
 mod identity;
 mod mask;
 mod read;
+mod segments;
 
 // This door's own reads, choices and batches.
 pub use batches::{Batch, BatchBy, Batches};
@@ -26,6 +28,7 @@ pub use read::{
     ReadOptions, Reading, check_transaction, read, read_tables, read_tree, read_tree_with,
     read_with,
 };
+pub use segments::{RAW_COLUMN, SEGMENTS_TABLE, segments_columns, segments_table};
 
 // The errors of the checked values a binding passes in.
 pub use crate::delimiters::{DelimiterLength, DelimiterRole};

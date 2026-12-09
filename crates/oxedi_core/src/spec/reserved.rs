@@ -35,6 +35,12 @@ impl ReservedTable {
         }
     }
 
+    /// Whether a table of this name exists today; `*` is reserved before the
+    /// table it will name.
+    pub const fn has_table(self) -> bool {
+        !matches!(self, ReservedTable::Every)
+    }
+
     /// The reserved table `name` is, if it is one.
     pub fn of(name: &str) -> Option<ReservedTable> {
         Self::ALL.into_iter().find(|table| table.name() == name)

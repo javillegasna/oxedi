@@ -12,7 +12,8 @@
 //! never compares strings, and keeps no JSON; [`crate::spec_load`] reads,
 //! patches and compiles it.
 //!
-//! The schema is split by responsibility: `loops`, `occurrences`, `edges`
+//! The schema is split by responsibility: `reserved` (the table names a binding gives a
+//! meaning of its own), `loops`, `occurrences`, `edges`
 //! (the automatic table that links each loop instance to its parent), `elements`
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and

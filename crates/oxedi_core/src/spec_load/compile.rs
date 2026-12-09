@@ -151,14 +151,12 @@ fn check_name(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
         return Err(build.fail(TableDefError::EmptyName { what: "table name" }));
     }
     if build.name == EDGES_TABLE {
-        return Err(build.fail(TableDefError::ReservedTable {
+        return Err(build.fail(TableDefError::EdgesName {
             name: build.name.to_string(),
         }));
     }
-    if ReservedTable::of(build.name).is_some() {
-        return Err(build.fail(TableDefError::ReservedTableName {
-            name: build.name.to_string(),
-        }));
+    if let Some(table) = ReservedTable::of(build.name) {
+        return Err(build.fail(TableDefError::ReservedTableName { table }));
     }
     Ok(())
 }
@@ -200,7 +198,7 @@ fn resolve_reference(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
         return Err(build.fail(TableDefError::ReservedName { name: reference }));
     }
     if reference == EDGES_TABLE {
-        return Err(build.fail(TableDefError::ReservedTable { name: reference }));
+        return Err(build.fail(TableDefError::EdgesName { name: reference }));
     }
     build.table.reference = reference;
     Ok(())

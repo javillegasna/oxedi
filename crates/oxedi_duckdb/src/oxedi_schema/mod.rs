@@ -110,12 +110,11 @@ fn table_rows(
 /// is described as an unmasked read returns it.
 fn reserved_rows(binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = Vec::new();
-    for table in ReservedTable::ALL {
+    for table in ReservedTable::ALL.into_iter().filter(|t| t.has_table()) {
         let shape =
             Shape::reserved(table, binary, None).map_err(|error| SchemaError::Internal {
                 message: error.to_string(),
             })?;
-        let Some(shape) = shape else { continue };
         for (index, ((column, _), sql)) in shape.columns.into_iter().zip(shape.types).enumerate() {
             rows.push(Row {
                 table: shape.table.clone(),

@@ -153,11 +153,9 @@ impl Shape {
     /// one of `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        let reserved = ReservedTable::of(name).map_or(Ok(None), |table| {
-            Shape::reserved(table, options.binary, options.mask.as_ref())
-        })?;
-        if let Some(shape) = reserved {
-            return Ok(shape);
+        let reserved = ReservedTable::of(name).filter(|table| table.has_table());
+        if let Some(table) = reserved {
+            return Shape::reserved(table, options.binary, options.mask.as_ref());
         }
         let table = table_of(builtin, name)?;
         let columns = table.columns.clone();
@@ -165,28 +163,30 @@ impl Shape {
     }
 
     /// The shape of the table the extension itself returns under `table`'s
-    /// name; `None` for a reserved name that names no table yet.
+    /// name. A reserved name with no table (`ReservedTable::has_table`) is a
+    /// bug of the caller.
     pub(crate) fn reserved(
         table: ReservedTable,
         binary: bool,
         mask: Option<&Mask>,
-    ) -> Result<Option<Shape>, ReadError> {
+    ) -> Result<Shape, ReadError> {
         let name = table.name();
-        let shape = match table {
-            ReservedTable::Diagnostics => Shape {
+        match table {
+            ReservedTable::Diagnostics => Ok(Shape {
                 table: name.to_owned(),
                 columns: diagnostics::columns(),
                 types: diagnostics::types(binary)?,
                 source: Source::Diagnostics,
-            },
-            ReservedTable::File => Shape::typed(name, file_columns(), binary, Source::File)?,
+            }),
+            ReservedTable::File => Shape::typed(name, file_columns(), binary, Source::File),
             ReservedTable::Segments => {
                 let columns = segments_columns(mask);
-                Shape::with_blob_raw(Shape::typed(name, columns, binary, Source::Segments)?)
+                Shape::typed(name, columns, binary, Source::Segments).map(Shape::with_blob_raw)
             }
-            ReservedTable::Every => return Ok(None),
-        };
-        Ok(Some(shape))
+            ReservedTable::Every => Err(ReadError::Internal {
+                message: format!("the reserved name {name:?} names no table yet"),
+            }),
+        }
     }
 
     /// The shape with the `raw` column a `BLOB` whatever `binary` says: the

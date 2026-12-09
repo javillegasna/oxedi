@@ -113,8 +113,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `SpecPlace`, `Tokenizer`, `UnknownLevel` and `ValueOrigin`; they stay public at their own
   modules.
 - **Breaking:** a custom spec with a table named `diagnostics`, `file`, `segments` or `*`, or a
-  repeating (or top-level) loop with one of those names, is refused at load; they are the table
-  names a binding reserves. Rename the table or the loop.
+  repeating (or top-level) loop with one of those names, is refused at load; they are names a binding gives a meaning of its own.
+  names a binding gives a meaning of its own. Rename the table or the loop.
 - **Breaking:** a custom spec whose loop is named `row`, `loop`, `segment` or `edges` and repeats (or
   is a top-level loop) is refused at load: the automatic table of that loop and its reference column
   would take the name of an automatic column or of the `edges` table. Rename the loop.

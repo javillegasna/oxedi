@@ -20,7 +20,7 @@ pub const FUNCTION: &str = "read_835";
 /// sentence: `"a", "b" or "c"`. `*` names no table yet, so it is not offered.
 fn reserved_tables() -> String {
     let names: Vec<String> = (ReservedTable::ALL.into_iter())
-        .filter(|table| *table != ReservedTable::Every)
+        .filter(|table| table.has_table())
         .map(|table| format!("{:?}", table.name()))
         .collect();
     match names.split_last() {

@@ -205,7 +205,7 @@ ORDER BY table_name, position;
 └──────────────────────┴─────────────┴──────────┘
 ```
 
-`diagnostics`, `file` and `segments` are listed because `read_835` returns them; `COPY` does not take them.
+`diagnostics`, `file` and `segments` are listed because `read_835` returns them; `COPY` does not take them. `segments` is described as an unmasked read returns it; a masked read has no `raw` column.
 
 `packages` describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with

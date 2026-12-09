@@ -28,18 +28,19 @@ impl fmt::Display for TableDefError {
             TableDefError::ReservedName { name } => {
                 write!(f, "the name {name:?} is taken by an automatic column")
             }
-            TableDefError::ReservedTable { name } => write!(
+            TableDefError::EdgesName { name } => write!(
                 f,
                 "the name {name:?} is taken by the automatic table that links each loop instance to its parent; choose another name"
             ),
-            TableDefError::ReservedTableName { name } => write!(
+            TableDefError::ReservedTableName { table } => write!(
                 f,
-                "the name {name:?} is reserved for a table a binding returns (one of {}); rename the table",
+                "the name {:?} is one a binding gives a meaning of its own (one of {}); rename the table",
+                table.name(),
                 render_names(&ReservedTable::ALL.map(ReservedTable::name))
             ),
             TableDefError::ReservedLoopName { loop_name } => write!(
                 f,
-                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a reserved table name (one of {}); rename the loop",
+                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a name a binding gives a meaning of its own (one of {}); rename the loop",
                 render_names(&ReservedTable::ALL.map(ReservedTable::name))
             ),
             TableDefError::RefTaken { name, table } => {

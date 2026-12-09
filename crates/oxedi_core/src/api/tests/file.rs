@@ -36,7 +36,7 @@ fn a_built_in_gives_its_version_and_transaction_set_with_the_files_delimiters() 
         [
             Cell::Binary(b"5010"),
             Cell::Binary(b"835"),
-            Cell::Int64(63),
+            Cell::Int64(62),
             Cell::Int64(1597),
             Cell::Binary(b"*"),
             Cell::Binary(b":"),
@@ -44,6 +44,17 @@ fn a_built_in_gives_its_version_and_transaction_set_with_the_files_delimiters() 
             Cell::Binary(b"^"),
         ]
     );
+}
+
+#[test]
+fn a_line_break_alone_at_the_end_is_not_a_segment() {
+    let ends_in_break = Document::parse(FIVE_TEN).unwrap();
+    let trimmed = Document::parse(FIVE_TEN.strip_suffix(b"\n").unwrap()).unwrap();
+    assert_eq!((ends_in_break.len(), trimmed.len()), (63, 62));
+    for document in [ends_in_break, trimmed] {
+        let table = file_table(None, &document).unwrap();
+        assert_eq!(row(&table)[2], Cell::Int64(62));
+    }
 }
 
 #[test]

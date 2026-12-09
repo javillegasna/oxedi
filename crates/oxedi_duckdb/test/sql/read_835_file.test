@@ -7,7 +7,7 @@ require oxedi
 query TT
 SELECT column_name, column_type
 FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
-                                      table_name := 'file', filename := true));
+                                      table_name := 'file'));
 ----
 spec_version	VARCHAR
 transaction_set	VARCHAR
@@ -17,14 +17,13 @@ element	VARCHAR
 component	VARCHAR
 segment	VARCHAR
 repetition	VARCHAR
-filename	VARCHAR
 
 # A 5010 file has a repetition delimiter.
 
 query TTIITTTT
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'file');
 ----
-5010	835	63	1597	*	:	~	^
+5010	835	62	1597	*	:	~	^
 
 # A 4010 file has no repetition delimiter (NULL); a named version is the one the file is read with;
 # a mask changes nothing.

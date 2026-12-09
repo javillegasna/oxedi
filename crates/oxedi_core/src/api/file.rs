@@ -30,7 +30,8 @@ pub fn file_columns() -> Vec<(String, ColumnType)> {
 }
 
 /// The `file` table of a read: one row with the version and transaction set
-/// of `builtin`, the built-in the file was read with, the size of the file and
+/// of `builtin`, the built-in the file was read with, the number of segments and
+/// the size of the file and
 /// the delimiters it uses. A read with a spec that is no built-in (`None`)
 /// declares neither, so those two cells are NULL, as is the repetition
 /// delimiter of a file that has none. The row holds no value of the file's
@@ -48,7 +49,7 @@ pub fn file_table(builtin: Option<&Builtin>, document: &Document<'_>) -> Result<
     file.push_row(&[
         version,
         transaction,
-        count(table, "segments", document.len())?,
+        count(table, "segments", identified(document))?,
         count(table, "bytes", document.as_bytes().len())?,
         Cell::Binary(&[delimiters.element]),
         Cell::Binary(&[delimiters.component]),
@@ -59,6 +60,13 @@ pub fn file_table(builtin: Option<&Builtin>, document: &Document<'_>) -> Result<
             .map_or(Cell::Null, |byte| Cell::Binary(std::slice::from_ref(byte))),
     ])?;
     Ok(file)
+}
+
+/// The pieces of `document` with a segment identifier; one without (a line
+/// break alone at the end, an empty piece) is in the document, not a segment.
+fn identified(document: &Document<'_>) -> usize {
+    let has_id = |&at: &usize| document.segment_id(at).is_some_and(|id| !id.is_empty());
+    (0..document.len()).filter(has_id).count()
 }
 
 /// A count as an integer cell; one past `i64` is refused with its column.

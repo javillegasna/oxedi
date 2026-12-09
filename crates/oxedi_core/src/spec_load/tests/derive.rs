@@ -290,8 +290,8 @@ fn a_segment_table_named_like_a_loop_table_is_refused_with_both_origins() {
 }
 
 #[test]
-fn a_loop_named_like_an_automatic_column_or_edges_is_refused_at_load() {
-    for loop_name in ["edges", "row"] {
+fn a_loop_named_like_an_automatic_column_edges_or_a_reserved_table_is_refused_at_load() {
+    for loop_name in ["edges", "row", "diagnostics", "segments", "*"] {
         let json =
             format!(r#"{{"name":"t","loops":{{"{loop_name}":{{"trigger":{{"segment":"ST"}}}}}}}}"#);
         let error = Spec::from_json(&json).unwrap_err();

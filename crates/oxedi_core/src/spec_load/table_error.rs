@@ -60,7 +60,12 @@ pub enum TableDefError {
         /// The name as written.
         name: String,
     },
-    /// A loop is named like an automatic column or the `edges` table, so its
+    /// A table name is one a binding reserves for a table of its own.
+    ReservedTableName {
+        /// The name as written.
+        name: String,
+    },
+    /// A loop is named like an automatic column, the `edges` table or a reserved table name, so its
     /// automatic table and reference column cannot take its name.
     ReservedLoopName {
         /// The loop's name.

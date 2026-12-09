@@ -43,6 +43,7 @@ mod occurrence_index;
 mod occurrences;
 mod places;
 mod read_index;
+mod reserved;
 mod rule;
 mod schema;
 mod selector;
@@ -64,6 +65,7 @@ pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
 pub use occurrence_index::OccurrenceId;
 pub use occurrences::{ElementEntry, OccurrenceDef, Qualifier, Setting, Usage};
+pub use reserved::ReservedTable;
 pub use schema::{
     ColumnKind, ColumnSchema, TableSchema, require_column, spec_schema, table_columns, table_schema,
 };

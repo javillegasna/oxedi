@@ -6,11 +6,11 @@ use crate::document::{Document, Span};
 use crate::engine::{Event, Instance, LoopEngine};
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::Spec;
+use crate::spec::{ReservedTable, Spec};
 use crate::value::ColumnType;
 
 /// The name of the table.
-pub const SEGMENTS_TABLE: &str = "segments";
+pub const SEGMENTS_TABLE: &str = ReservedTable::Segments.name();
 
 /// The column that holds the piece's original bytes; a masked read has none.
 pub const RAW_COLUMN: &str = "raw";

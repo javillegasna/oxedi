@@ -589,6 +589,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
 | file table | The one-row table of the spec version, transaction set, size and delimiters of a file read; the core builds it and a binding asks for it by name (`FILE_TABLE`). | `api/file.rs` |
+| reserved table | A table name a binding gives a meaning of its own (`ReservedTable`: `diagnostics`, `file`, `segments` and `*`); a spec that would produce a table of that name, written or derived from a loop, does not load. `FILE_TABLE` and `SEGMENTS_TABLE` come from it. | `spec/reserved.rs`, `spec_load/compile.rs`, `spec_load/derive.rs` |
 | identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
 | given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |
 | trigger | The segment, and the element conditions, that open a loop; a condition is one code or a list of codes any of which opens it (`Trigger::choices`). | `spec/loops.rs` |

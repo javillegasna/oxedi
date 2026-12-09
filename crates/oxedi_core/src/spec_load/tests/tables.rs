@@ -231,6 +231,20 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             },
         ),
         (
+            r#"{"file":{"loops":["A"]}}"#,
+            "file",
+            None,
+            TableDefError::ReservedTableName {
+                name: "file".into(),
+            },
+        ),
+        (
+            r#"{"*":{"loops":["A"]}}"#,
+            "*",
+            None,
+            TableDefError::ReservedTableName { name: "*".into() },
+        ),
+        (
             r#"{"t":{"loops":["A"],"ref":"edges"}}"#,
             "t",
             None,
@@ -651,10 +665,16 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             "the name \"edges\" is taken by the automatic table that links each loop instance to its parent; choose another name",
         ),
         (
+            TableDefError::ReservedTableName {
+                name: "file".into(),
+            },
+            "the name \"file\" is reserved for a table a binding returns (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the table",
+        ),
+        (
             TableDefError::ReservedLoopName {
                 loop_name: "edges".into(),
             },
-            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment or by the edges table; rename the loop",
+            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a reserved table name (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the loop",
         ),
         (
             TableDefError::RefTaken {

@@ -10,8 +10,8 @@ use super::table_error::TableDefError;
 use super::{RepeatModel, TableModel};
 use crate::message::render_key;
 use crate::spec::{
-    AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, EDGES_TABLE, LoopId, Repeat, Spec,
-    TableDef, TableKind, edges_table,
+    AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, EDGES_TABLE, LoopId, Repeat,
+    ReservedTable, Spec, TableDef, TableKind, edges_table,
 };
 
 /// Compiles the `tables` section against the loops of `spec`, links every
@@ -152,6 +152,11 @@ fn check_name(build: &mut TableBuild<'_>) -> Result<(), SpecError> {
     }
     if build.name == EDGES_TABLE {
         return Err(build.fail(TableDefError::ReservedTable {
+            name: build.name.to_string(),
+        }));
+    }
+    if ReservedTable::of(build.name).is_some() {
+        return Err(build.fail(TableDefError::ReservedTableName {
             name: build.name.to_string(),
         }));
     }

@@ -325,6 +325,7 @@ mod api_door {
     use oxedi_core::api::ReadingError;
     use oxedi_core::api::Reasons;
     use oxedi_core::api::Repeat;
+    use oxedi_core::api::ReservedTable;
     use oxedi_core::api::RowError;
     use oxedi_core::api::Rule;
     use oxedi_core::api::SEGMENTS_TABLE;

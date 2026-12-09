@@ -77,6 +77,26 @@ fn the_raw_cells_joined_are_the_file_and_the_ranges_tile_it() {
 }
 
 #[test]
+fn an_empty_piece_has_a_row_without_an_id_and_the_raw_cells_still_join_to_the_input() {
+    let input = format!("{ISA}~~");
+    let table = table_of(input.as_bytes(), None);
+    assert_eq!(table.len(), 3);
+    assert_eq!(
+        line(&table, 1),
+        format!("1 | ∅ | {} | {} | ~ | ∅ | ∅", ISA.len(), ISA.len() + 1)
+    );
+    let raw = table.column(RAW_COLUMN).unwrap();
+    let joined: Vec<u8> = (0..table.len())
+        .filter_map(|at| match raw.get(at) {
+            Some(Cell::Binary(bytes)) => Some(bytes.to_vec()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(joined, input.as_bytes());
+}
+
+#[test]
 fn a_segment_no_loop_holds_has_no_loop() {
     let table = table_of(format!("{ISA}ZZZ*1~").as_bytes(), None);
     assert_eq!(line(&table, 1), "1 | ZZZ | 106 | 112 | ZZZ*1~ | ∅ | ∅");

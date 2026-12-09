@@ -7,6 +7,7 @@ mod id_map;
 mod occurrence_index;
 mod positions;
 mod repeat;
+mod reserved;
 mod rule;
 mod schema;
 mod selection;

@@ -5,6 +5,7 @@ use std::fmt;
 use super::table_chain::Declared;
 use crate::message::ElementRef;
 use crate::problem::text::render_names;
+use crate::spec::ReservedTable;
 use crate::spec_load::TableDefError;
 
 impl fmt::Display for TableDefError {
@@ -31,9 +32,15 @@ impl fmt::Display for TableDefError {
                 f,
                 "the name {name:?} is taken by the automatic table that links each loop instance to its parent; choose another name"
             ),
+            TableDefError::ReservedTableName { name } => write!(
+                f,
+                "the name {name:?} is reserved for a table a binding returns (one of {}); rename the table",
+                render_names(&ReservedTable::ALL.map(ReservedTable::name))
+            ),
             TableDefError::ReservedLoopName { loop_name } => write!(
                 f,
-                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment or by the edges table; rename the loop"
+                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a reserved table name (one of {}); rename the loop",
+                render_names(&ReservedTable::ALL.map(ReservedTable::name))
             ),
             TableDefError::RefTaken { name, table } => {
                 write!(f, "\"ref\" {name:?} is already used by table {table:?}")

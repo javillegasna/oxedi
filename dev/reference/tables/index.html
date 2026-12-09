@@ -1554,6 +1554,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reserved-tables-duckdb-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reserved tables (DuckDB only)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-the-columns-of-any-table" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2340,6 +2351,17 @@
     <span class="md-ellipsis">
       
         diagnostics (DuckDB only)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reserved-tables-duckdb-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reserved tables (DuckDB only)
       
     </span>
   </a>
@@ -3196,6 +3218,12 @@ table of its own, one row per diagnostic:</p>
 </table>
 <p>In Python the same fields are on each <code>oxedi.Diagnostic</code>. See
 <a href="../../python/diagnostics/">Diagnostics</a>.</p>
+<h2 id="reserved-tables-duckdb-only">Reserved tables (DuckDB only)<a class="headerlink" href="#reserved-tables-duckdb-only" title="Permanent link">&para;</a></h2>
+<p><code>diagnostics</code>, <code>file</code> and <code>segments</code> are the tables DuckDB's <code>read_835</code> returns on its own, besides
+the spec's: <code>table_name := 'file'</code> reads facts about the file and <code>table_name := 'segments'</code> one row
+per piece of it. <a href="../../duckdb/reading/">Reading with SQL</a> describes each. They and <code>*</code> are reserved:
+a spec whose table, written or derived from a loop, has one of those names is refused when it
+loads, in every binding, and the error says to rename it.</p>
 <h2 id="see-the-columns-of-any-table">See the columns of any table<a class="headerlink" href="#see-the-columns-of-any-table" title="Permanent link">&para;</a></h2>
 <p>The spec decides the columns, so a patched spec can add some. To list them:</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Python</label><label for="__tabbed_1_2">SQL</label></div>

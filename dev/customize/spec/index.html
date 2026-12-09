@@ -3082,6 +3082,8 @@ quotes the id written on another level. An empty id or pointer is left to the
 element's own usage, and a level opened without its trigger has no id to check. Writing reads the
 file back, so a written level that breaks either is a finding on its column.</p>
 <h3 id="tablesname"><code>tables.&lt;name&gt;</code><a class="headerlink" href="#tablesname" title="Permanent link">&para;</a></h3>
+<p>A table's name is not <code>diagnostics</code>, <code>file</code>, <code>segments</code>, <code>*</code> or <code>edges</code>, and a loop that gets an
+automatic table is not named like one: the spec is refused when it loads.</p>
 <table>
 <thead>
 <tr>

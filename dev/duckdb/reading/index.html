@@ -2545,7 +2545,7 @@ macro is created.</p>
 <tr>
 <td><code>table_name</code></td>
 <td><code>VARCHAR</code></td>
-<td>The table, as <code>table_name :=</code> names it. <code>diagnostics</code> comes last.</td>
+<td>The table, as <code>table_name :=</code> names it. <code>diagnostics</code>, <code>file</code> and <code>segments</code> come last.</td>
 </tr>
 <tr>
 <td><code>column_name</code></td>
@@ -2590,7 +2590,7 @@ ones <code>DESCRIBE</code> gives for <code>read_835</code> with the same <code>v
 │ services             │ claim       │ claims   │
 └──────────────────────┴─────────────┴──────────┘
 </code></pre></div>
-<p><code>diagnostics</code> is listed because <code>read_835</code> returns it; <code>COPY</code> does not take it.</p>
+<p><code>diagnostics</code>, <code>file</code> and <code>segments</code> are listed because <code>read_835</code> returns them; <code>COPY</code> does not take them. <code>segments</code> is described as an unmasked read returns it; a masked read has no <code>raw</code> column.</p>
 <p><code>packages</code> describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
 DuckDB's file system and the stack is checked as <code>oxedi.validate_stack</code> checks it. It cannot be

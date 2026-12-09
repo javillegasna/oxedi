@@ -1186,6 +1186,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-the-segments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the segments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2245,6 +2256,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-the-segments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the segments
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2441,7 +2463,7 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <tr>
 <td><code>table_name</code></td>
 <td><code>'claims'</code></td>
-<td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code> or <code>diagnostics</code></td>
+<td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code>, <code>diagnostics</code>, <code>file</code> or <code>segments</code></td>
 </tr>
 <tr>
 <td><code>filename</code></td>
@@ -2620,6 +2642,50 @@ given with <code>version</code>, and it lists the whole stack (the shipped files
 </table>
 <p>A file of another transaction set (an 837P) is not refused here: its row names its own set.
 The row holds no patient data, so a mask changes nothing in it.</p>
+<h2 id="read-the-segments">Read the segments<a class="headerlink" href="#read-the-segments" title="Permanent link">&para;</a></h2>
+<p><code>table_name := 'segments'</code> returns one row for each piece of the file, in file order:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>segment</code></td>
+<td><code>BIGINT</code></td>
+<td>the 0-based index of the piece, the number <code>diagnostics</code> gives a segment</td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td><code>VARCHAR</code></td>
+<td>the segment identifier, such as <code>CLP</code>; NULL for a piece without one</td>
+</tr>
+<tr>
+<td><code>start</code>, <code>end</code></td>
+<td><code>BIGINT</code></td>
+<td>the byte range of <code>raw</code> in the file; <code>end</code> is one past the last byte</td>
+</tr>
+<tr>
+<td><code>raw</code></td>
+<td><code>BLOB</code></td>
+<td>the original bytes of the piece, a <code>BLOB</code> whatever <code>binary</code> says</td>
+</tr>
+<tr>
+<td><code>loop</code>, <code>loop_ordinal</code></td>
+<td><code>VARCHAR</code>, <code>BIGINT</code></td>
+<td>the loop instance that holds the segment, named as <a href="../../reference/tables/#edges"><code>edges</code></a> names one; NULL for a segment no loop holds</td>
+</tr>
+</tbody>
+</table>
+<p>Every byte of the file is in one row: a piece without an identifier, such as a line break alone
+at the end, keeps its row, so <code>raw</code> joined in order is the file and <code>start</code> and <code>end</code> leave no
+gap. The <code>file</code> table counts only the pieces that have an identifier, so it can be smaller than
+this table. The table checks no transaction set: <code>loop</code> and <code>loop_ordinal</code> come from the spec the
+file was read with. With <code>mask_key</code> the <code>raw</code> column is not in the result; <code>id</code> is the piece's
+first element, so a malformed piece can still show data there, as <code>diagnostics</code> can.</p>
 <h2 id="read-the-diagnostics">Read the diagnostics<a class="headerlink" href="#read-the-diagnostics" title="Permanent link">&para;</a></h2>
 <p><code>table_name := 'diagnostics'</code> returns the diagnostics of the parse, one row each:</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">filename</span><span class="p">,</span><span class="w"> </span><span class="k">level</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">datum</span>

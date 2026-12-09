@@ -6,11 +6,12 @@
 //! `read_835` gives it with the same `version` and `binary`), the table a
 //! reference column points at (NULL for the other columns) and the column's
 //! 1-based position in its table. The spec's tables come first, in the
-//! spec's order, then the `diagnostics` table. `version` follows
-//! `read_835`: NULL or left out is the default built-in. `packages` is the
-//! stack's files, the last the top and the others its bases; it cannot be
-//! given with `version`. Every callback
-//! catches panics, so none unwinds into DuckDB.
+//! spec's order, then the tables of the extension itself (`diagnostics`,
+//! `file` and `segments`, the last as a read without a mask returns it).
+//! `version` follows `read_835`: NULL or left out is the default built-in.
+//! `packages` is the stack's files, the last the top and the others its
+//! bases; it cannot be given with `version`. Every callback catches panics,
+//! so none unwinds into DuckDB.
 //!
 //! - `mod.rs`: the rows, the registration and the bind, init and scan
 //!   callbacks.
@@ -22,12 +23,12 @@ use std::ffi::CString;
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
+use oxedi_core::api::ReservedTable;
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
-use crate::diagnostics;
 use crate::files::ClientContext;
 use crate::function::{
-    TableFunction, c_message, drop_box, extra_info, file_system_of, guarded, no_context,
+    Shape, TableFunction, c_message, drop_box, extra_info, file_system_of, guarded, no_context,
 };
 use crate::options::{Named, ParamType, SpecOption, named, packages_option, version_option};
 use crate::scan::Vector;
@@ -104,36 +105,39 @@ fn table_rows(
         })
 }
 
-/// The rows of the `diagnostics` table, in column order.
-fn diagnostic_rows(binary: bool) -> Result<Vec<Row>, SchemaError> {
-    let types = diagnostics::types(binary).map_err(|error| SchemaError::Internal {
-        message: error.to_string(),
-    })?;
-    diagnostics::columns()
-        .into_iter()
-        .zip(types)
-        .enumerate()
-        .map(|(index, ((column, _), sql))| {
-            Ok(Row {
-                table: diagnostics::TABLE.to_owned(),
+/// The rows of the tables the extension itself returns (those of
+/// [`ReservedTable::ALL`] that name a table), each in column order. `segments`
+/// is described as an unmasked read returns it.
+fn reserved_rows(binary: bool) -> Result<Vec<Row>, SchemaError> {
+    let mut rows = Vec::new();
+    for table in ReservedTable::ALL {
+        let shape =
+            Shape::reserved(table, binary, None).map_err(|error| SchemaError::Internal {
+                message: error.to_string(),
+            })?;
+        let Some(shape) = shape else { continue };
+        for (index, ((column, _), sql)) in shape.columns.into_iter().zip(shape.types).enumerate() {
+            rows.push(Row {
+                table: shape.table.clone(),
                 column,
                 sql,
                 parent: None,
                 position: position(index)?,
-            })
-        })
-        .collect()
+            });
+        }
+    }
+    Ok(rows)
 }
 
 /// Every column of every table `read_835` returns for `builtin`: the spec's
-/// tables, then `diagnostics`.
+/// tables, then the tables the extension returns itself.
 pub fn rows(builtin: &SpecSchema, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = builtin
         .tables
         .iter()
         .flat_map(|table| table_rows(table, binary))
         .collect::<Result<Vec<_>, _>>()?;
-    rows.extend(diagnostic_rows(binary)?);
+    rows.extend(reserved_rows(binary)?);
     Ok(rows)
 }
 

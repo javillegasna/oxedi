@@ -35,6 +35,9 @@ and the extension has its own version.
   as before.
 
 ### Changed
+- **Breaking:** a spec with a table (or a repeating loop) named `diagnostics`, `file`, `segments` or
+  `*` is refused when it loads, instead of being hidden by the extension's table of that name.
+- `oxedi_schema` also lists the `file` and `segments` tables, after `diagnostics`.
 - **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the
   file (a table on a segment numbers its rows from 1), and the reference columns (`payment`, `claim`,
   `service`) hold that `row` of the row above; both counted from 0 before. Joins of a reference to

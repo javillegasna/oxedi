@@ -2,13 +2,15 @@
 //! file, with the attributes of the Python `Diagnostic`, and one row per file
 //! that could not be parsed when `ignore_errors` is on.
 
-use oxedi_core::api::{Cell, ColumnType, Detail, Diagnostic, LoopPath, Place, Problem, Table};
+use oxedi_core::api::{
+    Cell, ColumnType, Detail, Diagnostic, LoopPath, Place, Problem, ReservedTable, Table,
+};
 
 use crate::error::ReadError;
 use crate::types::SqlType;
 
 /// The name `table_name` gives the table.
-pub const TABLE: &str = "diagnostics";
+pub const TABLE: &str = ReservedTable::Diagnostics.name();
 
 /// Who reports a file that could not be parsed.
 const READER_ORIGIN: &str = "read_835";

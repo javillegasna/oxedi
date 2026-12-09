@@ -19,6 +19,15 @@ raw	BLOB
 loop	VARCHAR
 loop_ordinal	BIGINT
 
+query TT
+SELECT column_name, column_type
+FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+                                      table_name := 'segments', binary := true))
+WHERE column_name IN ('id', 'raw');
+----
+id	BLOB
+raw	BLOB
+
 # Pieces with their range (end is exclusive), length and loop instance; the last is a line break
 # alone, with no identifier and no loop, and still its row.
 

@@ -211,7 +211,7 @@ SELECT count(*) FROM (
 ----
 0
 
-# ---- the tables in spec order, diagnostics last ----
+# ---- the tables in spec order, then diagnostics, file and segments ----
 
 query T
 SELECT table_name FROM oxedi_schema() WHERE position = 1;
@@ -223,6 +223,8 @@ provider_adjustments
 services
 edges
 diagnostics
+file
+segments
 
 query TI rowsort
 SELECT table_name, count(*) FROM oxedi_schema() GROUP BY table_name;
@@ -231,8 +233,10 @@ adjustments	9
 claims	28
 diagnostics	10
 edges	5
+file	8
 payments	29
 provider_adjustments	8
+segments	7
 services	13
 
 # ---- reference columns name the table whose row they hold ----

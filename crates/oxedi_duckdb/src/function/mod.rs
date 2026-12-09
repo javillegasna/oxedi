@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    ColumnType, FILE_TABLE, RAW_COLUMN, SEGMENTS_TABLE, file_columns, segments_columns,
+    ColumnType, Mask, RAW_COLUMN, ReservedTable, file_columns, segments_columns,
 };
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
@@ -141,10 +141,10 @@ unsafe extern "C" fn bind(info: ffi::duckdb_bind_info) {
 }
 
 /// The table `read_835` returns and its columns, settled by the options.
-struct Shape {
-    table: String,
-    columns: Vec<(String, ColumnType)>,
-    types: Vec<SqlType>,
+pub(crate) struct Shape {
+    pub(crate) table: String,
+    pub(crate) columns: Vec<(String, ColumnType)>,
+    pub(crate) types: Vec<SqlType>,
     source: Source,
 }
 
@@ -153,24 +153,39 @@ impl Shape {
     /// one of `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        match name {
-            diagnostics::TABLE => Ok(Shape {
-                table: diagnostics::TABLE.to_owned(),
+        let reserved = ReservedTable::of(name).filter(|table| table.has_table());
+        if let Some(table) = reserved {
+            return Shape::reserved(table, options.binary, options.mask.as_ref());
+        }
+        let table = table_of(builtin, name)?;
+        let columns = table.columns.clone();
+        Shape::typed(&table.name, columns, options.binary, Source::Spec)
+    }
+
+    /// The shape of the table the extension itself returns under `table`'s
+    /// name. A reserved name with no table (`ReservedTable::has_table`) is a
+    /// bug of the caller.
+    pub(crate) fn reserved(
+        table: ReservedTable,
+        binary: bool,
+        mask: Option<&Mask>,
+    ) -> Result<Shape, ReadError> {
+        let name = table.name();
+        match table {
+            ReservedTable::Diagnostics => Ok(Shape {
+                table: name.to_owned(),
                 columns: diagnostics::columns(),
-                types: diagnostics::types(options.binary)?,
+                types: diagnostics::types(binary)?,
                 source: Source::Diagnostics,
             }),
-            FILE_TABLE => Shape::typed(FILE_TABLE, file_columns(), options.binary, Source::File),
-            SEGMENTS_TABLE => {
-                let columns = segments_columns(options.mask.as_ref());
-                Shape::typed(SEGMENTS_TABLE, columns, options.binary, Source::Segments)
-                    .map(Shape::with_blob_raw)
+            ReservedTable::File => Shape::typed(name, file_columns(), binary, Source::File),
+            ReservedTable::Segments => {
+                let columns = segments_columns(mask);
+                Shape::typed(name, columns, binary, Source::Segments).map(Shape::with_blob_raw)
             }
-            _ => {
-                let table = table_of(builtin, name)?;
-                let columns = table.columns.clone();
-                Shape::typed(&table.name, columns, options.binary, Source::Spec)
-            }
+            ReservedTable::Every => Err(ReadError::Internal {
+                message: format!("the reserved name {name:?} names no table yet"),
+            }),
         }
     }
 

@@ -11,7 +11,7 @@ use super::places::place_columns;
 use super::table_error::TableDefError;
 use crate::spec::{
     AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, DerivedFrom, EDGES_TABLE, ElementDef,
-    LoopDef, LoopId, OccurrenceDef, Spec, TableDef, TableKind,
+    LoopDef, LoopId, OccurrenceDef, ReservedTable, Spec, TableDef, TableKind,
 };
 use crate::value::ElementType;
 use crate::vocabulary::{Phi, Pick};
@@ -66,15 +66,19 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
     Ok(tables)
 }
 
+/// Whether an automatic table or reference column cannot take `name`.
+fn names_reserved(name: &str) -> bool {
+    AUTOMATIC_COLUMNS.contains(&name) || name == EDGES_TABLE || ReservedTable::of(name).is_some()
+}
+
 /// Refuses, when the spec loads, a loop that gets an automatic table and is
-/// named like an automatic column or `edges`: the table and its reference
+/// named like an automatic column, `edges` or a reserved table: the table and its reference
 /// column could not take the name.
 pub(super) fn check_loop_names(spec: &Spec) -> Result<(), SpecError> {
     let holders = holders(spec);
     let reserved = (0..holders.len()).map(LoopId).find(|&id| {
         let name = spec.loop_name(id);
-        holders[id.index()] == Some(id)
-            && (AUTOMATIC_COLUMNS.contains(&name) || name == EDGES_TABLE)
+        holders[id.index()] == Some(id) && names_reserved(name)
     });
     let Some(id) = reserved else {
         return Ok(());

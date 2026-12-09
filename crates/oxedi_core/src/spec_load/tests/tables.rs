@@ -226,15 +226,31 @@ fn bad_tables_are_rejected_with_the_table_the_column_and_the_reason() {
             r#"{"edges":{"loops":["A"]}}"#,
             "edges",
             None,
-            TableDefError::ReservedTable {
+            TableDefError::EdgesName {
                 name: "edges".into(),
+            },
+        ),
+        (
+            r#"{"file":{"loops":["A"]}}"#,
+            "file",
+            None,
+            TableDefError::ReservedTableName {
+                table: ReservedTable::File,
+            },
+        ),
+        (
+            r#"{"*":{"loops":["A"]}}"#,
+            "*",
+            None,
+            TableDefError::ReservedTableName {
+                table: ReservedTable::Every,
             },
         ),
         (
             r#"{"t":{"loops":["A"],"ref":"edges"}}"#,
             "t",
             None,
-            TableDefError::ReservedTable {
+            TableDefError::EdgesName {
                 name: "edges".into(),
             },
         ),
@@ -645,16 +661,22 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             "the name \"row\" is taken by an automatic column",
         ),
         (
-            TableDefError::ReservedTable {
+            TableDefError::EdgesName {
                 name: "edges".into(),
             },
             "the name \"edges\" is taken by the automatic table that links each loop instance to its parent; choose another name",
         ),
         (
+            TableDefError::ReservedTableName {
+                table: ReservedTable::File,
+            },
+            "the name \"file\" is one a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the table",
+        ),
+        (
             TableDefError::ReservedLoopName {
                 loop_name: "edges".into(),
             },
-            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment or by the edges table; rename the loop",
+            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a name a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the loop",
         ),
         (
             TableDefError::RefTaken {

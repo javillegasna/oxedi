@@ -1,6 +1,6 @@
 //! Why a table definition is rejected, with the context its message needs.
 
-use crate::spec::ColumnKind;
+use crate::spec::{ColumnKind, ReservedTable};
 use crate::vocabulary::Pick;
 
 /// An occurrence's segment in two anchor loops of one table.
@@ -56,11 +56,16 @@ pub enum TableDefError {
         name: String,
     },
     /// A table name or `ref` is the name of the automatic `edges` table.
-    ReservedTable {
+    EdgesName {
         /// The name as written.
         name: String,
     },
-    /// A loop is named like an automatic column or the `edges` table, so its
+    /// A table name is one a binding gives a meaning of its own.
+    ReservedTableName {
+        /// The reserved name the table takes.
+        table: ReservedTable,
+    },
+    /// A loop is named like an automatic column, the `edges` table or a reserved table name, so its
     /// automatic table and reference column cannot take its name.
     ReservedLoopName {
         /// The loop's name.

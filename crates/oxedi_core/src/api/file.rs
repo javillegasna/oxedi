@@ -2,11 +2,12 @@
 
 use crate::column::{Cell, CellError, RowError, Table};
 use crate::document::Document;
+use crate::spec::ReservedTable;
 use crate::spec_load::Builtin;
 use crate::value::ColumnType;
 
 /// The name of the table.
-pub const FILE_TABLE: &str = "file";
+pub const FILE_TABLE: &str = ReservedTable::File.name();
 
 /// The table's columns, in order. Each is text (the bytes of a delimiter or
 /// of a spec's name) except the two counts.

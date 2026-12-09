@@ -36,7 +36,7 @@ fn every_table_of_read_835_is_described_in_order() {
         let mut tables: Vec<&str> = rows.iter().map(|row| row.table.as_str()).collect();
         tables.dedup();
         let mut expected = built.table_names();
-        expected.push("diagnostics".to_owned());
+        expected.extend(["diagnostics", "file", "segments"].map(str::to_owned));
         assert_eq!(
             tables,
             expected,

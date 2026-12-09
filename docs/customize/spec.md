@@ -380,6 +380,9 @@ file back, so a written level that breaks either is a finding on its column.
 
 ### `tables.<name>`
 
+A table's name is not `diagnostics`, `file`, `segments`, `*` or `edges`, and a loop that gets an
+automatic table is not named like one: the spec is refused when it loads.
+
 | Key | Required | Meaning | Rust |
 |-----|----------|---------|------|
 | `loops` | yes | The anchors: one row per instance of each listed loop. In a table without `segment`, no anchor may sit inside another, and a loop anchors only one such table. A table refers to every table above any of its anchors; a row that does not sit under one of them holds null there. | `TableDef::loops` |

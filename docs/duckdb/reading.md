@@ -173,7 +173,7 @@ FROM oxedi_schema(version := '5010', binary := false);
 
 | Column | Type | Meaning |
 |---|---|---|
-| `table_name` | `VARCHAR` | The table, as `table_name :=` names it. `diagnostics` comes last. |
+| `table_name` | `VARCHAR` | The table, as `table_name :=` names it. `diagnostics`, `file` and `segments` come last. |
 | `column_name` | `VARCHAR` | The column. |
 | `column_type` | `VARCHAR` | The type `read_835` gives it, as `DESCRIBE` writes it. |
 | `parent` | `VARCHAR` | For a reference column (`payment`, `claim`, `service`), the table whose `row` it holds; `NULL` otherwise. |
@@ -205,7 +205,7 @@ ORDER BY table_name, position;
 └──────────────────────┴─────────────┴──────────┘
 ```
 
-`diagnostics` is listed because `read_835` returns it; `COPY` does not take it.
+`diagnostics`, `file` and `segments` are listed because `read_835` returns them; `COPY` does not take them. `segments` is described as an unmasked read returns it; a masked read has no `raw` column.
 
 `packages` describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with

@@ -307,6 +307,14 @@ table of its own, one row per diagnostic:
 In Python the same fields are on each `oxedi.Diagnostic`. See
 [Diagnostics](../python/diagnostics.md).
 
+## Reserved tables (DuckDB only)
+
+`diagnostics`, `file` and `segments` are the tables DuckDB's `read_835` returns on its own, besides
+the spec's: `table_name := 'file'` reads facts about the file and `table_name := 'segments'` one row
+per piece of it. [Reading with SQL](../duckdb/reading.md) describes each. They and `*` are reserved:
+a spec whose table, written or derived from a loop, has one of those names is refused when it
+loads, in every binding, and the error says to rename it.
+
 ## See the columns of any table
 
 The spec decides the columns, so a patched spec can add some. To list them:

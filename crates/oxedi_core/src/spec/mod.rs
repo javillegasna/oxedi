@@ -12,7 +12,8 @@
 //! never compares strings, and keeps no JSON; [`crate::spec_load`] reads,
 //! patches and compiles it.
 //!
-//! The schema is split by responsibility: `loops`, `occurrences`, `edges`
+//! The schema is split by responsibility: `reserved` (the table names a binding gives a
+//! meaning of its own), `loops`, `occurrences`, `edges`
 //! (the automatic table that links each loop instance to its parent), `elements`
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
@@ -43,6 +44,7 @@ mod occurrence_index;
 mod occurrences;
 mod places;
 mod read_index;
+mod reserved;
 mod rule;
 mod schema;
 mod selector;
@@ -64,6 +66,7 @@ pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
 pub use occurrence_index::OccurrenceId;
 pub use occurrences::{ElementEntry, OccurrenceDef, Qualifier, Setting, Usage};
+pub use reserved::ReservedTable;
 pub use schema::{
     ColumnKind, ColumnSchema, TableSchema, require_column, spec_schema, table_columns, table_schema,
 };

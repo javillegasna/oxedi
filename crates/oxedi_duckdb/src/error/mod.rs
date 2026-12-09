@@ -5,7 +5,8 @@
 use std::fmt;
 
 use oxedi_core::api::{
-    ColumnType, DocumentError, MaskError, OtherTransaction, UnknownTable, UnknownVersion,
+    ColumnType, DocumentError, MaskError, OtherTransaction, ReservedTable, UnknownTable,
+    UnknownVersion,
 };
 
 use crate::builtins::LookupError;
@@ -14,6 +15,19 @@ use crate::packages::PackagesError;
 
 /// The name every message starts with, as DuckDB shows it to the user.
 pub const FUNCTION: &str = "read_835";
+
+/// The reserved tables `table_name` may name, quoted and joined as a
+/// sentence: `"a", "b" or "c"`. `*` names no table yet, so it is not offered.
+fn reserved_tables() -> String {
+    let names: Vec<String> = (ReservedTable::ALL.into_iter())
+        .filter(|table| table.has_table())
+        .map(|table| format!("{:?}", table.name()))
+        .collect();
+    match names.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} or {last}", rest.join(", ")),
+        _ => names.join(""),
+    }
+}
 
 /// Why `read_835` could not bind or scan.
 #[derive(Debug)]
@@ -354,7 +368,8 @@ impl fmt::Display for ReadError {
             ),
             ReadError::UnknownTable { source } => write!(
                 f,
-                "{FUNCTION}: {source}; table_name may also be \"diagnostics\", \"file\" or \"segments\""
+                "{FUNCTION}: {source}; table_name may also be {}",
+                reserved_tables()
             ),
             ReadError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::PatternWithoutExternalAccess { pattern } => write!(

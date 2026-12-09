@@ -154,13 +154,7 @@ pub fn resolve(
             Some(private) => private,
             None => globber.insert(Private::open(settings, path)?),
         };
-        let matched = private.glob(path)?;
-        if matched.is_empty() {
-            return Err(ReadError::NoFiles {
-                pattern: path.clone(),
-            });
-        }
-        files.extend(matched);
+        files.extend(private.glob(path)?);
     }
     Ok(files)
 }
@@ -253,14 +247,20 @@ impl Private {
         }
     }
 
-    /// The files `pattern` matches, sorted.
+    /// The files `pattern` matches, sorted; none is an error.
     fn glob(&self, pattern: &str) -> Result<Vec<String>, ReadError> {
         let failed = |message: String| ReadError::Glob {
             pattern: pattern.to_owned(),
             message,
         };
         let statement = Prepared::new(self.connection).map_err(failed)?;
-        statement.run(pattern).map_err(failed)
+        let matched = statement.run(pattern).map_err(failed)?;
+        if matched.is_empty() {
+            return Err(ReadError::NoFiles {
+                pattern: pattern.to_owned(),
+            });
+        }
+        Ok(matched)
     }
 }
 

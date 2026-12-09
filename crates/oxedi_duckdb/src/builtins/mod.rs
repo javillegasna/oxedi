@@ -30,6 +30,14 @@ pub enum Origin {
 }
 
 impl Origin {
+    /// The built-in the spec is, when it is one.
+    pub fn builtin(&self) -> Option<&'static Builtin> {
+        match self {
+            Origin::Builtin(builtin) => Some(builtin),
+            Origin::Packages { .. } => None,
+        }
+    }
+
     /// Names the origin in the text of an internal error.
     pub fn describe(&self) -> String {
         match self {

@@ -111,7 +111,7 @@ fn bound_spec_is_given_for_a_named_version() {
     let builtins = Builtins::load();
     let schema = builtins.fallback();
     let named = VersionOption::Named("4010".to_owned()).bound_spec(schema);
-    assert!(matches!(named, BoundSpec::Given(_)));
+    assert!(matches!(named, BoundSpec::Given(..)));
     let BoundSpec::Declared { bound } = VersionOption::FromFile.bound_spec(schema) else {
         panic!("a version read from the file is declared");
     };

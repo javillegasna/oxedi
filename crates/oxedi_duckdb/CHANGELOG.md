@@ -8,6 +8,9 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(…, table_name := 'file')` reads one row per file with the spec version and transaction
+  set it was read with, its number of segments and bytes, and its delimiters (the repetition one is
+  NULL when the file has none).
 - The extension builds for DuckDB-WASM (`wasm_eh`), and the community descriptor no longer
   excludes `wasm_eh`.
 - `oxedi_schema` lists the `edges` table.

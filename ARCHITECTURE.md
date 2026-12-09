@@ -58,7 +58,8 @@ module may use which.
 
 `api/` is the door a binding uses, and the only core path a binding names. It owns the read, batch
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
-`Identity`). It re-exports the types a binding takes and gives.
+`Identity`), and builds the `file` table (`file_table`), the one table about the file itself instead of
+its data. It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture
 test holds the bindings to the door (see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
@@ -587,6 +588,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | built-in | The shipped 5010 stack (five packages, one per layer), the 4010 stack (three editions over it) and the 837P (a transaction set and a guide over the 5010 envelope and dictionary), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
+| file table | The one-row table of the spec version, transaction set, size and delimiters of a file read; the core builds it and a binding asks for it by name (`FILE_TABLE`). | `api/file.rs` |
 | identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
 | given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |
 | trigger | The segment, and the element conditions, that open a loop; a condition is one code or a list of codes any of which opens it (`Trigger::choices`). | `spec/loops.rs` |

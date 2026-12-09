@@ -9,14 +9,14 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::ColumnType;
+use oxedi_core::api::{ColumnType, FILE_TABLE, file_columns};
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
 use crate::options::{NAMED, Options, TableChoice};
-use crate::scan::{Bound, Scan};
+use crate::scan::{Bound, Scan, Source};
 use crate::types::{self, SqlType};
 
 /// The name of the output column that holds each row's file.
@@ -143,30 +143,46 @@ struct Shape {
     table: String,
     columns: Vec<(String, ColumnType)>,
     types: Vec<SqlType>,
+    source: Source,
 }
 
 impl Shape {
-    /// The shape of the table `options` names: the diagnostics, or one of
-    /// `builtin`'s tables.
+    /// The shape of the table `options` names: the diagnostics, the file's, or
+    /// one of `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        if name == diagnostics::TABLE {
-            return Ok(Shape {
+        match name {
+            diagnostics::TABLE => Ok(Shape {
                 table: diagnostics::TABLE.to_owned(),
                 columns: diagnostics::columns(),
                 types: diagnostics::types(options.binary)?,
-            });
+                source: Source::Diagnostics,
+            }),
+            FILE_TABLE => Shape::typed(FILE_TABLE, file_columns(), options.binary, Source::File),
+            _ => {
+                let table = table_of(builtin, name)?;
+                let columns = table.columns.clone();
+                Shape::typed(&table.name, columns, options.binary, Source::Spec)
+            }
         }
-        let table = table_of(builtin, name)?;
-        let types = table
-            .columns
-            .iter()
-            .map(|(column, kind)| SqlType::of(&table.name, column, *kind, options.binary))
+    }
+
+    /// The shape of the table `table` with `columns`, each given its DuckDB
+    /// type.
+    fn typed(
+        table: &str,
+        columns: Vec<(String, ColumnType)>,
+        binary: bool,
+        source: Source,
+    ) -> Result<Shape, ReadError> {
+        let types = (columns.iter())
+            .map(|(column, kind)| SqlType::of(table, column, *kind, binary))
             .collect::<Result<_, _>>()?;
         Ok(Shape {
-            table: table.name.clone(),
-            columns: table.columns.clone(),
+            table: table.to_owned(),
+            columns,
             types,
+            source,
         })
     }
 }
@@ -276,7 +292,7 @@ fn bound_of(
         files,
         file_system,
         builtins: Arc::clone(builtins),
-        diagnostics: shape.table == diagnostics::TABLE,
+        source: shape.source,
         table: shape.table,
         columns: shape.columns,
         types: shape.types,

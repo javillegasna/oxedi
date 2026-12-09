@@ -216,6 +216,22 @@ given with `version`, and it lists the whole stack (the shipped files too).
 SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
 ```
 
+## Read the file
+
+`table_name := 'file'` returns one row for each file read, about the file itself:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `spec_version` | `VARCHAR` | the version of the built-in spec the file was read with; NULL for a spec from `packages` |
+| `transaction_set` | `VARCHAR` | the transaction set of that spec, such as `835`; NULL for a spec from `packages` |
+| `segments` | `BIGINT` | the number of segments in the file; a piece without an identifier, such as a line break alone at the end of the file, is not counted |
+| `bytes` | `BIGINT` | the size of the file in bytes |
+| `element`, `component`, `segment` | `VARCHAR` | the element delimiter, the component delimiter and the segment terminator |
+| `repetition` | `VARCHAR` | the repetition delimiter; NULL when the file has none (a 4010 file) |
+
+A file of another transaction set (an 837P) is not refused here: its row names its own set.
+The row holds no patient data, so a mask changes nothing in it.
+
 ## Read the diagnostics
 
 `table_name := 'diagnostics'` returns the diagnostics of the parse, one row each:

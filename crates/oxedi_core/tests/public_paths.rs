@@ -294,6 +294,7 @@ mod api_door {
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
     use oxedi_core::api::EnvelopeValueError;
+    use oxedi_core::api::FILE_TABLE;
     use oxedi_core::api::Finding;
     use oxedi_core::api::FloatForDecimal;
     use oxedi_core::api::GroupCode;
@@ -349,6 +350,8 @@ mod api_door {
     use oxedi_core::api::date_from_midnight;
     use oxedi_core::api::date_from_millis;
     use oxedi_core::api::decimal_display;
+    use oxedi_core::api::file_columns;
+    use oxedi_core::api::file_table;
     use oxedi_core::api::integer_from_f64;
     use oxedi_core::api::integer_from_i128;
     use oxedi_core::api::integer_from_u128;

@@ -65,26 +65,40 @@ fn a_named_table_is_read_as_named() {
     );
 }
 
-#[test]
-fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
-    let builtins = Builtins::load();
-    let options = Options {
+/// The options of a call that reads the table `name` of the file's own version.
+fn options_of(name: &str) -> Options {
+    Options {
         paths: Vec::new(),
-        table_name: TableChoice::Named("nope".to_owned()),
+        table_name: TableChoice::Named(name.to_owned()),
         filename: false,
         spec: SpecOption::Builtin(VersionOption::FromFile),
         binary: false,
         ignore_errors: false,
         mask: None,
         delimiters: DelimiterChoice::FromHeader,
-    };
-    let Err(error) = Shape::of(builtins.fallback(), &options) else {
+    }
+}
+
+#[test]
+fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
+    let builtins = Builtins::load();
+    let Err(error) = Shape::of(builtins.fallback(), &options_of("nope")) else {
         panic!("nope is not a table");
     };
     assert_eq!(
         error.to_string(),
         "read_835: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
          \"claims\", \"payments\", \"provider_adjustments\", \"services\", \"edges\"; table_name may \
-         also be \"diagnostics\""
+         also be \"diagnostics\" or \"file\""
+    );
+}
+
+#[test]
+fn the_file_table_is_the_cores_columns() {
+    let builtins = Builtins::load();
+    let shape = Shape::of(builtins.fallback(), &options_of("file")).unwrap();
+    assert_eq!(
+        (shape.table.as_str(), shape.columns.len(), shape.types.len()),
+        ("file", 8, 8)
     );
 }

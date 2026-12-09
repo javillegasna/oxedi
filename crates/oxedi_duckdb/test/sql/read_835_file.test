@@ -1,0 +1,49 @@
+# name: test/sql/read_835_file.test
+# description: the file table, one row per file with its spec, size and delimiters
+# group: [oxedi]
+
+require oxedi
+
+query TT
+SELECT column_name, column_type
+FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+                                      table_name := 'file'));
+----
+spec_version	VARCHAR
+transaction_set	VARCHAR
+segments	BIGINT
+bytes	BIGINT
+element	VARCHAR
+component	VARCHAR
+segment	VARCHAR
+repetition	VARCHAR
+
+# A 5010 file has a repetition delimiter.
+
+query TTIITTTT
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'file');
+----
+5010	835	62	1597	*	:	~	^
+
+# A 4010 file has no repetition delimiter (NULL); a named version is the one the file is read with;
+# a mask changes nothing.
+
+query TTIITTTT
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'file',
+                       version := '5010', mask_key := 'oxedi-test-key-0');
+----
+5010	835	61	1470	*	:	~	NULL
+
+# The table checks no transaction set: an 837P gives its own.
+
+query TT
+SELECT spec_version, transaction_set FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'file');
+----
+5010	837
+
+# A file that is not an interchange fails.
+
+statement error
+SELECT * FROM read_835('test/data/not_an_interchange.835', table_name := 'file');
+----
+read_835: "test/data/not_an_interchange.835" is not an X12 interchange

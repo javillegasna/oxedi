@@ -1175,6 +1175,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-the-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2223,6 +2234,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-the-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2553,6 +2575,51 @@ DuckDB's file system and the stack is checked as <code>oxedi.validate_stack</cod
 given with <code>version</code>, and it lists the whole stack (the shipped files too).</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">oxedi_schema</span><span class="p">(</span><span class="n">packages</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'packages/oxedi/envelope/005010.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/dictionary/005010.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/transaction-set/005010/835.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/guide/005010/835/X221A1.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/views/005010/835/X221A1.json'</span><span class="p">]);</span>
 </code></pre></div>
+<h2 id="read-the-file">Read the file<a class="headerlink" href="#read-the-file" title="Permanent link">&para;</a></h2>
+<p><code>table_name := 'file'</code> returns one row for each file read, about the file itself:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spec_version</code></td>
+<td><code>VARCHAR</code></td>
+<td>the version of the built-in spec the file was read with; NULL for a spec from <code>packages</code></td>
+</tr>
+<tr>
+<td><code>transaction_set</code></td>
+<td><code>VARCHAR</code></td>
+<td>the transaction set of that spec, such as <code>835</code>; NULL for a spec from <code>packages</code></td>
+</tr>
+<tr>
+<td><code>segments</code></td>
+<td><code>BIGINT</code></td>
+<td>the number of segments in the file; a piece without an identifier, such as a line break alone at the end of the file, is not counted</td>
+</tr>
+<tr>
+<td><code>bytes</code></td>
+<td><code>BIGINT</code></td>
+<td>the size of the file in bytes</td>
+</tr>
+<tr>
+<td><code>element</code>, <code>component</code>, <code>segment</code></td>
+<td><code>VARCHAR</code></td>
+<td>the element delimiter, the component delimiter and the segment terminator</td>
+</tr>
+<tr>
+<td><code>repetition</code></td>
+<td><code>VARCHAR</code></td>
+<td>the repetition delimiter; NULL when the file has none (a 4010 file)</td>
+</tr>
+</tbody>
+</table>
+<p>A file of another transaction set (an 837P) is not refused here: its row names its own set.
+The row holds no patient data, so a mask changes nothing in it.</p>
 <h2 id="read-the-diagnostics">Read the diagnostics<a class="headerlink" href="#read-the-diagnostics" title="Permanent link">&para;</a></h2>
 <p><code>table_name := 'diagnostics'</code> returns the diagnostics of the parse, one row each:</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">filename</span><span class="p">,</span><span class="w"> </span><span class="k">level</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">datum</span>

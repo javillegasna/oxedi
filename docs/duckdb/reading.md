@@ -125,7 +125,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges` or `diagnostics` |
+| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file` or `segments` |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
@@ -248,8 +248,8 @@ Every byte of the file is in one row: a piece without an identifier, such as a l
 at the end, keeps its row, so `raw` joined in order is the file and `start` and `end` leave no
 gap. The `file` table counts only the pieces that have an identifier, so it can be smaller than
 this table. The table checks no transaction set: `loop` and `loop_ordinal` come from the spec the
-file was read with. With `mask_key` the `raw` column is not in the result; the others hold no
-patient data and do not change.
+file was read with. With `mask_key` the `raw` column is not in the result; `id` is the piece's
+first element, so a malformed piece can still show data there, as `diagnostics` can.
 
 ## Read the diagnostics
 

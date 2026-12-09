@@ -27,37 +27,41 @@ const COLUMNS: [(&str, ColumnType); 7] = [
     ("loop_ordinal", ColumnType::Int64 { scale: 0 }),
 ];
 
-/// The columns of the `segments` table: name and type. `masked` is a read
-/// with a mask, whose table has no `raw` column.
-pub fn segments_columns(masked: bool) -> Vec<(String, ColumnType)> {
+/// The columns of the `segments` table: name and type. A read with a `mask`
+/// has no `raw` column.
+pub fn segments_columns(mask: Option<&Mask>) -> Vec<(String, ColumnType)> {
     owned(
         COLUMNS
             .iter()
-            .filter(|(name, _)| !(masked && *name == RAW_COLUMN)),
+            .filter(|(name, _)| !(mask.is_some() && *name == RAW_COLUMN)),
     )
 }
 
 /// The `segments` table of `document`: a row per piece, in document order, so
-/// that `segment` is the index every diagnostic uses, the `raw` cells joined
-/// are the file and `start` (first byte) and `end` (one past the last) tile
-/// it. `id` is NULL for a piece with no identifier (a line break alone at the
-/// end). `loop` and `loop_ordinal` name the loop instance that holds the
-/// piece, as the `edges` table names one, in a single pass of the loop engine
-/// over `spec`; they are NULL for a piece no loop holds. With a `mask` the
-/// `raw` column is left out: the rest holds no patient data.
+/// that `segment` is the index diagnostics use, the `raw` cells joined are the
+/// file and `start` and `end` (one past the last byte) tile it. `id` is NULL
+/// for a piece with no identifier. `loop` and `loop_ordinal` name the loop
+/// instance that holds the piece as `edges` names one, from one pass of the
+/// loop engine over `spec`; NULL for a piece no loop holds. A `mask` leaves
+/// out the `raw` column.
 pub fn segments_table(
     spec: &Spec,
     document: &Document<'_>,
     mask: Option<&Mask>,
 ) -> Result<Table, RowError> {
-    let masked = mask.is_some();
-    let mut table = Table::new(SEGMENTS_TABLE, segments_columns(masked));
+    let mut table = Table::new(SEGMENTS_TABLE, segments_columns(mask));
     let mut engine = LoopEngine::new(spec);
     let mut cells = Vec::with_capacity(COLUMNS.len());
-    for (segment, span) in document.segments().zip(document.spans()) {
+    // One segment buffer for the whole pass: each piece is parsed into the
+    // previous one's element vectors.
+    let mut segment = Segment::empty();
+    for (at, span) in document.spans().enumerate() {
+        if !document.segment_into(at, &mut segment) {
+            break;
+        }
         cells.clear();
         cells.extend(position_cells(&segment, &span)?);
-        if !masked {
+        if mask.is_none() {
             cells.push(Cell::Binary(segment.raw));
         }
         cells.extend(loop_cells(spec, holder(engine.feed(&segment)))?);
@@ -66,8 +70,7 @@ pub fn segments_table(
     Ok(table)
 }
 
-/// The `segment`, `id`, `start` and `end` cells of a piece; an empty identifier
-/// is NULL.
+/// The `segment`, `id` (NULL when empty), `start` and `end` cells of a piece.
 fn position_cells<'a>(segment: &Segment<'a>, span: &Span) -> Result<[Cell<'a>; 4], RowError> {
     let id = Some(segment.id).filter(|id| !id.is_empty());
     Ok([
@@ -92,8 +95,7 @@ fn loop_cells(spec: &Spec, holder: Option<Instance>) -> Result<[Cell<'_>; 2], Ro
     let Some(instance) = holder else {
         return Ok([Cell::Null, Cell::Null]);
     };
-    let name = (spec.loops().get(instance.loop_id.index()))
-        .map_or(Cell::Null, |def| Cell::Binary(def.name.as_bytes()));
+    let name = Cell::Binary(spec.loop_name(instance.loop_id).as_bytes());
     let ordinal = count(SEGMENTS_TABLE, "loop_ordinal", instance.ordinal_in_stream)?;
     Ok([name, ordinal])
 }

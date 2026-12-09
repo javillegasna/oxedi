@@ -94,17 +94,6 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
 }
 
 #[test]
-fn the_segments_raw_is_a_blob_whatever_binary_says() {
-    let builtins = Builtins::load();
-    let shape = Shape::of(builtins.fallback(), &options_of("segments")).unwrap();
-    let types: Vec<_> = shape.types.iter().map(ToString::to_string).collect();
-    assert_eq!(
-        types.join(" "),
-        "BIGINT VARCHAR BIGINT BIGINT BLOB VARCHAR BIGINT"
-    );
-}
-
-#[test]
 fn the_file_table_is_the_cores_columns() {
     let builtins = Builtins::load();
     let shape = Shape::of(builtins.fallback(), &options_of("file")).unwrap();

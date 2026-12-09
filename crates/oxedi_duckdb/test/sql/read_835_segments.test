@@ -19,9 +19,8 @@ raw	BLOB
 loop	VARCHAR
 loop_ordinal	BIGINT
 
-# A piece with its byte range (end is one past its last byte), its length and the loop instance that
-# holds it, named as the edges table names one. The last piece is the line break alone: it has no
-# identifier and no loop, and still its row.
+# Pieces with their range (end is exclusive), length and loop instance; the last is a line break
+# alone, with no identifier and no loop, and still its row.
 
 query ITIIITI
 SELECT segment, id, start, "end", octet_length(raw), loop, loop_ordinal
@@ -43,7 +42,7 @@ FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_nam
 ----
 63	62	1597	0	1597	0
 
-# With a mask the raw column is not there, and the other columns are those of an unmasked read.
+# With a mask the raw column is not there; the others are as unmasked.
 
 query ITIITI
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'segments',
@@ -66,15 +65,16 @@ GROUP BY filename ORDER BY filename;
 ../oxedi_core/tests/fixtures/balanced_4010_sample.txt	61
 ../oxedi_core/tests/fixtures/balanced_5010_sample.txt	63
 
-# The table checks no transaction set: an 837P gives its own pieces.
+# The table checks no transaction set: an 837P gives its own pieces, CLM in a loop only its spec has.
 
 query ITTI
 SELECT segment, id, loop, loop_ordinal
 FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'segments')
-WHERE segment IN (0, 2) ORDER BY segment;
+WHERE segment IN (0, 2, 24) ORDER BY segment;
 ----
 0	ISA	interchange	1
 2	ST	transaction	1
+24	CLM	2300	1
 
 # A file that is not an interchange gives no rows with ignore_errors.
 

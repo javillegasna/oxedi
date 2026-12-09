@@ -162,7 +162,7 @@ impl Shape {
             }),
             FILE_TABLE => Shape::typed(FILE_TABLE, file_columns(), options.binary, Source::File),
             SEGMENTS_TABLE => {
-                let columns = segments_columns(options.mask.is_some());
+                let columns = segments_columns(options.mask.as_ref());
                 Shape::typed(SEGMENTS_TABLE, columns, options.binary, Source::Segments)
                     .map(Shape::with_blob_raw)
             }

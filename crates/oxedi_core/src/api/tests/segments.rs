@@ -11,6 +11,10 @@ use crate::value::ColumnType;
 const SAMPLE: &[u8] = include_bytes!("../../../tests/fixtures/balanced_5010_sample.txt");
 const ISA: &str = "ISA*00*          *00*          *ZZ*ACMEPAYER      *ZZ*SUNRISECLINIC  *240110*0900*^*00501*000000101*0*T*:~";
 
+fn mask() -> Mask {
+    Mask::new(b"a key of sixteen bytes or more", DateMode::Keep).unwrap()
+}
+
 fn table_of(bytes: &[u8], mask: Option<&Mask>) -> Table {
     let document = Document::parse(bytes).unwrap();
     segments_table(&Spec::builtin_835(), &document, mask).unwrap()
@@ -27,9 +31,12 @@ fn the_columns_are_seven_in_order_and_a_mask_drops_raw() {
     let kinds = [count, text, count, count, text, text, count];
     let names = "segment id start end raw loop loop_ordinal";
     let all = names.split(' ').map(str::to_owned).zip(kinds);
-    assert_eq!(segments_columns(false), all.clone().collect::<Vec<_>>());
+    assert_eq!(segments_columns(None), all.clone().collect::<Vec<_>>());
     let without_raw = all.filter(|(name, _)| name != RAW_COLUMN);
-    assert_eq!(segments_columns(true), without_raw.collect::<Vec<_>>());
+    assert_eq!(
+        segments_columns(Some(&mask())),
+        without_raw.collect::<Vec<_>>()
+    );
 }
 
 #[test]
@@ -40,7 +47,6 @@ fn the_pieces_are_literal_rows_with_their_loop_and_the_line_break_alone_keeps_it
         line(&table, 0),
         format!("0 | ISA | 0 | 106 | {ISA} | interchange | 1")
     );
-    // The line break after a `~` leads the next piece: it is that piece's raw.
     assert!(line(&table, 1).starts_with("1 | GS | 106 | 170 | \nGS*HP*"));
     let clp = line(&table, 17);
     assert!(
@@ -78,15 +84,14 @@ fn a_segment_no_loop_holds_has_no_loop() {
 
 #[test]
 fn a_masked_read_has_no_raw_column_and_the_other_columns_are_unchanged() {
-    let mask = Mask::new(b"a key of sixteen bytes or more", DateMode::Keep).unwrap();
-    let masked = table_of(SAMPLE, Some(&mask));
+    let masked = table_of(SAMPLE, Some(&mask()));
     assert!(masked.column(RAW_COLUMN).is_none());
     assert_eq!(line(&masked, 17), "17 | CLP | 549 | 591 | 2100 | 1");
     assert_eq!(line(&masked, 62), "62 | ∅ | 1596 | 1597 | ∅ | ∅");
 }
 
 #[test]
-fn every_instance_the_edges_table_names_holds_a_segment_under_the_same_name() {
+fn every_child_instance_of_the_edges_table_is_a_loop_and_ordinal_of_a_segment() {
     let spec = Spec::builtin_835();
     let document = Document::parse(SAMPLE).unwrap();
     let edges = read_tables(&document, &spec, &["edges"], None).unwrap();

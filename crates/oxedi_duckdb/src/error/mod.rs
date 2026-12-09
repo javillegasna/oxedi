@@ -354,7 +354,7 @@ impl fmt::Display for ReadError {
             ),
             ReadError::UnknownTable { source } => write!(
                 f,
-                "{FUNCTION}: {source}; table_name may also be \"diagnostics\" or \"file\""
+                "{FUNCTION}: {source}; table_name may also be \"diagnostics\", \"file\" or \"segments\""
             ),
             ReadError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::PatternWithoutExternalAccess { pattern } => write!(

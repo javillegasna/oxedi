@@ -318,6 +318,7 @@ mod api_door {
     use oxedi_core::api::Place;
     use oxedi_core::api::Problem;
     use oxedi_core::api::ProblemRecord;
+    use oxedi_core::api::RAW_COLUMN;
     use oxedi_core::api::ROW_COLUMN;
     use oxedi_core::api::ReadOptions;
     use oxedi_core::api::Reading;
@@ -326,6 +327,7 @@ mod api_door {
     use oxedi_core::api::Repeat;
     use oxedi_core::api::RowError;
     use oxedi_core::api::Rule;
+    use oxedi_core::api::SEGMENTS_TABLE;
     use oxedi_core::api::Segment;
     use oxedi_core::api::SegmentIndex;
     use oxedi_core::api::SegmentOutOfRange;
@@ -366,6 +368,8 @@ mod api_door {
     use oxedi_core::api::rescale;
     use oxedi_core::api::run_kit;
     use oxedi_core::api::seconds_from;
+    use oxedi_core::api::segments_columns;
+    use oxedi_core::api::segments_table;
     use oxedi_core::api::spec_schema;
     use oxedi_core::api::table_columns;
     use oxedi_core::api::table_schema;

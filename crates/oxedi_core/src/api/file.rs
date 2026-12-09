@@ -23,8 +23,14 @@ const COLUMNS: [(&str, ColumnType); 8] = [
 
 /// The columns of the `file` table: name and type.
 pub fn file_columns() -> Vec<(String, ColumnType)> {
-    COLUMNS
-        .iter()
+    owned(COLUMNS.iter())
+}
+
+/// Columns given as static names, as the owned names a table takes.
+pub(super) fn owned<'a>(
+    columns: impl Iterator<Item = &'a (&'static str, ColumnType)>,
+) -> Vec<(String, ColumnType)> {
+    columns
         .map(|&(name, kind)| (name.to_owned(), kind))
         .collect()
 }

@@ -9,7 +9,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{ColumnType, FILE_TABLE, file_columns};
+use oxedi_core::api::{
+    ColumnType, FILE_TABLE, RAW_COLUMN, SEGMENTS_TABLE, file_columns, segments_columns,
+};
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::diagnostics;
@@ -147,7 +149,7 @@ struct Shape {
 }
 
 impl Shape {
-    /// The shape of the table `options` names: the diagnostics, the file's, or
+    /// The shape of the table `options` names: the diagnostics, the file's, the segments', or
     /// one of `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
@@ -159,12 +161,27 @@ impl Shape {
                 source: Source::Diagnostics,
             }),
             FILE_TABLE => Shape::typed(FILE_TABLE, file_columns(), options.binary, Source::File),
+            SEGMENTS_TABLE => {
+                let columns = segments_columns(options.mask.as_ref());
+                Shape::typed(SEGMENTS_TABLE, columns, options.binary, Source::Segments)
+                    .map(Shape::with_blob_raw)
+            }
             _ => {
                 let table = table_of(builtin, name)?;
                 let columns = table.columns.clone();
                 Shape::typed(&table.name, columns, options.binary, Source::Spec)
             }
         }
+    }
+
+    /// The shape with the `raw` column a `BLOB` whatever `binary` says: the
+    /// bytes of a piece are not text.
+    fn with_blob_raw(mut self) -> Shape {
+        let raw = self.columns.iter().position(|(name, _)| name == RAW_COLUMN);
+        if let Some(slot) = raw.and_then(|at| self.types.get_mut(at)) {
+            *slot = SqlType::Blob;
+        }
+        self
     }
 
     /// The shape of the table `table` with `columns`, each given its DuckDB

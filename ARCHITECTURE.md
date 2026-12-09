@@ -58,8 +58,8 @@ module may use which.
 
 `api/` is the door a binding uses, and the only core path a binding names. It owns the read, batch
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
-`Identity`), and builds the `file` table (`file_table`), the one table about the file itself instead of
-its data. It re-exports the types a binding takes and gives.
+`Identity`), and builds the `file` and `segments` tables (`file_table`, `segments_table`), the two tables
+about the file itself instead of its data. It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture
 test holds the bindings to the door (see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).

@@ -13,8 +13,8 @@ use std::sync::Arc;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
-    ROW_COLUMN, ReadOptions, Spec, SpecChoice, Table, UnknownVersion, builtin, check_transaction,
-    file_table, read, read_tables,
+    ROW_COLUMN, ReadOptions, RowError, Spec, SpecChoice, Table, UnknownVersion, builtin,
+    check_transaction, file_table, read, read_tables, segments_table,
 };
 
 use crate::builtins::{Builtins, SpecSchema};
@@ -66,6 +66,8 @@ pub enum Source {
     Diagnostics,
     /// The `file` table.
     File,
+    /// The `segments` table.
+    Segments,
 }
 
 /// The spec a bind reads with.
@@ -210,7 +212,12 @@ fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> 
     match bound.source {
         Source::Diagnostics => diagnostics_of(bound, file, bytes),
         Source::Spec => table_of(bound, file, bytes),
-        Source::File => file_of(bound, file, bytes),
+        Source::File => opened_table(bound, file, bytes, |chosen, document| {
+            file_table(bound.spec.builtin_of(chosen), document)
+        }),
+        Source::Segments => opened_table(bound, file, bytes, |chosen, document| {
+            segments_table(chosen.spec(), document, bound.mask.as_ref())
+        }),
     }
 }
 
@@ -276,15 +283,22 @@ fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError>
     )
 }
 
-/// The one row of the `file` table. It binds no column of a spec, so the
-/// transaction set is not checked: a file of any set gives its own row.
-fn file_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
+/// A table about the file itself (`file`, `segments`) made by `build` from
+/// the document and the spec it chose. It binds no column of a spec, so the
+/// transaction set is not checked: a file of any set gives its own rows.
+fn opened_table(
+    bound: &Bound,
+    file: &str,
+    bytes: &[u8],
+    build: impl FnOnce(&ChosenSpec, &Document<'_>) -> Result<Table, RowError>,
+) -> Result<Table, ReadError> {
     match open(bound, file, bytes)? {
         Opened::Skipped(table) => Ok(table),
-        Opened::Read(document, chosen) => file_table(bound.spec.builtin_of(&chosen), &document)
-            .map_err(|error| ReadError::Internal {
+        Opened::Read(document, chosen) => {
+            build(&chosen, &document).map_err(|error| ReadError::Internal {
                 message: format!("{file:?}: {error}"),
-            }),
+            })
+        }
     }
 }
 

@@ -89,7 +89,7 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
         error.to_string(),
         "read_835: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
          \"claims\", \"payments\", \"provider_adjustments\", \"services\", \"edges\"; table_name may \
-         also be \"diagnostics\" or \"file\""
+         also be \"diagnostics\", \"file\" or \"segments\""
     );
 }
 

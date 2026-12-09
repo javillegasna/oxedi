@@ -8,6 +8,9 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(…, table_name := 'segments')` reads one row per piece of the file with its index,
+  identifier, byte range, original bytes and the loop instance that holds it; with a mask the `raw`
+  column is left out.
 - `read_835(…, table_name := 'file')` reads one row per file with the spec version and transaction
   set it was read with, its number of segments and bytes, and its delimiters (the repetition one is
   NULL when the file has none).

@@ -1,0 +1,91 @@
+# name: test/sql/read_835_segments.test
+# description: the segments table, one row per piece of the file with its bytes and its loop
+# group: [oxedi]
+
+require oxedi
+
+# raw is a BLOB whatever the binary option says; the other text is VARCHAR.
+
+query TT
+SELECT column_name, column_type
+FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+                                      table_name := 'segments'));
+----
+segment	BIGINT
+id	VARCHAR
+start	BIGINT
+end	BIGINT
+raw	BLOB
+loop	VARCHAR
+loop_ordinal	BIGINT
+
+# Pieces with their range (end is exclusive), length and loop instance; the last is a line break
+# alone, with no identifier and no loop, and still its row.
+
+query ITIIITI
+SELECT segment, id, start, "end", octet_length(raw), loop, loop_ordinal
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'segments')
+WHERE segment IN (0, 17, 61, 62)
+ORDER BY segment;
+----
+0	ISA	0	106	106	interchange	1
+17	CLP	549	591	42	2100	1
+61	IEA	1579	1596	17	interchange	1
+62	NULL	1596	1597	1	NULL	NULL
+
+# The pieces tile the file (the file table counts only the 62 that have an identifier).
+
+query IIIIII
+SELECT count(*), count(id), sum(octet_length(raw)), min(start), max("end"),
+       count(*) FILTER (octet_length(raw) <> "end" - start)
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'segments');
+----
+63	62	1597	0	1597	0
+
+# With a mask the raw column is not there; the others are as unmasked.
+
+query ITIITI
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'segments',
+                       mask_key := 'oxedi-test-key-0')
+WHERE segment IN (17, 62)
+ORDER BY segment;
+----
+17	CLP	549	591	2100	1
+62	NULL	1596	1597	NULL	NULL
+
+# Several files, each numbered from 0, with filename and binary.
+
+query TI
+SELECT filename, count(*)
+FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+               '../oxedi_core/tests/fixtures/balanced_4010_sample.txt'],
+              table_name := 'segments', filename := true, binary := true)
+GROUP BY filename ORDER BY filename;
+----
+../oxedi_core/tests/fixtures/balanced_4010_sample.txt	61
+../oxedi_core/tests/fixtures/balanced_5010_sample.txt	63
+
+# The table checks no transaction set: an 837P gives its own pieces, CLM in a loop only its spec has.
+
+query ITTI
+SELECT segment, id, loop, loop_ordinal
+FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'segments')
+WHERE segment IN (0, 2, 24) ORDER BY segment;
+----
+0	ISA	interchange	1
+2	ST	transaction	1
+24	CLM	2300	1
+
+# A file that is not an interchange gives no rows with ignore_errors.
+
+query I
+SELECT count(*) FROM read_835('test/data/not_an_interchange.835', table_name := 'segments', ignore_errors := true);
+----
+0
+
+# The unknown-table error names the three reserved tables.
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'nope');
+----
+table_name may also be "diagnostics", "file" or "segments"

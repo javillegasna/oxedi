@@ -111,7 +111,7 @@ fn unknown_table() {
             },
         }),
         "read_835: table \"nope\" is not a table of the spec; its tables are \"a\", \"b\"; \
-         table_name may also be \"diagnostics\" or \"file\""
+         table_name may also be \"diagnostics\", \"file\" or \"segments\""
     );
 }
 

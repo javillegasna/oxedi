@@ -125,7 +125,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges` or `diagnostics` |
+| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file` or `segments` |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
@@ -231,6 +231,25 @@ SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelo
 
 A file of another transaction set (an 837P) is not refused here: its row names its own set.
 The row holds no patient data, so a mask changes nothing in it.
+
+## Read the segments
+
+`table_name := 'segments'` returns one row for each piece of the file, in file order:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `segment` | `BIGINT` | the 0-based index of the piece, the number `diagnostics` gives a segment |
+| `id` | `VARCHAR` | the segment identifier, such as `CLP`; NULL for a piece without one |
+| `start`, `end` | `BIGINT` | the byte range of `raw` in the file; `end` is one past the last byte |
+| `raw` | `BLOB` | the original bytes of the piece, a `BLOB` whatever `binary` says |
+| `loop`, `loop_ordinal` | `VARCHAR`, `BIGINT` | the loop instance that holds the segment, named as [`edges`](../reference/tables.md#edges) names one; NULL for a segment no loop holds |
+
+Every byte of the file is in one row: a piece without an identifier, such as a line break alone
+at the end, keeps its row, so `raw` joined in order is the file and `start` and `end` leave no
+gap. The `file` table counts only the pieces that have an identifier, so it can be smaller than
+this table. The table checks no transaction set: `loop` and `loop_ordinal` come from the spec the
+file was read with. With `mask_key` the `raw` column is not in the result; `id` is the piece's
+first element, so a malformed piece can still show data there, as `diagnostics` can.
 
 ## Read the diagnostics
 

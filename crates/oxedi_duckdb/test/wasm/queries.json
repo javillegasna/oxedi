@@ -1,0 +1,13 @@
+{
+  "tables": "SELECT DISTINCT table_name FROM oxedi_schema() ORDER BY table_name",
+  "lines": "SELECT n, concat_ws(chr(9), *COLUMNS(* EXCLUDE (n))) AS line FROM (SELECT row_number() OVER () AS n, coalesce('=' || COLUMNS(*)::VARCHAR, '-') FROM read_835('$file', table_name := '$table'$mask)) ORDER BY n",
+  "rows": "SELECT count(*) AS rows, md5(coalesce(string_agg(line, chr(10) ORDER BY n), '')) AS digest FROM ($lines)",
+  "mask": ", mask_key := 'oxedi-wasm-test-key'",
+  "masked_file": "fixtures/masked_findings_5010_sample.txt",
+  "copy_file": "fixtures/balanced_5010_sample.txt",
+  "copy_skips": ["diagnostics", "file", "segments"],
+  "copy_table": "'$table': (SELECT list(t) FROM read_835('$file', table_name := '$table') t)",
+  "copy": "COPY (SELECT {$tables}) TO '$target' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30')",
+  "copied": "SELECT octet_length(content) AS bytes, md5(content) AS digest FROM read_blob('$target')",
+  "pattern": "SELECT count(*) FROM read_835('fixtures/*.txt')"
+}

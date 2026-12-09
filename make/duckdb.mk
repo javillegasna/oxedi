@@ -1,6 +1,6 @@
 # DuckDB extension (crates/oxedi_duckdb). Included by the root Makefile.
 .PHONY: configure_ci set_duckdb_version set_duckdb_tag set_duckdb_repository debug release test_debug test_release duckdb-oracle duckdb-version-check
-.PHONY: duckdb-wasm duckdb-wasm-emscripten-check duckdb-wasm-size-check duckdb-wasm-size-record
+.PHONY: duckdb-wasm duckdb-wasm-emscripten-check duckdb-wasm-size-check duckdb-wasm-size-record duckdb-wasm-test
 
 ##@ DuckDB extension (names fixed by DuckDB CI)
 # DuckDB's community CI runs set_duckdb_version, configure_ci, release (or debug) and
@@ -68,3 +68,8 @@ duckdb-wasm-size-check: ## fail when the built wasm extension, gzipped, grew mor
 
 duckdb-wasm-size-record: ## record the built wasm extension's gzipped size in crates/oxedi_duckdb/wasm-size.txt
 	$(DUCKDB_WASM_TOOL) record $(DUCKDB_WASM)
+
+# The wasm shell leaves the extension in build/, which the viewer shell's runs share.
+duckdb-wasm-test: ## DuckDB extension: read every fixture and sample in DuckDB-WASM in headless Chromium and compare with the native rows (run in make sandbox TOOLS=viewer)
+	@test -f $(DUCKDB_WASM) || { echo "duckdb-wasm-test: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
+	node ui/tests/duckdb-wasm/run.mjs $(DUCKDB_WASM)

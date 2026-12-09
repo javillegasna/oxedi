@@ -35,6 +35,8 @@ and the extension has its own version.
   as before.
 
 ### Changed
+- In DuckDB-WASM, `read_835` refuses a path with a glob pattern, saying that patterns are not
+  expanded there and to list the files, instead of reporting that no file matches.
 - **Breaking:** a spec with a table (or a repeating loop) named `diagnostics`, `file`, `segments` or
   `*` is refused when it loads: the extension gives those names a meaning of its own.
 - `oxedi_schema` also lists the `file` and `segments` tables, after `diagnostics`.

@@ -147,16 +147,8 @@ pub fn resolve(
             files.push(path.clone());
             continue;
         }
-        if !settings.external_access {
-            return Err(ReadError::PatternWithoutExternalAccess {
-                pattern: path.clone(),
-            });
-        }
-        if let Some(message) = file_system.refuses(path) {
-            return Err(ReadError::Glob {
-                pattern: path.clone(),
-                message,
-            });
+        if let Some(error) = refusal(path, settings, file_system) {
+            return Err(error);
         }
         let private = match globber.as_ref() {
             Some(private) => private,
@@ -171,6 +163,23 @@ pub fn resolve(
         files.extend(matched);
     }
     Ok(files)
+}
+
+/// Why `pattern` may not be expanded here, or `None` when it may.
+///
+/// DuckDB-WASM reads the buffers a page registered, which no glob lists, so
+/// a pattern there would match nothing; the constant condition also leaves
+/// the private database out of that build.
+fn refusal(pattern: &str, settings: &CallerSettings, file_system: &FileSystem) -> Option<ReadError> {
+    let pattern = pattern.to_owned();
+    if cfg!(target_os = "emscripten") {
+        return Some(ReadError::PatternInWasm { pattern });
+    }
+    if !settings.external_access {
+        return Some(ReadError::PatternWithoutExternalAccess { pattern });
+    }
+    let message = file_system.refuses(&pattern)?;
+    Some(ReadError::Glob { pattern, message })
 }
 
 /// A private in-memory database and one connection to it, closed on drop.

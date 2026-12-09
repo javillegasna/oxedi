@@ -314,6 +314,17 @@ fn no_files() {
 }
 
 #[test]
+fn pattern_in_wasm() {
+    assert_eq!(
+        text(ReadError::PatternInWasm {
+            pattern: "fixtures/*.txt".to_owned()
+        }),
+        "read_835: the pattern \"fixtures/*.txt\" is not expanded in DuckDB-WASM, whose file \
+         system cannot list the files a page registered; list the files instead"
+    );
+}
+
+#[test]
 fn glob() {
     assert_eq!(
         text(ReadError::Glob {

@@ -97,6 +97,12 @@ pub enum ReadError {
         /// The pattern as given.
         pattern: String,
     },
+    /// A glob pattern was given to the DuckDB-WASM build, whose file system
+    /// cannot list the files a page registered.
+    PatternInWasm {
+        /// The pattern as given.
+        pattern: String,
+    },
     /// A glob pattern matched no file.
     NoFiles {
         /// The pattern as given.
@@ -377,6 +383,11 @@ impl fmt::Display for ReadError {
                 "{FUNCTION}: the pattern {pattern:?} cannot be expanded while \
                  enable_external_access is false; list the files instead"
             ),
+            ReadError::PatternInWasm { pattern } => write!(
+                f,
+                "{FUNCTION}: the pattern {pattern:?} is not expanded in DuckDB-WASM, whose file \
+                 system cannot list the files a page registered; list the files instead"
+            ),
             ReadError::NoFiles { pattern } => {
                 write!(f, "{FUNCTION}: no file matches the pattern {pattern:?}")
             }
@@ -462,6 +473,7 @@ impl std::error::Error for ReadError {
             | ReadError::UnknownTable { .. }
             | ReadError::UnknownVersion { .. }
             | ReadError::PatternWithoutExternalAccess { .. }
+            | ReadError::PatternInWasm { .. }
             | ReadError::NoFiles { .. }
             | ReadError::Glob { .. }
             | ReadError::Open { .. }

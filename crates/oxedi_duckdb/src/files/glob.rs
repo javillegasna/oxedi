@@ -170,7 +170,11 @@ pub fn resolve(
 /// DuckDB-WASM reads the buffers a page registered, which no glob lists, so
 /// a pattern there would match nothing; the constant condition also leaves
 /// the private database out of that build.
-fn refusal(pattern: &str, settings: &CallerSettings, file_system: &FileSystem) -> Option<ReadError> {
+fn refusal(
+    pattern: &str,
+    settings: &CallerSettings,
+    file_system: &FileSystem,
+) -> Option<ReadError> {
     let pattern = pattern.to_owned();
     if cfg!(target_os = "emscripten") {
         return Some(ReadError::PatternInWasm { pattern });

@@ -1,8 +1,6 @@
-// The page of the DuckDB-WASM test. It starts the engine from same-origin files, loads the oxedi
-// extension from the same origin and gives the driver one call per step as `window.oxediTest`.
-// Every query comes from the queries.json the native side runs, so both builds answer the same SQL.
-// Results are read cell by cell from the Arrow table the engine returns: Arrow's builders from JS
-// arrays compile code with `new Function`, which the page's policy refuses.
+// The test page: the engine and the extension from the same origin, one call per step in
+// `window.oxediTest`, every query from the queries.json the native side runs. Results are read cell
+// by cell: Arrow's builders from JS arrays use `new Function`, which the page's policy refuses.
 import { AsyncDuckDB, VoidLogger } from "@duckdb/duckdb-wasm";
 
 import queries from "../../../crates/oxedi_duckdb/test/wasm/queries.json";
@@ -46,19 +44,20 @@ window.oxediTest = {
     return read;
   },
   async lines(file, table, masked) {
-    const mask = masked ? queries.mask : "";
-    return (await rows(fill(queries.lines, { file, table, mask }))).map(([, line]) => line);
+    return (await rows(fill(queries.lines, { file, table, mask: masked ? queries.mask : "" }))).map(([, l]) => l);
   },
   async copy(file) {
     const parts = (await tables()).filter((table) => !queries.copy_skips.includes(table));
     const list = parts.map((table) => fill(queries.copy_table, { file, table })).join(", ");
     const target = "oxedi-copy.835";
+    // A file DuckDB-WASM was not told about starts as one uninitialised byte that the extension's
+    // writes do not truncate, and DuckDB writes through tmp_<target> once the target exists.
+    for (const name of [target, `tmp_${target}`]) await db.registerFileBuffer(name, new Uint8Array(0));
     await conn.query(fill(queries.copy, { tables: list, target }));
     return (await rows(fill(queries.copied, { target })))[0];
   },
   async pattern() {
-    // The engine adds the statement and a caret under the call after the first line.
-    const refused = (error) => error.message.split("\n")[0];
-    return conn.query(queries.pattern).then(() => "the pattern was expanded", refused);
+    // The first line: the engine adds the statement and a caret under the call after it.
+    return conn.query(queries.pattern).then(() => "the pattern was expanded", (e) => e.message.split("\n")[0]);
   },
 };

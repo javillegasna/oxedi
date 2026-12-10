@@ -77,8 +77,7 @@ async function writeRows(call, label, file, masked, native, failures) {
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, `${table}.txt`), (await call("lines", file, table, masked)).map((line) => `${line}\n`).join(""));
   }
-  failures.push(`the differing tables' rows are in ${ROWS} (under the storage's build in the sandbox); ` +
-    "write the native ones with OXEDI_ROWS_DIR=<folder> make duckdb-oracle and diff the two folders");
+  failures.push(`rows that differ: ${ROWS} (the storage's build in the sandbox); diff with OXEDI_ROWS_DIR=<dir> make duckdb-oracle`);
 }
 
 async function check(page, failures) {

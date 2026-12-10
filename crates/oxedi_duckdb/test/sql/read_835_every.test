@@ -21,19 +21,14 @@ BLOB	STRUCT(child_loop BLOB, child_ordinal BIGINT, parent_loop BLOB, parent_ordi
 
 # One row per file; each list holds the rows of its table, in the table's order.
 
-query TIIII
-SELECT filename, len(tables.payments), len(tables.claims), len(tables.services), len(tables.edges)
+query TIIITTT
+SELECT filename, len(tables.payments), len(tables.claims), len(tables.edges),
+       tables.claims[1].claim_id, tables.claims[1].charge_amount, tables.edges[1].kind
 FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
                '../oxedi_core/tests/fixtures/balanced_4010_sample.txt'], table_name := '*', filename := true);
 ----
-../oxedi_core/tests/fixtures/balanced_5010_sample.txt	1	4	4	14
-../oxedi_core/tests/fixtures/balanced_4010_sample.txt	1	4	4	14
-
-query TTT
-SELECT tables.claims[1].claim_id, tables.claims[1].charge_amount, tables.edges[1].kind
-FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*');
-----
-CLM1001	300.00	nesting
+../oxedi_core/tests/fixtures/balanced_5010_sample.txt	1	4	14	CLM1001	300.00	nesting
+../oxedi_core/tests/fixtures/balanced_4010_sample.txt	1	4	14	CLM1001	300.00	nesting
 
 # A table of more rows than a chunk holds is whole: the sample's 2370 adjustments, and every
 # list equals the separate table read the same way.
@@ -77,18 +72,14 @@ SELECT * FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
 ----
 it is another transaction set or guide than the spec reads
 
-# The column is what COPY takes, and what it writes reads back into the same column: written
-# again, it gives the same bytes.
+# The column is what COPY takes: it writes the file the separate tables write (the digest the
+# browser test's golden pins for that COPY).
 
 statement ok
 COPY (SELECT tables FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*'))
 TO '__TEST_DIR__/every.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 
-statement ok
-COPY (SELECT tables FROM read_835('__TEST_DIR__/every.835', table_name := '*'))
-TO '__TEST_DIR__/every_again.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
-
-query I
-SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/every.835')) = (SELECT md5(content) FROM read_blob('__TEST_DIR__/every_again.835'));
+query IT
+SELECT octet_length(content), md5(content) FROM read_blob('__TEST_DIR__/every.835');
 ----
-true
+1437	07e22f2ecf90fb57196d8528fc3710b0

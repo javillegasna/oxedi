@@ -230,7 +230,7 @@ fn load(bound: &Bound, file: &str) -> Result<Rows, ReadError> {
 /// The rows of the bound table: one arm per source.
 fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Rows, ReadError> {
     let mut table = match &bound.source {
-        Source::Every(_) => return every::rows_of(bound, file, bytes),
+        Source::Every(nested) => return every::rows_of(bound, nested, file, bytes),
         Source::Diagnostics => diagnostics_of(bound, file, bytes),
         Source::Spec => table_of(bound, file, bytes),
         Source::File => opened_table(bound, file, bytes, |chosen, document| {

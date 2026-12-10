@@ -60,8 +60,8 @@ impl Vector {
     /// # Safety
     ///
     /// The vector must be a STRUCT vector with more than `index` fields.
-    pub unsafe fn field(&self, index: usize) -> Result<Vector, ReadError> {
-        let index = idx(index)?;
+    pub unsafe fn field(&self, index: usize, at: (&str, &str)) -> Result<Vector, ReadError> {
+        let index = idx(index, at)?;
         // SAFETY: the vector is a STRUCT with that field (caller contract).
         let raw = unsafe { ffi::duckdb_struct_vector_get_child(self.raw, index) };
         Ok(Vector {
@@ -77,8 +77,8 @@ impl Vector {
     ///
     /// The vector must be a LIST vector of at least one row, whose child no
     /// other row of this chunk uses.
-    pub unsafe fn one_list(&mut self, len: usize) -> Result<Vector, ReadError> {
-        let length = idx(len)?;
+    pub unsafe fn one_list(&mut self, len: usize, at: (&str, &str)) -> Result<Vector, ReadError> {
+        let length = idx(len, at)?;
         // SAFETY: the vector is a LIST (caller contract); reserving grows
         // its child and the child's own children to `len` rows.
         let sized = unsafe {
@@ -87,9 +87,10 @@ impl Vector {
                     == ffi::duckdb_state_DuckDBSuccess
         };
         if !sized {
-            return Err(ReadError::Internal {
-                message: format!("a list of {len} rows could not be reserved"),
-            });
+            return Err(internal(
+                at,
+                format!("a list of {len} rows could not be reserved"),
+            ));
         }
         // SAFETY: a LIST vector stores one `duckdb_list_entry` per row.
         if let Some(entry) = unsafe { self.values::<ffi::duckdb_list_entry>(1) }.first_mut() {
@@ -271,10 +272,16 @@ impl Vector {
 }
 
 /// A count or position as DuckDB's index type.
-fn idx(value: usize) -> Result<ffi::idx_t, ReadError> {
-    ffi::idx_t::try_from(value).map_err(|_| ReadError::Internal {
-        message: format!("{value} is past DuckDB's index type"),
-    })
+fn idx(value: usize, at: (&str, &str)) -> Result<ffi::idx_t, ReadError> {
+    ffi::idx_t::try_from(value)
+        .map_err(|_| internal(at, format!("{value} is past DuckDB's index type")))
+}
+
+/// An internal error about the table `at.1` of the file `at.0`.
+pub(super) fn internal((file, table): (&str, &str), what: impl std::fmt::Display) -> ReadError {
+    ReadError::Internal {
+        message: format!("{file:?}, table {table:?}: {what}"),
+    }
 }
 
 /// The bytes of row `row` of a binary column.

@@ -144,8 +144,7 @@ unsafe extern "C" fn bind(info: ffi::duckdb_bind_info) {
 /// The table `read_835` returns and its columns, settled by the options.
 pub(crate) struct Shape {
     pub(crate) table: String,
-    /// The columns of a flat table; `*` has none, its one column is the
-    /// type its source carries.
+    /// The columns of a flat table; none for `*`, typed by its source.
     pub(crate) columns: Vec<(String, ColumnType)>,
     pub(crate) types: Vec<SqlType>,
     source: Source,

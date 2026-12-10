@@ -60,6 +60,8 @@ SELECT count(*) AS claims, sum(payment_amount) AS paid FROM read_835('out.835');
 - Each row's parent comes from its reference columns (`payment`, `claim`, `service`), which hold
   the parent's `row`. You may add the `edges` table as a field; see
   [Write with the edges](#write-with-the-edges).
+- In DuckDB-WASM, register the target and `tmp_<target>` as empty buffers before the `COPY`
+  (`db.registerFileBuffer(name, new Uint8Array(0))`): a file it was not told about starts with a stray byte.
 
 ## Options
 

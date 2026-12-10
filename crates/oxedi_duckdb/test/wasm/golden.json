@@ -1,0 +1,732 @@
+{
+ "files": {
+  "fixtures/emedny_sample.txt": {
+   "adjustments": [
+    4,
+    "ebf356f5bb44192f4490f30a0b41252b"
+   ],
+   "claims": [
+    3,
+    "5ac8f08b8db71974ff4c78b5f191dbf4"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    18,
+    "b19e5d7c925266e1398deba6a7057cc8"
+   ],
+   "file": [
+    1,
+    "c070c540ece576a2670d63a1d19da8db"
+   ],
+   "payments": [
+    1,
+    "dda118cbdc033b25f8a4b70c49b31d0c"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    69,
+    "21aca10dd4adc2628a5cc356fb0bfb43"
+   ],
+   "services": [
+    10,
+    "11f83a5771c37d7954f10ba400746159"
+   ]
+  },
+  "fixtures/united_healthcare_legacy_sample.txt": {
+   "adjustments": [
+    7,
+    "5f6e814fe9427a5b9d388c046056b9dc"
+   ],
+   "claims": [
+    2,
+    "3d572395cd18929cf7a30d56bf7bf3ab"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    12,
+    "ec6f0df73b862a37e626b050a63334b2"
+   ],
+   "file": [
+    1,
+    "5626e005e85191740af4c8a0b16357e8"
+   ],
+   "payments": [
+    1,
+    "f783e1ea64f1d243c630a6dbd294d7de"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    65,
+    "7630b8975a53616eed8884c0715e6406"
+   ],
+   "services": [
+    5,
+    "07cfc02cd76b49f7256aa6caf0f1d5c1"
+   ]
+  },
+  "fixtures/multi_claim_sample.txt": {
+   "adjustments": [
+    10,
+    "5f866329a130f091e30e5f85bc3fab7c"
+   ],
+   "claims": [
+    2,
+    "b27dbff12bc7854a30a57b46a1539ce3"
+   ],
+   "diagnostics": [
+    25,
+    "8bc222f147f8e1b800b11254c0b80340"
+   ],
+   "edges": [
+    13,
+    "edee868136c2843e1c52cf244c19f037"
+   ],
+   "file": [
+    1,
+    "d9e8d361ee53f92ab0d26d3ca7ac9235"
+   ],
+   "payments": [
+    1,
+    "9c6598b58d6fbd4b1005dc97f16a12d5"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    52,
+    "d1a42ffe70ba6a6d8f8ebd14f325a902"
+   ],
+   "services": [
+    5,
+    "0bf92a6837f9c6474e0864111d949f20"
+   ]
+  },
+  "fixtures/trizetto_sample.rmt": {
+   "adjustments": [
+    2,
+    "72404338bdeb68957a00525215a91093"
+   ],
+   "claims": [
+    1,
+    "377f4eecb5e75db7cef976dbbfcba67b"
+   ],
+   "diagnostics": [
+    10,
+    "024d1114f7578efbc0f484b7461a6293"
+   ],
+   "edges": [
+    7,
+    "1fc8504d8548be59cb65086079bddf52"
+   ],
+   "file": [
+    1,
+    "348963393e6bd17be4e74ce42cd91bba"
+   ],
+   "payments": [
+    1,
+    "993d98c3eeac67b46b5e898e7edfab22"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    23,
+    "d4422e40a1a3e43fbb91e055eb5cf5e2"
+   ],
+   "services": [
+    1,
+    "94be75b46958033efe255bf30a71ce34"
+   ]
+  },
+  "fixtures/balanced_5010_sample.txt": {
+   "adjustments": [
+    15,
+    "70d337c8a58e4f2aa5178b071b32a8d0"
+   ],
+   "claims": [
+    4,
+    "ad11908f6ed2707db6d7d47ad45a27d6"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    14,
+    "750ef5a9b536b9944a2c350d8eb336b3"
+   ],
+   "file": [
+    1,
+    "d6896c3b43044553324efb5bb487f67a"
+   ],
+   "payments": [
+    1,
+    "ea93e80f0b618be9c6267f2d43657d3c"
+   ],
+   "provider_adjustments": [
+    3,
+    "b003d475c09f8111ab26f91eb141b390"
+   ],
+   "segments": [
+    63,
+    "6e809ce497de159d7e1c3e11895d2e55"
+   ],
+   "services": [
+    4,
+    "dadbbf6876aa80096b3ef2982639df10"
+   ]
+  },
+  "fixtures/balanced_4010_sample.txt": {
+   "adjustments": [
+    15,
+    "18e5ae9e900b0db859a21e0e74f6f9ac"
+   ],
+   "claims": [
+    4,
+    "80c96f5c60f0df41b6472af2aaed4941"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    14,
+    "750ef5a9b536b9944a2c350d8eb336b3"
+   ],
+   "file": [
+    1,
+    "5b9c8931f5a754149857986e6111604a"
+   ],
+   "payments": [
+    1,
+    "0e23c0f231f42710af7792d859e8c7d9"
+   ],
+   "provider_adjustments": [
+    3,
+    "1244177dfa77a219416c7f91fe6a5ef1"
+   ],
+   "segments": [
+    61,
+    "cb8533db6e42cbaa6e9118b220d1451d"
+   ],
+   "services": [
+    4,
+    "d118bded15412efa0314ad515df9e383"
+   ]
+  },
+  "fixtures/edge_cases_5010_sample.txt": {
+   "adjustments": [
+    5,
+    "7b99f2de11ca2f1768ae42f6fede5c73"
+   ],
+   "claims": [
+    4,
+    "9c25f0fa7e1a6b0694d3d1f7fe548133"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    11,
+    "d4a68d5e8e022880e13c1454c5856f46"
+   ],
+   "file": [
+    1,
+    "18a913e05c82f530ae926273e864c4c0"
+   ],
+   "payments": [
+    1,
+    "429b8796ffcf988a0e3e6c1f5f5ce80d"
+   ],
+   "provider_adjustments": [
+    8,
+    "33a7aeaf0b8f6dda5cf79c94406ff9b1"
+   ],
+   "segments": [
+    51,
+    "800808a5c78a427e5110d48856889a1a"
+   ],
+   "services": [
+    2,
+    "90ffc377cb1f6e9a9763e0ccde5d62cf"
+   ]
+  },
+  "fixtures/edge_cases_4010_sample.txt": {
+   "adjustments": [
+    5,
+    "a4342a0a93d8acad8a8c522eee45aa15"
+   ],
+   "claims": [
+    4,
+    "283111c20ad00f359f5b5af3853fe003"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    11,
+    "d4a68d5e8e022880e13c1454c5856f46"
+   ],
+   "file": [
+    1,
+    "7b1ee2ec99cd95d542a8c517d026eafb"
+   ],
+   "payments": [
+    1,
+    "1dc7f114a366a7e224a3496b61551857"
+   ],
+   "provider_adjustments": [
+    8,
+    "c725a626e0e00328fd404312690a7feb"
+   ],
+   "segments": [
+    49,
+    "870bf2f9c42fd38c79211c3e2d60a57a"
+   ],
+   "services": [
+    2,
+    "9d0ec7766d702412ed66ae4e7b4b12fe"
+   ]
+  },
+  "fixtures/masked_findings_5010_sample.txt": {
+   "adjustments": [
+    15,
+    "70d337c8a58e4f2aa5178b071b32a8d0"
+   ],
+   "claims": [
+    4,
+    "1d1494787ffced00bbe1057323b8343e"
+   ],
+   "diagnostics": [
+    5,
+    "27ed3810070d3c1e617857fabb1dd032"
+   ],
+   "edges": [
+    14,
+    "750ef5a9b536b9944a2c350d8eb336b3"
+   ],
+   "file": [
+    1,
+    "6af4f7635dd8c09deeb237676f3643a6"
+   ],
+   "payments": [
+    1,
+    "ea93e80f0b618be9c6267f2d43657d3c"
+   ],
+   "provider_adjustments": [
+    3,
+    "b003d475c09f8111ab26f91eb141b390"
+   ],
+   "segments": [
+    63,
+    "491895ad0cfbdeeee60c2fa534a59496"
+   ],
+   "services": [
+    4,
+    "50e2dda900cddd6ee786da76f7cba37b"
+   ]
+  },
+  "fixtures/masked_findings_4010_sample.txt": {
+   "adjustments": [
+    15,
+    "18e5ae9e900b0db859a21e0e74f6f9ac"
+   ],
+   "claims": [
+    4,
+    "b5e85838709771d2edd9fa30de8e1c32"
+   ],
+   "diagnostics": [
+    5,
+    "35d8cd91f80c4e65f0f5a30ccd15759d"
+   ],
+   "edges": [
+    14,
+    "750ef5a9b536b9944a2c350d8eb336b3"
+   ],
+   "file": [
+    1,
+    "a6f7b2be7ca7c3d1865db942d93d7629"
+   ],
+   "payments": [
+    1,
+    "0e23c0f231f42710af7792d859e8c7d9"
+   ],
+   "provider_adjustments": [
+    3,
+    "1244177dfa77a219416c7f91fe6a5ef1"
+   ],
+   "segments": [
+    61,
+    "9250842783abcfa0b0de933b1a39f473"
+   ],
+   "services": [
+    4,
+    "dacdbfad62d14923ede23048e8327756"
+   ]
+  },
+  "fixtures/payer_technical_contact_4010_sample.txt": {
+   "adjustments": [
+    15,
+    "18e5ae9e900b0db859a21e0e74f6f9ac"
+   ],
+   "claims": [
+    4,
+    "80c96f5c60f0df41b6472af2aaed4941"
+   ],
+   "diagnostics": [
+    1,
+    "357682a2339d757df9612fbb650e1cbc"
+   ],
+   "edges": [
+    14,
+    "750ef5a9b536b9944a2c350d8eb336b3"
+   ],
+   "file": [
+    1,
+    "5b9c8931f5a754149857986e6111604a"
+   ],
+   "payments": [
+    1,
+    "ea93e80f0b618be9c6267f2d43657d3c"
+   ],
+   "provider_adjustments": [
+    3,
+    "1244177dfa77a219416c7f91fe6a5ef1"
+   ],
+   "segments": [
+    61,
+    "4648a50427845e347cfc409a4dc3cde1"
+   ],
+   "services": [
+    4,
+    "d118bded15412efa0314ad515df9e383"
+   ]
+  },
+  "fixtures/syntax_rules_5010.835": {
+   "adjustments": [
+    2,
+    "69c3f352089cbdf9f890bd1fc9b827cf"
+   ],
+   "claims": [
+    1,
+    "6f9a8e4580ed3aa0defb97db9e5017ca"
+   ],
+   "diagnostics": [
+    6,
+    "d38261b77afaa928e5ad2fcb7d5f2939"
+   ],
+   "edges": [
+    7,
+    "1fc8504d8548be59cb65086079bddf52"
+   ],
+   "file": [
+    1,
+    "f3d77a4633795a9006961ccfb6733993"
+   ],
+   "payments": [
+    1,
+    "2f687c5aac3958af5023f141ea9f5417"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    26,
+    "f126ab5e1d2eb768642ba993d375f27f"
+   ],
+   "services": [
+    1,
+    "9e55c00bc13b8ccd4a65ae63194b5ad7"
+   ]
+  },
+  "samples/edi835_test_davisvision.RMT": {
+   "adjustments": [
+    2,
+    "c6e926e641afd4e4c0cb527b9fef954c"
+   ],
+   "claims": [
+    1,
+    "1abcd1dfb5b9cb695bbce988f5b63822"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    8,
+    "79a204f2edf0a21a201138ee03a2fa20"
+   ],
+   "file": [
+    1,
+    "9f47da0323da539faccf84dc18160992"
+   ],
+   "payments": [
+    1,
+    "5461859d0bbffe402803d200a3282c49"
+   ],
+   "provider_adjustments": [
+    1,
+    "519e9812be5cc6cf21c6419bbe37b15d"
+   ],
+   "segments": [
+    33,
+    "6cd8fcb93e9589de28bc1e4fbee59b8a"
+   ],
+   "services": [
+    2,
+    "bda05913d82e29ddbfc264cfa5b3a565"
+   ]
+  },
+  "samples/edi835_test_eyemed.RMT": {
+   "adjustments": [
+    105,
+    "c82da0367b3bf8a5783fb0eadb187f17"
+   ],
+   "claims": [
+    82,
+    "3c765ebe698505ce92db70788ffa384f"
+   ],
+   "diagnostics": [
+    2,
+    "78053c2950a3af6dcf58bf86c7a28279"
+   ],
+   "edges": [
+    582,
+    "88fab6792330c50d8efe789f41562021"
+   ],
+   "file": [
+    1,
+    "1b54e1d215838bba039700d29bd267c4"
+   ],
+   "payments": [
+    1,
+    "c05bb8380a06d6b969b9171e27db5759"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    1206,
+    "4d0c56823cc1eb7fc995ad80b6b62668"
+   ],
+   "services": [
+    414,
+    "3e2245328a646327670982068c39dae9"
+   ]
+  },
+  "samples/edi835_test_file.RMT": {
+   "adjustments": [
+    9,
+    "8b952eea2ae28c0887c24d5bb7dd6f0b"
+   ],
+   "claims": [
+    4,
+    "16cc252b9c0f39f63d5cd799b102a759"
+   ],
+   "diagnostics": [
+    2,
+    "43b7c4973c5fb5f37102b3e99e8e8de5"
+   ],
+   "edges": [
+    35,
+    "9909f930c257b05879aadc81a281f66e"
+   ],
+   "file": [
+    1,
+    "609c7312e6d70077925f61856bad20a7"
+   ],
+   "payments": [
+    1,
+    "c05bb8380a06d6b969b9171e27db5759"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    80,
+    "1d6a8eb32a8de73d956bfd9cd3d02539"
+   ],
+   "services": [
+    23,
+    "8d9b045a08550ccf75cdab80b1ae46da"
+   ]
+  },
+  "samples/edi835_test_not_available_claim_id.RMT": {
+   "adjustments": [
+    24,
+    "6817f3933625d5a2a1195799012cdbec"
+   ],
+   "claims": [
+    18,
+    "e227241a47af5ba93ec9b2e9bc619b2c"
+   ],
+   "diagnostics": [
+    2,
+    "dd33bc86421de2174924300cf5714cc9"
+   ],
+   "edges": [
+    66,
+    "133672b92c9356bd76cb073a2ee19c84"
+   ],
+   "file": [
+    1,
+    "8deda571d4685bba807e883c5eef9139"
+   ],
+   "payments": [
+    1,
+    "9c707bdcbb3c0bf29ee42df581280305"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    259,
+    "40b7935a1dfbd0da49512b03174c0ecf"
+   ],
+   "services": [
+    26,
+    "9f5a78d8c050b0d87ed2317336b2583b"
+   ]
+  },
+  "samples/edi835_test_united.rmt": {
+   "adjustments": [
+    2370,
+    "4364164a025cae048f3e48f20d191992"
+   ],
+   "claims": [
+    1332,
+    "7df5a28f866a250bd8e403071f902372"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    7578,
+    "ecaafb193ba436b99664ae8a20414b4a"
+   ],
+   "file": [
+    1,
+    "3c58774e899fad724767a05296504767"
+   ],
+   "payments": [
+    1,
+    "ded8e0b1a3c47904026c74f44db461b5"
+   ],
+   "provider_adjustments": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "segments": [
+    30302,
+    "d74c68b098c5db224c82993c6915545b"
+   ],
+   "services": [
+    6192,
+    "fc95c9f312709de47de96f999acd5fbb"
+   ]
+  },
+  "samples/edi835_test_versant.RMT": {
+   "adjustments": [
+    783,
+    "dc0ba9367b3929efb372196b4dd49feb"
+   ],
+   "claims": [
+    648,
+    "2698f72a859d77edc72a1876a1ba7675"
+   ],
+   "diagnostics": [
+    0,
+    "d41d8cd98f00b204e9800998ecf8427e"
+   ],
+   "edges": [
+    3078,
+    "49ef3ed33f275c742d739945d744b328"
+   ],
+   "file": [
+    1,
+    "ccb8ee385a1685d0a1f630deb7c2b411"
+   ],
+   "payments": [
+    1,
+    "b29f09cecddb64beba49922e7814ca9b"
+   ],
+   "provider_adjustments": [
+    3,
+    "134b7857331ce321b016f58afb9614f6"
+   ],
+   "segments": [
+    10177,
+    "c5742571a55bfaad7ab3e1127cb75100"
+   ],
+   "services": [
+    1778,
+    "63d4fc4a62c383e8530be8192d7bfe6b"
+   ]
+  }
+ },
+ "masked_file": "fixtures/masked_findings_5010_sample.txt",
+ "masked": {
+  "adjustments": [
+   15,
+   "70d337c8a58e4f2aa5178b071b32a8d0"
+  ],
+  "claims": [
+   4,
+   "bae2eab62d96a14740db72f24c34d9b9"
+  ],
+  "diagnostics": [
+   5,
+   "0ca7724e96e0298037159d6ff570bed9"
+  ],
+  "edges": [
+   14,
+   "750ef5a9b536b9944a2c350d8eb336b3"
+  ],
+  "file": [
+   1,
+   "6af4f7635dd8c09deeb237676f3643a6"
+  ],
+  "payments": [
+   1,
+   "ea93e80f0b618be9c6267f2d43657d3c"
+  ],
+  "provider_adjustments": [
+   3,
+   "38d162fd2b0d2b724b441e545545cfee"
+  ],
+  "segments": [
+   63,
+   "02c05a58661c3ec167e1ed1fb0ceba17"
+  ],
+  "services": [
+   4,
+   "8ff23e11b4c2b0db4c9e161b4b72f370"
+  ]
+ },
+ "copy_file": "fixtures/balanced_5010_sample.txt",
+ "copy": [
+  1437,
+  "07e22f2ecf90fb57196d8528fc3710b0"
+ ]
+}

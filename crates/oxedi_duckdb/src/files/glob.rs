@@ -147,30 +147,37 @@ pub fn resolve(
             files.push(path.clone());
             continue;
         }
-        if !settings.external_access {
-            return Err(ReadError::PatternWithoutExternalAccess {
-                pattern: path.clone(),
-            });
-        }
-        if let Some(message) = file_system.refuses(path) {
-            return Err(ReadError::Glob {
-                pattern: path.clone(),
-                message,
-            });
+        if let Some(error) = refusal(path, settings, file_system) {
+            return Err(error);
         }
         let private = match globber.as_ref() {
             Some(private) => private,
             None => globber.insert(Private::open(settings, path)?),
         };
-        let matched = private.glob(path)?;
-        if matched.is_empty() {
-            return Err(ReadError::NoFiles {
-                pattern: path.clone(),
-            });
-        }
-        files.extend(matched);
+        files.extend(private.glob(path)?);
     }
     Ok(files)
+}
+
+/// Why `pattern` may not be expanded here, or `None` when it may.
+///
+/// DuckDB-WASM reads the buffers a page registered, which no glob lists, so
+/// a pattern there would match nothing; the constant condition also leaves
+/// the private database out of that build.
+fn refusal(
+    pattern: &str,
+    settings: &CallerSettings,
+    file_system: &FileSystem,
+) -> Option<ReadError> {
+    let pattern = pattern.to_owned();
+    if cfg!(target_os = "emscripten") {
+        return Some(ReadError::PatternInWasm { pattern });
+    }
+    if !settings.external_access {
+        return Some(ReadError::PatternWithoutExternalAccess { pattern });
+    }
+    let message = file_system.refuses(&pattern)?;
+    Some(ReadError::Glob { pattern, message })
 }
 
 /// A private in-memory database and one connection to it, closed on drop.
@@ -240,14 +247,20 @@ impl Private {
         }
     }
 
-    /// The files `pattern` matches, sorted.
+    /// The files `pattern` matches, sorted; none is an error.
     fn glob(&self, pattern: &str) -> Result<Vec<String>, ReadError> {
         let failed = |message: String| ReadError::Glob {
             pattern: pattern.to_owned(),
             message,
         };
         let statement = Prepared::new(self.connection).map_err(failed)?;
-        statement.run(pattern).map_err(failed)
+        let matched = statement.run(pattern).map_err(failed)?;
+        if matched.is_empty() {
+            return Err(ReadError::NoFiles {
+                pattern: pattern.to_owned(),
+            });
+        }
+        Ok(matched)
     }
 }
 

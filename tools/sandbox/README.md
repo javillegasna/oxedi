@@ -64,8 +64,8 @@ other than the ones the phase sets reaches a container.
 
 `${XDG_CACHE_HOME:-~/.cache}/oxedi-sandbox/` holds the shared download caches (cargo, uv, bun) and
 shell environments under `shared/`, one folder per checkout under `checkouts/` (its `target`,
-venvs, `node_modules`, the `build` the wasm shell keeps for the DuckDB extension, the patch and the
-worktree's path) and the pull request clones under `prs/`.
+venvs, `node_modules`, the `build` where the wasm shell leaves the DuckDB extension and the
+viewer shell's browser test reads it, the patch and the worktree's path) and the pull request clones under `prs/`.
 
 ## Reviewing a pull request
 

@@ -294,3 +294,5 @@ The other columns are typed as in the Python tables: decimals, dates and times.
 - A remote pattern such as `s3://bucket/*.835` sees persistent secrets only, not temporary
   `CREATE SECRET` ones.
 - Plain paths and lists are read through your own file system and secrets.
+- DuckDB-WASM expands no pattern: its file system cannot list the files a page registered, so
+  `read_835` refuses a pattern there with that reason. List the files instead.

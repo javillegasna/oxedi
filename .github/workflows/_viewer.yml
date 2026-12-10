@@ -35,8 +35,7 @@ jobs:
         run: make wasm
       - name: Size
         run: make wasm-size-check
-      # The docs environment holds Playwright; the browser is cached by Playwright's version and
-      # written only from master.
+      # The docs environment holds Playwright.
       - uses: ./.github/actions/docs-venv
       - name: Playwright version
         id: playwright
@@ -44,27 +43,10 @@ jobs:
           version=$(sed -n 's/^playwright==\([^ ;]*\).*/\1/p' docs/requirements.txt)
           test -n "$version" || { echo "docs/requirements.txt pins no playwright==<version>" >&2; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Restore the browser
-        id: browser
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/playwright-browser
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
-      # A runner whose Ubuntu package sources file is empty cannot find the browser's fonts.
-      - name: Ubuntu package sources
-        run: .github/scripts/ubuntu-package-sources.sh
-      - name: Browser for the page tests
-        if: steps.browser.outputs.cache-hit != 'true'
-        run: .venv-docs/bin/playwright install --with-deps chromium
-      - name: Save the browser
-        if: github.ref == 'refs/heads/master' && steps.browser.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ steps.browser.outputs.cache-primary-key }}
-      - name: Browser's system libraries
-        if: steps.browser.outputs.cache-hit == 'true'
-        run: .venv-docs/bin/playwright install-deps chromium
+          version: ${{ steps.playwright.outputs.version }}
+          playwright: .venv-docs/bin/playwright
       - name: Unit checks, oracle and browser tests
         run: make viewer-test
       # The publish script on a temporary worktree of the gh-pages commit it fetches, committing

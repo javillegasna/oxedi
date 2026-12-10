@@ -103,3 +103,29 @@ jobs:
         run: make duckdb-wasm
       - name: Size alarm
         run: make duckdb-wasm-size-check
+      # The test reads the file the build left in build/wasm_eh, so it runs in this job. It needs
+      # Node, and Bun to install ui/ from its lockfile (the version of the sandbox's viewer shell,
+      # without install scripts as there); Playwright's Chromium is the revision ui/ pins.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Install ui/ from its lockfile
+        working-directory: ui
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Playwright version
+        id: playwright
+        run: |
+          version=$(node -p 'require("./ui/package.json").devDependencies.playwright')
+          test -n "$version" && test "$version" != undefined || { echo "ui/package.json pins no playwright" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/playwright-browser
+        with:
+          version: ${{ steps.playwright.outputs.version }}
+          playwright: ui/node_modules/.bin/playwright
+      # DuckDB-WASM in headless Chromium reads every fixture and sample and compares with the
+      # native rows in crates/oxedi_duckdb/test/wasm/golden.json.
+      - name: Browser test against the native rows
+        run: make duckdb-wasm-test

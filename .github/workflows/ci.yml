@@ -89,6 +89,10 @@ jobs:
               - 'rust-toolchain.toml'
               - '.cargo/**'
               - '.gitmodules'
+              # The browser test of the WASM build and what it installs.
+              - 'ui/tests/duckdb-wasm/**'
+              - 'ui/package.json'
+              - 'ui/bun.lock'
               - '.github/actions/**'
               - '.github/workflows/ci.yml'
               - '.github/workflows/_duckdb.yml'

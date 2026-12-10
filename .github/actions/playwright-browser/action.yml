@@ -1,0 +1,43 @@
+name: Playwright Chromium
+description: >-
+  Installs the Chromium that a pinned Playwright expects, with the system libraries it needs. The
+  browser is cached by Playwright's version and written only from master. Needs the Playwright
+  command to exist already.
+inputs:
+  version:
+    description: Version of the Playwright that runs the browser (it names the cache key)
+    required: true
+  playwright:
+    description: Path of the Playwright command that installs the browser
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Restore the browser
+      id: browser
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ inputs.version }}
+    # A runner whose Ubuntu package sources file is empty cannot find the browser's fonts.
+    - name: Ubuntu package sources
+      shell: bash
+      run: "$GITHUB_WORKSPACE/.github/scripts/ubuntu-package-sources.sh"
+    - name: Download the browser
+      if: steps.browser.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        PLAYWRIGHT: ${{ inputs.playwright }}
+      run: '"$PLAYWRIGHT" install --with-deps chromium'
+    - name: Save the browser
+      if: github.ref == 'refs/heads/master' && steps.browser.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.browser.outputs.cache-primary-key }}
+    - name: Browser's system libraries
+      if: steps.browser.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        PLAYWRIGHT: ${{ inputs.playwright }}
+      run: '"$PLAYWRIGHT" install-deps chromium'

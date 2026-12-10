@@ -10,7 +10,8 @@ use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    ColumnType, Mask, RAW_COLUMN, ReservedTable, file_columns, segments_columns,
+    ColumnType, EVERY_TABLE, Mask, RAW_COLUMN, ReservedTable, Spec, TABLES_COLUMN, every_type,
+    file_columns, segments_columns,
 };
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
@@ -19,7 +20,7 @@ use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
 use crate::options::{NAMED, Options, TableChoice};
 use crate::scan::{Bound, Scan, Source};
-use crate::types::{self, SqlType};
+use crate::types::{self, LogicalType, SqlType};
 
 /// The name of the output column that holds each row's file.
 const FILENAME_COLUMN: &str = "filename";
@@ -143,19 +144,20 @@ unsafe extern "C" fn bind(info: ffi::duckdb_bind_info) {
 /// The table `read_835` returns and its columns, settled by the options.
 pub(crate) struct Shape {
     pub(crate) table: String,
+    /// The columns of a flat table; none for `*`, typed by its source.
     pub(crate) columns: Vec<(String, ColumnType)>,
     pub(crate) types: Vec<SqlType>,
     source: Source,
 }
 
 impl Shape {
-    /// The shape of the table `options` names: the diagnostics, the file's, the segments', or
-    /// one of `builtin`'s tables.
+    /// The shape of the table `options` names: the diagnostics, the file's, the segments',
+    /// every table at once, or one of `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        let reserved = ReservedTable::of(name).filter(|table| table.has_table());
-        if let Some(table) = reserved {
-            return Shape::reserved(table, options.binary, options.mask.as_ref());
+        if let Some(table) = ReservedTable::of(name) {
+            let (binary, mask) = (options.binary, options.mask.as_ref());
+            return Shape::reserved(table, builtin.spec(), binary, mask);
         }
         let table = table_of(builtin, name)?;
         let columns = table.columns.clone();
@@ -163,10 +165,10 @@ impl Shape {
     }
 
     /// The shape of the table the extension itself returns under `table`'s
-    /// name. A reserved name with no table (`ReservedTable::has_table`) is a
-    /// bug of the caller.
+    /// name, for a read with `spec`.
     pub(crate) fn reserved(
         table: ReservedTable,
+        spec: &Spec,
         binary: bool,
         mask: Option<&Mask>,
     ) -> Result<Shape, ReadError> {
@@ -183,8 +185,11 @@ impl Shape {
                 let columns = segments_columns(mask);
                 Shape::typed(name, columns, binary, Source::Segments).map(Shape::with_blob_raw)
             }
-            ReservedTable::Every => Err(ReadError::Internal {
-                message: format!("the reserved name {name:?} names no table yet"),
+            ReservedTable::Every => Ok(Shape {
+                table: name.to_owned(),
+                columns: Vec::new(),
+                types: Vec::new(),
+                source: Source::Every(every_type(spec)),
             }),
         }
     }
@@ -337,8 +342,8 @@ fn bound_of(
     })
 }
 
-/// Adds the result columns of `bound` to the bind, then the file name column
-/// when `filename` is set.
+/// Adds the result columns of `bound` to the bind: the flat table's, or the
+/// one column of `*`, then the file name column when `filename` is set.
 ///
 /// # Safety
 ///
@@ -346,11 +351,16 @@ fn bound_of(
 unsafe fn add_columns(info: ffi::duckdb_bind_info, bound: &Bound) -> Result<(), ReadError> {
     for ((column, _), sql) in bound.columns.iter().zip(&bound.types) {
         // SAFETY: `info` is the live bind info (caller contract).
-        unsafe { add_column(info, column, *sql) }?;
+        unsafe { add_column(info, column, &sql.logical_type()) }?;
+    }
+    if let Source::Every(nested) = &bound.source {
+        let kind = types::nested_type(nested, bound.binary, (EVERY_TABLE, TABLES_COLUMN));
+        // SAFETY: as above.
+        kind.and_then(|kind| unsafe { add_column(info, TABLES_COLUMN, &kind) })?;
     }
     if bound.filename {
         // SAFETY: as above.
-        unsafe { add_column(info, FILENAME_COLUMN, SqlType::Varchar) }?;
+        unsafe { add_column(info, FILENAME_COLUMN, &SqlType::Varchar.logical_type()) }?;
     }
     Ok(())
 }
@@ -363,12 +373,11 @@ unsafe fn add_columns(info: ffi::duckdb_bind_info, bound: &Bound) -> Result<(), 
 unsafe fn add_column(
     info: ffi::duckdb_bind_info,
     name: &str,
-    sql: SqlType,
+    kind: &LogicalType,
 ) -> Result<(), ReadError> {
     let c_name = CString::new(name).map_err(|_| ReadError::Internal {
         message: format!("the column name {name:?} holds a NUL byte"),
     })?;
-    let kind = sql.logical_type();
     // SAFETY: `info` is the live bind info (caller contract); DuckDB copies
     // the name and type.
     unsafe { ffi::duckdb_bind_add_result_column(info, c_name.as_ptr(), kind.raw()) };

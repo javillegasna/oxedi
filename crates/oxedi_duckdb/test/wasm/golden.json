@@ -1,6 +1,10 @@
 {
  "files": {
   "fixtures/emedny_sample.txt": {
+   "*": [
+    1,
+    "97ba601fa3600a8a8db341ed0bc721cf"
+   ],
    "adjustments": [
     4,
     "ebf356f5bb44192f4490f30a0b41252b"
@@ -39,6 +43,10 @@
    ]
   },
   "fixtures/united_healthcare_legacy_sample.txt": {
+   "*": [
+    1,
+    "ae9b4c9e9f60a19be9ae8b977b71318c"
+   ],
    "adjustments": [
     7,
     "5f6e814fe9427a5b9d388c046056b9dc"
@@ -77,6 +85,10 @@
    ]
   },
   "fixtures/multi_claim_sample.txt": {
+   "*": [
+    1,
+    "7ba679fcbf2a284c70263890d235d1aa"
+   ],
    "adjustments": [
     10,
     "5f866329a130f091e30e5f85bc3fab7c"
@@ -115,6 +127,10 @@
    ]
   },
   "fixtures/trizetto_sample.rmt": {
+   "*": [
+    1,
+    "c956945f5260bc5668dac0a9489d7f63"
+   ],
    "adjustments": [
     2,
     "72404338bdeb68957a00525215a91093"
@@ -153,6 +169,10 @@
    ]
   },
   "fixtures/balanced_5010_sample.txt": {
+   "*": [
+    1,
+    "08260fdbcee7ce5168d4f2cf8684b5ef"
+   ],
    "adjustments": [
     15,
     "70d337c8a58e4f2aa5178b071b32a8d0"
@@ -191,6 +211,10 @@
    ]
   },
   "fixtures/balanced_4010_sample.txt": {
+   "*": [
+    1,
+    "428a2a21b8e5ed6b29200a3a6456267c"
+   ],
    "adjustments": [
     15,
     "18e5ae9e900b0db859a21e0e74f6f9ac"
@@ -229,6 +253,10 @@
    ]
   },
   "fixtures/edge_cases_5010_sample.txt": {
+   "*": [
+    1,
+    "dd168451c8312ccfe8db9904067ba75b"
+   ],
    "adjustments": [
     5,
     "7b99f2de11ca2f1768ae42f6fede5c73"
@@ -267,6 +295,10 @@
    ]
   },
   "fixtures/edge_cases_4010_sample.txt": {
+   "*": [
+    1,
+    "3b02f1cc4df9a1f6de5810705e05a162"
+   ],
    "adjustments": [
     5,
     "a4342a0a93d8acad8a8c522eee45aa15"
@@ -305,6 +337,10 @@
    ]
   },
   "fixtures/masked_findings_5010_sample.txt": {
+   "*": [
+    1,
+    "cbc664a83283ed15072d73c0c34990ae"
+   ],
    "adjustments": [
     15,
     "70d337c8a58e4f2aa5178b071b32a8d0"
@@ -343,6 +379,10 @@
    ]
   },
   "fixtures/masked_findings_4010_sample.txt": {
+   "*": [
+    1,
+    "4a523ba797b50e6240df71a3e610bd07"
+   ],
    "adjustments": [
     15,
     "18e5ae9e900b0db859a21e0e74f6f9ac"
@@ -381,6 +421,10 @@
    ]
   },
   "fixtures/payer_technical_contact_4010_sample.txt": {
+   "*": [
+    1,
+    "e044cf3aa65b3434bde609aa2330f112"
+   ],
    "adjustments": [
     15,
     "18e5ae9e900b0db859a21e0e74f6f9ac"
@@ -419,6 +463,10 @@
    ]
   },
   "fixtures/syntax_rules_5010.835": {
+   "*": [
+    1,
+    "4e26fb357088bb52808da33531d6c389"
+   ],
    "adjustments": [
     2,
     "69c3f352089cbdf9f890bd1fc9b827cf"
@@ -457,6 +505,10 @@
    ]
   },
   "samples/edi835_test_davisvision.RMT": {
+   "*": [
+    1,
+    "334a5ffe9b6a996f086d8e6b22b61b23"
+   ],
    "adjustments": [
     2,
     "c6e926e641afd4e4c0cb527b9fef954c"
@@ -495,6 +547,10 @@
    ]
   },
   "samples/edi835_test_eyemed.RMT": {
+   "*": [
+    1,
+    "dd4067fb2b548593728266d4bcd18b94"
+   ],
    "adjustments": [
     105,
     "c82da0367b3bf8a5783fb0eadb187f17"
@@ -533,6 +589,10 @@
    ]
   },
   "samples/edi835_test_file.RMT": {
+   "*": [
+    1,
+    "a08161c1bcda2acbb1a8bbf293efea94"
+   ],
    "adjustments": [
     9,
     "8b952eea2ae28c0887c24d5bb7dd6f0b"
@@ -571,6 +631,10 @@
    ]
   },
   "samples/edi835_test_not_available_claim_id.RMT": {
+   "*": [
+    1,
+    "2fdd11c878a345dcd368be6b0fffdffc"
+   ],
    "adjustments": [
     24,
     "6817f3933625d5a2a1195799012cdbec"
@@ -609,6 +673,10 @@
    ]
   },
   "samples/edi835_test_united.rmt": {
+   "*": [
+    1,
+    "4aaac8fc9705e8a2a9cde35d02730493"
+   ],
    "adjustments": [
     2370,
     "4364164a025cae048f3e48f20d191992"
@@ -647,6 +715,10 @@
    ]
   },
   "samples/edi835_test_versant.RMT": {
+   "*": [
+    1,
+    "5b80fdebdc80dfcfc8d7d88a6f016e70"
+   ],
    "adjustments": [
     783,
     "dc0ba9367b3929efb372196b4dd49feb"
@@ -687,6 +759,10 @@
  },
  "masked_file": "fixtures/masked_findings_5010_sample.txt",
  "masked": {
+  "*": [
+   1,
+   "96457c21abe7849ae5749db6531f0ed9"
+  ],
   "adjustments": [
    15,
    "70d337c8a58e4f2aa5178b071b32a8d0"

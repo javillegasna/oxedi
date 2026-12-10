@@ -1,0 +1,85 @@
+# name: test/sql/read_835_every.test
+# description: the * table, one row per file whose one STRUCT column holds every table as a list of rows
+# group: [oxedi]
+
+require oxedi
+
+# One column, a field per table of the spec in its order, edges last; text is BLOB with binary.
+
+query TII
+SELECT column_name, column_type LIKE 'STRUCT(adjustments STRUCT("row" BIGINT, segment BIGINT, %',
+       column_type LIKE '%[], edges STRUCT(child_loop VARCHAR, child_ordinal BIGINT, %, kind VARCHAR)[])'
+FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*'));
+----
+tables	true	true
+
+query TT
+SELECT typeof(tables.claims[1].claim_id), typeof(tables.edges)
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*', binary := true);
+----
+BLOB	STRUCT(child_loop BLOB, child_ordinal BIGINT, parent_loop BLOB, parent_ordinal BIGINT, kind BLOB)[]
+
+# One row per file; each list holds the rows of its table, in the table's order.
+
+query TIIITTT
+SELECT filename, len(tables.payments), len(tables.claims), len(tables.edges),
+       tables.claims[1].claim_id, tables.claims[1].charge_amount, tables.edges[1].kind
+FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+               '../oxedi_core/tests/fixtures/balanced_4010_sample.txt'], table_name := '*', filename := true);
+----
+../oxedi_core/tests/fixtures/balanced_5010_sample.txt	1	4	14	CLM1001	300.00	nesting
+../oxedi_core/tests/fixtures/balanced_4010_sample.txt	1	4	14	CLM1001	300.00	nesting
+
+# A table of more rows than a chunk holds is whole: the sample's 2370 adjustments, and every
+# list equals the separate table read the same way.
+
+query IIIII
+SELECT len(tables.adjustments), len(tables.services),
+       tables.adjustments = (SELECT list(t) FROM read_835('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'adjustments') t),
+       tables.services = (SELECT list(t) FROM read_835('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'services') t),
+       tables.edges = (SELECT list(t) FROM read_835('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'edges') t)
+FROM read_835('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := '*');
+----
+2370	6192	true	true	true
+
+# A mask hides the values as it does in the separate tables, and keeps the fields.
+
+query I
+SELECT tables.claims = (SELECT list(t) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'claims',
+                                                    mask_key := 'oxedi-test-key-0') t)
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*', mask_key := 'oxedi-test-key-0');
+----
+true
+
+# With ignore_errors a file that cannot be parsed gives no row; without, the read fails.
+
+query I
+SELECT count(*) FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt', 'test/data/not_an_interchange.835'],
+                              table_name := '*', ignore_errors := true);
+----
+1
+
+statement error
+SELECT * FROM read_835('test/data/not_an_interchange.835', table_name := '*');
+----
+is not an X12 interchange
+
+# A file of another transaction set is refused as for any table of the spec.
+
+statement error
+SELECT * FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+                        '../oxedi_core/tests/fixtures/837p/patient_claims.837'], table_name := '*');
+----
+it is another transaction set or guide than the spec reads
+
+# The column is what COPY takes: it writes the file the separate tables write (the digest the
+# browser test's golden pins for that COPY).
+
+statement ok
+COPY (SELECT tables FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*'))
+TO '__TEST_DIR__/every.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+
+query IT
+SELECT octet_length(content), md5(content) FROM read_blob('__TEST_DIR__/every.835');
+----
+1437	07e22f2ecf90fb57196d8528fc3710b0

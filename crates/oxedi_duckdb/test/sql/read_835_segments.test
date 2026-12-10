@@ -92,9 +92,9 @@ SELECT count(*) FROM read_835('test/data/not_an_interchange.835', table_name := 
 ----
 0
 
-# The unknown-table error names the three reserved tables.
+# The unknown-table error names the four reserved tables.
 
 statement error
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'nope');
 ----
-table_name may also be "diagnostics", "file" or "segments"
+table_name may also be "diagnostics", "file", "segments" or "*"

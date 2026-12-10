@@ -1,7 +1,7 @@
 """The native rows the DuckDB-WASM browser test compares with: test/wasm/golden.json.
 
 Each fixture and sample of crates/oxedi_core/tests/common/mod.rs is read, every table oxedi_schema
-lists, with the queries of test/wasm/queries.json the browser test runs: per table the row count
+lists and *, with the queries of test/wasm/queries.json the browser test runs: per table the row count
 and the md5 of its rows (scalar casts only, so every DuckDB version gives the same text); then a
 masked read and a COPY ... (FORMAT edi835). OXEDI_ROWS_DIR writes each table's rows there, to diff
 with the browser test's. Regenerate with ``UPDATE_GOLDEN=1 make duckdb-oracle``, then read the diff.

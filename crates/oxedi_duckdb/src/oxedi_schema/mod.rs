@@ -23,7 +23,7 @@ use std::ffi::CString;
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::ReservedTable;
+use oxedi_core::api::{ReservedTable, Spec};
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::files::ClientContext;
@@ -106,13 +106,14 @@ fn table_rows(
 }
 
 /// The rows of the tables the extension itself returns (those of
-/// [`ReservedTable::ALL`] that name a table), each in column order. `segments`
+/// [`ReservedTable::ALL`] but `*`), each in column order. `segments`
 /// is described as an unmasked read returns it.
-fn reserved_rows(binary: bool) -> Result<Vec<Row>, SchemaError> {
+fn reserved_rows(spec: &Spec, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = Vec::new();
-    for table in ReservedTable::ALL.into_iter().filter(|t| t.has_table()) {
+    let flat = |table: &ReservedTable| *table != ReservedTable::Every;
+    for table in ReservedTable::ALL.into_iter().filter(flat) {
         let shape =
-            Shape::reserved(table, binary, None).map_err(|error| SchemaError::Internal {
+            Shape::reserved(table, spec, binary, None).map_err(|error| SchemaError::Internal {
                 message: error.to_string(),
             })?;
         for (index, ((column, _), sql)) in shape.columns.into_iter().zip(shape.types).enumerate() {
@@ -136,7 +137,7 @@ pub fn rows(builtin: &SpecSchema, binary: bool) -> Result<Vec<Row>, SchemaError>
         .iter()
         .flat_map(|table| table_rows(table, binary))
         .collect::<Result<Vec<_>, _>>()?;
-    rows.extend(reserved_rows(binary)?);
+    rows.extend(reserved_rows(builtin.spec(), binary)?);
     Ok(rows)
 }
 

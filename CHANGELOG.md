@@ -97,6 +97,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- The refusal of a loop whose name would name a reserved table says which name it clashes with:
+  an automatic column, the `edges` table or a table a binding reserves (`LoopNameClash`).
 - **Breaking:** summaries are removed. `Result.summary(name)` is gone, and a spec that declares
   `summaries` fails to load with an error that names the key. Read the table instead: the rows of
   `claims` (`claims.height` in Polars), `claims["patient_id"].drop_nulls().n_unique()` for the

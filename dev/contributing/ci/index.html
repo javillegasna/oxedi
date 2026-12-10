@@ -2063,7 +2063,9 @@ Emscripten version from the <code>setup-emsdk</code> step of DuckDB's extension-
 installs that version and Rust with the <code>wasm32-unknown-emscripten</code> target, runs
 <code>make duckdb-wasm</code>, then <code>make duckdb-wasm-size-check</code>, which fails when the gzipped extension is
 more than the growth the script allows (<code>ALLOWED_GROWTH_PERCENT</code>) above the size recorded in
-<code>crates/oxedi_duckdb/wasm-size.txt</code>.</p>
+<code>crates/oxedi_duckdb/wasm-size.txt</code>. The same job then runs <code>make duckdb-wasm-test</code>, which reads
+every fixture and sample in DuckDB-WASM in headless Chromium and compares the rows with the native
+build's.</p>
 <p><code>nightly.yml</code> runs every area on <code>master</code> each night, whatever changed, plus the DuckDB
 pre-release leg (<code>next</code>), which reports and does not block. Its <code>pyx12-next</code> leg runs the pyx12
 tests against the newest pyx12, also without blocking, and its summary names the installed and

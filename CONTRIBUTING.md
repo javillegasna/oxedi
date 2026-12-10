@@ -74,6 +74,10 @@ do; a static pyenv build does not.
 | The viewer's unit checks | `make viewer-units` | under 1 s |
 | Before pushing | `make gates`, plus `make py-test` when `crates/oxedi_py` changed | a few minutes |
 
+Before pushing, `make check-plan` prints the checks your change needs, area by area, and
+`make check` runs them, stopping at the first failure. The areas, the paths each one depends on
+and their commands live in `tools/checks/areas.py`, which CI's `Changes` job reads too.
+
 Times are for a machine that has built once. Some notes:
 
 - `--lib <path>` filters the core's unit tests by module path (`engine::`, `project::`,

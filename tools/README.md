@@ -13,6 +13,12 @@ runs the crate check and, when `make dist` left a wheel in `target/wheels`, the 
 `make gates` includes it. `tests/deps.sh` proves both fail on a leak, with a fake `cargo` and
 hand-built wheels.
 
+## checks
+
+The rule that says which checks a change needs. `areas.py` holds the areas as data: the paths each
+one depends on, matched by git as glob pathspecs, and its commands, on the host or in the sandbox.
+CI's `Changes` job and `make check-plan` / `make check` read it. `tests/checks.sh` runs its tests.
+
 ## complexity
 
 The complexity ratchet. `complexity.sh` measures the cyclomatic complexity and nesting of every

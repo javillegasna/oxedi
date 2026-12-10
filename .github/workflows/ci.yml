@@ -26,7 +26,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
     outputs:
       rust: ${{ steps.filter.outputs.rust }}
       python: ${{ steps.filter.outputs.python }}
@@ -38,115 +37,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+          # A pull request's checkout is GitHub's merge into its base, whose first parent is the
+          # base branch: two commits hold the comparison. A push needs the history back to the
+          # commit before it.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+      # The areas and their paths live in tools/checks/areas.py, which `make check` reads too.
+      - name: Changed areas
         id: filter
-        with:
-          # Pushes compare with the commit before the push; pull requests ignore it and use the
-          # pull request's files.
-          base: ${{ github.event.before }}
-          filters: |
-            rust:
-              - 'crates/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'rust-toolchain.toml'
-              - '.cargo/**'
-              - 'clippy.toml'
-              - 'Makefile'
-              - 'make/**'
-              # make readme-py-check compares it with crates/oxedi_py/README.md.
-              - 'README.md'
-              # make deps-check runs in the Rust job.
-              - 'tools/deps/**'
-              - '.github/**'
-            python:
-              - 'crates/oxedi_core/**'
-              - 'crates/oxedi_py/**'
-              - 'crates/oxedi_py/scripts/**'
-              # smoke_wheel.sh runs the wheel check.
-              - 'tools/deps/**'
-              # The generator's packages are proven by a Python test of the core.
-              - 'tools/packages/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - 'make/**'
-              - 'rust-toolchain.toml'
-              - '.cargo/**'
-              - 'LICENSE'
-              - 'THIRD_PARTY_NOTICES'
-              - '.github/actions/**'
-              - '.github/workflows/ci.yml'
-              - '.github/workflows/_python.yml'
-            duckdb:
-              - 'crates/oxedi_core/**'
-              - 'crates/oxedi_duckdb/**'
-              - 'crates/oxedi_py/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - 'make/**'
-              - 'rust-toolchain.toml'
-              - '.cargo/**'
-              - '.gitmodules'
-              # The browser test of the WASM build and what it installs.
-              - 'ui/tests/duckdb-wasm/**'
-              - 'ui/package.json'
-              - 'ui/bun.lock'
-              - '.github/actions/**'
-              - '.github/workflows/ci.yml'
-              - '.github/workflows/_duckdb.yml'
-            docs:
-              - 'docs/**'
-              - 'mkdocs.yml'
-              - 'README.md'
-              - 'crates/oxedi_core/**'
-              - 'crates/oxedi_duckdb/**'
-              - 'crates/oxedi_py/**'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - 'make/**'
-              - 'rust-toolchain.toml'
-              - '.cargo/**'
-              - '.gitmodules'
-              - '.github/actions/**'
-              - '.github/workflows/docs.yml'
-              - '.github/workflows/ci.yml'
-              - '.github/workflows/_docs.yml'
-              # The deploy dry run runs these.
-              - '.github/scripts/deploy-docs.sh'
-              - '.github/scripts/is-latest-minor.sh'
-              - '.github/scripts/publish-viewer.sh'
-            viewer:
-              - 'crates/oxedi_core/**'
-              - 'crates/oxedi_py/**'
-              - 'crates/oxedi_wasm/**'
-              - 'viewer/**'
-              - 'docs/llms.txt'
-              - 'docs/requirements.txt'
-              - 'Cargo.toml'
-              - 'Cargo.lock'
-              - 'Makefile'
-              - 'make/**'
-              - 'rust-toolchain.toml'
-              - '.cargo/**'
-              - '.github/actions/**'
-              - '.github/workflows/ci.yml'
-              - '.github/workflows/_viewer.yml'
-              - '.github/scripts/publish-viewer.sh'
-            workflows:
-              - '.github/workflows/**'
-              - '.github/scripts/**'
-              - 'tools/**'
-              - '.github/actions/setup-uv/**'
-              - '.github/complexity-baseline.txt'
-              # The complexity ratchet measures these; its duplicate check reads every source file.
-              - '**/*.rs'
-              - '**/*.py'
-              - '**/*.js'
-              - '**/*.mjs'
-              - '**/*.cjs'
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            python3 -I tools/checks/areas.py changed --base HEAD^1 --github-output
+          elif [[ "$BEFORE" =~ ^0+$ ]]; then
+            # The first push of a branch has no commit before it: every area runs.
+            python3 -I tools/checks/areas.py changed --all --github-output
+          else
+            python3 -I tools/checks/areas.py changed --base "$BEFORE" --github-output
+          fi
 
   rust:
     name: Rust

@@ -244,6 +244,8 @@ The row holds no patient data, so a mask changes nothing in it.
 | `raw` | `BLOB` | the original bytes of the piece, a `BLOB` whatever `binary` says |
 | `loop`, `loop_ordinal` | `VARCHAR`, `BIGINT` | the loop instance that holds the segment, named as [`edges`](../reference/tables.md#edges) names one; NULL for a segment no loop holds |
 
+With `binary := true`, `id` and `loop` are `BLOB` like `raw`; the other columns keep their types.
+
 Every byte of the file is in one row: a piece without an identifier, such as a line break alone
 at the end, keeps its row, so `raw` joined in order is the file and `start` and `end` leave no
 gap. The `file` table counts only the pieces that have an identifier, so it can be smaller than

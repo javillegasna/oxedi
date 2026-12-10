@@ -674,9 +674,24 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
         ),
         (
             TableDefError::ReservedLoopName {
-                loop_name: "edges".into(),
+                loop_name: "row".into(),
+                clash: LoopNameClash::AutomaticColumn,
             },
-            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a name a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the loop",
+            "loop \"row\" would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment; rename the loop",
+        ),
+        (
+            TableDefError::ReservedLoopName {
+                loop_name: "edges".into(),
+                clash: LoopNameClash::EdgesTable,
+            },
+            "loop \"edges\" would name an automatic table and its reference column, and that name is taken by the automatic table that links each loop instance to its parent; rename the loop",
+        ),
+        (
+            TableDefError::ReservedLoopName {
+                loop_name: "segments".into(),
+                clash: LoopNameClash::ReservedTable(ReservedTable::Segments),
+            },
+            "loop \"segments\" would name an automatic table and its reference column, and that name is one a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the loop",
         ),
         (
             TableDefError::RefTaken {

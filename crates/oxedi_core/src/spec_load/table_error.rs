@@ -16,6 +16,18 @@ pub struct LoopSegments {
     pub segment: String,
 }
 
+/// What an automatic table or reference column cannot be named like, which
+/// is the cause of a refused loop name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoopNameClash {
+    /// One of the automatic columns `row`, `loop` and `segment`.
+    AutomaticColumn,
+    /// The automatic `edges` table.
+    EdgesTable,
+    /// A table name a binding gives a meaning of its own.
+    ReservedTable(ReservedTable),
+}
+
 /// Where a column's occurrence above the anchor sits, and where the anchor
 /// opens, in one position space.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +82,8 @@ pub enum TableDefError {
     ReservedLoopName {
         /// The loop's name.
         loop_name: String,
+        /// Which of the three it is named like.
+        clash: LoopNameClash,
     },
     /// Another table already uses this `ref`.
     RefTaken {

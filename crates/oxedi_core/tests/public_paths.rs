@@ -155,6 +155,7 @@ mod by_module {
     use oxedi_core::spec_load::ListProblem;
     use oxedi_core::spec_load::LoadedSpec;
     use oxedi_core::spec_load::LoopModel;
+    use oxedi_core::spec_load::LoopNameClash;
     use oxedi_core::spec_load::LoopSegments;
     use oxedi_core::spec_load::OccurrenceError;
     use oxedi_core::spec_load::OccurrenceModel;

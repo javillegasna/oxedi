@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use super::compile::link_automatic;
 use super::error::SpecError;
 use super::places::place_columns;
-use super::table_error::TableDefError;
+use super::table_error::{LoopNameClash, TableDefError};
 use crate::spec::{
     AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, DerivedFrom, EDGES_TABLE, ElementDef,
     LoopDef, LoopId, OccurrenceDef, ReservedTable, Spec, TableDef, TableKind,
@@ -66,9 +66,15 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
     Ok(tables)
 }
 
-/// Whether an automatic table or reference column cannot take `name`.
-fn names_reserved(name: &str) -> bool {
-    AUTOMATIC_COLUMNS.contains(&name) || name == EDGES_TABLE || ReservedTable::of(name).is_some()
+/// What an automatic table or reference column named `name` would clash with.
+fn name_clash(name: &str) -> Option<LoopNameClash> {
+    if AUTOMATIC_COLUMNS.contains(&name) {
+        return Some(LoopNameClash::AutomaticColumn);
+    }
+    if name == EDGES_TABLE {
+        return Some(LoopNameClash::EdgesTable);
+    }
+    ReservedTable::of(name).map(LoopNameClash::ReservedTable)
 }
 
 /// Refuses, when the spec loads, a loop that gets an automatic table and is
@@ -76,18 +82,18 @@ fn names_reserved(name: &str) -> bool {
 /// column could not take the name.
 pub(super) fn check_loop_names(spec: &Spec) -> Result<(), SpecError> {
     let holders = holders(spec);
-    let reserved = (0..holders.len()).map(LoopId).find(|&id| {
-        let name = spec.loop_name(id);
-        holders[id.index()] == Some(id) && names_reserved(name)
+    let reserved = (0..holders.len()).map(LoopId).find_map(|id| {
+        let clash = name_clash(spec.loop_name(id))?;
+        (holders[id.index()] == Some(id)).then_some((id, clash))
     });
-    let Some(id) = reserved else {
+    let Some((id, clash)) = reserved else {
         return Ok(());
     };
     let loop_name = spec.loop_name(id).to_string();
     Err(SpecError::BadTable {
         table: loop_name.clone(),
         column: None,
-        reason: TableDefError::ReservedLoopName { loop_name },
+        reason: TableDefError::ReservedLoopName { loop_name, clash },
     })
 }
 

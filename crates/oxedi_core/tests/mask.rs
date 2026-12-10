@@ -422,7 +422,7 @@ fn searched(original: &Original, own: Option<Phi>, dates: DateMode) -> bool {
 /// The originals searched in the cells of one class of column, by their
 /// bytes, and the lengths those take. A cell holds an original exactly when
 /// one of its windows of such a length is a key, so each cell costs one
-/// lookup per window instead of one substring search per original.
+/// lookup per window, however many originals there are.
 struct Patterns<'o> {
     by_text: HashMap<&'o [u8], Vec<&'o Original>>,
     lengths: BTreeSet<usize>,
@@ -441,9 +441,9 @@ impl<'o> Patterns<'o> {
         Self { by_text, lengths }
     }
 
-    /// Every original `cell` leaks: the one it equals when it is a token,
-    /// which is hex and so holds a short hex original by chance, else every
-    /// one it contains. An original can come once per place it occurs at.
+    /// Every original `cell` leaks: the one it equals when it is a token (a
+    /// token matches only as a whole, since a short hex original can occur
+    /// inside one by chance), else every one it contains. An original can come once per place it occurs at.
     /// Matching bytes finds what `str::contains` finds, as both sides are
     /// UTF-8 and a UTF-8 text inside another starts and ends on characters.
     fn leaked_by<'s>(&'s self, cell: &'s str) -> impl Iterator<Item = &'o Original> + 's {

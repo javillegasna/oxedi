@@ -1,11 +1,11 @@
 //! The `*` table: one row per file whose one column holds every table the
 //! spec projects, `edges` included, each as the list of its rows.
 
-use super::read::read_tables;
-use crate::column::{NestedType, Tables};
+use crate::column::{NestedType, RowError, Tables};
 use crate::document::Document;
 use crate::mask::Mask;
-use crate::spec::{NamedTablesError, ReservedTable, Spec, table_columns};
+use crate::process::Processor;
+use crate::spec::{ReservedTable, Spec, table_columns};
 
 /// The name of the table.
 pub const EVERY_TABLE: &str = ReservedTable::Every.name();
@@ -24,16 +24,16 @@ pub fn every_type(spec: &Spec) -> NestedType {
 }
 
 /// Every table `spec` projects from `document`, in the spec's order, as one
-/// row of the `*` table holds them ([`super::Nested::of_tables`]).
+/// row of the `*` table holds them: the rows of a full read, with every
+/// coded column spelled out as binary. Fails only when a coded column's
+/// texts would take its binary column past what `i32` offsets address.
 pub fn every_tables(
     spec: &Spec,
     document: &Document<'_>,
     mask: Option<&Mask>,
-) -> Result<Tables, NamedTablesError> {
-    let names: Vec<&str> = spec
-        .tables()
-        .iter()
-        .map(|table| table.name.as_str())
-        .collect();
-    read_tables(document, spec, &names, mask)
+) -> Result<Tables, RowError> {
+    // The diagnostics are the `diagnostics` table's, not a field of `*`.
+    let (mut tables, _) = Processor::run(spec, document, mask);
+    tables.spell_out()?;
+    Ok(tables)
 }

@@ -60,8 +60,7 @@ module may use which.
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
 `Identity`), and builds the `file` and `segments` tables (`file_table`, `segments_table`), the two tables
 about the file itself instead of its data. For the `*` table it gives the type of its one column
-(`every_type`) and every table of a file (`every_tables`), which `Nested::of_tables` holds as one
-row of lists and structs. It re-exports the types a binding takes and gives.
+(`every_type`) and every table of a file, spelled out (`every_tables`). It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture
 test holds the bindings to the door (see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
@@ -616,7 +615,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | anchor | The loop or loops (JSON `tables.*.loops`) or the segment (JSON `segment`) a table takes one row per. | `project/`, `spec/tables.rs` |
 | ref / reference column | The column a child row uses to point at its parent table's row. | `spec/tables.rs` |
 | table / column / cell | Arrow-shaped output (`Table`, `ColumnData`, `Bitmap`); a cell is one value. | `column/` |
-| nested column | A list or a struct over the core's columns, laid out as Arrow lays out its list and struct arrays (`Nested`, `NestedType`); the `*` table's one column is one. | `column/nested.rs` |
+| nested type | The type of a list or a struct over the core's column types, as Arrow types its list and struct arrays (`NestedType`); the `*` table's one column has one. | `column/nested.rs` |
 | diagnostic | A reading problem as data: `rule`, SNIP `level`, `segment`, `element`, `component`, `path`, `datum`; a binding reads them through `Problem` (`place`, `detail`). | `diagnostic/` |
 | rule | The check that failed, with the values its message needs (`Rule`). | `diagnostic/rule.rs` |
 | SNIP level | The industry level of a check; oxedi reports 1 (integrity: envelopes, structure), 2 (requirements: elements) and 3 (balancing). `SnipLevel`. | `diagnostic/` |

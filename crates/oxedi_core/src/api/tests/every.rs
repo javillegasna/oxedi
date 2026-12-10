@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use crate::api::{
-    DateMode, EVERY_TABLE, Mask, Nested, NestedType, ReadOptions, TABLES_COLUMN, every_tables,
-    every_type, read, table_columns,
+    DateMode, EVERY_TABLE, Mask, NestedType, ROW_COLUMN, ReadOptions, TABLES_COLUMN, every_tables,
+    every_type, read,
 };
-use crate::column::{Cell, Table, Tables};
+use crate::column::Column;
 use crate::spec::Spec;
 use crate::value::ColumnType;
 
@@ -19,29 +19,16 @@ fn mask() -> Mask {
     Mask::new(b"a key of sixteen bytes or more", DateMode::Year).unwrap()
 }
 
-/// Whether `rows` has the shape `kind` declares: a column of its type, a
-/// list whose offsets start at 0, never decrease and end at the child's
-/// length, a struct whose fields are named in order and each as long as it.
-fn fits(rows: &Nested<'_>, kind: &NestedType) -> bool {
-    match (rows, kind) {
-        (Nested::Column(data), NestedType::Column(column)) => data.kind() == *column,
-        (Nested::List { offsets, child }, NestedType::List(item)) => {
-            offsets.first() == Some(&0)
-                && offsets.windows(2).all(|pair| pair[0] <= pair[1])
-                && offsets.last() == Some(&child.len())
-                && fits(child, item)
-        }
-        (Nested::Struct { rows, fields }, NestedType::Struct(types)) => {
-            fields.len() == types.len()
-                && fields
-                    .iter()
-                    .zip(types)
-                    .all(|((name, field), (named, kind))| {
-                        name == named && field.len() == *rows && fits(field, kind)
-                    })
-        }
-        _ => false,
-    }
+/// The columns of the row struct of field `table`, when it is a list of one.
+fn row_columns<'t>(fields: &'t [(String, NestedType)], table: &str) -> &'t [(String, NestedType)] {
+    let field = fields.iter().find(|(name, _)| name == table);
+    let Some((_, NestedType::List(row))) = field else {
+        panic!("{table} is a list: {field:?}");
+    };
+    let NestedType::Struct(columns) = row.as_ref() else {
+        panic!("{table} lists structs: {row:?}");
+    };
+    columns
 }
 
 #[test]
@@ -50,25 +37,35 @@ fn the_names_are_a_star_and_tables() {
 }
 
 #[test]
-fn the_type_has_one_list_of_row_structs_per_table_of_the_spec_edges_included() {
-    let spec = Spec::builtin_835();
-    let NestedType::Struct(fields) = every_type(&spec) else {
+fn the_835_type_lists_the_rows_of_claims_and_of_edges_last() {
+    let NestedType::Struct(fields) = every_type(&Spec::builtin_835()) else {
         panic!("the type is a struct");
     };
-    let names: Vec<&str> = fields.iter().map(|(name, _)| name.as_str()).collect();
-    let expected: Vec<&str> = spec.tables().iter().map(|t| t.name.as_str()).collect();
-    assert_eq!(names, expected);
-    assert!(names.contains(&"edges"));
-    for ((_, kind), table) in fields.iter().zip(spec.tables()) {
-        let columns = table_columns(&spec, table).into_iter();
-        let row = columns.map(|(name, kind)| (name, NestedType::Column(kind)));
-        let row = NestedType::Struct(row.collect());
-        assert_eq!(kind, &NestedType::List(Box::new(row)), "{}", table.name);
-    }
+    let (text, count) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
+    assert_eq!(fields.last().map(|(name, _)| name.as_str()), Some("edges"));
+    let edges = row_columns(&fields, "edges");
+    assert_eq!(
+        edges.get(..2),
+        Some(
+            &[
+                ("child_loop".to_owned(), NestedType::Column(text)),
+                ("child_ordinal".to_owned(), NestedType::Column(count)),
+            ][..]
+        )
+    );
+    assert_eq!(
+        edges.last(),
+        Some(&("kind".to_owned(), NestedType::Column(text)))
+    );
+    let claims = row_columns(&fields, "claims");
+    assert_eq!(
+        claims.first(),
+        Some(&(ROW_COLUMN.to_owned(), NestedType::Column(count)))
+    );
 }
 
 #[test]
-fn every_table_of_a_file_is_what_a_full_read_gives_and_fits_the_type_with_and_without_a_mask() {
+fn every_table_of_a_file_is_a_full_read_spelled_out_with_and_without_a_mask() {
     let mask = mask();
     for (at, bytes) in FILES.iter().enumerate() {
         for mask in [None, Some(&mask)] {
@@ -76,42 +73,14 @@ fn every_table_of_a_file_is_what_a_full_read_gives_and_fits_the_type_with_and_wi
                 mask,
                 ..ReadOptions::default()
             };
-            let reading = read(*bytes, options).unwrap();
+            let mut reading = read(*bytes, options).unwrap();
+            reading.tables.spell_out().unwrap();
             let spec = reading.spec.spec();
             let tables = every_tables(spec, &reading.document, mask).unwrap();
             assert_eq!(tables, reading.tables, "file {at}, mask {}", mask.is_some());
-            let row = Nested::of_tables(&tables);
-            assert_eq!(row.len(), 1);
-            assert!(fits(&row, &every_type(spec)), "file {at}");
+            let columns = tables.iter().flat_map(|table| table.columns());
+            let coded = columns.filter(|(_, data)| matches!(data.column(), Column::Coded { .. }));
+            assert_eq!(coded.count(), 0, "file {at}");
         }
     }
-}
-
-#[test]
-fn one_row_holds_each_table_as_a_list_of_all_its_rows() {
-    let count = ColumnType::Int64 { scale: 0 };
-    let mut claims = Table::new("claims", [("row".to_owned(), count)]);
-    for row in 0..3 {
-        claims.push_row(&[Cell::Int64(row)]).unwrap();
-    }
-    let empty = Table::new("edges", [("child".to_owned(), ColumnType::Binary)]);
-    let tables = Tables::new(vec![claims, empty]);
-    let Nested::Struct { rows: 1, fields } = Nested::of_tables(&tables) else {
-        panic!("one row");
-    };
-    let lists: Vec<(&str, Vec<usize>, usize)> = (fields.iter())
-        .map(|(name, list)| match list {
-            Nested::List { offsets, child } => (*name, offsets.clone(), child.len()),
-            other => panic!("{name} is a list: {other:?}"),
-        })
-        .collect();
-    assert_eq!(lists, [("claims", vec![0, 3], 3), ("edges", vec![0, 0], 0)]);
-}
-
-#[test]
-fn no_table_is_one_row_of_no_field() {
-    let tables = Tables::new(Vec::new());
-    let row = Nested::of_tables(&tables);
-    assert_eq!((row.len(), row.is_empty()), (1, false));
-    assert!(fits(&row, &NestedType::of_tables(Vec::new())));
 }

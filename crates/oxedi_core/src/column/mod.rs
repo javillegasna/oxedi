@@ -14,7 +14,7 @@
 //!
 //! The module is split by responsibility: `table` holds the tables and the
 //! row appends; `coded` the coded columns and the typed append of their rows;
-//! `nested` the lists and structs made of columns. This file holds the column
+//! `nested` the type of lists and structs over columns. This file holds the column
 //! types, the bitmap, the cells and the column buffers.
 
 use std::sync::Arc;
@@ -27,7 +27,7 @@ mod nested;
 mod table;
 
 pub(crate) use coded::Coded;
-pub use nested::{Nested, NestedType};
+pub use nested::NestedType;
 pub use table::{RowError, Table, Tables};
 
 /// One validity bit per row, least significant bit first; a set bit means

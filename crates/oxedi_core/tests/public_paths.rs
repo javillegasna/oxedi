@@ -8,7 +8,6 @@ mod by_module {
     use oxedi_core::column::CellError;
     use oxedi_core::column::Column;
     use oxedi_core::column::ColumnData;
-    use oxedi_core::column::Nested;
     use oxedi_core::column::NestedType;
     use oxedi_core::column::RowError;
     use oxedi_core::column::Table;
@@ -314,7 +313,6 @@ mod api_door {
     use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
-    use oxedi_core::api::Nested;
     use oxedi_core::api::NestedType;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;

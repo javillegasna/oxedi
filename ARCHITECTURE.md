@@ -59,7 +59,9 @@ module may use which.
 `api/` is the door a binding uses, and the only core path a binding names. It owns the read, batch
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
 `Identity`), and builds the `file` and `segments` tables (`file_table`, `segments_table`), the two tables
-about the file itself instead of its data. It re-exports the types a binding takes and gives.
+about the file itself instead of its data. For the `*` table it gives the type of its one column
+(`every_type`) and every table of a file (`every_tables`), which `Nested::of_tables` holds as one
+row of lists and structs. It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture
 test holds the bindings to the door (see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
@@ -589,7 +591,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
 | file table | The one-row table of the spec version, transaction set, size and delimiters of a file read; the core builds it and a binding asks for it by name (`FILE_TABLE`). | `api/file.rs` |
-| reserved table | A table name a binding gives a meaning of its own (`ReservedTable`: `diagnostics`, `file`, `segments` and `*`); a spec that would produce a table of that name, written or derived from a loop, does not load. `FILE_TABLE` and `SEGMENTS_TABLE` come from it. | `spec/reserved.rs`, `spec_load/compile.rs`, `spec_load/derive.rs` |
+| reserved table | A table name a binding gives a meaning of its own (`ReservedTable`: `diagnostics`, `file`, `segments` and `*`); a spec that would produce a table of that name, written or derived from a loop, does not load. `FILE_TABLE`, `SEGMENTS_TABLE` and `EVERY_TABLE` come from it. | `spec/reserved.rs`, `spec_load/compile.rs`, `spec_load/derive.rs` |
 | identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
 | given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |
 | trigger | The segment, and the element conditions, that open a loop; a condition is one code or a list of codes any of which opens it (`Trigger::choices`). | `spec/loops.rs` |
@@ -614,6 +616,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | anchor | The loop or loops (JSON `tables.*.loops`) or the segment (JSON `segment`) a table takes one row per. | `project/`, `spec/tables.rs` |
 | ref / reference column | The column a child row uses to point at its parent table's row. | `spec/tables.rs` |
 | table / column / cell | Arrow-shaped output (`Table`, `ColumnData`, `Bitmap`); a cell is one value. | `column/` |
+| nested column | A list or a struct over the core's columns, laid out as Arrow lays out its list and struct arrays (`Nested`, `NestedType`); the `*` table's one column is one. | `column/nested.rs` |
 | diagnostic | A reading problem as data: `rule`, SNIP `level`, `segment`, `element`, `component`, `path`, `datum`; a binding reads them through `Problem` (`place`, `detail`). | `diagnostic/` |
 | rule | The check that failed, with the values its message needs (`Rule`). | `diagnostic/rule.rs` |
 | SNIP level | The industry level of a check; oxedi reports 1 (integrity: envelopes, structure), 2 (requirements: elements) and 3 (balancing). `SnipLevel`. | `diagnostic/` |

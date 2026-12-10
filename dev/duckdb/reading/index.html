@@ -2702,6 +2702,7 @@ The row holds no patient data, so a mask changes nothing in it.</p>
 </tr>
 </tbody>
 </table>
+<p>With <code>binary := true</code>, <code>id</code> and <code>loop</code> are <code>BLOB</code> like <code>raw</code>; the other columns keep their types.</p>
 <p>Every byte of the file is in one row: a piece without an identifier, such as a line break alone
 at the end, keeps its row, so <code>raw</code> joined in order is the file and <code>start</code> and <code>end</code> leave no
 gap. The <code>file</code> table counts only the pieces that have an identifier, so it can be smaller than

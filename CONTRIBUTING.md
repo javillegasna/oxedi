@@ -47,7 +47,7 @@ only that line of `rust-toolchain.toml`, in a pull request of its own.
 make help       # list every target, grouped by area (the targets live in make/*.mk)
 make venv       # create .venv with the dev tools
 make py-dev     # build the extension into .venv (debug)
-make gates      # format, clippy, Rust tests, benches compile, docs
+make gates      # format, clippy (benches included), Rust tests, docs
 make py-test    # build and run the Python test suite
 make dist       # build the sdist and the release wheel into target/wheels
 make smoke      # install the built wheel in a clean venv and run the suite
@@ -299,9 +299,10 @@ cargo fmt --all -- --check
 cargo bench --workspace --no-run --locked
 ```
 
-`make gates` runs these four plus rustdoc with warnings as errors, `make readme-py-check` and
+`make gates` runs the first three plus rustdoc with warnings as errors, `make readme-py-check` and
 `make deps-check` (no development dependency in a published crate or in the wheel's
-`Requires-Dist`; the allowed lists are in `tools/deps/deps.py`).
+`Requires-Dist`; the allowed lists are in `tools/deps/deps.py`). Locally, clippy checks that the
+benches compile; CI builds them, and `make bench-check` does it by hand.
 
 ## Tests and test data
 

@@ -82,7 +82,7 @@ privately; the public summary of what comes next is `docs/roadmap.md`.
 commands are kept here because CI runs them directly.
 
 ```bash
-make gates            # fmt-check, clippy -D warnings, test, bench --no-run, doc -D warnings
+make gates            # fmt-check, clippy -D warnings, test, doc -D warnings
 make py-test          # maturin develop into .venv, then pytest crates/oxedi_py/tests
 make dist && make smoke   # sdist + release wheel, then install in a clean venv outside the repo
 cargo test --workspace --locked

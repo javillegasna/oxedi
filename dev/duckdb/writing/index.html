@@ -2247,6 +2247,8 @@ what <code>oxedi.write</code> gives.</p>
 <li>Each row's parent comes from its reference columns (<code>payment</code>, <code>claim</code>, <code>service</code>), which hold
   the parent's <code>row</code>. You may add the <code>edges</code> table as a field; see
   <a href="#write-with-the-edges">Write with the edges</a>.</li>
+<li>In DuckDB-WASM, register the target and <code>tmp_&lt;target&gt;</code> as empty buffers before the <code>COPY</code>
+  (<code>db.registerFileBuffer(name, new Uint8Array(0))</code>): a file it was not told about starts with a stray byte.</li>
 </ul>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <table>

@@ -2719,6 +2719,8 @@ names the file and the cell.</p>
 <li>A remote pattern such as <code>s3://bucket/*.835</code> sees persistent secrets only, not temporary
   <code>CREATE SECRET</code> ones.</li>
 <li>Plain paths and lists are read through your own file system and secrets.</li>
+<li>DuckDB-WASM expands no pattern: its file system cannot list the files a page registered, so
+  <code>read_835</code> refuses a pattern there with that reason. List the files instead.</li>
 </ul>
 
 

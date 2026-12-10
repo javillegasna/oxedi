@@ -13,7 +13,7 @@
   "dependencies": {
     "lit": "3.3.3"
   },
-  "//": "@duckdb/duckdb-wasm is pinned at a pre-release: the package has no stable release.",
+  "//": "@duckdb/duckdb-wasm is pinned at a pre-release: its last stable release, 1.32.0, carries engine v1.4.3, and the extension loads only in the engine it was built for.",
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "0.11.0",
     "@duckdb/duckdb-wasm": "1.33.1-dev128.0",

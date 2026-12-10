@@ -18,6 +18,10 @@ installs that version and Rust with the `wasm32-unknown-emscripten` target, runs
 more than the growth the script allows (`ALLOWED_GROWTH_PERCENT`) above the size recorded in
 `crates/oxedi_duckdb/wasm-size.txt`.
 
+The Viewer area checks the runner's Ubuntu package sources before it installs the browser's
+system libraries, and writes them for the running release when the file is empty, which some
+hosted runners have.
+
 `nightly.yml` runs every area on `master` each night, whatever changed, plus the DuckDB
 pre-release leg (`next`), which reports and does not block. Its `pyx12-next` leg runs the pyx12
 tests against the newest pyx12, also without blocking, and its summary names the installed and

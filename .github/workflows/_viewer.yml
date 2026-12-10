@@ -50,6 +50,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      # A runner whose Ubuntu package sources file is empty cannot find the browser's fonts.
+      - name: Ubuntu package sources
+        run: .github/scripts/ubuntu-package-sources.sh
       - name: Browser for the page tests
         if: steps.browser.outputs.cache-hit != 'true'
         run: .venv-docs/bin/playwright install --with-deps chromium

@@ -6,8 +6,8 @@ change keeps are in the [contributor guide](https://github.com/javillegasna/oxed
 `ci.yml` runs six areas, each a reusable workflow (`_rust.yml`, `_python.yml`, `_duckdb.yml`,
 `_docs.yml`, `_viewer.yml`, and `_lint.yml`, which lints the workflows and their scripts), only
 when files that area depends on changed: a pull request is compared with its base, a push to
-`master` with the previous commit. The `Changes` job holds the
-path filters; a change under `.github/` runs Rust, and a change to the composite actions in
+`master` with the previous commit. The `Changes` job runs
+`tools/checks/areas.py`, the same table `make check-plan` and `make check` read; a change under `.github/` runs Rust, and a change to the composite actions in
 `.github/actions/` runs every area. A draft pull request runs Rust only; the other areas start
 when it is marked ready for review. A new push to a pull request cancels its running checks.
 

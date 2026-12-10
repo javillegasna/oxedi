@@ -1,7 +1,15 @@
 # Complexity ratchet, dependency leaks and profiling. Included by the root Makefile.
-.PHONY: builtin-packages complexity complexity-update deps-check packages profile profile-py
+.PHONY: builtin-packages check check-plan complexity complexity-update deps-check packages profile profile-py
 
 ##@ Code quality
+
+# The areas, their paths and their commands live in tools/checks/areas.py, which CI's Changes job
+# reads too. The change is the working tree against the merge base with origin/master.
+check: ## run the checks of every area the change touches, in order, stopping at the first failure
+	$(PYTHON_BIN) -I -B tools/checks/areas.py run
+
+check-plan: ## print, for each area, the checks the change needs or why it needs none
+	$(PYTHON_BIN) -I -B tools/checks/areas.py plan
 
 # Needs uv; CI runs it in the Workflows job. The targets and the baseline are explained in
 # CONTRIBUTING.md (Complexity).

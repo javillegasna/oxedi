@@ -125,7 +125,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file` or `segments` |
+| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments` or `*` (every table at once, [below](#read-every-table-at-once)) |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
@@ -205,7 +205,7 @@ ORDER BY table_name, position;
 └──────────────────────┴─────────────┴──────────┘
 ```
 
-`diagnostics`, `file` and `segments` are listed because `read_835` returns them; `COPY` does not take them. `segments` is described as an unmasked read returns it; a masked read has no `raw` column.
+`diagnostics`, `file` and `segments` are listed because `read_835` returns them; `COPY` does not take them. `segments` is described as an unmasked read returns it; a masked read has no `raw` column. `*` is not listed: its one column holds the tables listed here.
 
 `packages` describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
@@ -250,6 +250,28 @@ gap. The `file` table counts only the pieces that have an identifier, so it can 
 this table. The table checks no transaction set: `loop` and `loop_ordinal` come from the spec the
 file was read with. With `mask_key` the `raw` column is not in the result; `id` is the piece's
 first element, so a malformed piece can still show data there, as `diagnostics` can.
+
+## Read every table at once
+
+`table_name := '*'` returns one row for each file, with one column, `tables`: a `STRUCT` with a
+field per table of the spec, `edges` last, each a list of that table's rows as `STRUCT`s. A list
+holds the rows its separate table returns, masked the same way with `mask_key`.
+
+```sql
+SELECT filename, len(tables.claims), tables.claims[1].claim_id
+FROM read_835('remits/*.835', table_name := '*', filename := true);
+```
+
+The column is the shape [`COPY`](writing.md) takes, so a read goes straight back out:
+
+```sql
+COPY (SELECT tables FROM read_835('remittance.835', table_name := '*'))
+TO 'every.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+                date DATE '2024-01-10', time TIME '09:00');
+```
+
+With `ignore_errors`, a file that is not an interchange gives no row. In DuckDB-WASM, register the
+`COPY` target first, as [writing](writing.md#write-a-file) says.
 
 ## Read the diagnostics
 

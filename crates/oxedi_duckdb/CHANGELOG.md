@@ -8,6 +8,8 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(…, table_name := '*')` reads one row per file whose one column, `tables`, is a STRUCT
+  of every table of the spec as a list of rows: the input `COPY … (FORMAT edi835)` takes.
 - `read_835(…, table_name := 'segments')` reads one row per piece of the file with its index,
   identifier, byte range, original bytes and the loop instance that holds it; with a mask the `raw`
   column is left out.

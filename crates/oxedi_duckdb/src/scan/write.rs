@@ -55,6 +55,51 @@ impl Vector {
         Vector { raw, capacity }
     }
 
+    /// Field `index` of this STRUCT vector, holding as many rows as it.
+    ///
+    /// # Safety
+    ///
+    /// The vector must be a STRUCT vector with more than `index` fields.
+    pub unsafe fn field(&self, index: usize) -> Result<Vector, ReadError> {
+        let index = idx(index)?;
+        // SAFETY: the vector is a STRUCT with that field (caller contract).
+        let raw = unsafe { ffi::duckdb_struct_vector_get_child(self.raw, index) };
+        Ok(Vector {
+            raw,
+            capacity: self.capacity,
+        })
+    }
+
+    /// Makes row 0 of this LIST vector the list of the first `len` items of
+    /// its child, sized to hold exactly them, and returns the child.
+    ///
+    /// # Safety
+    ///
+    /// The vector must be a LIST vector of at least one row, whose child no
+    /// other row of this chunk uses.
+    pub unsafe fn one_list(&mut self, len: usize) -> Result<Vector, ReadError> {
+        let length = idx(len)?;
+        // SAFETY: the vector is a LIST (caller contract); reserving grows
+        // its child and the child's own children to `len` rows.
+        let sized = unsafe {
+            ffi::duckdb_list_vector_reserve(self.raw, length) == ffi::duckdb_state_DuckDBSuccess
+                && ffi::duckdb_list_vector_set_size(self.raw, length)
+                    == ffi::duckdb_state_DuckDBSuccess
+        };
+        if !sized {
+            return Err(ReadError::Internal {
+                message: format!("a list of {len} rows could not be reserved"),
+            });
+        }
+        // SAFETY: a LIST vector stores one `duckdb_list_entry` per row.
+        if let Some(entry) = unsafe { self.values::<ffi::duckdb_list_entry>(1) }.first_mut() {
+            *entry = ffi::duckdb_list_entry { offset: 0, length };
+        }
+        // SAFETY: as above; the child is reserved to `len` rows.
+        let raw = unsafe { ffi::duckdb_list_vector_get_child(self.raw) };
+        Ok(Vector { raw, capacity: len })
+    }
+
     /// The vector's first `len` values as `T`, the physical type of its
     /// logical type.
     ///
@@ -223,6 +268,13 @@ impl Vector {
         }
         Ok(())
     }
+}
+
+/// A count or position as DuckDB's index type.
+fn idx(value: usize) -> Result<ffi::idx_t, ReadError> {
+    ffi::idx_t::try_from(value).map_err(|_| ReadError::Internal {
+        message: format!("{value} is past DuckDB's index type"),
+    })
 }
 
 /// The bytes of row `row` of a binary column.

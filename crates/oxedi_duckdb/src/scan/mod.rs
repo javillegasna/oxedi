@@ -5,7 +5,9 @@
 //! - `mod.rs`: what the bind produced ([`Bound`]) and the scan state
 //!   ([`Scan`]).
 //! - `write.rs`: copying a core column into a DuckDB vector.
+//! - `every.rs`: the `*` table, one row per file holding every table.
 
+mod every;
 mod write;
 
 use std::sync::Arc;
@@ -13,8 +15,8 @@ use std::sync::Arc;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
-    ROW_COLUMN, ReadOptions, RowError, Spec, SpecChoice, Table, UnknownVersion, builtin,
-    check_transaction, file_table, read, read_tables, segments_table,
+    NestedType, ROW_COLUMN, ReadOptions, RowError, Spec, SpecChoice, Table, Tables, UnknownVersion,
+    builtin, check_transaction, every_type, file_table, read, read_tables, segments_table,
 };
 
 use crate::builtins::{Builtins, SpecSchema};
@@ -36,7 +38,7 @@ pub struct Bound {
     pub builtins: Arc<Builtins>,
     /// The table to emit.
     pub table: String,
-    /// The table's columns as bound: name and core type.
+    /// The table's columns as bound: name and core type; none for `*`.
     pub columns: Vec<(String, ColumnType)>,
     /// The DuckDB type of each column.
     pub types: Vec<SqlType>,
@@ -58,7 +60,7 @@ pub struct Bound {
 }
 
 /// Where the rows of the bound table come from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
     /// A table of the spec.
     Spec,
@@ -68,6 +70,8 @@ pub enum Source {
     File,
     /// The `segments` table.
     Segments,
+    /// The `*` table, whose one column has this type.
+    Every(NestedType),
 }
 
 /// The spec a bind reads with.
@@ -112,12 +116,28 @@ impl BoundSpec {
     }
 }
 
-/// The bound table of the file being emitted.
+/// The rows one file gives: a flat table's, or the one row of `*`.
+#[derive(Debug)]
+enum Rows {
+    Table(Table),
+    Every(Tables),
+}
+
+impl Rows {
+    fn len(&self) -> usize {
+        match self {
+            Rows::Table(table) => table.len(),
+            Rows::Every(_) => 1,
+        }
+    }
+}
+
+/// The rows of the file being emitted.
 #[derive(Debug)]
 struct Loaded {
     /// Index of the file in [`Bound::files`].
     file: usize,
-    table: Table,
+    rows: Rows,
     /// Rows already emitted.
     emitted: usize,
 }
@@ -146,10 +166,8 @@ impl Scan {
         // SAFETY: reading the vector size has no precondition.
         let capacity = usize::try_from(unsafe { ffi::duckdb_vector_size() }).unwrap_or(0);
         loop {
-            let pending = match &self.current {
-                Some(loaded) => loaded.table.len().saturating_sub(loaded.emitted),
-                None => 0,
-            };
+            let pending = (self.current.as_ref())
+                .map_or(0, |loaded| loaded.rows.len().saturating_sub(loaded.emitted));
             if pending > 0 {
                 break;
             }
@@ -157,10 +175,10 @@ impl Scan {
                 self.current = None;
                 return Ok(0);
             };
-            let table = load(bound, file)?;
+            let rows = load(bound, file)?;
             self.current = Some(Loaded {
                 file: self.next_file,
-                table,
+                rows,
                 emitted: 0,
             });
             self.next_file += 1;
@@ -168,10 +186,18 @@ impl Scan {
         let Some(loaded) = self.current.as_mut() else {
             return Ok(0);
         };
-        let table = &loaded.table;
+        let file = bound.files.get(loaded.file).map_or("", String::as_str);
+        let table = match &loaded.rows {
+            Rows::Table(table) => table,
+            Rows::Every(tables) => {
+                loaded.emitted = 1;
+                // SAFETY: `output` is the scan's chunk (caller contract) of
+                // a bind of `*`, whose rows these are.
+                return unsafe { every::fill(bound, output, tables, file) };
+            }
+        };
         let start = loaded.emitted;
         let len = table.len().saturating_sub(start).min(capacity);
-        let file = bound.files.get(loaded.file).map_or("", String::as_str);
         for (index, ((name, data), sql)) in table.columns().iter().zip(&bound.types).enumerate() {
             // SAFETY: `output` is the scan's chunk (caller contract), whose
             // columns are the bound ones: table columns first.
@@ -195,21 +221,16 @@ impl Scan {
 }
 
 /// Reads one file for the bound table: its rows, for `diagnostics` the
-/// diagnostics of the file, or for `file` its one row.
-fn load(bound: &Bound, file: &str) -> Result<Table, ReadError> {
+/// diagnostics of the file, for `file` its one row, or for `*` its tables.
+fn load(bound: &Bound, file: &str) -> Result<Rows, ReadError> {
     let bytes = bound.file_system.read_all(file)?;
-    let mut table = rows_of(bound, file, &bytes)?;
-    // The vectors take binary buffers: a coded column (the loop names of
-    // `edges`) is spelled out once per file.
-    table.spell_out().map_err(|err| ReadError::Internal {
-        message: format!("{file:?}: {err}"),
-    })?;
-    Ok(table)
+    rows_of(bound, file, &bytes)
 }
 
 /// The rows of the bound table: one arm per source.
-fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
-    match bound.source {
+fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Rows, ReadError> {
+    let mut table = match &bound.source {
+        Source::Every(_) => return every::rows_of(bound, file, bytes),
         Source::Diagnostics => diagnostics_of(bound, file, bytes),
         Source::Spec => table_of(bound, file, bytes),
         Source::File => opened_table(bound, file, bytes, |chosen, document| {
@@ -218,7 +239,13 @@ fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> 
         Source::Segments => opened_table(bound, file, bytes, |chosen, document| {
             segments_table(chosen.spec(), document, bound.mask.as_ref())
         }),
-    }
+    }?;
+    // The vectors take binary buffers: a coded column (the loop names of
+    // `edges`) is spelled out once per file.
+    table.spell_out().map_err(|err| ReadError::Internal {
+        message: format!("{file:?}: {err}"),
+    })?;
+    Ok(Rows::Table(table))
 }
 
 /// The diagnostics of a file read with every table filled: a text value too
@@ -261,19 +288,27 @@ fn open<'a>(bound: &Bound, file: &str, bytes: &'a [u8]) -> Result<Opened<'a>, Re
     }
 }
 
-/// The bound table of a file, once its spec is checked to project it with
-/// the bound columns.
+/// A file opened once its spec is checked to project the bound table with
+/// the bound columns, or what it gives when it cannot be parsed.
+fn checked<'a>(bound: &Bound, file: &str, bytes: &'a [u8]) -> Result<Opened<'a>, ReadError> {
+    let opened = open(bound, file, bytes)?;
+    if let Opened::Read(document, chosen) = &opened {
+        of_bound_transaction(&bound.spec, chosen_builtin(chosen), file, document)?;
+        if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
+            (chosen, &bound.spec)
+        {
+            check_schema(bound, file, identity, builtin)?;
+        }
+    }
+    Ok(opened)
+}
+
+/// The bound table of a file, once its spec is checked.
 fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
-    let (document, chosen) = match open(bound, file, bytes)? {
+    let (document, chosen) = match checked(bound, file, bytes)? {
         Opened::Read(document, chosen) => (document, chosen),
         Opened::Skipped(table) => return Ok(table),
     };
-    of_bound_transaction(&bound.spec, chosen_builtin(&chosen), file, &document)?;
-    if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
-        (&chosen, &bound.spec)
-    {
-        check_schema(bound, file, identity, builtin)?;
-    }
     project(
         chosen.spec(),
         &document,
@@ -311,7 +346,7 @@ fn unparsable(
     bytes: &[u8],
     source: DocumentError,
 ) -> Result<Table, ReadError> {
-    if bound.ignore_errors && bound.source != Source::Diagnostics {
+    if bound.ignore_errors && !matches!(bound.source, Source::Diagnostics) {
         return Ok(Table::new(bound.table.clone(), bound.columns.clone()));
     }
     let datum = source.datum(bytes).to_vec();
@@ -379,16 +414,19 @@ fn of_bound_transaction(
 }
 
 /// Refuses the built-in a file declared when it does not project the bound
-/// table with the bound columns.
+/// table with the bound columns, or for `*` every table with the bound type.
 fn check_schema(
     bound: &Bound,
     file: &str,
     identity: &Identity<'static>,
     declared: &'static Builtin,
 ) -> Result<(), ReadError> {
-    let same = schema_of(bound, file, declared)?
-        .table(&bound.table)
-        .is_some_and(|table| table.columns == bound.columns);
+    let same = match &bound.source {
+        Source::Every(nested) => every_type(&declared.spec) == *nested,
+        _ => schema_of(bound, file, declared)?
+            .table(&bound.table)
+            .is_some_and(|table| table.columns == bound.columns),
+    };
     if same {
         return Ok(());
     }

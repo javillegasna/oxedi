@@ -23,6 +23,9 @@ FROM read_835('remittance.835', table_name := 'edges');
 
 -- the findings of the parse, one row each
 FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
+
+-- every table at once: one row per file, one STRUCT column `tables` of lists of rows
+SELECT len(tables.claims) FROM read_835('remits/*.835', table_name := '*');
 ```
 
 Write tables back into an 835 with `COPY`. `payments`, `claims` and the rest are tables or
@@ -40,6 +43,9 @@ COPY (
 ) TO 'out.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                 date DATE '2024-01-10', time TIME '09:00');
 ```
+
+The `tables` column of `table_name := '*'` is that STRUCT already:
+`COPY (SELECT tables FROM read_835('remittance.835', table_name := '*')) TO 'out.835' (FORMAT edi835, ...)`.
 
 The tables, columns and types `read_835` returns, without a file (references name their table):
 

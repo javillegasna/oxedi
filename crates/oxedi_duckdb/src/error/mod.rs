@@ -17,10 +17,9 @@ use crate::packages::PackagesError;
 pub const FUNCTION: &str = "read_835";
 
 /// The reserved tables `table_name` may name, quoted and joined as a
-/// sentence: `"a", "b" or "c"`. `*` names no table yet, so it is not offered.
+/// sentence: `"a", "b" or "c"`.
 fn reserved_tables() -> String {
     let names: Vec<String> = (ReservedTable::ALL.into_iter())
-        .filter(|table| table.has_table())
         .map(|table| format!("{:?}", table.name()))
         .collect();
     match names.split_last() {

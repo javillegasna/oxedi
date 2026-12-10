@@ -1,10 +1,11 @@
 //! The DuckDB type of each core column type, and owned logical type
 //! handles: those DuckDB is given and those it hands back.
 
+use std::ffi::{CString, c_char};
 use std::fmt;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::ColumnType;
+use oxedi_core::api::{ColumnType, NestedType};
 
 use crate::error::ReadError;
 
@@ -132,6 +133,44 @@ pub fn varchar_type() -> LogicalType {
 pub fn list_type(child: LogicalType) -> LogicalType {
     // SAFETY: `child` is a live handle; DuckDB copies it into the new type.
     LogicalType(unsafe { ffi::duckdb_create_list_type(child.raw()) })
+}
+
+/// The DuckDB type of a nested core type; `binary` turns text into `BLOB`.
+/// `at` is the struct and field a column is reached by, for the error of a
+/// type DuckDB cannot hold: under a list of rows, the table and the column.
+pub fn nested_type(
+    nested: &NestedType,
+    binary: bool,
+    at: (&str, &str),
+) -> Result<LogicalType, ReadError> {
+    match nested {
+        NestedType::Column(kind) => {
+            SqlType::of(at.0, at.1, *kind, binary).map(SqlType::logical_type)
+        }
+        NestedType::List(item) => nested_type(item, binary, at).map(list_type),
+        NestedType::Struct(fields) => {
+            let (names, types) = (fields.iter())
+                .map(|(name, field)| Ok((c_name(name)?, nested_type(field, binary, (at.1, name))?)))
+                .collect::<Result<(Vec<_>, Vec<_>), ReadError>>()?;
+            let count = ffi::idx_t::try_from(fields.len()).map_err(|_| ReadError::Internal {
+                message: format!("a STRUCT of {} fields is past DuckDB's index", fields.len()),
+            })?;
+            let mut pointers: Vec<*const c_char> = names.iter().map(|name| name.as_ptr()).collect();
+            let mut raw: Vec<_> = types.iter().map(LogicalType::raw).collect();
+            // SAFETY: both arrays hold `count` live entries; DuckDB copies
+            // the names and types, which are released after the call.
+            Ok(LogicalType(unsafe {
+                ffi::duckdb_create_struct_type(raw.as_mut_ptr(), pointers.as_mut_ptr(), count)
+            }))
+        }
+    }
+}
+
+/// A field name as a C string.
+fn c_name(name: &str) -> Result<CString, ReadError> {
+    CString::new(name).map_err(|_| ReadError::Internal {
+        message: format!("the field name {name:?} holds a NUL byte"),
+    })
 }
 
 /// The `INTEGER` type.

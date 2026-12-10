@@ -1,5 +1,6 @@
 mod batches;
 mod choice;
+mod every;
 mod file;
 mod identity;
 mod mask;

@@ -6,12 +6,13 @@
 //! The folder holds: `choice.rs` (which spec and delimiters a read uses),
 //! `read.rs` (the reads over a whole file), `batches.rs` (a stream cut into
 //! batches), `file.rs` (the `file` table), `segments.rs` (the `segments` table),
-//! `identity.rs` (the built-in a
+//! `every.rs` (the `*` table), `identity.rs` (the built-in a
 //! transaction set and a version name), `mask.rs` (masking an external
 //! validator's diagnostics) and `tests/`.
 
 mod batches;
 mod choice;
+mod every;
 mod file;
 mod identity;
 mod mask;
@@ -21,6 +22,7 @@ mod segments;
 // This door's own reads, choices and batches.
 pub use batches::{Batch, BatchBy, Batches};
 pub use choice::{ChosenSpec, DelimiterChoice, SpecChoice};
+pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};
 pub use file::{FILE_TABLE, file_columns, file_table};
 pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
@@ -64,7 +66,7 @@ pub use crate::trivia::LeadingTrivia;
 pub use crate::vocabulary::DateMode;
 
 // Tables: the columns and the checked conversions into their cells.
-pub use crate::column::{Cell, CellError, Column, ColumnData, RowError, Table, Tables};
+pub use crate::column::{Cell, CellError, Column, ColumnData, NestedType, RowError, Table, Tables};
 pub use crate::value::{
     ColumnType, TimeUnit, date_from_midnight, date_from_millis, decimal_display, integer_from_f64,
     integer_from_i128, integer_from_u128, rescale, seconds_from,

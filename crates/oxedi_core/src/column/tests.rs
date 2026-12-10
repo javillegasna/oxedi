@@ -612,6 +612,24 @@ fn a_coded_column_spells_out_as_the_binary_column_of_its_texts() {
     );
 }
 
+#[test]
+fn tables_spell_out_the_coded_columns_of_each_table() {
+    let mut table = coded_table();
+    table
+        .push_coded(&[Coded::Code(1), Coded::Int64(7)])
+        .unwrap();
+    let mut spelled = table.clone();
+    spelled.spell_out().unwrap();
+    let mut tables = Tables::new(vec![table.clone(), table]);
+    tables.spell_out().unwrap();
+    let each: Vec<&Column> = tables
+        .iter()
+        .map(|t| t.column("loop").unwrap().column())
+        .collect();
+    let expected = spelled.column("loop").unwrap().column();
+    assert_eq!(each, [expected, expected]);
+}
+
 /// The capacity of an `Int64` column's values.
 fn int_capacity(table: &Table) -> usize {
     match table.columns()[0].1.column() {

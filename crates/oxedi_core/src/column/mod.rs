@@ -13,8 +13,9 @@
 //! reading: its spec's order).
 //!
 //! The module is split by responsibility: `table` holds the tables and the
-//! row appends; `coded` the coded columns and the typed append of their rows. This file holds the column types, the bitmap, the cells and
-//! the column buffers.
+//! row appends; `coded` the coded columns and the typed append of their rows;
+//! `nested` the type of lists and structs over columns. This file holds the column
+//! types, the bitmap, the cells and the column buffers.
 
 use std::sync::Arc;
 
@@ -22,9 +23,11 @@ use crate::message::Quoted;
 use crate::value::{ColumnType, date_display, decimal_display, time_display};
 
 mod coded;
+mod nested;
 mod table;
 
 pub(crate) use coded::Coded;
+pub use nested::NestedType;
 pub use table::{RowError, Table, Tables};
 
 /// One validity bit per row, least significant bit first; a set bit means

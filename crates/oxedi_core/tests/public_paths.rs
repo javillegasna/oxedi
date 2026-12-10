@@ -8,6 +8,7 @@ mod by_module {
     use oxedi_core::column::CellError;
     use oxedi_core::column::Column;
     use oxedi_core::column::ColumnData;
+    use oxedi_core::column::NestedType;
     use oxedi_core::column::RowError;
     use oxedi_core::column::Table;
     use oxedi_core::column::Tables;
@@ -291,6 +292,7 @@ mod api_door {
     use oxedi_core::api::Difference;
     use oxedi_core::api::Document;
     use oxedi_core::api::DocumentError;
+    use oxedi_core::api::EVERY_TABLE;
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
     use oxedi_core::api::EnvelopeValueError;
@@ -311,6 +313,7 @@ mod api_door {
     use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
+    use oxedi_core::api::NestedType;
     use oxedi_core::api::Node;
     use oxedi_core::api::NodeId;
     use oxedi_core::api::OtherTransaction;
@@ -336,6 +339,7 @@ mod api_door {
     use oxedi_core::api::Spec;
     use oxedi_core::api::SpecChoice;
     use oxedi_core::api::SpecError;
+    use oxedi_core::api::TABLES_COLUMN;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;
     use oxedi_core::api::TableSet;
@@ -353,6 +357,8 @@ mod api_door {
     use oxedi_core::api::date_from_midnight;
     use oxedi_core::api::date_from_millis;
     use oxedi_core::api::decimal_display;
+    use oxedi_core::api::every_tables;
+    use oxedi_core::api::every_type;
     use oxedi_core::api::file_columns;
     use oxedi_core::api::file_table;
     use oxedi_core::api::integer_from_f64;

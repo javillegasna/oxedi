@@ -298,6 +298,11 @@ impl Tables {
     pub fn is_empty(&self) -> bool {
         self.tables.is_empty()
     }
+
+    /// Spells out the coded columns of every table ([`Table::spell_out`]).
+    pub fn spell_out(&mut self) -> Result<(), RowError> {
+        self.tables.iter_mut().try_for_each(Table::spell_out)
+    }
 }
 
 /// Every table as [`Table`] displays it, in order.

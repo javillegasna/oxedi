@@ -7,9 +7,9 @@
 // The page is bundled in memory with vite and served from 127.0.0.1 with the viewer's policy:
 // scripts and wasm from the same origin only, no 'unsafe-eval', and no connection from the page;
 // only the engine's worker may fetch from the same origin, its wasm and the extension. Each file
-// reaches the engine as a registered buffer. Any request to another origin, policy violation or
-// page error fails the run.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// reaches the engine as a registered buffer. Any request to another origin, page error, console
+// error or policy violation the page's document reports fails the run.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -95,7 +95,20 @@ async function check(page, failures) {
   return call("info");
 }
 
+// The page's own checks, then any page error, console error or policy violation the page saw.
+async function run(page, origin, failures) {
+  page.on("pageerror", (error) => failures.push(`page error: ${error.message}`));
+  page.on("console", (message) => message.type() === "error" && failures.push(`console: ${message.text()}`));
+  await page.addInitScript(WATCH_POLICY);
+  await page.goto(origin);
+  await page.waitForFunction(() => window.oxediTest !== undefined, null, { timeout: 60_000 });
+  const info = await check(page, failures);
+  for (const violation of await page.evaluate(() => window.__violations)) failures.push(`policy: ${violation}`);
+  return info;
+}
+
 async function main(extension) {
+  rmSync(ROWS, { recursive: true, force: true });
   const site = await routes(extension);
   const server = createServer((request, response) => respond(site, request.url, response));
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
@@ -104,22 +117,22 @@ async function main(extension) {
   // The sandbox names its browser, whatever revision the pinned Playwright would download.
   const browser = await chromium.launch({ args, executablePath: process.env.OXEDI_CHROMIUM_EXECUTABLE });
   const failures = [];
-  const page = await browser.newPage();
-  await page.context().route((url) => !url.href.startsWith(origin), (route) => {
-    failures.push(`a request left the origin: ${route.request().url()}`);
-    return route.abort();
-  });
-  page.on("pageerror", (error) => failures.push(`page error: ${error.message}`));
-  await page.addInitScript(WATCH_POLICY);
   const started = Date.now();
-  await page.goto(origin);
-  await page.waitForFunction(() => window.oxediTest !== undefined, null, { timeout: 60_000 });
-  const info = await check(page, failures);
-  for (const violation of await page.evaluate(() => window.__violations)) failures.push(`policy: ${violation}`);
-  await browser.close();
-  server.close();
-  console.log(`engine ${info.version} on ${info.platform}; extension asked at ${site.asked.join(", ")}`);
-  console.log(`${Object.keys(GOLDEN.files).length} files in ${Date.now() - started} ms`);
+  try {
+    const page = await browser.newPage();
+    await page.context().route((url) => url.origin !== origin, (route) => {
+      failures.push(`a request left the origin: ${route.request().url()}`);
+      return route.abort();
+    });
+    const info = await run(page, origin, failures);
+    console.log(`engine ${info.version} on ${info.platform}; extension asked at ${site.asked.join(", ")}`);
+    console.log(`${Object.keys(GOLDEN.files).length} files in ${Date.now() - started} ms`);
+  } catch (error) {
+    failures.push(`the run stopped: ${error.message}`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
   return failures;
 }
 

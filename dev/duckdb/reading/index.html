@@ -1197,6 +1197,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-every-table-at-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read every table at once
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2267,6 +2278,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-every-table-at-once" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read every table at once
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2463,7 +2485,7 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <tr>
 <td><code>table_name</code></td>
 <td><code>'claims'</code></td>
-<td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code>, <code>diagnostics</code>, <code>file</code> or <code>segments</code></td>
+<td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code>, <code>diagnostics</code>, <code>file</code>, <code>segments</code> or <code>*</code> (every table at once, <a href="#read-every-table-at-once">below</a>)</td>
 </tr>
 <tr>
 <td><code>filename</code></td>
@@ -2590,7 +2612,7 @@ ones <code>DESCRIBE</code> gives for <code>read_835</code> with the same <code>v
 │ services             │ claim       │ claims   │
 └──────────────────────┴─────────────┴──────────┘
 </code></pre></div>
-<p><code>diagnostics</code>, <code>file</code> and <code>segments</code> are listed because <code>read_835</code> returns them; <code>COPY</code> does not take them. <code>segments</code> is described as an unmasked read returns it; a masked read has no <code>raw</code> column.</p>
+<p><code>diagnostics</code>, <code>file</code> and <code>segments</code> are listed because <code>read_835</code> returns them; <code>COPY</code> does not take them. <code>segments</code> is described as an unmasked read returns it; a masked read has no <code>raw</code> column. <code>*</code> is not listed: its one column holds the tables listed here.</p>
 <p><code>packages</code> describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
 DuckDB's file system and the stack is checked as <code>oxedi.validate_stack</code> checks it. It cannot be
@@ -2686,6 +2708,20 @@ gap. The <code>file</code> table counts only the pieces that have an identifier,
 this table. The table checks no transaction set: <code>loop</code> and <code>loop_ordinal</code> come from the spec the
 file was read with. With <code>mask_key</code> the <code>raw</code> column is not in the result; <code>id</code> is the piece's
 first element, so a malformed piece can still show data there, as <code>diagnostics</code> can.</p>
+<h2 id="read-every-table-at-once">Read every table at once<a class="headerlink" href="#read-every-table-at-once" title="Permanent link">&para;</a></h2>
+<p><code>table_name := '*'</code> returns one row for each file, with one column, <code>tables</code>: a <code>STRUCT</code> with a
+field per table of the spec, <code>edges</code> last, each a list of that table's rows as <code>STRUCT</code>s. A list
+holds the rows its separate table returns, masked the same way with <code>mask_key</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">filename</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">(</span><span class="n">tables</span><span class="p">.</span><span class="n">claims</span><span class="p">),</span><span class="w"> </span><span class="n">tables</span><span class="p">.</span><span class="n">claims</span><span class="p">[</span><span class="mi">1</span><span class="p">].</span><span class="n">claim_id</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remits/*.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'*'</span><span class="p">,</span><span class="w"> </span><span class="n">filename</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">);</span>
+</code></pre></div>
+<p>The column is the shape <a href="../writing/"><code>COPY</code></a> takes, so a read goes straight back out:</p>
+<div class="highlight"><pre><span></span><code><span class="k">COPY</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">tables</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'*'</span><span class="p">))</span>
+<span class="k">TO</span><span class="w"> </span><span class="s1">'every.835'</span><span class="w"> </span><span class="p">(</span><span class="n">FORMAT</span><span class="w"> </span><span class="n">edi835</span><span class="p">,</span><span class="w"> </span><span class="n">sender_id</span><span class="w"> </span><span class="s1">'ACMEPAYER'</span><span class="p">,</span><span class="w"> </span><span class="n">receiver_id</span><span class="w"> </span><span class="s1">'SUNRISECLINIC'</span><span class="p">,</span>
+<span class="w">                </span><span class="nb">date</span><span class="w"> </span><span class="nb">DATE</span><span class="w"> </span><span class="s1">'2024-01-10'</span><span class="p">,</span><span class="w"> </span><span class="k">time</span><span class="w"> </span><span class="k">TIME</span><span class="w"> </span><span class="s1">'09:00'</span><span class="p">);</span>
+</code></pre></div>
+<p>With <code>ignore_errors</code>, a file that is not an interchange gives no row. In DuckDB-WASM, register the
+<code>COPY</code> target first, as <a href="../writing/#write-a-file">writing</a> says.</p>
 <h2 id="read-the-diagnostics">Read the diagnostics<a class="headerlink" href="#read-the-diagnostics" title="Permanent link">&para;</a></h2>
 <p><code>table_name := 'diagnostics'</code> returns the diagnostics of the parse, one row each:</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">filename</span><span class="p">,</span><span class="w"> </span><span class="k">level</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">datum</span>

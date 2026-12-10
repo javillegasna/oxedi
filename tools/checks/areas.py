@@ -86,7 +86,7 @@ AREAS: tuple[Area, ...] = (
          Command("make duckdb-oracle", Where.HOST),
          Command("make duckdb-wasm && make duckdb-wasm-size-check", Where.SANDBOX_WASM),
          Command("make duckdb-wasm-test", Where.SANDBOX_VIEWER)),
-        ("the latest DuckDB leg (make test_release needs `make configure_ci` once)",),
+        ("the stable and latest DuckDB versions (locally, the one `make configure_ci` recorded)",),
     ),
     Area(
         "docs",
@@ -183,9 +183,9 @@ def write_github_output(changed: list[Area]) -> None:
 
 def cmd_changed(root: Path, args: argparse.Namespace) -> int:
     changed = list(AREAS) if args.all else changed_areas(root, args.base)
-    print("\n".join(area.name for area in changed))
     if args.github_output:
         write_github_output(changed)
+    print("\n".join(area.name for area in changed))
     return 0
 
 

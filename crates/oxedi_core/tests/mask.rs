@@ -9,7 +9,7 @@
 mod common;
 
 use oxedi_core::spec_load::derivation;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use oxedi_core::value::{date_display, days_from_civil};
 use oxedi_core::{
@@ -401,6 +401,124 @@ fn no_original_value_of_a_flagged_column_survives_masking() {
 /// cell.
 type Used = BTreeSet<(usize, usize, String)>;
 
+/// Whether `original` is searched in a cell of a column flagged `own` (`None`
+/// when the column is not flagged), under `dates`.
+fn searched(original: &Original, own: Option<Phi>, dates: DateMode) -> bool {
+    let is_date = original.kind == Phi::Date;
+    // A shifted date can land on the original date of another row.
+    if is_date && dates == DateMode::Shift {
+        return false;
+    }
+    match own {
+        Some(own) => (own == Phi::Date) == is_date,
+        None => match original.kind {
+            Phi::Id => original.text.len() >= ID_MIN,
+            Phi::Name => original.text.len() >= NAME_MIN,
+            Phi::Date => false,
+        },
+    }
+}
+
+/// The originals searched in the cells of one class of column, by their
+/// bytes, and the lengths those take. A cell holds an original exactly when
+/// one of its windows of such a length is a key, so each cell costs one
+/// lookup per window instead of one substring search per original.
+struct Patterns<'o> {
+    by_text: HashMap<&'o [u8], Vec<&'o Original>>,
+    lengths: BTreeSet<usize>,
+}
+
+impl<'o> Patterns<'o> {
+    fn new(originals: impl Iterator<Item = &'o Original>) -> Self {
+        let mut by_text: HashMap<&[u8], Vec<&Original>> = HashMap::new();
+        for original in originals {
+            by_text
+                .entry(original.text.as_bytes())
+                .or_default()
+                .push(original);
+        }
+        let lengths = by_text.keys().map(|text| text.len()).collect();
+        Self { by_text, lengths }
+    }
+
+    /// Every original `cell` leaks: the one it equals when it is a token,
+    /// which is hex and so holds a short hex original by chance, else every
+    /// one it contains. An original can come once per place it occurs at.
+    /// Matching bytes finds what `str::contains` finds, as both sides are
+    /// UTF-8 and a UTF-8 text inside another starts and ends on characters.
+    fn leaked_by<'s>(&'s self, cell: &'s str) -> impl Iterator<Item = &'o Original> + 's {
+        let bytes = cell.as_bytes();
+        let token = is_token(cell);
+        self.lengths
+            .iter()
+            .filter(move |&&length| (1..=bytes.len()).contains(&length))
+            .filter(move |&&length| !token || length == bytes.len())
+            .flat_map(move |&length| bytes.windows(length))
+            .filter_map(|window| self.by_text.get(window))
+            .flatten()
+            .copied()
+    }
+}
+
+/// The patterns of the three classes of column [`searched`] tells apart:
+/// flagged as dates, flagged as names or ids, and not flagged.
+struct Searches<'o> {
+    dates: Patterns<'o>,
+    texts: Patterns<'o>,
+    unflagged: Patterns<'o>,
+}
+
+impl<'o> Searches<'o> {
+    fn new(originals: &'o [Original], dates: DateMode) -> Self {
+        let class = |own| {
+            Patterns::new(
+                originals
+                    .iter()
+                    .filter(move |original| searched(original, own, dates)),
+            )
+        };
+        Self {
+            dates: class(Some(Phi::Date)),
+            texts: class(Some(Phi::Id)),
+            unflagged: class(None),
+        }
+    }
+
+    /// The patterns searched in a cell of a column flagged `own`; a name
+    /// column and an id column search the same ones.
+    fn of(&self, own: Option<Phi>) -> &Patterns<'o> {
+        match own {
+            Some(Phi::Date) => &self.dates,
+            Some(Phi::Name | Phi::Id) => &self.texts,
+            None => &self.unflagged,
+        }
+    }
+}
+
+/// Records the leak of `original` into the cell `cell` of `table`.`column`
+/// at `row` when it is a known coincidence that reads the same without a
+/// mask; fails otherwise.
+fn record(name: &str, plain: &Tables, original: &Original, at: Place<'_>, used: &mut Used) {
+    let (table, column, row, cell) = at;
+    let known = COINCIDENCES.iter().position(|entry| {
+        entry.file == name
+            && entry.original == (&*original.table, &*original.column)
+            && entry.cell == (table, column)
+    });
+    match known {
+        Some(index) if rendered(plain, table, column, row).as_deref() == Some(cell) => {
+            used.insert((index, row, cell.to_string()));
+        }
+        _ => panic!(
+            "{name}: {:?} read at {}.{} row {} leaks in {table}.{column} row {row} cell {cell:?}",
+            original.text, original.table, original.column, original.row
+        ),
+    }
+}
+
+/// A rendered cell: its table, column, row and text.
+type Place<'a> = (&'a str, &'a str, usize, &'a str);
+
 fn no_original_survives(dates: DateMode, used: &mut Used) {
     runs(dates, |name, spec, (plain, _), (masked, diagnostics)| {
         let originals = originals(spec, plain);
@@ -414,47 +532,14 @@ fn no_original_survives(dates: DateMode, used: &mut Used) {
                 }));
             }
         }
+        let searches = Searches::new(&originals, dates);
+        for (own, cell, table, column, row) in &cells {
+            for original in searches.of(*own).leaked_by(cell) {
+                record(name, plain, original, (table, column, *row, cell), used);
+            }
+        }
         let texts: Vec<String> = diagnostics.iter().map(ToString::to_string).collect();
         for original in &originals {
-            let is_date = original.kind == Phi::Date;
-            // A shifted date can land on the original date of another row.
-            if !(is_date && dates == DateMode::Shift) {
-                for (own, cell, table, column, row) in &cells {
-                    let searched = match own {
-                        Some(own) => (*own == Phi::Date) == is_date,
-                        None => match original.kind {
-                            Phi::Id => original.text.len() >= ID_MIN,
-                            Phi::Name => original.text.len() >= NAME_MIN,
-                            Phi::Date => false,
-                        },
-                    };
-                    let leaks = searched
-                        && if is_token(cell) {
-                            *cell == original.text
-                        } else {
-                            cell.contains(original.text.as_str())
-                        };
-                    if !leaks {
-                        continue;
-                    }
-                    let known = COINCIDENCES.iter().position(|entry| {
-                        entry.file == name
-                            && entry.original == (&*original.table, &*original.column)
-                            && entry.cell == (*table, *column)
-                    });
-                    match known {
-                        Some(index)
-                            if rendered(plain, table, column, *row) == Some(cell.clone()) =>
-                        {
-                            used.insert((index, *row, cell.clone()));
-                        }
-                        _ => panic!(
-                            "{name}: {:?} read at {}.{} row {} leaks in {table}.{column} row {row} cell {cell:?}",
-                            original.text, original.table, original.column, original.row
-                        ),
-                    }
-                }
-            }
             let quoted = format!("{:?}", original.text);
             for text in &texts {
                 let leaks = text.contains(&quoted)

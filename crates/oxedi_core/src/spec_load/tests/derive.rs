@@ -3,9 +3,10 @@
 
 use crate::spec::test_support::{spec, two_parents, two_parents_with};
 use crate::spec::{
-    AutomaticTablesError, ColumnSource, DerivedFrom, Spec, TableDef, TableKind, TableSet,
+    AutomaticTablesError, ColumnSource, DerivedFrom, ReservedTable, Spec, TableDef, TableKind,
+    TableSet,
 };
-use crate::spec_load::{Builtin, SpecError, TableDefError, Version};
+use crate::spec_load::{Builtin, LoopNameClash, SpecError, TableDefError, Version};
 use crate::vocabulary::{Phi, Pick};
 
 /// The names, separated by spaces.
@@ -291,7 +292,20 @@ fn a_segment_table_named_like_a_loop_table_is_refused_with_both_origins() {
 
 #[test]
 fn a_loop_named_like_an_automatic_column_edges_or_a_reserved_table_is_refused_at_load() {
-    for loop_name in ["edges", "row", "diagnostics", "segments", "*"] {
+    let cases = [
+        ("edges", LoopNameClash::EdgesTable),
+        ("row", LoopNameClash::AutomaticColumn),
+        (
+            "diagnostics",
+            LoopNameClash::ReservedTable(ReservedTable::Diagnostics),
+        ),
+        (
+            "segments",
+            LoopNameClash::ReservedTable(ReservedTable::Segments),
+        ),
+        ("*", LoopNameClash::ReservedTable(ReservedTable::Every)),
+    ];
+    for (loop_name, clash) in cases {
         let json =
             format!(r#"{{"name":"t","loops":{{"{loop_name}":{{"trigger":{{"segment":"ST"}}}}}}}}"#);
         let error = Spec::from_json(&json).unwrap_err();
@@ -305,6 +319,7 @@ fn a_loop_named_like_an_automatic_column_edges_or_a_reserved_table_is_refused_at
         };
         let reason_expected = TableDefError::ReservedLoopName {
             loop_name: loop_name.into(),
+            clash,
         };
         assert_eq!(
             (table.as_str(), column, reason),

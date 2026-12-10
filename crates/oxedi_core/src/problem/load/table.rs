@@ -6,7 +6,7 @@ use super::table_chain::Declared;
 use crate::message::ElementRef;
 use crate::problem::text::render_names;
 use crate::spec::ReservedTable;
-use crate::spec_load::TableDefError;
+use crate::spec_load::{LoopNameClash, TableDefError};
 
 impl fmt::Display for TableDefError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -38,10 +38,10 @@ impl fmt::Display for TableDefError {
                 table.name(),
                 render_names(&ReservedTable::ALL.map(ReservedTable::name))
             ),
-            TableDefError::ReservedLoopName { loop_name } => write!(
+            TableDefError::ReservedLoopName { loop_name, clash } => write!(
                 f,
-                "loop {loop_name:?} would name an automatic table and its reference column, and that name is taken by the automatic columns row, loop and segment, by the edges table or by a name a binding gives a meaning of its own (one of {}); rename the loop",
-                render_names(&ReservedTable::ALL.map(ReservedTable::name))
+                "loop {loop_name:?} would name an automatic table and its reference column, and {}; rename the loop",
+                loop_clash(*clash)
             ),
             TableDefError::RefTaken { name, table } => {
                 write!(f, "\"ref\" {name:?} is already used by table {table:?}")
@@ -183,5 +183,22 @@ impl fmt::Display for TableDefError {
                 )
             }
         }
+    }
+}
+
+/// The clause that says what a loop's name is taken by.
+fn loop_clash(clash: LoopNameClash) -> String {
+    match clash {
+        LoopNameClash::AutomaticColumn => {
+            "that name is taken by the automatic columns row, loop and segment".to_string()
+        }
+        LoopNameClash::EdgesTable => {
+            "that name is taken by the automatic table that links each loop instance to its parent"
+                .to_string()
+        }
+        LoopNameClash::ReservedTable(_) => format!(
+            "that name is one a binding gives a meaning of its own (one of {})",
+            render_names(&ReservedTable::ALL.map(ReservedTable::name))
+        ),
     }
 }

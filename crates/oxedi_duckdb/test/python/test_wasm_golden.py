@@ -1,14 +1,10 @@
 """The native rows the DuckDB-WASM browser test compares with: test/wasm/golden.json.
 
-Every fixture and sample that crates/oxedi_core/tests/common/mod.rs lists (FIXTURES, SAMPLES) is
-read, table by table as oxedi_schema lists them, with the queries of test/wasm/queries.json, the
-ones the browser test runs: per table the row count and the md5 of its rows, one line of cells as
-text per row, in file order. Then one masked read and one COPY ... (FORMAT edi835), by its size
-and md5. Only scalar casts reach the text, so every DuckDB version the extension loads on gives
-the same lines. With OXEDI_ROWS_DIR set, each table's lines are also written there, to diff with
-the ones the browser test writes for a table that differs.
-
-Regenerate with ``UPDATE_GOLDEN=1 make duckdb-oracle``, then read the diff.
+Each fixture and sample of crates/oxedi_core/tests/common/mod.rs is read, every table oxedi_schema
+lists, with the queries of test/wasm/queries.json the browser test runs: per table the row count
+and the md5 of its rows (scalar casts only, so every DuckDB version gives the same text); then a
+masked read and a COPY ... (FORMAT edi835). OXEDI_ROWS_DIR writes each table's rows there, to diff
+with the browser test's. Regenerate with ``UPDATE_GOLDEN=1 make duckdb-oracle``, then read the diff.
 """
 
 from __future__ import annotations

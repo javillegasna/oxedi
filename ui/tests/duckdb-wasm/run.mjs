@@ -1,8 +1,6 @@
-// Reads every table of every fixture and sample through the oxedi extension built for DuckDB-WASM,
-// in headless Chromium, and compares the rows with what the native build gave
-// (crates/oxedi_duckdb/test/wasm/golden.json, from the native test with UPDATE_GOLDEN=1).
-//
-// Usage: node ui/tests/duckdb-wasm/run.mjs EXTENSION
+// Usage: node ui/tests/duckdb-wasm/run.mjs EXTENSION. Reads every table of every fixture and
+// sample through the extension built for DuckDB-WASM, in headless Chromium, and compares the rows
+// with the native build's (crates/oxedi_duckdb/test/wasm/golden.json).
 //
 // The page is bundled in memory with vite and served from 127.0.0.1 with the viewer's policy:
 // scripts and wasm from the same origin only, no 'unsafe-eval', and no connection from the page;

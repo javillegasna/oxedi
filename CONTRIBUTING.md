@@ -399,13 +399,10 @@ make sandbox CMD="make duckdb-wasm-size-check" TOOLS=wasm     # gzipped size aga
 make sandbox CMD="make duckdb-wasm-test" TOOLS=viewer         # DuckDB-WASM's rows against the native build's
 ```
 
-`make duckdb-wasm-test` loads that build in DuckDB-WASM (`@duckdb/duckdb-wasm` and Apache Arrow,
-development dependencies of `ui/`) in headless Chromium, under the viewer's policy and with no
-request leaving the page's origin, and compares every table of every fixture and sample, a masked
-read, a `COPY` and the refusal of a pattern with `crates/oxedi_duckdb/test/wasm/golden.json`. That
-golden holds the native build's row count and md5 per table, from the same queries
-(`test/wasm/queries.json`); `make duckdb-oracle` checks it, and `UPDATE_GOLDEN=1 make duckdb-oracle`
-writes it.
+`make duckdb-wasm-test` loads that build in DuckDB-WASM in headless Chromium, under the viewer's
+policy and with no request leaving the origin, and compares every table of every fixture and
+sample, a masked read, a `COPY` and a pattern's refusal with `crates/oxedi_duckdb/test/wasm/golden.json`,
+the native rows that `make duckdb-oracle` checks and `UPDATE_GOLDEN=1 make duckdb-oracle` writes.
 
 `make duckdb-wasm` first checks that `emcc` is the Emscripten version DuckDB's extension-ci-tools
 pin. The size check fails when the gzipped extension is more than `ALLOWED_GROWTH_PERCENT` of

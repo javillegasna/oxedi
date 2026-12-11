@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Try oxedi-viewer</title>
+    <script type="module" src="./oxedi-viewer.js"></script>
+    <style>
+      body { margin: 2rem auto; max-width: 60rem; font-family: system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <h1>oxedi-viewer</h1>
+    <p>Open or drop an X12 file. The events the element fires are written to the console.</p>
+    <oxedi-viewer engine-base="/engine/"></oxedi-viewer>
+    <script type="module">
+      const viewer = document.querySelector('oxedi-viewer');
+      for (const type of ['oxedi-loaded', 'oxedi-error']) viewer.addEventListener(type, (event) => console.log(type, event.detail));
+    </script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 import io
 import os
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 
 import sandbox
 from tests.fake import FakeDockerTest
@@ -66,3 +66,9 @@ class SandboxTest(FakeDockerTest):
     def test_an_unknown_shell_is_refused(self):
         os.environ["SANDBOX_CMD"] = "true"
         self.assertEqual(self.run_main("--tools", "base"), 2)
+
+    def test_kept_prints_where_the_runs_keep_the_build_folder(self):
+        said = io.StringIO()
+        with redirect_stdout(said):
+            status = sandbox.main(["kept", "--root", str(self.checkout)])
+        self.assertEqual((status, said.getvalue().strip()), (0, str(self.own().kept("build"))))

@@ -12,7 +12,7 @@ export const ENGINE_BASE = '/engine/';
 const DUCKDB_WASM_VERSION = 'v2.0.1';
 const EXTENSION_PATH = `extensions/${DUCKDB_WASM_VERSION}/wasm_eh/oxedi.duckdb_extension.wasm`;
 
-interface EngineFile {
+export interface EngineFile {
   readonly body: Buffer;
   readonly type: string;
 }
@@ -23,7 +23,7 @@ const file = (path: string | URL): EngineFile => ({
 });
 
 /** The files served under ENGINE_BASE, by their path below it; the extension only once built. */
-function engineFiles(): Map<string, EngineFile> {
+export function engineFiles(): Map<string, EngineFile> {
   const files = new Map(
     ['duckdb-browser-base.worker.js', 'duckdb-base.wasm'].map((name) => [`duckdb/${name}`, file(new URL(name, DIST))]),
   );

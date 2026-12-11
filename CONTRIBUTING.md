@@ -425,12 +425,10 @@ module and generates `viewer/pkg/` (git-ignored).
 flowchart LR
   wasm["crates/oxedi_wasm"] -->|"make wasm"| pkg["viewer/pkg/"]
   pkg --> page["viewer/ page"]
-  pkg --> ui["ui/ with the oxedi-viewer element"]
-  ui -->|"bun run build"| dist["dist/oxedi-viewer.js"]
   classDef src fill:#dbeafe,stroke:#1d4ed8,color:#111
   classDef out fill:#dcfce7,stroke:#15803d,color:#111
   class wasm src
-  class pkg,page,ui,dist out
+  class pkg,page out
 ```
 
 ```bash
@@ -461,8 +459,8 @@ another origin.
 ## UI package (`@oxedi/ui`)
 
 `ui/` is the embeddable viewer: a Lit and TypeScript package whose `<oxedi-viewer>` element runs
-the same WebAssembly module as `viewer/` (it imports `viewer/pkg`, so `make wasm` comes first). Its
-build is one self-contained `dist/oxedi-viewer.js`, with its type declarations and a custom
+the engine as DuckDB-WASM with the oxedi extension, from the same-origin folder its `engine-base`
+attribute names (below). Its build is one self-contained `dist/oxedi-viewer.js`, with its type declarations and a custom
 elements manifest; its stories run as browser tests, accessibility checks included. It supports
 the browsers with CSS `light-dark()` (Chrome and Edge 123, Firefox 120, Safari 17.5), the CSS target
 `ui/browsers.ts` gives every build of `ui/`, so the tokens follow each element's `color-scheme`.
@@ -516,7 +514,6 @@ make sandbox CMD="make ui-test" TOOLS=viewer                     # the stories i
 make sandbox CMD="make ui-storybook" TOOLS=viewer               # the catalog in dist/storybook
 ```
 
-Each of `ui-build`, `ui-test` and `ui-storybook` builds the module first (`make wasm`).
 `ui-bundle-check` fails when `dist/oxedi-viewer.js` is missing, when `dist/` holds another `.js`
 file beside it, when the bundle lowers `light-dark()` (`--lightningcss-`), when it names a network
 API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 409,600 bytes gzipped
@@ -524,9 +521,10 @@ API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 4
 lowers `light-dark()`.
 
 `ui/src/engine/` runs DuckDB-WASM with the oxedi extension, with no DOM. Views import only
-`index.ts`: the `Queries` port and `FixedQueries`, its in-memory adapter for tests and stories;
-the element alone imports `host.ts` and its `DuckDbEngine`. The host page names one same-origin
-folder, `engine-base`, and serves under it, exactly:
+`index.ts`: the ports and their in-memory adapters for tests and stories; the element alone
+imports `host.ts` and its `DuckDbEngine`, through its `makePorts` seam, which the stories replace
+with the in-memory ports. The host page names one same-origin folder, `engine-base`, and serves
+under it, exactly:
 
 | Path under `engine-base` | File |
 |---|---|
@@ -539,12 +537,21 @@ it into the static catalog. `make sandbox CMD="make ui-engine-test" TOOLS=viewer
 in Chromium; it needs the extension, which a new worktree builds once with
 `make sandbox CMD="make duckdb-wasm" TOOLS=wasm`. `ui-test` runs without it.
 
+To try the element in a browser, assemble a page with it and the engine in the sandbox, then serve
+that page from the host (the sandbox opens no port) and open `http://127.0.0.1:8002/`:
+
+```bash
+make sandbox CMD="make duckdb-wasm" TOOLS=wasm          # once per worktree: the extension
+make sandbox CMD="make ui-try-build" TOOLS=viewer       # the page, the bundle and the engine
+make ui-try                                             # serves them at http://127.0.0.1:8002/
+```
+
 `make ui-tokens-check` runs `tools/tokens/check_tokens.py` on `ui/src/tokens.css` and fails when a
-colour pair is under its WCAG contrast minimum; it needs neither Bun nor the module, so it runs on
+colour pair is under its WCAG contrast minimum; it needs neither Bun nor the engine, so it runs on
 the host too.
 
-`ui/dist` is git-ignored, so it stays in the run's throwaway copy; the sandbox keeps only
-`ui/node_modules` between runs.
+`ui/dist` is git-ignored, so it stays in the run's throwaway copy; the sandbox keeps
+`ui/node_modules` and `build/` between runs, which is where `ui-try-build` writes its page.
 
 ## Documentation
 
@@ -642,8 +649,8 @@ sequenceDiagram
 ```
 
 **What stays on the host.** Targets that need `git`, the network or tools the shells do not
-hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, the publishing targets,
-and the DuckDB (except `make duckdb-wasm` and its checks) and docs targets. How a run works, its
+hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, `make ui-try` (it serves a
+port), the publishing targets, and the DuckDB (except `make duckdb-wasm` and its checks) and docs targets. How a run works, its
 variables and its storage are in [tools/sandbox/README.md](tools/sandbox/README.md).
 
 ## Releases

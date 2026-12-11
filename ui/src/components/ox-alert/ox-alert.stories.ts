@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect } from 'storybook/test';
 import { OxAlert } from './ox-alert.ts';
+import { expectThemes } from '../../../.storybook/themes.ts';
 
 const meta: Meta = {
   title: 'ox-alert',
@@ -34,10 +35,7 @@ export const Gallery: StoryObj = {
     <ox-alert tone="warn">The file has 3 unmatched segments.</ox-alert>
   `,
   play: async ({ canvasElement }) => {
-    const themes = [...canvasElement.querySelectorAll('[data-theme]')].map((panel) =>
-      panel.getAttribute('data-theme'),
-    );
-    await expect(themes).toEqual(['light', 'dark']);
+    await expectThemes(canvasElement, ['light', 'dark']);
     await expect(canvasElement.querySelectorAll('ox-alert')).toHaveLength(4);
   },
 };

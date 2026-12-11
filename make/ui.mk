@@ -26,8 +26,14 @@ ui-build: wasm ui-bun-version ## build ui/dist/oxedi-viewer.js, its type declara
 ui-test: wasm ui-bun-version ## run the package's stories as browser tests in Chromium
 	cd ui && bun run test
 
-ui-storybook: wasm ui-bun-version ## build the story catalog into ui/dist/storybook
+# The built stylesheet that holds the tokens keeps light-dark() as written: lowered, every colour is
+# fixed at :root, so neither a panel's data-theme nor a page's color-scheme would change it.
+ui-storybook: wasm ui-bun-version ## build the story catalog into ui/dist/storybook, with light-dark() kept
 	cd ui && bun run build-storybook
+	@files=$$(grep -rlF -e '--ox-surface:' ui/dist/storybook --include='*.css' --include='*.js'); \
+	  test -n "$$files" || { echo "ui-storybook: no built file of ui/dist/storybook defines --ox-surface; the preview must load ui/src/tokens.css"; exit 1; }; \
+	  bad=$$({ grep -LF 'light-dark(' $$files; grep -lF -e '--lightningcss-' $$files; } | sort -u | paste -sd ' ' -); \
+	  test -z "$$bad" || { echo "ui-storybook: $$bad lowers light-dark() of the tokens; set the browsers that support it as the CSS target (ui/browsers.ts) in every build of ui/"; exit 1; }
 
 # Standard library only: it needs neither Bun nor the wasm module.
 ui-tokens-check: ## fail when a colour pair of ui/src/tokens.css is under its WCAG contrast minimum
@@ -39,6 +45,7 @@ ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API, un
 	@test -f $(UI_BUNDLE) || { echo "ui-bundle-check: no $(UI_BUNDLE); run make ui-build first"; exit 1; }
 	@extra=$$(find ui/dist -maxdepth 1 -type f -name '*.js' ! -name oxedi-viewer.js | sort | paste -sd ' ' -); \
 	  test -z "$$extra" || { echo "ui-bundle-check: ui/dist holds JavaScript beside the bundle: $$extra; the package ships one file, so make the build emit only $(UI_BUNDLE) (ui/vite.config.ts) and remove the rest"; exit 1; }
+	@! grep -qF -e '--lightningcss-' $(UI_BUNDLE) || { echo "ui-bundle-check: $(UI_BUNDLE) lowers light-dark(); set the CSS target to the browsers that support it (ui/browsers.ts)"; exit 1; }
 	@found=$$(grep -oE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon' $(UI_BUNDLE) | sort -u | paste -sd ' ' -); \
 	  test -z "$$found" || { echo "ui-bundle-check: $(UI_BUNDLE) names a network API: $$found; the element must open no connection, so remove the code that brings it in"; exit 1; }
 	@gz=$$(gzip -9 -c $(UI_BUNDLE) | wc -c); \

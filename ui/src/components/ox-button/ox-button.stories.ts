@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect, userEvent } from 'storybook/test';
 import { OxButton } from './ox-button.ts';
+import { expectThemes } from '../../../.storybook/themes.ts';
 
 const meta: Meta = {
   title: 'ox-button',
@@ -46,10 +47,7 @@ export const Gallery: StoryObj = {
     <ox-button variant="inline" toggle pressed>segment 9</ox-button>
   `,
   play: async ({ canvasElement }) => {
-    const themes = [...canvasElement.querySelectorAll('[data-theme]')].map((panel) =>
-      panel.getAttribute('data-theme'),
-    );
-    await expect(themes).toEqual(['light', 'dark']);
+    await expectThemes(canvasElement, ['light', 'dark']);
     await expect(canvasElement.querySelectorAll('ox-button')).toHaveLength(20);
   },
 };

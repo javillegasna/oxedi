@@ -19,14 +19,7 @@ fn kit_error(error: impl std::fmt::Display) -> PyErr {
 
 /// The output of a run a case can expect: one member per output of the core.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "KitOutput",
-    module = "oxedi",
-    eq,
-    frozen,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "KitOutput", module = "oxedi", eq, frozen, hash)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PyKitOutput(Output);
 
@@ -73,14 +66,7 @@ impl PyKitOutput {
 
 /// The text of an output ended before the line a difference names.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "KitEnd",
-    module = "oxedi",
-    eq,
-    frozen,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "KitEnd", module = "oxedi", eq, frozen, hash)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PyKitEnd;
 
@@ -173,14 +159,7 @@ impl PyKitDifference {
 
 /// A case whose every expected output matches.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "KitPassed",
-    module = "oxedi",
-    eq,
-    frozen,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "KitPassed", module = "oxedi", eq, frozen, hash)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PyKitPassed;
 
@@ -222,14 +201,7 @@ impl PyKitDiffers {
 /// A case that could not run: the file it names was not given, is not text or
 /// is not an X12 document.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "KitBroken",
-    module = "oxedi",
-    eq,
-    frozen,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "KitBroken", module = "oxedi", eq, frozen, hash)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PyKitBroken {
     path: String,

@@ -8,14 +8,7 @@ use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};
 /// A loop of the envelope: its end segment checks the loop it closes by a
 /// control number and a count.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "EnvelopeLoop",
-    module = "oxedi",
-    frozen,
-    eq,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "EnvelopeLoop", module = "oxedi", frozen, eq, hash)]
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct PyEnvelopeLoop {
     name: String,

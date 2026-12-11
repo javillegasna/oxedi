@@ -14,14 +14,7 @@ use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};
 /// occurrence of that segment, so two columns reading the same position of
 /// differently qualified segments compare equal.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "ElementSource",
-    module = "oxedi",
-    frozen,
-    eq,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "ElementSource", module = "oxedi", frozen, eq, hash)]
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct PyElementSource {
     segment: Vec<u8>,
@@ -95,14 +88,7 @@ impl PyElementSource {
 /// one component of it. `holds(position)` says whether an element position of
 /// the segment is that element of some group.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "GroupSource",
-    module = "oxedi",
-    frozen,
-    eq,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "GroupSource", module = "oxedi", frozen, eq, hash)]
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct PyGroupSource {
     first: usize,

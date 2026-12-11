@@ -119,14 +119,7 @@ impl From<&ChangeKind> for Kind {
 /// How a change left a value, compared with the package it builds on: one
 /// member per kind of the core's change.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "ChangeKind",
-    module = "oxedi",
-    eq,
-    frozen,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "ChangeKind", module = "oxedi", eq, frozen, hash)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct PyChangeKind(Kind);
 
@@ -195,14 +188,7 @@ impl PyChangeKind {
 /// One difference between a package and the stack it builds on: the package
 /// that made it, where, and how.
 #[gen_stub_pyclass(module = "oxedi._core")]
-#[pyclass(
-    name = "Change",
-    module = "oxedi",
-    frozen,
-    eq,
-    hash,
-    skip_from_py_object
-)]
+#[pyclass(name = "Change", module = "oxedi", frozen, eq, hash)]
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PyChange {
     package: String,

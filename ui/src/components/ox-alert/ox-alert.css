@@ -1,0 +1,18 @@
+/* Only --ox-* tokens give colour, radius and space, so both themes come from the sheet. */
+:host {
+  display: block;
+}
+:host([hidden]) {
+  display: none;
+}
+div {
+  box-sizing: border-box;
+  padding: var(--ox-space-2) var(--ox-space-3);
+  border: 1px solid var(--ox-tone-edge);
+  border-radius: var(--ox-radius-md);
+  background: var(--ox-tone-bg);
+  color: var(--ox-tone-fg);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-md);
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,6 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
+import styles from './ox-alert.css?inline';
 import { toneStyles } from '../tone.ts';
 import type { Tone } from '../tone.ts';
 
@@ -19,29 +20,7 @@ export class OxAlert extends LitElement {
     tone: { reflect: true },
   };
 
-  // Only --ox-* tokens give colour, radius and space, so both themes come from the sheet.
-  static override styles = [
-    toneStyles,
-    css`
-      :host {
-        display: block;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      div {
-        box-sizing: border-box;
-        padding: var(--ox-space-2) var(--ox-space-3);
-        border: 1px solid var(--ox-tone-edge);
-        border-radius: var(--ox-radius-md);
-        background: var(--ox-tone-bg);
-        color: var(--ox-tone-fg);
-        font-family: var(--ox-font-sans);
-        font-size: var(--ox-text-md);
-        overflow-wrap: anywhere;
-      }
-    `,
-  ];
+  static override styles = [toneStyles, unsafeCSS(styles)];
 
   /**
    * Reflects to `tone`. Only `'warn'` and `'error'` exist: any other value (`'ok'`, `'x'`) is

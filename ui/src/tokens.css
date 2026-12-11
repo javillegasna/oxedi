@@ -71,6 +71,10 @@
   --ox-text-sm: 12px;
   --ox-text-md: 13px;
   --ox-text-lg: 14px;
+  --ox-text-control: 12.5px;
+  --ox-weight-regular: 400;
+  --ox-weight-medium: 500;
+  --ox-weight-strong: 600;
 
   --ox-radius-sm: 2px;
   --ox-radius-md: 4px;
@@ -79,10 +83,16 @@
 
   /* Spacing on a 4 px base. */
   --ox-space-1: 4px;
+  --ox-space-1-5: 6px;
   --ox-space-2: 8px;
   --ox-space-3: 12px;
   --ox-space-4: 16px;
   --ox-space-6: 24px;
+
+  /* Height of a control: the default, a compact one in a card, one in a toolbar or group. */
+  --ox-control-h-md: 30px;
+  --ox-control-h-sm: 26px;
+  --ox-control-h-xs: 24px;
 
   /* Height of a tree or list row. */
   --ox-row-h: 24px;

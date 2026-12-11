@@ -106,7 +106,7 @@ class TableTest(unittest.TestCase):
         viewer = next(area for area in areas.AREAS if area.name == "viewer")
         self.assertEqual(
             viewer.commands,
-            (areas.Command("make viewer-test wasm-size-check ui-build ui-bundle-check ui-test",
+            (areas.Command("make ui-tokens-check viewer-test wasm-size-check ui-build ui-bundle-check ui-test",
                            areas.Where.SANDBOX_VIEWER),),
         )
 

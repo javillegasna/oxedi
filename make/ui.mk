@@ -1,6 +1,6 @@
 # UI package (ui/, @oxedi/ui). Included by the root Makefile after viewer.mk, whose wasm target
 # builds the module the package imports.
-.PHONY: ui-bun-version ui-install ui-build ui-test ui-storybook ui-bundle-check
+.PHONY: ui-bun-version ui-install ui-build ui-test ui-storybook ui-bundle-check ui-tokens-check
 
 ##@ UI
 # ui/.bun-version is the one place Bun's version is written: CI's setup-bun reads it, and every
@@ -28,6 +28,10 @@ ui-test: wasm ui-bun-version ## run the package's stories as browser tests in Ch
 
 ui-storybook: wasm ui-bun-version ## build the story catalog into ui/dist/storybook
 	cd ui && bun run build-storybook
+
+# Standard library only: it needs neither Bun nor the wasm module.
+ui-tokens-check: ## fail when a colour pair of ui/src/tokens.css is under its WCAG contrast minimum
+	$(PYTHON_BIN) -I -B tools/tokens/check_tokens.py
 
 # The package ships one self-contained file that opens no connection. Only top-level files count, so
 # the catalog in ui/dist/storybook does not.

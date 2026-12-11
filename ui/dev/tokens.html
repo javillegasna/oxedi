@@ -16,6 +16,7 @@
   .box { display: inline-block; width: 48px; height: 32px; margin-right: var(--ox-space-2); background: var(--ox-surface-2); border: 1px solid var(--ox-line-strong); }
   .bar { display: inline-block; height: 12px; background: var(--ox-accent); vertical-align: middle; }
   .row { display: flex; align-items: center; height: var(--ox-row-h); padding: 0 var(--ox-space-2); background: var(--ox-surface-1); border-bottom: 1px solid var(--ox-line); font-family: var(--ox-font-mono); }
+  .row.dense { height: var(--ox-row-h-dense); }
   .row span { flex: 1; font-variant-numeric: tabular-nums; text-align: right; }
   .row b { flex: 2; text-align: left; font-weight: 400; }
   .focus { outline: 3px solid var(--ox-focus-ring); outline-offset: 2px; display: inline-block; padding: var(--ox-space-1) var(--ox-space-3); border-radius: var(--ox-radius-md); }
@@ -71,6 +72,8 @@
   <div class="row"><b>CLP*PAT-1001</b><span>1,234.50</span></div>
   <div class="row"><b>CLP*PAT-1002</b><span>   88.00</span></div>
   <div class="row"><b>CLP*PAT-1003</b><span>10,001.25</span></div>
+  <div class="row dense"><b>CLP*PAT-1001 (dense)</b><span>1,234.50</span></div>
+  <div class="row dense"><b>CLP*PAT-1002 (dense)</b><span>   88.00</span></div>
 </template>
 <script>
   for (const body of document.querySelectorAll(".body")) {

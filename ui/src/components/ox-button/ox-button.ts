@@ -1,6 +1,7 @@
 import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
 import styles from './ox-button.css?inline';
+import { MissingInput, oneOf } from '../checks.ts';
 
 const VARIANTS = ['primary', 'secondary', 'quiet', 'inline'] as const;
 const SIZES = ['md', 'sm', 'xs'] as const;
@@ -8,10 +9,6 @@ const TYPES = ['button', 'submit', 'reset'] as const;
 export type OxButtonVariant = (typeof VARIANTS)[number];
 export type OxButtonSize = (typeof SIZES)[number];
 export type OxButtonType = (typeof TYPES)[number];
-
-function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
-  return allowed.find((item) => item === value) ?? fallback;
-}
 
 // Text or an unslotted element is a visible label; whitespace and Lit's comment markers are not.
 function showsLabel(host: HTMLElement): boolean {
@@ -66,7 +63,9 @@ export class OxButton extends LitElement {
 
   private readonly internals: ElementInternals;
   private iconOnly = false;
-  private reportedUnnamed = false;
+  private readonly unnamed = new MissingInput(
+    '<ox-button> shows only an icon and has no name: set its label, as label="Zoom in"',
+  );
 
   constructor() {
     super();
@@ -111,11 +110,7 @@ export class OxButton extends LitElement {
   }
 
   protected override updated(): void {
-    const unnamed = this.iconOnly && this.label === '';
-    if (unnamed && !this.reportedUnnamed) {
-      console.error('<ox-button> shows only an icon and has no name: set its label, as label="Zoom in"');
-    }
-    this.reportedUnnamed = unnamed;
+    this.unnamed.check(this.iconOnly && this.label === '');
   }
 
   override render(): TemplateResult {

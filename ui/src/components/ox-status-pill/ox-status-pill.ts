@@ -2,6 +2,7 @@ import { LitElement, html, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
 import styles from './ox-status-pill.css?inline';
 import { TONES, toneStyles } from '../tone.ts';
+import { MissingInput, oneOf } from '../checks.ts';
 import type { Tone } from '../tone.ts';
 
 /**
@@ -20,7 +21,9 @@ export class OxStatusPill extends LitElement {
   /** Any value other than these becomes `'neutral'`. */
   declare tone: Tone;
 
-  private reportedEmpty = false;
+  private readonly empty = new MissingInput(
+    '<ox-status-pill> has no text: put the state in it, as <ox-status-pill tone="error">Error</ox-status-pill>',
+  );
 
   constructor() {
     super();
@@ -29,15 +32,11 @@ export class OxStatusPill extends LitElement {
 
   // Runs before render, so the reflected attribute carries the checked value.
   protected override willUpdate(): void {
-    this.tone = TONES.find((tone) => tone === this.tone) ?? 'neutral';
+    this.tone = oneOf(this.tone, TONES, 'neutral');
   }
 
   protected override updated(): void {
-    const empty = (this.textContent ?? '').trim() === '';
-    if (empty && !this.reportedEmpty) {
-      console.error('<ox-status-pill> has no text: put the state in it, as <ox-status-pill tone="error">Error</ox-status-pill>');
-    }
-    this.reportedEmpty = empty;
+    this.empty.check((this.textContent ?? '').trim() === '');
   }
 
   override render(): TemplateResult {

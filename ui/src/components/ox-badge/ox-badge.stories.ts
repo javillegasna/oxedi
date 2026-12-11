@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
-import { expect, spyOn } from 'storybook/test';
-import { OxBadge } from './ox-badge.ts';
-import type { OxBadgeVariant } from './ox-badge.ts';
+import { expect } from 'storybook/test';
+import './ox-badge.ts';
+import type { OxBadge, OxBadgeVariant } from './ox-badge.ts';
 import { TONES } from '../tone.ts';
 import { expectThemes } from '../../../.storybook/themes.ts';
+import { part, rendered as shown, withErrors } from '../../../.storybook/stories.ts';
 
 const meta: Meta = {
   title: 'ox-badge',
@@ -16,12 +17,8 @@ export default meta;
 const format = (count: number) => new Intl.NumberFormat().format(count);
 
 async function rendered(canvasElement: HTMLElement): Promise<[OxBadge, () => string | null]> {
-  const host = canvasElement.querySelector('ox-badge');
-  if (!(host instanceof OxBadge)) {
-    throw new Error('the story rendered no <ox-badge> element in its canvas');
-  }
-  await host.updateComplete;
-  return [host, () => host.shadowRoot?.querySelector('[part="badge"]')?.textContent ?? null];
+  const host = await shown(canvasElement, 'ox-badge');
+  return [host, () => part(host, 'badge', HTMLElement).textContent];
 }
 
 // Each variant as the viewer uses it: counts in a tab, then in a tree row or the status bar.
@@ -94,9 +91,8 @@ export const Unit: StoryObj = {
 // A filled count without a unit is a bare number to a screen reader: the component says so once.
 export const MissingUnit: StoryObj = {
   render: () => html``,
-  play: async ({ canvasElement }) => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
+  play: ({ canvasElement }) =>
+    withErrors(async (errors) => {
       canvasElement.append(Object.assign(document.createElement('ox-badge'), { count: 3, tone: 'warn' }));
       const [host] = await rendered(canvasElement);
       await expect(errors).toHaveBeenCalledWith(expect.stringContaining('set its unit'));
@@ -108,10 +104,7 @@ export const MissingUnit: StoryObj = {
       host.unit = 'warnings';
       await host.updateComplete;
       await expect(errors).toHaveBeenCalledTimes(1);
-    } finally {
-      errors.mockRestore();
-    }
-  },
+    }),
 };
 
 // Properties reflect to attributes, and an attribute outside its union falls back to the default.

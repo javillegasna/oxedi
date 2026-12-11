@@ -473,8 +473,8 @@ versions. It is the sandbox's viewer shell's version, so when an update of the s
 the sandbox run says so and `ui/.bun-version` is edited to match.
 
 The package's `playwright` stays at the version of the `playwright` pin in `docs/requirements.txt`,
-so one Chromium serves the viewer's browser tests and the stories: Dependabot does not propose the
-package's `playwright`, which moves with that pin, by hand.
+so one Chromium serves the viewer's browser tests and the stories: Dependabot proposes neither, and
+both pins are bumped by hand, together.
 
 Everything else runs in the sandbox's viewer shell (see [Sandbox](#sandbox)), where the fetch phase
 has installed `ui/node_modules`; on a machine with the tools, `make ui-install` does that install:

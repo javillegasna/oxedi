@@ -2056,7 +2056,10 @@ change keeps are in the <a href="https://github.com/javillegasna/oxedi/blob/mast
 when files that area depends on changed: a pull request is compared with its base, a push to
 <code>master</code> with the previous commit. The <code>Changes</code> job runs
 <code>tools/checks/areas.py</code>, the same table <code>make check-plan</code> and <code>make check</code> read; a change under <code>.github/</code> runs Rust, and a change to the composite actions in
-<code>.github/actions/</code> runs every area. A draft pull request runs Rust only; the other areas start
+<code>.github/actions/</code> runs every area. The Viewer area also holds the UI package (<code>ui/</code>): after the viewer's browser tests, its job
+installs Bun at the version <code>ui/.bun-version</code> names, then runs <code>make ui-install</code>,
+<code>make ui-build ui-bundle-check</code> and <code>make ui-test</code>, whose stories run in the same Chromium. A draft
+pull request runs Rust only; the other areas start
 when it is marked ready for review. A new push to a pull request cancels its running checks.</p>
 <p>The DuckDB area also builds the extension for DuckDB-WASM (<code>wasm_eh</code>): its <code>wasm_eh</code> job reads the
 Emscripten version from the <code>setup-emsdk</code> step of DuckDB's extension-ci-tools (the submodule),

@@ -1,0 +1,54 @@
+"""Tests of check_tokens.py: a passing sheet, a failing pair, a missing token and a theme value
+that is not a colour."""
+
+import sys
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parent.parent / "check_tokens.py"
+sys.path.insert(0, str(SCRIPT.parent))
+import check_tokens  # noqa: E402
+
+REAL = SCRIPT.parents[2] / "ui" / "src" / "tokens.css"
+
+
+def sheet(overrides: dict[str, str]) -> str:
+    """A small sheet that passes in both themes, with some tokens replaced or removed (None)."""
+    tokens = {"accent": "#1a56c4, #adc6ff", "on-accent": "#ffffff, #002e6a",
+              "text": "#101010, #f0f0f0", "text-muted": "#303030, #d0d0d0",
+              "text-faint": "#505050, #a0a0a0", "line-strong": "#505050, #a0a0a0",
+              "focus-ring": "#1a56c4, #adc6ff", "surface": "#ffffff, #101010",
+              "surface-1": "#ffffff, #101010", "surface-2": "#f4f4f4, #181818"}
+    for name in check_tokens.SEMANTIC:
+        tokens[name] = "#202020, #f8f8f8"
+        tokens[f"{name}-bg"] = "#ffffff, #101010"
+    tokens.update(overrides)
+    lines = [f"--ox-{n}: light-dark({v});" for n, v in tokens.items() if v is not None]
+    return ":root { " + " ".join(lines) + " }"
+
+
+class CheckTokens(unittest.TestCase):
+    def test_a_passing_sheet_has_no_failure(self) -> None:
+        report, failures = check_tokens.check(sheet({}))
+        self.assertEqual(failures, [])
+        self.assertTrue(report)
+
+    def test_a_failing_pair_names_theme_pair_ratio_and_minimum(self) -> None:
+        _, failures = check_tokens.check(sheet({"text-muted": "#303030, #202020"}))
+        self.assertIn("dark: --ox-text-muted on --ox-surface 1.17:1 (minimum 4.5:1)", failures)
+
+    def test_a_missing_token_is_a_failure(self) -> None:
+        _, failures = check_tokens.check(sheet({"line-strong": None}))
+        self.assertIn("light: --ox-line-strong is not defined as a colour", failures)
+
+    def test_a_theme_with_one_value_is_not_a_colour(self) -> None:
+        _, failures = check_tokens.check(sheet({"focus-ring": "#1a56c4"}))
+        self.assertIn("dark: --ox-focus-ring is not defined as a colour", failures)
+
+    def test_the_real_tokens_pass(self) -> None:
+        _, failures = check_tokens.check(REAL.read_text(encoding="utf-8"))
+        self.assertEqual(failures, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

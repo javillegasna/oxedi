@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<title>oxedi tokens</title>
+<link rel="stylesheet" href="../src/tokens.css">
+<style>
+  body { margin: 0; display: grid; grid-template-columns: 1fr 1fr; font: var(--ox-text-md) var(--ox-font-sans); }
+  section { background: var(--ox-surface); color: var(--ox-text); padding: var(--ox-space-6); }
+  h2 { font-size: var(--ox-text-lg); margin: var(--ox-space-4) 0 var(--ox-space-2); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--ox-space-2); }
+  .sw { display: flex; gap: var(--ox-space-2); align-items: center; font: var(--ox-text-xs) var(--ox-font-mono); }
+  .sw i { width: 28px; height: 28px; flex: none; border: 1px solid var(--ox-line-strong); border-radius: var(--ox-radius-sm); background: var(--c); }
+  .box { display: inline-block; width: 48px; height: 32px; margin-right: var(--ox-space-2); background: var(--ox-surface-2); border: 1px solid var(--ox-line-strong); }
+  .bar { display: inline-block; height: 12px; background: var(--ox-accent); vertical-align: middle; }
+  .row { display: flex; align-items: center; height: var(--ox-row-h); padding: 0 var(--ox-space-2); background: var(--ox-surface-1); border-bottom: 1px solid var(--ox-line); font-family: var(--ox-font-mono); }
+  .row span { flex: 1; font-variant-numeric: tabular-nums; text-align: right; }
+  .row b { flex: 2; text-align: left; font-weight: 400; }
+  .focus { outline: 3px solid var(--ox-focus-ring); outline-offset: 2px; display: inline-block; padding: var(--ox-space-1) var(--ox-space-3); border-radius: var(--ox-radius-md); }
+</style>
+</head>
+<body>
+<section data-theme="light"><h1>light</h1><div class="body"></div></section>
+<section data-theme="dark"><h1>dark</h1><div class="body"></div></section>
+<template id="t">
+  <h2>Surfaces, borders, text, accent</h2>
+  <div class="swatches">
+    <div class="sw"><i style="--c:var(--ox-surface)"></i>--ox-surface</div>
+    <div class="sw"><i style="--c:var(--ox-surface-1)"></i>--ox-surface-1</div>
+    <div class="sw"><i style="--c:var(--ox-surface-2)"></i>--ox-surface-2</div>
+    <div class="sw"><i style="--c:var(--ox-line)"></i>--ox-line</div>
+    <div class="sw"><i style="--c:var(--ox-line-strong)"></i>--ox-line-strong</div>
+    <div class="sw"><i style="--c:var(--ox-text)"></i>--ox-text</div>
+    <div class="sw"><i style="--c:var(--ox-text-muted)"></i>--ox-text-muted</div>
+    <div class="sw"><i style="--c:var(--ox-text-faint)"></i>--ox-text-faint</div>
+    <div class="sw"><i style="--c:var(--ox-accent)"></i>--ox-accent</div>
+    <div class="sw"><i style="--c:var(--ox-on-accent)"></i>--ox-on-accent</div>
+    <div class="sw"><i style="--c:var(--ox-focus-ring)"></i>--ox-focus-ring</div>
+    <div class="sw"><i style="--c:var(--ox-mark)"></i>--ox-mark</div>
+  </div>
+  <h2>Semantic</h2>
+  <div class="swatches">
+    <div class="sw"><i style="--c:var(--ox-ok)"></i>--ox-ok</div>
+    <div class="sw"><i style="--c:var(--ox-ok-bg)"></i>--ox-ok-bg</div>
+    <div class="sw"><i style="--c:var(--ox-info)"></i>--ox-info</div>
+    <div class="sw"><i style="--c:var(--ox-info-bg)"></i>--ox-info-bg</div>
+    <div class="sw"><i style="--c:var(--ox-warn)"></i>--ox-warn</div>
+    <div class="sw"><i style="--c:var(--ox-warn-bg)"></i>--ox-warn-bg</div>
+    <div class="sw"><i style="--c:var(--ox-error)"></i>--ox-error</div>
+    <div class="sw"><i style="--c:var(--ox-error-bg)"></i>--ox-error-bg</div>
+  </div>
+  <h2>Type</h2>
+  <div style="font-size:var(--ox-text-xs)">--ox-text-xs 11px</div>
+  <div style="font-size:var(--ox-text-sm)">--ox-text-sm 12px</div>
+  <div style="font-size:var(--ox-text-md)">--ox-text-md 13px</div>
+  <div style="font-size:var(--ox-text-lg)">--ox-text-lg 14px</div>
+  <div style="font-family:var(--ox-font-mono)">mono 0123456789</div>
+  <h2>Radii</h2>
+  <span class="box" style="border-radius:var(--ox-radius-sm)"></span><span class="box" style="border-radius:var(--ox-radius-md)"></span><span class="box" style="border-radius:var(--ox-radius-lg)"></span><span class="box" style="border-radius:var(--ox-radius-full)"></span>
+  <h2>Spacing</h2>
+  <div><i class="bar" style="width:var(--ox-space-1)"></i> 1</div>
+  <div><i class="bar" style="width:var(--ox-space-2)"></i> 2</div>
+  <div><i class="bar" style="width:var(--ox-space-3)"></i> 3</div>
+  <div><i class="bar" style="width:var(--ox-space-4)"></i> 4</div>
+  <div><i class="bar" style="width:var(--ox-space-5)"></i> 5</div>
+  <div><i class="bar" style="width:var(--ox-space-6)"></i> 6</div>
+  <h2>Focus ring and table rows</h2>
+  <p><span class="focus">focused control</span></p>
+  <div class="row"><b>CLP*PAT-1001</b><span>1,234.50</span></div>
+  <div class="row"><b>CLP*PAT-1002</b><span>   88.00</span></div>
+  <div class="row"><b>CLP*PAT-1003</b><span>10,001.25</span></div>
+</template>
+<script>
+  for (const body of document.querySelectorAll(".body")) {
+    body.append(document.getElementById("t").content.cloneNode(true));
+  }
+</script>
+</body>
+</html>

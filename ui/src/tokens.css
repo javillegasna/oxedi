@@ -1,11 +1,79 @@
+/* Design tokens of the oxedi UI. Every colour is written once as light-dark(light, dark): the
+   used value follows the `color-scheme` of the element that reads it, so a subtree with its own
+   data-theme gets its own theme and no value is repeated for the OS preference. Without a
+   data-theme the scheme follows the OS (`light dark`); data-theme="light" or "dark" forces one.
+   `:root` serves a page and `:host` serves the <oxedi-viewer> shadow tree, which a document
+   selector cannot reach; `:host([data-theme])` is the host's own attribute. The dark values come
+   from the dark Material-style export, using its table of tonal containers (its prose names a
+   different background). tools/tokens/check_tokens.py checks the contrast of the pairs. */
 :root,
 :host {
-  /* TODO: declare the light-theme --ox-* custom properties. */
+  color-scheme: light dark;
+
+  /* Surfaces: page, panel, raised or alternate row. */
+  --ox-surface: light-dark(#f7f8fc, #11131a);
+  --ox-surface-1: light-dark(#ffffff, #191b23);
+  --ox-surface-2: light-dark(#eceef5, #1d1f27);
+
+  /* Borders. --ox-line is decorative (dividers) and has no contrast minimum; --ox-line-strong
+     marks controls and needs 3:1. */
+  --ox-line: light-dark(#d4d7e2, #424754);
+  --ox-line-strong: light-dark(#6f7485, #8c909f);
+
+  /* Text. --ox-text-faint is for placeholders and disabled text, so it needs 3:1, not 4.5:1. */
+  --ox-text: light-dark(#191b23, #e2e2ec);
+  --ox-text-muted: light-dark(#424754, #c2c6d6);
+  --ox-text-faint: light-dark(#5f6475, #8c909f);
+
+  /* Accent: links, selected controls, the focus ring. */
+  --ox-accent: light-dark(#1a56c4, #adc6ff);
+  --ox-on-accent: light-dark(#ffffff, #002e6a);
+  --ox-focus-ring: light-dark(#1a56c4, #adc6ff);
+  /* Highlight of the current line and the search match background (a tint of the accent). */
+  --ox-mark: color-mix(in srgb, var(--ox-accent) 25%, transparent);
+
+  /* Semantic colours: the foreground and the background it sits on. */
+  --ox-ok: light-dark(#006b4a, #4edea3);
+  --ox-ok-bg: light-dark(#d8f4e7, #0f2e25);
+  --ox-info: light-dark(#00657c, #4cd7f6);
+  --ox-info-bg: light-dark(#d4f0f8, #0b2d36);
+  --ox-warn: light-dark(#8a5000, #f59e0b);
+  --ox-warn-bg: light-dark(#fcebc6, #33260a);
+  --ox-error: light-dark(#ba1a1a, #ffb4ab);
+  --ox-error-bg: light-dark(#ffdad6, #93000a);
+
+  /* Typography: Geist and JetBrains Mono when the host loads them, system fonts otherwise; the
+     package never loads a font (the viewer's policy forbids other origins). */
+  --ox-font-sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ox-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --ox-text-xs: 11px;
+  --ox-text-sm: 12px;
+  --ox-text-md: 13px;
+  --ox-text-lg: 14px;
+
+  --ox-radius-sm: 2px;
+  --ox-radius-md: 6px;
+  --ox-radius-lg: 8px;
+  --ox-radius-full: 999px;
+
+  /* Spacing on a 4 px base. */
+  --ox-space-1: 4px;
+  --ox-space-2: 8px;
+  --ox-space-3: 12px;
+  --ox-space-4: 16px;
+  --ox-space-5: 20px;
+  --ox-space-6: 24px;
+
+  /* Height of a table row. */
+  --ox-row-h: 28px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root,
-  :host {
-    /* TODO: declare the dark-theme --ox-* custom properties. */
-  }
+[data-theme="light"],
+:host([data-theme="light"]) {
+  color-scheme: light;
+}
+
+[data-theme="dark"],
+:host([data-theme="dark"]) {
+  color-scheme: dark;
 }

@@ -34,6 +34,8 @@ function changes(canvas: HTMLElement): string[] {
   return seen;
 }
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 async function expectShown(host: OxTabs, name: string): Promise<void> {
   await expect(host.selected).toBe(name);
   for (const tab of host.querySelectorAll('ox-tab')) {
@@ -110,6 +112,34 @@ export const Script: StoryObj = {
     await expectShown(host, 'text');
     await host.updateComplete;
     await expect(host.getAttribute('selected')).toBe('text');
+    await expect(seen).toEqual([]);
+  },
+};
+
+export const Children: StoryObj = {
+  render: views,
+  play: async ({ canvasElement }) => {
+    const [host, tabs, panels] = await rendered(canvasElement);
+    const seen = changes(canvasElement);
+    host.selected = 'text';
+    tabs[2]?.remove();
+    await settle();
+    await expectShown(host, 'file');
+    await expect(panels[2]?.hasAttribute('aria-labelledby')).toBe(false);
+
+    const tab = Object.assign(new OxTab(), { name: 'sql', slot: 'tab', textContent: 'SQL' });
+    const panel = Object.assign(new OxTabPanel(), { name: 'sql' });
+    host.append(tab, panel);
+    await settle();
+    await expect(tab.getAttribute('aria-controls')).toBe(panel.id);
+    await expect(panel.getAttribute('aria-labelledby')).toBe(tab.id);
+
+    if (tabs[0]) tabs[0].disabled = true;
+    await settle();
+    await expectShown(host, 'sql');
+    tab.disabled = true;
+    await settle();
+    await expectShown(host, '');
     await expect(seen).toEqual([]);
   },
 };

@@ -98,6 +98,13 @@ export class OxTabs extends LitElement {
   private shown = '';
   private asked = '';
 
+  // Only the children's own changes rewire: a change inside a panel has another target.
+  private readonly observer = new MutationObserver((records) => {
+    if (records.some((record) => record.target === this || record.target.parentNode === this)) {
+      this.wire();
+    }
+  });
+
   constructor() {
     super();
     this.label = 'Views';
@@ -116,7 +123,14 @@ export class OxTabs extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    const attributeFilter = ['name', 'disabled', 'slot'];
+    this.observer.observe(this, { childList: true, subtree: true, attributeFilter });
     this.wire();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.observer.disconnect();
   }
 
   // The tablist is the tabs' ancestor in the flat tree, which the accessibility tree follows; the

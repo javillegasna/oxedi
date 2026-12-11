@@ -16,7 +16,7 @@ function machine() {
   const boots: { resolve: (fake: Fake) => void; reject: (error: unknown) => void }[] = [];
   const released: Fake[] = [];
   const boot = () => new Promise<Fake>((resolve, reject) => boots.push({ resolve, reject }));
-  const engine = new Probe(boot, async (fake) => void released.push(fake));
+  const engine = new Probe(boot, async (fake) => void released.push(fake), (error) => expect.unreachable(String(error)));
   const states: string[] = [];
   engine.subscribe((state) => states.push(state.kind));
   return { engine, boots, released, states, settle: () => new Promise((done) => setTimeout(done)) };

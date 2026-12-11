@@ -92,12 +92,16 @@ async function query(connection: AsyncDuckDBConnection, sql: string, params: rea
 const FILE_SUFFIX = '.x12';
 const REPORT = 'reload the page, and report it when it persists';
 
-/** DuckDB-WASM in its worker with the oxedi extension, answering the Queries and FileRegistry ports. */
+/**
+ * DuckDB-WASM in its worker with the oxedi extension, answering the Queries and FileRegistry ports;
+ * `releaseFailed` receives what a stop that did not terminate the worker rejected with.
+ */
 export class DuckDbEngine extends Lifecycle<Running> implements Queries, FileRegistry {
-  constructor(readonly urls: EngineUrls) {
+  constructor(readonly urls: EngineUrls, releaseFailed: (error: Error) => void) {
     super(
       () => boot(urls),
       ({ db }) => db.terminate(),
+      releaseFailed,
     );
   }
 

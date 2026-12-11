@@ -5,7 +5,7 @@ import { QueryError } from './index.ts';
 
 const engines: DuckDbEngine[] = [];
 function engine(base: string): { engine: DuckDbEngine; states: EngineState['kind'][] } {
-  const made = new DuckDbEngine(engineUrls(base, location.href));
+  const made = new DuckDbEngine(engineUrls(base, location.href), (error) => expect.unreachable(String(error)));
   const states: EngineState['kind'][] = [];
   made.subscribe((state) => states.push(state.kind));
   engines.push(made);

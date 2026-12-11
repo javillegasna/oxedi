@@ -12,10 +12,10 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   memory: { uses: ['ports'], tests: [] },
   file: { uses: ['ports', 'machine'], tests: ['memory'] },
   index: { uses: ['ports', 'memory', 'file'], tests: [] },
-  host: { uses: ['duckdb', 'file'], tests: ['index'] },
+  host: { uses: ['ports', 'duckdb', 'file'], tests: ['index'] },
 };
-// Outside the engine only these files may import host.ts; every other one imports index.ts.
-const HOST_ELEMENT = ['oxedi-viewer.ts', 'oxedi-viewer.stories.ts'];
+// Outside the engine only the host element's folder may import host.ts; every other file imports index.ts.
+const HOST_ELEMENT = 'oxedi-viewer';
 // Only the DuckDB adapter imports the engine library and its Arrow results.
 const ENGINE_PACKAGES = ['@duckdb/duckdb-wasm', 'apache-arrow'];
 
@@ -68,7 +68,7 @@ function packageProblem(imp: Import): string[] {
 }
 
 function doorProblem(imp: Import, target: string): string[] {
-  const doors = HOST_ELEMENT.some((name) => imp.file === join(SRC, name)) ? ['index.ts', 'host.ts'] : ['index.ts'];
+  const doors = imp.file.startsWith(join(SRC, HOST_ELEMENT) + sep) ? ['index.ts', 'host.ts'] : ['index.ts'];
   if (doors.some((door) => target === join(ENGINE, door))) return [];
   const door = doors.join(' or engine/');
   return [`${shown(imp.file)} reaches the engine past its door · ${at(imp)} · import it from engine/${door}, or add it to that door`];

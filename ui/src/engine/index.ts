@@ -1,8 +1,8 @@
-// What views import: the Queries and FileRegistry ports, their in-memory adapters, and what a file
-// reads as. The host element alone imports host.ts, which boots the engine behind the ports.
+// What views import: the ports, their in-memory adapters, what a file reads as and its queries.
+// The host element alone imports host.ts, which boots the engine behind the ports.
 export { FileError, QueryError } from './ports/index.ts';
-export type { Cell, FileHandle, FileRegistry, Queries, QueryFailure, Rows, SqlValue } from './ports/index.ts';
-export { ShapeError } from './file/index.ts';
+export type { BootStage, Cell, EngineLifecycle, EngineState, FileHandle, FileRegistry, Queries, QueryFailure, Rows, SqlValue } from './ports/index.ts';
+export { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT, ShapeError } from './file/index.ts';
 export type { Fact, FileFacts, FileState, FileSummary, MaskKind } from './file/index.ts';
-export { FixedFiles, FixedQueries } from './memory/index.ts';
-export type { Answer } from './memory/index.ts';
+export { FixedFiles, FixedLifecycle, FixedQueries } from './memory/index.ts';
+export type { Answer, BootOutcome } from './memory/index.ts';

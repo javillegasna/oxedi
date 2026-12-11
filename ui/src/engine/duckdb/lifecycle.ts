@@ -2,7 +2,8 @@
 import { Machine, isCurrent, to } from '../machine/machine.ts';
 import type { Move } from '../machine/machine.ts';
 import { bootErrorOf } from './steps.ts';
-import type { BootStage, EngineBootError } from './steps.ts';
+import type { EngineLifecycle, EngineState } from '../ports/lifecycle.ts';
+import type { EngineBootError } from './steps.ts';
 
 /** What a boot yields: the handles of a running engine, and its version. */
 export interface Versioned {
@@ -41,12 +42,6 @@ export function transition<R>(phase: Phase<R>, event: Event<R>): Move<Phase<R>, 
   }
 }
 
-/** What observers see of a phase: no handles. */
-export type EngineState =
-  | { readonly kind: 'idle' | 'starting' | 'stopped' }
-  | { readonly kind: 'ready'; readonly version: string }
-  | { readonly kind: 'failed'; readonly stage: BootStage; readonly message: string };
-
 export function stateOf<R extends Versioned>(phase: Phase<R>): EngineState {
   if (phase.kind === 'ready') return { kind: 'ready', version: phase.running.version };
   if (phase.kind === 'failed') return { kind: 'failed', stage: phase.error.stage, message: phase.error.message };
@@ -57,7 +52,7 @@ export function stateOf<R extends Versioned>(phase: Phase<R>): EngineState {
  * Runs the machine: the methods send events and wait; `release` frees a running engine's handles,
  * and `releaseFailed` receives, as an Error, what a release that failed rejected with.
  */
-export class Lifecycle<R extends Versioned> {
+export class Lifecycle<R extends Versioned> implements EngineLifecycle {
   readonly #boot: () => Promise<R>;
   readonly #machine: Machine<Phase<R>, Event<R>, EngineState, R>;
 

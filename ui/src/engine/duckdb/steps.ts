@@ -1,4 +1,5 @@
 // The boot as data: each step names its stage, the URL it reaches for and what its failure says.
+import type { BootStage } from '../ports/lifecycle.ts';
 import { reasonOf } from '../ports/queries.ts';
 
 /** The engine's same-origin URLs, from the fixed layout under the host page's `engine-base`. */
@@ -11,7 +12,6 @@ export interface EngineUrls {
   readonly extensions: string;
 }
 
-export type BootStage = 'worker' | 'wasm' | 'open' | 'extension';
 
 const FIXES: Record<BootStage, string> = {
   worker: 'serve duckdb-browser-base.worker.js of @duckdb/duckdb-wasm there, as JavaScript',

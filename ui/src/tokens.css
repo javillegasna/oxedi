@@ -1,42 +1,38 @@
-/* Design tokens of the oxedi UI. Every colour is written once as light-dark(light, dark): the
-   used value follows the `color-scheme` of the element that reads it, so a subtree with its own
-   data-theme gets its own theme and no value is repeated for the OS preference. Without a
-   data-theme the scheme follows the OS (`light dark`); data-theme="light" or "dark" forces one.
-   `:root` serves a page and `:host` serves the <oxedi-viewer> shadow tree, which a document
-   selector cannot reach; `:host([data-theme])` is the host's own attribute. The dark values come
-   from the dark Material-style export, using its table of tonal containers (its prose names a
-   different background). tools/tokens/check_tokens.py checks the contrast of the pairs. */
+/* Design tokens of the oxedi UI. Every colour is light-dark(light, dark) and follows the
+   color-scheme of the element that reads it. Both themes take the design system's table, whose
+   prose names other values; tools/tokens/check_tokens.py checks the contrast of the pairs. */
 :root,
 :host {
   color-scheme: light dark;
 
   /* Surfaces: page, panel, raised or alternate row. */
-  --ox-surface: light-dark(#f7f8fc, #11131a);
-  --ox-surface-1: light-dark(#ffffff, #191b23);
-  --ox-surface-2: light-dark(#eceef5, #1d1f27);
+  --ox-surface: light-dark(#faf8ff, #11131a);
+  --ox-surface-1: light-dark(#f2f3ff, #191b23);
+  --ox-surface-2: light-dark(#eaedff, #1d1f27);
 
   /* Borders. --ox-line is decorative (dividers) and has no contrast minimum; --ox-line-strong
      marks controls and needs 3:1. */
-  --ox-line: light-dark(#d4d7e2, #424754);
-  --ox-line-strong: light-dark(#6f7485, #8c909f);
+  --ox-line: light-dark(#c2c6d6, #424754);
+  --ox-line-strong: light-dark(#727785, #8c909f);
 
   /* Text. --ox-text-faint is for placeholders and disabled text, so it needs 3:1, not 4.5:1. */
-  --ox-text: light-dark(#191b23, #e2e2ec);
+  --ox-text: light-dark(#131b2e, #e2e2ec);
   --ox-text-muted: light-dark(#424754, #c2c6d6);
-  --ox-text-faint: light-dark(#5f6475, #8c909f);
+  --ox-text-faint: light-dark(#727785, #8c909f);
 
   /* Accent: links, selected controls, the focus ring. */
-  --ox-accent: light-dark(#1a56c4, #adc6ff);
+  --ox-accent: light-dark(#0058be, #adc6ff);
   --ox-on-accent: light-dark(#ffffff, #002e6a);
-  --ox-focus-ring: light-dark(#1a56c4, #adc6ff);
+  --ox-focus-ring: light-dark(#0058be, #adc6ff);
   /* Highlight of the current line and the search match background (a tint of the accent). */
   --ox-mark: color-mix(in srgb, var(--ox-accent) 25%, transparent);
 
-  /* Semantic colours: the foreground and the background it sits on. */
-  --ox-ok: light-dark(#006b4a, #4edea3);
-  --ox-ok-bg: light-dark(#d8f4e7, #0f2e25);
+  /* Semantic colours: the foreground and the background it sits on. The design has no warn, and
+     its light info and dark ok-bg and info-bg fail the contrast check, so those keep their own. */
+  --ox-ok: light-dark(#007a52, #4edea3);
+  --ox-ok-bg: light-dark(#d1fae5, #0f2e25);
   --ox-info: light-dark(#00657c, #4cd7f6);
-  --ox-info-bg: light-dark(#d4f0f8, #0b2d36);
+  --ox-info-bg: light-dark(#e0f2fe, #0b2d36);
   --ox-warn: light-dark(#8a5000, #f59e0b);
   --ox-warn-bg: light-dark(#fcebc6, #33260a);
   --ox-error: light-dark(#ba1a1a, #ffb4ab);

@@ -51,3 +51,23 @@ updates:
         patterns: ["pyx12"]
       python:
         patterns: ["*"]
+
+  - package-ecosystem: bun
+    # The UI package and its text lockfile, ui/bun.lock.
+    directory: /ui
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Kept equal to the playwright of docs/requirements.txt and to the Chromium of the sandbox's
+      # viewer shell, so one browser serves both test suites: the three move together, by hand.
+      - dependency-name: playwright
+    groups:
+      storybook:
+        patterns: ["storybook", "@storybook/*"]
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
+      # Every other package, in one pull request.
+      ui:
+        patterns: ["*"]

@@ -1,7 +1,8 @@
 name: Viewer
 
 # The browser viewer: the WebAssembly module and its size limit, the page's unit checks, the
-# oracle against oxedi.parse and the Playwright browser tests. Called by ci.yml and nightly.yml.
+# oracle against oxedi.parse and the Playwright browser tests; then the UI package (ui/): its build,
+# its bundle's limits and its stories in the same Chromium. Called by ci.yml and nightly.yml.
 on:
   workflow_call:
 
@@ -49,6 +50,17 @@ jobs:
           playwright: .venv-docs/bin/playwright
       - name: Unit checks, oracle and browser tests
         run: make viewer-test
+      # The UI package's Playwright is the version docs/requirements.txt pins, so its stories run
+      # in the Chromium installed above. Bun is the version ui/.bun-version names.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: ui/.bun-version
+      - name: Install ui/ from its lockfile, without install scripts
+        run: make ui-install
+      - name: Build the UI package and check its bundle
+        run: make ui-build ui-bundle-check
+      - name: UI stories in Chromium
+        run: make ui-test
       # The publish script on a temporary worktree of the gh-pages commit it fetches, committing
       # but never pushing, so a broken viewer deploy shows on the pull request.
       - name: Viewer publish (dry run, no push)

@@ -11,6 +11,7 @@ include make/python.mk
 include make/duckdb.mk
 include make/docs.mk
 include make/viewer.mk
+include make/ui.mk
 include make/quality.mk
 include make/sandbox.mk
 include make/release.mk

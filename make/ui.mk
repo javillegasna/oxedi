@@ -1,6 +1,6 @@
 # UI package (ui/, @oxedi/ui). Included by the root Makefile after viewer.mk, whose wasm target
 # builds the module the package imports.
-.PHONY: ui-bun-version ui-install ui-build ui-test ui-storybook ui-bundle-check ui-tokens-check
+.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check
 
 ##@ UI
 # ui/.bun-version is the one place Bun's version is written: CI's setup-bun reads it, and every
@@ -25,6 +25,11 @@ ui-build: wasm ui-bun-version ## build ui/dist/oxedi-viewer.js, its type declara
 
 ui-test: wasm ui-bun-version ## run the package's stories as browser tests in Chromium, and its unit tests
 	cd ui && bun run test --project storybook --project units
+
+# The engine's files are served under /engine/ by ui/engine-files.ts, the extension from build/.
+ui-engine-test: wasm ui-bun-version ## boot DuckDB-WASM with the built oxedi extension in Chromium (run in make sandbox TOOLS=viewer)
+	@test -f $(DUCKDB_WASM) || { echo "ui-engine-test: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
+	cd ui && bun run test --project engine
 
 # The built stylesheet that holds the tokens keeps light-dark() as written: lowered, every colour is
 # fixed at :root, so neither a panel's data-theme nor a page's color-scheme would change it.

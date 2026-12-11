@@ -7,7 +7,6 @@ const meta: Meta = { title: 'ox-tabs', component: 'ox-tabs' };
 
 export default meta;
 
-/** Three views, the middle one disabled, each tab with its panel. */
 const views = () => html`
   <ox-tabs>
     <ox-tab slot="tab" name="file">File</ox-tab>
@@ -19,7 +18,6 @@ const views = () => html`
   </ox-tabs>
 `;
 
-/** The first `ox-tabs` of the canvas, rendered, with its tabs and panels. */
 async function rendered(canvas: HTMLElement): Promise<[OxTabs, OxTab[], OxTabPanel[]]> {
   const host = canvas.querySelector('ox-tabs');
   if (!(host instanceof OxTabs)) {
@@ -29,14 +27,12 @@ async function rendered(canvas: HTMLElement): Promise<[OxTabs, OxTab[], OxTabPan
   return [host, [...host.querySelectorAll('ox-tab')], [...host.querySelectorAll('ox-tab-panel')]];
 }
 
-/** The names of the `oxedi-tab-change` events that bubble out of the canvas. */
 function changes(canvas: HTMLElement): string[] {
   const seen: string[] = [];
   canvas.addEventListener('oxedi-tab-change', (event) => seen.push(event.detail.tab));
   return seen;
 }
 
-/** Only the tab `name` is selected and in the tab order, and only its panel is shown. */
 async function expectShown(host: OxTabs, name: string): Promise<void> {
   await expect(host.selected).toBe(name);
   for (const tab of host.querySelectorAll('ox-tab')) {
@@ -48,7 +44,6 @@ async function expectShown(host: OxTabs, name: string): Promise<void> {
   }
 }
 
-/** The tabs in both themes, the first selected, each tab and panel wired to the other. */
 export const Gallery: StoryObj = {
   parameters: { themes: 'both' },
   render: views,
@@ -71,7 +66,6 @@ export const Gallery: StoryObj = {
   },
 };
 
-/** A click selects a tab and fires one event; the selected or a disabled tab fires none. */
 export const Click: StoryObj = {
   render: views,
   play: async ({ canvasElement }) => {
@@ -83,7 +77,6 @@ export const Click: StoryObj = {
   },
 };
 
-/** Right and Left wrap, Home and End go to the ends, and every key skips the disabled tab. */
 export const Keyboard: StoryObj = {
   render: views,
   play: async ({ canvasElement }) => {
@@ -106,7 +99,6 @@ export const Keyboard: StoryObj = {
   },
 };
 
-/** `selected` from script shows its tab and fires nothing; an unknown or disabled name does not. */
 export const Script: StoryObj = {
   render: views,
   play: async ({ canvasElement }) => {

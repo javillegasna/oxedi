@@ -3,15 +3,13 @@ import type { PropertyDeclarations, TemplateResult } from 'lit';
 import tabStyles from './ox-tab.css?inline';
 import tabsStyles from './ox-tabs.css?inline';
 
-/** What `oxedi-tab-change` tells: the `name` of the tab the user selected. */
 export interface OxTabChangeDetail {
   readonly tab: string;
 }
 
-/** A named child of `ox-tabs`; `ox-tabs` writes its role, id and ARIA state on it. */
 class OxTabsChild extends LitElement {
   static override properties: PropertyDeclarations = { name: { reflect: true } };
-  /** Reflects to `name`, which must be set; a tab and its panel share it. */
+  /** A tab and its panel share it. */
   declare name: string;
 
   constructor() {
@@ -32,7 +30,6 @@ export class OxTab extends OxTabsChild {
     disabled: { type: Boolean, reflect: true },
   };
   static override styles = unsafeCSS(tabStyles);
-  /** Reflects to `disabled`; while set, neither a click nor a key selects the tab. */
   declare disabled: boolean;
 
   constructor() {
@@ -57,7 +54,6 @@ export class OxTabPanel extends OxTabsChild {
   }
 }
 
-// Ids for the tabs and panels that have none, unique in the page.
 let serial = 0;
 function ensureId(element: HTMLElement): void {
   if (element.id === '') {
@@ -66,17 +62,15 @@ function ensureId(element: HTMLElement): void {
   }
 }
 
-/** Sets an attribute, or removes it when there is no value. */
 const put = (element: Element, attribute: string, value: string | undefined): void =>
   value === undefined ? element.removeAttribute(attribute) : element.setAttribute(attribute, value);
 
-/** Each element by its name; of two tabs or two panels sharing a name, the first wins. */
+/** Of two tabs or two panels sharing a name, the first wins. */
 const byName = <T extends OxTabsChild>(elements: readonly T[]): Map<string, T> =>
   new Map(elements.map((element) => [element.name, element] as const).reverse());
 
 const selectable = (tab: OxTab): boolean => !tab.disabled && tab.name !== '';
 
-/** From the focused tab's place among the selectable tabs, the place a key moves to. */
 const STEPS = new Map<string, (at: number, count: number) => number>([
   ['ArrowRight', (at, count) => (at + 1) % count],
   ['ArrowLeft', (at, count) => (at - 1 + count) % count],
@@ -85,8 +79,7 @@ const STEPS = new Map<string, (at: number, count: number) => number>([
 ]);
 
 /**
- * Tabs that switch between views: APG Tabs with automatic activation. It owns the selection, and
- * `wire` computes all of its children's wiring in one place.
+ * Tabs that switch between views: APG Tabs with automatic activation.
  *
  * @slot tab - The `ox-tab` elements, each written with `slot="tab"`.
  * @slot - The `ox-tab-panel` elements.
@@ -94,18 +87,14 @@ const STEPS = new Map<string, (at: number, count: number) => number>([
  * @fires oxedi-tab-change - The user selected another tab; `detail.tab` is its `name`.
  */
 export class OxTabs extends LitElement {
-  // `selected` has its own accessor: it refuses a name no selectable tab has, and reads the tab
-  // shown.
   static override properties: PropertyDeclarations = {
     selected: { reflect: true, noAccessor: true },
     label: { reflect: true },
   };
   static override styles = unsafeCSS(tabsStyles);
-  /** Reflects to `label`; the accessible name of the tab list. */
   declare label: string;
 
-  // The tab shown, and the name asked for: markup can set `selected` before its tabs exist, so
-  // the name waits until there are tabs to resolve it against.
+  // Markup can set `selected` before its tabs exist, so the name asked for waits in `asked`.
   private shown = '';
   private asked = '';
 
@@ -116,7 +105,7 @@ export class OxTabs extends LitElement {
     this.addEventListener('keydown', (event) => this.onKeydown(event));
   }
 
-  /** Reflects to `selected`; the `name` of the tab shown, `''` while no tab can be selected. */
+  /** `''` while no tab can be selected; a name no selectable tab has is refused. */
   get selected(): string {
     return this.shown;
   }
@@ -130,9 +119,8 @@ export class OxTabs extends LitElement {
     this.wire();
   }
 
-  // The tablist is the tabs' ancestor in the flat tree, which the accessibility tree and axe
-  // follow, so it owns them; the tabs and panels keep their ids in the author's light DOM, where
-  // `aria-controls` and `aria-labelledby` resolve.
+  // The tablist is the tabs' ancestor in the flat tree, which the accessibility tree follows; the
+  // ids stay in the light DOM, where `aria-controls` and `aria-labelledby` resolve.
   override render(): TemplateResult {
     return html`<div part="tablist" role="tablist" aria-label=${this.label}>
         <slot name="tab"></slot>
@@ -140,13 +128,11 @@ export class OxTabs extends LitElement {
       <slot></slot>`;
   }
 
-  /** The children of one type in one slot, in order. */
   private slotted<T extends Element>(type: abstract new () => T, slot: string): T[] {
     const fits = (child: Element): child is T => child instanceof type && child.slot === slot;
     return [...this.children].filter(fits);
   }
 
-  /** Shows the name asked for, else the tab shown, else the first selectable tab, else none. */
   private wire(): void {
     const tabs = this.slotted(OxTab, 'tab');
     const panels = this.slotted(OxTabPanel, '');
@@ -171,7 +157,6 @@ export class OxTabs extends LitElement {
     }
   }
 
-  /** Selects a tab for the user, and tells the page when the tab shown changed. */
   private choose(tab: OxTab | undefined): void {
     const before = this.shown;
     if (tab !== undefined) this.selected = tab.name;
@@ -181,7 +166,7 @@ export class OxTabs extends LitElement {
     this.dispatchEvent(new CustomEvent('oxedi-tab-change', init));
   }
 
-  /** The tab of this element an event comes from; a nested `ox-tabs` keeps its own. */
+  /** A nested `ox-tabs` keeps its own tabs. */
   private tabOf(event: Event): OxTab | undefined {
     const target = event.target;
     if (!(target instanceof Node)) return undefined;
@@ -200,7 +185,7 @@ export class OxTabs extends LitElement {
   }
 }
 
-/** Roving `tabindex`: only the selected tab is in the tab order. */
+// Roving `tabindex`: only the selected tab is in the tab order.
 function wireTab(tab: OxTab, selected: boolean, panel: OxTabPanel | undefined): void {
   tab.setAttribute('role', 'tab');
   tab.setAttribute('aria-selected', String(selected));
@@ -216,8 +201,7 @@ function wirePanel(panel: OxTabPanel, shown: boolean, tab: OxTab | undefined): v
   put(panel, 'aria-labelledby', tab?.id);
 }
 
-// A second load of the bundle must not throw on the registered names. The children come first,
-// so `ox-tabs` finds them upgraded.
+// The children are defined first, so `ox-tabs` finds them upgraded.
 if (!customElements.get('ox-tab')) customElements.define('ox-tab', OxTab);
 if (!customElements.get('ox-tab-panel')) customElements.define('ox-tab-panel', OxTabPanel);
 if (!customElements.get('ox-tabs')) customElements.define('ox-tabs', OxTabs);

@@ -1,4 +1,3 @@
-/* The selected tab (aria-selected, written by ox-tabs) carries the accent in text and bar. */
 :host {
   display: inline-block;
   margin-bottom: -1px;

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { cssTarget } from './browsers.ts';
 
 export default defineConfig({
   resolve: {
@@ -8,6 +9,7 @@ export default defineConfig({
     },
   },
   build: {
+    cssTarget,
     lib: {
       entry: 'src/index.ts',
       formats: ['es'],

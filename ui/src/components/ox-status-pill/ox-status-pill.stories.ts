@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect } from 'storybook/test';
 import { OxStatusPill } from './ox-status-pill.ts';
+import { expectThemes } from '../../../.storybook/themes.ts';
 
 const meta: Meta = {
   title: 'ox-status-pill',
@@ -29,10 +30,7 @@ export const Gallery: StoryObj = {
     <ox-status-pill tone="error">Failed</ox-status-pill>
   `,
   play: async ({ canvasElement }) => {
-    const themes = [...canvasElement.querySelectorAll('[data-theme]')].map((panel) =>
-      panel.getAttribute('data-theme'),
-    );
-    await expect(themes).toEqual(['light', 'dark']);
+    await expectThemes(canvasElement, ['light', 'dark']);
     await expect(canvasElement.querySelectorAll('ox-status-pill')).toHaveLength(10);
   },
 };

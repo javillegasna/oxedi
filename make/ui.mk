@@ -1,5 +1,5 @@
-# UI package (ui/, @oxedi/ui). Included by the root Makefile after viewer.mk, whose wasm target
-# builds the module the package imports.
+# UI package (ui/, @oxedi/ui). Included by the root Makefile; the package runs the engine as
+# DuckDB-WASM with the oxedi extension, which make duckdb-wasm builds.
 .PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check
 
 ##@ UI
@@ -20,27 +20,27 @@ ui-bun-version: ## fail unless bun --version is the version ui/.bun-version name
 ui-install: ui-bun-version ## install ui/ from its lockfile, running no package script
 	cd ui && bun install --frozen-lockfile --ignore-scripts
 
-ui-build: wasm ui-bun-version ## build ui/dist/oxedi-viewer.js, its type declarations and manifest
+ui-build: ui-bun-version ## build ui/dist/oxedi-viewer.js, its type declarations and manifest
 	cd ui && bun run build
 
-ui-test: wasm ui-bun-version ## run the package's stories as browser tests in Chromium, and its unit tests
+ui-test: ui-bun-version ## run the package's stories as browser tests in Chromium, and its unit tests
 	cd ui && bun run test --project storybook --project units
 
 # The engine's files are served under /engine/ by ui/engine-files.ts, the extension from build/.
-ui-engine-test: wasm ui-bun-version ## boot DuckDB-WASM with the built oxedi extension in Chromium (run in make sandbox TOOLS=viewer)
+ui-engine-test: ui-bun-version ## boot DuckDB-WASM with the built oxedi extension in Chromium (run in make sandbox TOOLS=viewer)
 	@test -f $(DUCKDB_WASM) || { echo "ui-engine-test: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
 	cd ui && bun run test --project engine
 
 # The built stylesheet that holds the tokens keeps light-dark() as written: lowered, every colour is
 # fixed at :root, so neither a panel's data-theme nor a page's color-scheme would change it.
-ui-storybook: wasm ui-bun-version ## build the story catalog into ui/dist/storybook, with light-dark() kept
+ui-storybook: ui-bun-version ## build the story catalog into ui/dist/storybook, with light-dark() kept
 	cd ui && bun run build-storybook
 	@files=$$(grep -rlF -e '--ox-surface:' ui/dist/storybook --include='*.css' --include='*.js'); \
 	  test -n "$$files" || { echo "ui-storybook: no built file of ui/dist/storybook defines --ox-surface; the preview must load ui/src/tokens.css"; exit 1; }; \
 	  bad=$$({ grep -LF 'light-dark(' $$files; grep -lF -e '--lightningcss-' $$files; } | sort -u | paste -sd ' ' -); \
 	  test -z "$$bad" || { echo "ui-storybook: $$bad lowers light-dark() of the tokens; set the browsers that support it as the CSS target (ui/browsers.ts) in every build of ui/"; exit 1; }
 
-# Standard library only: it needs neither Bun nor the wasm module.
+# Standard library only: it needs neither Bun nor the engine.
 ui-tokens-check: ## fail when a colour pair of ui/src/tokens.css is under its WCAG contrast minimum
 	$(PYTHON_BIN) -I -B tools/tokens/check_tokens.py
 

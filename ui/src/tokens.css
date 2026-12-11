@@ -72,6 +72,8 @@
   --ox-text-md: 13px;
   --ox-text-lg: 14px;
   --ox-text-control: 12.5px;
+  /* A status pill's word, between xs and sm. */
+  --ox-text-pill: 11.5px;
   --ox-weight-regular: 400;
   --ox-weight-medium: 500;
   --ox-weight-strong: 600;
@@ -93,6 +95,9 @@
   --ox-control-h-md: 30px;
   --ox-control-h-sm: 26px;
   --ox-control-h-xs: 24px;
+
+  /* Height of a status pill. */
+  --ox-pill-h: 20px;
 
   /* Height of a tree or list row. */
   --ox-row-h: 24px;

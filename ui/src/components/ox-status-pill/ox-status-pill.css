@@ -1,17 +1,37 @@
+/* The tone sets the colours through tone.css; a page may override them on the host. */
 :host {
+  --ox-status-pill-fg: var(--ox-tone-fg);
+  --ox-status-pill-bg: var(--ox-tone-bg);
+
   display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
 }
 :host([hidden]) {
   display: none;
 }
-span {
-  display: inline-block;
+/* A line as tall as the box centres the word and lets a long one end in an ellipsis. */
+[part='pill'] {
+  display: block;
   box-sizing: border-box;
-  padding: var(--ox-space-1) var(--ox-space-2);
-  border: 1px solid var(--ox-tone-edge);
+  height: var(--ox-pill-h);
+  padding: 0 var(--ox-space-2);
   border-radius: var(--ox-radius-full);
-  background: var(--ox-tone-bg);
-  color: var(--ox-tone-fg);
+  background: var(--ox-status-pill-bg);
+  color: var(--ox-status-pill-fg);
   font-family: var(--ox-font-sans);
-  font-size: var(--ox-text-xs);
+  font-size: var(--ox-text-pill);
+  font-weight: var(--ox-weight-strong);
+  line-height: var(--ox-pill-h);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Forced colours drop the tint, so a transparent outline draws the box instead. */
+@media (forced-colors: active) {
+  [part='pill'] {
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+  }
 }

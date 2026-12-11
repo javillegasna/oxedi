@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { QueryError } from '../ports/queries.ts';
 import { DuckDbEngine } from './adapter.ts';
 import { engineUrls } from './base.ts';
-import type { EngineState } from './lifecycle.ts';
+import type { EngineState } from '../ports/lifecycle.ts';
 import { EngineBootError } from './steps.ts';
 
 const engines: DuckDbEngine[] = [];

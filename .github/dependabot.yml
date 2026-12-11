@@ -44,6 +44,11 @@ updates:
     # A range such as `pyarrow>=14` is a supported floor, not a pin: a release moves a range only
     # when it no longer allows it, so the floors are never raised.
     versioning-strategy: increase-if-necessary
+    ignore:
+      # Kept equal to the playwright of ui/package.json and to the Chromium of the sandbox's viewer
+      # shell, so one browser serves both test suites: the three move together, by hand. Only the
+      # docs lock pins it; the binding's group does not.
+      - dependency-name: playwright
     groups:
       # The exact pyx12 and the docs lock move in one pull request, where the pyx12 goldens are
       # regenerated and read.

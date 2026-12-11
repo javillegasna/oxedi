@@ -465,9 +465,11 @@ the same WebAssembly module as `viewer/` (it imports `viewer/pkg`, so `make wasm
 build is one self-contained `dist/oxedi-viewer.js`, with its type declarations and a custom
 elements manifest; its stories run as browser tests, accessibility checks included.
 
-A component `ox-name` lives in `ui/src/components/ox-name/`: `ox-name.ts` holds the class, its
-styles (only `--ox-*` tokens from `ui/src/tokens.css`), the guarded `customElements.define` and its
-`HTMLElementTagNameMap` entry; `ox-name.stories.ts` holds its stories and their `play` tests. Adding
+A component `ox-name` lives in `ui/src/components/ox-name/`: `ox-name.ts` holds the class, the guarded
+`customElements.define` and its `HTMLElementTagNameMap` entry; `ox-name.css` holds its styles (only
+`--ox-*` tokens from `ui/src/tokens.css`), which the class loads with
+`import styles from './ox-name.css?inline'` and `static override styles = unsafeCSS(styles)`;
+`ox-name.stories.ts` holds its stories and their `play` tests. Adding
 one takes one shared line, `export * from './components/ox-name/ox-name.ts';` in `ui/src/index.ts`;
 the manifest analyses every component folder. A story with `parameters: { themes: 'both' }` renders
 in the light and dark themes side by side, so its accessibility check covers both.

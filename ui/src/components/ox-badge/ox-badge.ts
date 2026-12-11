@@ -1,5 +1,6 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
+import styles from './ox-badge.css?inline';
 import { toneStyles } from '../tone.ts';
 import type { Tone } from '../tone.ts';
 
@@ -15,29 +16,7 @@ export class OxBadge extends LitElement {
     tone: { reflect: true },
   };
 
-  // Only --ox-* tokens give colour, type, radius and space, so both themes come from the sheet.
-  static override styles = [
-    toneStyles,
-    css`
-      :host {
-        display: inline-block;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      span {
-        display: inline-block;
-        box-sizing: border-box;
-        padding: 0 var(--ox-space-2);
-        border: 1px solid var(--ox-tone-edge);
-        border-radius: var(--ox-radius-full);
-        background: var(--ox-tone-bg);
-        color: var(--ox-tone-fg);
-        font-family: var(--ox-font-sans);
-        font-size: var(--ox-text-xs);
-      }
-    `,
-  ];
+  static override styles = [toneStyles, unsafeCSS(styles)];
 
   /**
    * Reflects to `count`. A count is a non-negative whole number the engine can add exactly (a

@@ -32,9 +32,9 @@ ui-storybook: wasm ui-bun-version ## build the story catalog into ui/dist/storyb
 # the catalog in ui/dist/storybook does not.
 ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API, under 409,600 bytes gzipped
 	@test -f $(UI_BUNDLE) || { echo "ui-bundle-check: no $(UI_BUNDLE); run make ui-build first"; exit 1; }
-	@extra=$$(find ui/dist -maxdepth 1 -type f -name '*.js' ! -name oxedi-viewer.js | sort | tr '\n' ' '); \
+	@extra=$$(find ui/dist -maxdepth 1 -type f -name '*.js' ! -name oxedi-viewer.js | sort | paste -sd ' ' -); \
 	  test -z "$$extra" || { echo "ui-bundle-check: ui/dist holds JavaScript beside the bundle: $$extra; the package ships one file, so make the build emit only $(UI_BUNDLE) (ui/vite.config.ts) and remove the rest"; exit 1; }
-	@found=$$(grep -oE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon' $(UI_BUNDLE) | sort -u | tr '\n' ' '); \
+	@found=$$(grep -oE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon' $(UI_BUNDLE) | sort -u | paste -sd ' ' -); \
 	  test -z "$$found" || { echo "ui-bundle-check: $(UI_BUNDLE) names a network API: $$found; the element must open no connection, so remove the code that brings it in"; exit 1; }
 	@gz=$$(gzip -9 -c $(UI_BUNDLE) | wc -c); \
 	  test $$gz -le $(UI_BUNDLE_LIMIT) || { echo "ui-bundle-check: $(UI_BUNDLE) is $$gz bytes gzipped, over the limit of $(UI_BUNDLE_LIMIT); shrink the bundle, or raise UI_BUNDLE_LIMIT in make/ui.mk when the growth is wanted"; exit 1; }; \

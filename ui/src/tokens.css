@@ -94,6 +94,13 @@
   --ox-control-h-sm: 26px;
   --ox-control-h-xs: 24px;
 
+  /* Height of a bar of views, such as the row of tabs. */
+  --ox-bar-h: 40px;
+
+  /* Motion, used only under prefers-reduced-motion: no-preference: an indicator sliding. */
+  --ox-motion-slide: 220ms;
+  --ox-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
   /* Height of a tree or list row. */
   --ox-row-h: 24px;
   /* Line height of dense monospace lists, such as the segment text. */

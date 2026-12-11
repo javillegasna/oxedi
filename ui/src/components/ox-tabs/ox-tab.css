@@ -1,15 +1,29 @@
+/* The selected tab shows its state by the ink ox-tabs draws under it and by the full text colour. */
 :host {
-  display: inline-block;
-  margin-bottom: -1px;
-  padding: var(--ox-space-2) var(--ox-space-3);
-  border-bottom: 2px solid transparent;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 var(--ox-space-3);
+  border-radius: var(--ox-radius-md);
   color: var(--ox-text-muted);
+  font-weight: var(--ox-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
 }
-:host([aria-selected='true']) {
-  border-bottom-color: var(--ox-accent);
-  color: var(--ox-accent);
+:host([hidden]) {
+  display: none;
 }
+/* The label and any count beside it. */
+[part='tab'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ox-space-1-5);
+}
+:host(:hover:not([disabled])),
+:host([aria-selected='true']) {
+  color: var(--ox-text);
+}
+/* Inset, because the tablist scrolls and would clip a ring drawn outside the tab. */
 :host(:focus-visible) {
   outline: 2px solid var(--ox-focus-ring);
   outline-offset: -2px;
@@ -17,4 +31,10 @@
 :host([disabled]) {
   color: var(--ox-text-faint);
   cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  :host([disabled]) {
+    color: GrayText;
+  }
 }

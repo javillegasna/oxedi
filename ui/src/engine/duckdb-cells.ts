@@ -45,14 +45,20 @@ const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8A
 const isObject = (value: unknown): value is { readonly [key: string]: unknown } => typeof value === 'object' && value !== null;
 const isIterable = (value: unknown): value is Iterable<unknown> => isObject(value) && Symbol.iterator in value;
 
+// Arrow reads a decimal as its BigNum, marked with this symbol, whose text is the unscaled integer.
+const ARROW_BIG_NUM = Symbol.for('isArrowBigNum');
+const isBigNum = (value: unknown): value is object => isObject(value) && ARROW_BIG_NUM in value;
+
 const asNumber = checked(isNumber, 'a number');
+const asBigNum = checked(isBigNum, "Arrow's decimal");
 const asList = checked(isIterable, 'an iterable list');
 const asStruct = checked(isObject, 'an object of fields');
 
 // Arrow's decimal is its unscaled integer; the point goes `scale` digits from the right.
 function decimalText(value: unknown, field: ArrowField): string {
   const scale = field.type.scale ?? 0;
-  const digits = String(value);
+  const digits = String(asBigNum(value, field));
+  if (!/^-?\d+$/.test(digits)) throw new CellError(field.name, field.type, "holds a decimal whose text is not Arrow's unscaled integer");
   const sign = digits.startsWith('-') ? '-' : '';
   const whole = digits.slice(sign.length).padStart(scale + 1, '0');
   return scale === 0 ? `${sign}${whole}` : `${sign}${whole.slice(0, -scale)}.${whole.slice(-scale)}`;

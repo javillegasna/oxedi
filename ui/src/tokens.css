@@ -1,58 +1,79 @@
-/* Design tokens of the oxedi UI. Every colour is written once as light-dark(light, dark): the
-   used value follows the `color-scheme` of the element that reads it, so a subtree with its own
-   data-theme gets its own theme and no value is repeated for the OS preference. Without a
-   data-theme the scheme follows the OS (`light dark`); data-theme="light" or "dark" forces one.
-   `:root` serves a page and `:host` serves the <oxedi-viewer> shadow tree, which a document
-   selector cannot reach; `:host([data-theme])` is the host's own attribute. The dark values come
-   from the dark Material-style export, using its table of tonal containers (its prose names a
-   different background). tools/tokens/check_tokens.py checks the contrast of the pairs. */
+/* Design tokens of the oxedi UI. A colour is light-dark(light, dark) and follows the element's
+   color-scheme: the OS, the page's for a shadow host, or data-theme on it or an ancestor. */
+:root {
+  color-scheme: light dark;
+}
+
 :root,
 :host {
-  color-scheme: light dark;
 
-  /* Surfaces: page, panel, raised or alternate row. */
-  --ox-surface: light-dark(#f7f8fc, #11131a);
-  --ox-surface-1: light-dark(#ffffff, #191b23);
-  --ox-surface-2: light-dark(#eceef5, #1d1f27);
+  /* Surfaces: page, panel, raised or alternate row, and the sunken side column. */
+  --ox-surface: light-dark(#f6f5fb, #11131a);
+  --ox-surface-1: light-dark(#ffffff, #171921);
+  --ox-surface-2: light-dark(#eceefb, #22252f);
+  --ox-surface-sunk: light-dark(#efeef6, #0c0d13);
 
-  /* Borders. --ox-line is decorative (dividers) and has no contrast minimum; --ox-line-strong
-     marks controls and needs 3:1. */
-  --ox-line: light-dark(#d4d7e2, #424754);
-  --ox-line-strong: light-dark(#6f7485, #8c909f);
+  /* Borders. --ox-line is decorative and has no contrast minimum; --ox-line-strong marks
+     controls and needs 3:1. */
+  --ox-line: light-dark(#d6d8e4, #2f333f);
+  --ox-line-strong: light-dark(#727785, #8c909f);
 
-  /* Text. --ox-text-faint is for placeholders and disabled text, so it needs 3:1, not 4.5:1. */
-  --ox-text: light-dark(#191b23, #e2e2ec);
+  /* Text. Every level, --ox-text-faint included, needs 4.5:1 on every surface. */
+  --ox-text: light-dark(#131b2e, #e2e2ec);
   --ox-text-muted: light-dark(#424754, #c2c6d6);
-  --ox-text-faint: light-dark(#5f6475, #8c909f);
+  --ox-text-faint: light-dark(#5b606e, #959aa9);
 
   /* Accent: links, selected controls, the focus ring. */
-  --ox-accent: light-dark(#1a56c4, #adc6ff);
+  --ox-accent: light-dark(#0058be, #adc6ff);
   --ox-on-accent: light-dark(#ffffff, #002e6a);
-  --ox-focus-ring: light-dark(#1a56c4, #adc6ff);
-  /* Highlight of the current line and the search match background (a tint of the accent). */
+  --ox-focus-ring: var(--ox-accent);
+  /* Pressed control and search match background (a tint of the accent). */
   --ox-mark: color-mix(in srgb, var(--ox-accent) 25%, transparent);
 
-  /* Semantic colours: the foreground and the background it sits on. */
-  --ox-ok: light-dark(#006b4a, #4edea3);
-  --ox-ok-bg: light-dark(#d8f4e7, #0f2e25);
-  --ox-info: light-dark(#00657c, #4cd7f6);
-  --ox-info-bg: light-dark(#d4f0f8, #0b2d36);
-  --ox-warn: light-dark(#8a5000, #f59e0b);
+  /* Semantic colours: the foreground and the background it sits on. --ox-adjusted-bg is also
+     the selected row. */
+  --ox-ok: light-dark(#007a52, #4edea3);
+  --ox-ok-bg: light-dark(#d1fae5, #0f2e25);
+  --ox-info: light-dark(#075985, #4cd7f6);
+  --ox-info-bg: light-dark(#e0f2fe, #0b2d36);
+  --ox-warn: light-dark(#8a5000, #f5a524);
   --ox-warn-bg: light-dark(#fcebc6, #33260a);
   --ox-error: light-dark(#ba1a1a, #ffb4ab);
-  --ox-error-bg: light-dark(#ffdad6, #93000a);
+  --ox-error-bg: light-dark(#ffdad6, #4a1512);
+  --ox-adjusted: var(--ox-accent);
+  --ox-adjusted-bg: color-mix(in srgb, var(--ox-accent) 12%, transparent);
+  --ox-neutral: var(--ox-text-muted);
+  --ox-neutral-bg: var(--ox-surface-2);
 
-  /* Typography: Geist and JetBrains Mono when the host loads them, system fonts otherwise; the
-     package never loads a font (the viewer's policy forbids other origins). */
-  --ox-font-sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --ox-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Syntax of raw X12: segment id, delimiter, code, number, date and free text. */
+  --ox-syn-seg: light-dark(#0058be, #adc6ff);
+  --ox-syn-delim: light-dark(#5b606e, #9da1b0);
+  --ox-syn-code: light-dark(#7b3a98, #dcb0f5);
+  --ox-syn-num: light-dark(#00695f, #6fdccb);
+  --ox-syn-date: light-dark(#a1324f, #f6a6bb);
+  --ox-syn-text: light-dark(#131b2e, #e2e2ec);
+
+  /* Nesting levels by depth: ISA, GS, ST, loop depth 1 to 3, deeper. Always shown with a shape
+     and a label as well. */
+  --ox-lv-interchange: light-dark(#454c5e, #b9bfce);
+  --ox-lv-group: light-dark(#00696a, #4fd1c5);
+  --ox-lv-transaction: light-dark(#0058be, #adc6ff);
+  --ox-lv-1: light-dark(#6b3cc0, #c9aaff);
+  --ox-lv-2: light-dark(#b0185e, #ff8cc0);
+  --ox-lv-3: light-dark(#4a6e00, #b4d86a);
+  --ox-lv-deep: light-dark(#8b4513, #f2a67a);
+
+  /* Typography: named fonts are used when installed; the package never loads a font (the
+     viewer's policy forbids other origins). */
+  --ox-font-sans: Inter, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, "Noto Sans", Cantarell, sans-serif;
+  --ox-font-mono: "JetBrains Mono", "Berkeley Mono", "SF Mono", "Cascadia Code", ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
   --ox-text-xs: 11px;
   --ox-text-sm: 12px;
   --ox-text-md: 13px;
   --ox-text-lg: 14px;
 
   --ox-radius-sm: 2px;
-  --ox-radius-md: 6px;
+  --ox-radius-md: 4px;
   --ox-radius-lg: 8px;
   --ox-radius-full: 999px;
 
@@ -61,13 +82,12 @@
   --ox-space-2: 8px;
   --ox-space-3: 12px;
   --ox-space-4: 16px;
-  --ox-space-5: 20px;
   --ox-space-6: 24px;
 
-  /* Height of a table row. */
-  --ox-row-h: 28px;
+  /* Height of a tree or list row. */
+  --ox-row-h: 24px;
   /* Line height of dense monospace lists, such as the segment text. */
-  --ox-row-h-dense: 22px;
+  --ox-row-h-dense: 21px;
 }
 
 [data-theme="light"],

@@ -28,10 +28,11 @@ export const Gallery: StoryObj = {
     <ox-status-pill tone="info">Reading</ox-status-pill>
     <ox-status-pill tone="warn">3 warnings</ox-status-pill>
     <ox-status-pill tone="error">Failed</ox-status-pill>
+    <ox-status-pill tone="adjusted">Adjusted</ox-status-pill>
   `,
   play: async ({ canvasElement }) => {
     await expectThemes(canvasElement, ['light', 'dark']);
-    await expect(canvasElement.querySelectorAll('ox-status-pill')).toHaveLength(10);
+    await expect(canvasElement.querySelectorAll('ox-status-pill')).toHaveLength(12);
   },
 };
 

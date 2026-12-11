@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, nothing } from 'lit';
-import { expect, spyOn, userEvent } from 'storybook/test';
-import { OxButton } from './ox-button.ts';
-import type { OxButtonSize, OxButtonVariant } from './ox-button.ts';
+import { expect, userEvent } from 'storybook/test';
+import './ox-button.ts';
+import type { OxButton, OxButtonSize, OxButtonVariant } from './ox-button.ts';
 import { expectThemes, resolved } from '../../../.storybook/themes.ts';
+import { part, rendered as shown, withErrors } from '../../../.storybook/stories.ts';
 
 const meta: Meta = {
   title: 'ox-button',
@@ -19,16 +20,8 @@ const svg = (path: string) =>
 const icon = svg('M8 11V2M4.5 5.5L8 2l3.5 3.5M2.5 10v3.5h11V10');
 
 async function rendered(canvasElement: HTMLElement, at = 0): Promise<[OxButton, HTMLButtonElement]> {
-  const host = canvasElement.querySelectorAll('ox-button')[at];
-  if (!(host instanceof OxButton)) {
-    throw new Error(`the story rendered no <ox-button> number ${at + 1} in its canvas`);
-  }
-  await host.updateComplete;
-  const inner = host.shadowRoot?.querySelector('button');
-  if (!(inner instanceof HTMLButtonElement)) {
-    throw new Error('the <ox-button> rendered no native <button> in its shadow root');
-  }
-  return [host, inner];
+  const host = await shown(canvasElement, 'ox-button', at);
+  return [host, part(host, 'button', HTMLButtonElement)];
 }
 
 function must<T>(value: T | null, what: string): T {
@@ -159,9 +152,8 @@ export const Toggle: StoryObj = {
 // the accessibility check would fail; the label names it and becomes its tooltip.
 export const IconOnly: StoryObj = {
   render: () => html``,
-  play: async ({ canvasElement }) => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
+  play: ({ canvasElement }) =>
+    withErrors(async (errors) => {
       const host = Object.assign(document.createElement('ox-button'), { variant: 'quiet', size: 'xs' });
       host.innerHTML = '<svg slot="icon" aria-hidden="true" width="13" height="13"></svg>';
       canvasElement.append(host);
@@ -174,10 +166,7 @@ export const IconOnly: StoryObj = {
       const box = inner.getBoundingClientRect();
       await expect([box.width, box.height]).toEqual([24, 24]);
       await expect(errors).toHaveBeenCalledTimes(1);
-    } finally {
-      errors.mockRestore();
-    }
-  },
+    }),
 };
 
 export const Form: StoryObj = {
@@ -263,7 +252,7 @@ export const LongLabelInNarrowBox: StoryObj = {
   </div>`,
   play: async ({ canvasElement }) => {
     const [host, inner] = await rendered(canvasElement);
-    const label = must(inner.querySelector('[part="label"]'), 'label part');
+    const label = part(host, 'label', HTMLElement);
     await expect(host.getBoundingClientRect().width).toBeLessThanOrEqual(140);
     await expect(label.scrollWidth).toBeGreaterThan(label.clientWidth);
     await expect(host.textContent?.trim()).toBe('Show the loops that hold segment 13,388');

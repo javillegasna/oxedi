@@ -3,10 +3,12 @@ import type { SVGTemplateResult, TemplateResult } from 'lit';
 import styles from './ox-alert.css?inline';
 import { toneStyles } from '../tone.ts';
 import type { Tone } from '../tone.ts';
+import { MissingInput, oneOf, visuallyHidden } from '../checks.ts';
+import '../ox-status-pill/ox-status-pill.ts';
 
-const TONES = ['error', 'warn'] as const satisfies readonly Tone[];
+const SEVERITIES = ['error', 'warn'] as const satisfies readonly Tone[];
 const VARIANTS = ['card', 'tinted'] as const;
-export type AlertTone = (typeof TONES)[number];
+export type AlertTone = (typeof SEVERITIES)[number];
 export type AlertVariant = (typeof VARIANTS)[number];
 
 // The word and the shape say the severity without colour: an octagon for an error, a triangle
@@ -22,10 +24,6 @@ const SEVERITY: Record<AlertTone, { word: string; shape: SVGTemplateResult }> = 
   },
 };
 
-function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
-  return allowed.find((item) => item === value) ?? fallback;
-}
-
 /**
  * A problem to read now, as a card with its severity; a live region with `role="alert"` unless the author sets another.
  *
@@ -36,7 +34,7 @@ function oneOf<T extends string>(value: string, allowed: readonly T[], fallback:
  * @slot raw - The raw segment in a sunken box; its underline can use `--ox-alert-severity`.
  * @csspart alert - The card.
  * @csspart mark - The severity's shape.
- * @csspart severity - The severity's word.
+ * @csspart severity - The `ox-status-pill` with the severity's word; its `--ox-status-pill-*` variables restyle it.
  * @csspart heading - The line with the severity's word and the title.
  * @csspart message - The box around the message.
  */
@@ -46,14 +44,16 @@ export class OxAlert extends LitElement {
     variant: { reflect: true },
   };
 
-  static override styles = [toneStyles, unsafeCSS(styles)];
+  static override styles = [toneStyles, visuallyHidden, unsafeCSS(styles)];
 
   /** Any value other than these becomes `'error'`. */
   declare tone: AlertTone;
   /** `'card'` on a panel, `'tinted'` in the severity's background; any other value becomes `'card'`. */
   declare variant: AlertVariant;
 
-  private reportedUntitled = false;
+  private readonly untitled = new MissingInput(
+    '<ox-alert> has no title: add one line naming the problem, as <span slot="title">Unreadable file</span>',
+  );
 
   constructor() {
     super();
@@ -72,16 +72,12 @@ export class OxAlert extends LitElement {
 
   // Runs before render, so the reflected attributes carry the checked values.
   protected override willUpdate(): void {
-    this.tone = oneOf(this.tone, TONES, 'error');
+    this.tone = oneOf(this.tone, SEVERITIES, 'error');
     this.variant = oneOf(this.variant, VARIANTS, 'card');
   }
 
   protected override updated(): void {
-    const untitled = this.querySelector(':scope > [slot="title"]') === null;
-    if (untitled && !this.reportedUntitled) {
-      console.error('<ox-alert> has no title: add one line naming the problem, as <span slot="title">');
-    }
-    this.reportedUntitled = untitled;
+    this.untitled.check(this.querySelector(':scope > [slot="title"]') === null);
   }
 
   override render(): TemplateResult {
@@ -89,7 +85,7 @@ export class OxAlert extends LitElement {
     return html`<div part="alert">
       <svg part="mark" viewBox="0 0 16 16" aria-hidden="true">${shape}</svg>
       <div part="heading">
-        <span part="severity">${word}<span class="hidden">: </span></span
+        <ox-status-pill part="severity" tone=${this.tone}>${word}<span class="visually-hidden">: </span></ox-status-pill
         ><slot name="title" @slotchange=${() => this.requestUpdate()}></slot>
       </div>
       <slot name="action"></slot>

@@ -18,7 +18,8 @@
   background: var(--ox-surface);
   box-shadow: inset 0 -1px 0 var(--ox-line);
 }
-/* At narrow widths the tabs scroll sideways instead of wrapping away from the ink. */
+/* At narrow widths the tabs scroll sideways and fade out where they hide one; the mask's colour
+   counts only for its opacity, and the scroll padding keeps a focused tab clear of the fade. */
 [part='tablist'] {
   position: relative;
   display: flex;
@@ -28,6 +29,22 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-padding-inline: var(--ox-space-6);
+}
+[part='tablist']:is(.more-left, .more-right) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--ox-text) var(--ox-tabs-fade-left, 0px),
+    var(--ox-text) calc(100% - var(--ox-tabs-fade-right, 0px)),
+    transparent
+  );
+}
+[part='tablist'].more-left {
+  --ox-tabs-fade-left: var(--ox-space-6);
+}
+[part='tablist'].more-right {
+  --ox-tabs-fade-right: var(--ox-space-6);
 }
 ::slotted([slot='end']) {
   flex: none;
@@ -51,7 +68,8 @@
   }
 }
 
-/* Forced colours drop shadows and backgrounds: the line becomes a border and the ink keeps its fill. */
+/* Forced colours drop shadows and backgrounds: the line becomes a border and the ink keeps its fill;
+   the fade would dim the system's text colour, so a hidden tab shows only by its cut edge. */
 @media (forced-colors: active) {
   [part='bar'] {
     border-bottom: 1px solid CanvasText;
@@ -59,5 +77,8 @@
   [part='ink'] {
     background: Highlight;
     forced-color-adjust: none;
+  }
+  [part='tablist']:is(.more-left, .more-right) {
+    mask-image: none;
   }
 }

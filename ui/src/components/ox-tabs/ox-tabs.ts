@@ -80,6 +80,9 @@ function reportUnnamed(tab: OxTab): void {
   }
 }
 
+// Pixels per line of a wheel that reports lines, as Firefox's does.
+const LINE = 16;
+
 const STEPS = new Map<string, (at: number, count: number) => number>([
   ['ArrowRight', (at, count) => (at + 1) % count],
   ['ArrowLeft', (at, count) => (at - 1 + count) % count],
@@ -94,7 +97,8 @@ const STEPS = new Map<string, (at: number, count: number) => number>([
  * @slot end - Controls at the end of the bar, such as a search button.
  * @slot - The `ox-tab-panel` elements.
  * @csspart bar - The row of the tablist and the end slot.
- * @csspart tablist - The row that holds the tabs; it scrolls sideways when they do not fit.
+ * @csspart tablist - The row that holds the tabs; when they do not fit it scrolls sideways, also with
+ *   a vertical wheel, and fades out on each side that hides a tab.
  * @csspart ink - The line under the selected tab.
  * @fires oxedi-tab-change - The user selected another tab; `detail.tab` is its `name`.
  */
@@ -112,6 +116,7 @@ export class OxTabs extends LitElement {
   private inkTab: OxTab | undefined;
   private inkWasUnder: OxTab | undefined;
   private readonly resizes = new ResizeObserver(() => this.placeInk());
+  private readonly wheel = { handleEvent: (event: WheelEvent) => scrollSideways(event), passive: false };
 
   // Only the children's own changes rewire: a change inside a panel has another target.
   private readonly observer = new MutationObserver((records) => {
@@ -157,7 +162,7 @@ export class OxTabs extends LitElement {
   // ids stay in the light DOM, where `aria-controls` and `aria-labelledby` resolve.
   override render(): TemplateResult {
     return html`<div part="bar">
-        <div part="tablist" role="tablist" aria-label=${this.label}>
+        <div part="tablist" role="tablist" aria-label=${this.label} @wheel=${this.wheel} @scroll=${this.fade}>
           <slot name="tab"></slot><span part="ink" aria-hidden="true"></span>
         </div>
         <slot name="end"></slot>
@@ -211,6 +216,7 @@ export class OxTabs extends LitElement {
     const list = this.shadowRoot?.querySelector('[part="tablist"]');
     const ink = this.shadowRoot?.querySelector<HTMLElement>('[part="ink"]');
     if (!list || !ink) return;
+    this.fade();
     ink.hidden = this.inkTab === undefined;
     if (this.inkTab === undefined) return;
     const box = this.inkTab.getBoundingClientRect();
@@ -220,6 +226,14 @@ export class OxTabs extends LitElement {
     ink.style.setProperty('--ox-tabs-ink-w', `${box.width}px`);
     this.inkWasUnder = this.inkTab;
   }
+
+  // The side that hides a tab fades out; the class names are physical, as the arrow keys are.
+  private readonly fade = (): void => {
+    const list = this.shadowRoot?.querySelector('[part="tablist"]');
+    if (!list) return;
+    list.classList.toggle('more-left', list.scrollLeft > 0);
+    list.classList.toggle('more-right', list.scrollLeft + list.clientWidth < list.scrollWidth - 1);
+  };
 
   private choose(tab: OxTab | undefined): void {
     const before = this.shown;
@@ -256,6 +270,15 @@ function wireTab(tab: OxTab, selected: boolean, panel: OxTabPanel | undefined): 
   tab.tabIndex = selected ? 0 : -1;
   put(tab, 'aria-disabled', tab.disabled ? 'true' : undefined);
   put(tab, 'aria-controls', panel?.id);
+}
+
+// A wheel that only turns vertically scrolls the tabs sideways, and leaves the page alone at an end.
+function scrollSideways(event: WheelEvent): void {
+  const list = event.currentTarget;
+  if (!(list instanceof HTMLElement) || event.deltaX !== 0) return;
+  const before = list.scrollLeft;
+  list.scrollLeft += event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : event.deltaY * LINE;
+  if (list.scrollLeft !== before) event.preventDefault();
 }
 
 function wirePanel(panel: OxTabPanel, shown: boolean, tab: OxTab | undefined): void {

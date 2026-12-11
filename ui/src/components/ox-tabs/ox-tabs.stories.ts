@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, nothing } from 'lit';
-import { expect, spyOn, userEvent } from 'storybook/test';
-import { OxTab, OxTabPanel, OxTabs } from './ox-tabs.ts';
+import { expect, userEvent } from 'storybook/test';
+import { OxTab, OxTabPanel } from './ox-tabs.ts';
+import type { OxTabs } from './ox-tabs.ts';
 import '../ox-badge/ox-badge.ts';
 import '../ox-button/ox-button.ts';
 import { expectThemes, resolved } from '../../../.storybook/themes.ts';
+import { part as shadowPart, rendered as shown, withErrors } from '../../../.storybook/stories.ts';
 
 const meta: Meta = { title: 'ox-tabs', component: 'ox-tabs' };
 
@@ -26,7 +28,8 @@ const ROWS: readonly Row[] = [
   { selected: 'sql', disabled: ['text'], end: false },
 ];
 
-const counts = html`<ox-badge tone="error" count="20"></ox-badge><ox-badge tone="warn" count="20"></ox-badge>`;
+const counts = html`<ox-badge variant="filled" tone="error" count="20" unit="errors"></ox-badge
+  ><ox-badge variant="filled" tone="warn" count="3" unit="warnings"></ox-badge>`;
 
 const tabs = ({ selected, disabled, end }: Row) => html`<ox-tabs selected=${selected}>
   ${VIEWS.map(
@@ -43,21 +46,11 @@ const tabs = ({ selected, disabled, end }: Row) => html`<ox-tabs selected=${sele
 const views = () => tabs({ selected: 'loops', disabled: ['diagnostics'], end: false });
 
 async function rendered(canvas: HTMLElement, at = 0): Promise<[OxTabs, OxTab[], OxTabPanel[]]> {
-  const host = canvas.querySelectorAll('ox-tabs')[at];
-  if (!(host instanceof OxTabs)) {
-    throw new Error(`the story rendered no <ox-tabs> number ${at + 1} in its canvas`);
-  }
-  await host.updateComplete;
+  const host = await shown(canvas, 'ox-tabs', at);
   return [host, [...host.querySelectorAll('ox-tab')], [...host.querySelectorAll('ox-tab-panel')]];
 }
 
-function part(host: OxTabs, name: string): HTMLElement {
-  const found = host.shadowRoot?.querySelector<HTMLElement>(`[part="${name}"]`);
-  if (!found) {
-    throw new Error(`the <ox-tabs> rendered no ${name} part`);
-  }
-  return found;
-}
+const part = (host: OxTabs, name: string) => shadowPart(host, name, HTMLElement);
 
 function changes(canvas: HTMLElement): string[] {
   const seen: string[] = [];
@@ -233,31 +226,51 @@ export const FocusRing: StoryObj = {
   },
 };
 
-// In a narrow box the tabs stay on one row and scroll; the keyboard brings the chosen tab into view.
+// Whether the left and the right edge of the tablist fade out.
+const fades = (list: HTMLElement) => [list.classList.contains('more-left'), list.classList.contains('more-right')];
+
+// In a narrow box the tabs stay on one row and scroll, faded where a tab is hidden; a vertical wheel
+// scrolls them sideways and the keyboard brings the chosen tab into view.
 export const Narrow: StoryObj = {
+  parameters: { themes: 'both' },
   render: () => html`<div style="width: 180px">${views()}</div>`,
   play: async ({ canvasElement }) => {
+    await expectThemes(canvasElement, ['light', 'dark']);
     const [host, all] = await rendered(canvasElement);
     const list = part(host, 'tablist');
+    const height = host.getBoundingClientRect().height;
     await expect(host.getBoundingClientRect().width).toBeLessThanOrEqual(180);
     await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
     await expect(new Set(all.map((tab) => tab.getBoundingClientRect().top)).size).toBe(1);
+    await frames();
+    await expect(fades(list)).toEqual([false, true]);
+    await expect(getComputedStyle(list).maskImage).toContain('linear-gradient');
+    const wheel = new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true });
+    list.dispatchEvent(wheel);
+    await frames();
+    await expect([list.scrollLeft, wheel.defaultPrevented]).toEqual([40, true]);
+    await expect(fades(list)).toEqual([true, true]);
+    await expect(host.getBoundingClientRect().height).toBe(height);
     all[0]?.focus();
     await userEvent.keyboard('{End}');
     await expect(list.scrollLeft).toBeGreaterThan(0);
     const [shown, seen] = [all[3]?.getBoundingClientRect(), list.getBoundingClientRect()];
     await expect((shown?.right ?? Infinity) <= seen.right + 0.5).toBe(true);
     await expectInkUnder(host, all[3]);
+    await frames();
+    await expect(fades(list)).toEqual([true, false]);
+    const atEnd = new WheelEvent('wheel', { deltaY: 40, bubbles: true, cancelable: true });
+    list.dispatchEvent(atEnd);
+    await expect(atEnd.defaultPrevented).toBe(false);
   },
 };
 
 // A tab without a name cannot be selected: the component says so once on the console.
 export const Unnamed: StoryObj = {
   render: () => html``,
-  play: async ({ canvasElement }) => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
-      const host = new OxTabs();
+  play: ({ canvasElement }) =>
+    withErrors(async (errors) => {
+      const host = document.createElement('ox-tabs');
       host.append(Object.assign(new OxTab(), { slot: 'tab', textContent: 'Loops' }), new OxTabPanel());
       canvasElement.append(host);
       await host.updateComplete;
@@ -265,8 +278,5 @@ export const Unnamed: StoryObj = {
       await expect(errors).toHaveBeenCalledWith(expect.stringContaining('<ox-tab> has no name'));
       await expect(errors).toHaveBeenCalledTimes(1);
       await expectShown(host, '');
-    } finally {
-      errors.mockRestore();
-    }
-  },
+    }),
 };

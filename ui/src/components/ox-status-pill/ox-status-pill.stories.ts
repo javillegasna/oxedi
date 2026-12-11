@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
-import { expect, spyOn } from 'storybook/test';
-import { OxStatusPill } from './ox-status-pill.ts';
+import { expect } from 'storybook/test';
+import './ox-status-pill.ts';
+import type { OxStatusPill } from './ox-status-pill.ts';
 import type { Tone } from '../tone.ts';
 import { expectThemes } from '../../../.storybook/themes.ts';
+import { part, rendered as shown, withErrors } from '../../../.storybook/stories.ts';
 
 const meta: Meta = {
   title: 'ox-status-pill',
@@ -13,16 +15,8 @@ const meta: Meta = {
 export default meta;
 
 async function rendered(canvasElement: HTMLElement, at = 0): Promise<[OxStatusPill, HTMLElement]> {
-  const host = canvasElement.querySelectorAll('ox-status-pill')[at];
-  if (!(host instanceof OxStatusPill)) {
-    throw new Error(`the story rendered no <ox-status-pill> number ${at + 1} in its canvas`);
-  }
-  await host.updateComplete;
-  const pill = host.shadowRoot?.querySelector<HTMLElement>('[part="pill"]');
-  if (!pill) {
-    throw new Error('the <ox-status-pill> rendered no pill part in its shadow root');
-  }
-  return [host, pill];
+  const host = await shown(canvasElement, 'ox-status-pill', at);
+  return [host, part(host, 'pill', HTMLElement)];
 }
 
 const WORDS: readonly [Tone, string][] = [
@@ -109,9 +103,8 @@ export const PageOverride: StoryObj = {
 // A pill with no text says nothing: the component reports it once, until text arrives.
 export const MissingText: StoryObj = {
   render: () => html``,
-  play: async ({ canvasElement }) => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
+  play: ({ canvasElement }) =>
+    withErrors(async (errors) => {
       canvasElement.append(Object.assign(document.createElement('ox-status-pill'), { tone: 'error' }));
       const [host] = await rendered(canvasElement);
       await expect(errors).toHaveBeenCalledWith(expect.stringContaining('has no text: put the state in it'));
@@ -119,10 +112,7 @@ export const MissingText: StoryObj = {
       await new Promise(requestAnimationFrame);
       await host.updateComplete;
       await expect(errors).toHaveBeenCalledTimes(1);
-    } finally {
-      errors.mockRestore();
-    }
-  },
+    }),
 };
 
 export const LongTextInNarrowBox: StoryObj = {

@@ -30,13 +30,6 @@
   color: var(--ox-badge-fg);
   font-weight: var(--ox-badge-weight);
 }
-:host([variant='filled']) [part='unit'] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
 
 /* Forced colours drop the fill, so a transparent outline turns into the badge's edge. */
 @media (forced-colors: active) {

@@ -1,5 +1,5 @@
-/* The tone gives the severity's colour; the variant sets the card's fill and edge from it. Slotted
-   content inherits --ox-alert-severity, for the underline of a faulty element. */
+/* The tone gives the severity's colour to the edge, the shape and the pill's word; slotted content
+   inherits --ox-alert-severity too, for the underline of a faulty element. */
 :host {
   --ox-alert-severity: var(--ox-tone-fg);
   --ox-alert-bg: var(--ox-surface-1);
@@ -63,22 +63,7 @@
   font-weight: var(--ox-weight-strong);
 }
 [part='severity'] {
-  display: inline-flex;
-  align-items: center;
-  min-height: calc(var(--ox-space-4) + var(--ox-space-1));
-  padding: 0 var(--ox-space-2);
-  border-radius: var(--ox-radius-full);
-  background: var(--ox-tone-bg);
-  color: var(--ox-alert-severity);
-  font-size: var(--ox-text-xs);
-}
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  --ox-status-pill-fg: var(--ox-alert-severity);
 }
 ::slotted([slot='action']) {
   grid-column: 3;
@@ -107,12 +92,9 @@
   text-overflow: ellipsis;
 }
 
-/* Under forced colours the edge and the word keep a visible line of their own. */
+/* Under forced colours the edge keeps a visible line; the pill draws its own box. */
 @media (forced-colors: active) {
   [part='alert']::before {
     background: CanvasText;
-  }
-  [part='severity'] {
-    outline: 1px solid CanvasText;
   }
 }

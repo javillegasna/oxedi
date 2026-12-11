@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html, nothing } from 'lit';
-import { expect, spyOn } from 'storybook/test';
+import { expect } from 'storybook/test';
 import './ox-alert.ts';
 import type { AlertTone, AlertVariant, OxAlert } from './ox-alert.ts';
 import '../ox-button/ox-button.ts';
 import { expectThemes } from '../../../.storybook/themes.ts';
+import { part as shadowPart, withErrors } from '../../../.storybook/stories.ts';
 
 const meta: Meta = {
   title: 'ox-alert',
@@ -22,13 +23,7 @@ async function alerts(canvasElement: HTMLElement): Promise<[OxAlert, ...OxAlert[
   return [first, ...rest];
 }
 
-function part(host: OxAlert, name: string): Element {
-  const found = host.shadowRoot?.querySelector(`[part="${name}"]`);
-  if (!found) {
-    throw new Error(`the <ox-alert> rendered no ${name} part`);
-  }
-  return found;
-}
+const part = (host: Element, name: string) => shadowPart(host, name, Element);
 
 const style = (element: Element, property: 'color' | 'backgroundColor' | 'borderTopColor', pseudo?: string) =>
   getComputedStyle(element, pseudo)[property];
@@ -102,11 +97,11 @@ export const Gallery: StoryObj = {
     if (!error || !warn || !tinted) {
       throw new Error('the gallery rendered fewer than three alerts in its first panel');
     }
-    // The edge, the shape and the word share the tone's colour, and the tints differ by variant.
+    // The edge, the shape and the pill's word share the tone's colour, and the tints differ by variant.
     const severity = (host: OxAlert) => [
       style(part(host, 'alert'), 'backgroundColor', '::before'),
       getComputedStyle(part(host, 'mark')).stroke,
-      style(part(host, 'severity'), 'color'),
+      style(part(part(host, 'severity'), 'pill'), 'color'),
     ];
     await expect(new Set(severity(error)).size).toBe(1);
     await expect(severity(warn)).not.toEqual(severity(error));
@@ -121,6 +116,11 @@ export const SeverityWithoutColour: StoryObj = {
     const found = await alerts(canvasElement);
     const words = found.map((host) => part(host, 'severity').textContent);
     await expect(words).toEqual(['Error: ', 'Warning: ']);
+    const pills = found.map((host) => part(host, 'severity'));
+    await expect(pills.map((pill) => [pill.localName, pill.getAttribute('tone')])).toEqual([
+      ['ox-status-pill', 'error'],
+      ['ox-status-pill', 'warn'],
+    ]);
     const shapes = found.map((host) => part(host, 'mark').querySelector('path')?.getAttribute('d'));
     await expect(new Set(shapes).size).toBe(2);
     await expect(found.map((host) => part(host, 'mark').getAttribute('aria-hidden'))).toEqual(['true', 'true']);
@@ -187,9 +187,8 @@ export const Role: StoryObj = {
 // Without a title the alert says so on the console, once, and stops when one is slotted.
 export const MissingTitle: StoryObj = {
   render: () => html``,
-  play: async ({ canvasElement }) => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined);
-    try {
+  play: ({ canvasElement }) =>
+    withErrors(async (errors) => {
       const host = document.createElement('ox-alert');
       host.textContent = 'The file could not be read.';
       canvasElement.append(host);
@@ -202,8 +201,5 @@ export const MissingTitle: StoryObj = {
       host.tone = 'warn';
       await host.updateComplete;
       await expect(errors).toHaveBeenCalledTimes(1);
-    } finally {
-      errors.mockRestore();
-    }
-  },
+    }),
 };

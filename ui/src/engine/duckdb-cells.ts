@@ -30,11 +30,11 @@ export class CellError extends Error {
   }
 }
 
-const typed =
-  <T extends Cell>(guard: (value: unknown) => value is T) =>
+const checked =
+  <T>(guard: (value: unknown) => value is T, expected: string) =>
   (value: unknown, field: ArrowField): T => {
     if (guard(value)) return value;
-    throw new CellError(field.name, field.type, `holds a ${typeof value} the engine did not expect`);
+    throw new CellError(field.name, field.type, `holds a ${typeof value} where ${expected} was expected`);
   };
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';
@@ -42,6 +42,12 @@ const isInteger = (value: unknown): value is number | bigint => isNumber(value) 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
+const isObject = (value: unknown): value is { readonly [key: string]: unknown } => typeof value === 'object' && value !== null;
+const isIterable = (value: unknown): value is Iterable<unknown> => isObject(value) && Symbol.iterator in value;
+
+const asNumber = checked(isNumber, 'a number');
+const asList = checked(isIterable, 'an iterable list');
+const asStruct = checked(isObject, 'an object of fields');
 
 // Arrow's decimal is its unscaled integer; the point goes `scale` digits from the right.
 function decimalText(value: unknown, field: ArrowField): string {
@@ -53,18 +59,16 @@ function decimalText(value: unknown, field: ArrowField): string {
 }
 
 const dateText = (value: unknown, field: ArrowField): string =>
-  new Date(typed(isNumber)(value, field)).toISOString().slice(0, 10);
+  new Date(asNumber(value, field)).toISOString().slice(0, 10);
 
 function listCells(value: unknown, field: ArrowField): readonly Cell[] {
   const [item] = field.type.children ?? [];
-  if (item === undefined || typeof value !== 'object' || value === null || !(Symbol.iterator in value)) {
-    throw new CellError(field.name, field.type, 'is not a list of one item type');
-  }
-  return Array.from(value as Iterable<unknown>, (entry) => cellOf(entry, item));
+  if (item === undefined) throw new CellError(field.name, field.type, 'is not a list of one item type');
+  return Array.from(asList(value, field), (entry) => cellOf(entry, item));
 }
 
 function structCells(value: unknown, field: ArrowField): { readonly [field: string]: Cell } {
-  const row = Object(value) as Record<string, unknown>;
+  const row = asStruct(value, field);
   return Object.fromEntries((field.type.children ?? []).map((child) => [child.name, cellOf(row[child.name], child)]));
 }
 
@@ -76,11 +80,11 @@ function dictionaryCell(value: unknown, field: ArrowField): Cell {
 
 const READERS = new Map<number, (value: unknown, field: ArrowField) => Cell>([
   [Type.Null, () => null],
-  [Type.Bool, typed(isBoolean)],
-  [Type.Int, typed(isInteger)],
-  [Type.Float, typed(isNumber)],
-  [Type.Utf8, typed(isText)],
-  [Type.Binary, typed(isBytes)],
+  [Type.Bool, checked(isBoolean, 'a boolean')],
+  [Type.Int, checked(isInteger, 'a number or a bigint')],
+  [Type.Float, asNumber],
+  [Type.Utf8, checked(isText, 'a string')],
+  [Type.Binary, checked(isBytes, 'a Uint8Array')],
   [Type.Decimal, decimalText],
   [Type.Date, dateText],
   [Type.List, listCells],

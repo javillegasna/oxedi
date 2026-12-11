@@ -29,8 +29,15 @@ async function loadOxedi({ db }: Booting): Promise<void> {
   }
 }
 
-const STEPS: readonly BootStep<Booting, unknown>[] = [
-  { stage: 'wasm', url: 'wasm', failure: "the engine's wasm did not load", run: ({ db, urls }) => db.instantiate(urls.wasm) },
+const STEPS: readonly BootStep<Booting, void>[] = [
+  {
+    stage: 'wasm',
+    url: 'wasm',
+    failure: "the engine's wasm did not load",
+    run: async ({ db, urls }) => {
+      await db.instantiate(urls.wasm);
+    },
+  },
   {
     stage: 'open',
     url: 'extensions',

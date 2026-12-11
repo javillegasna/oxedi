@@ -50,10 +50,10 @@ async function attempt<C extends { readonly urls: EngineUrls }, T>(step: BootSte
   }
 }
 
-/** Runs `steps` in order, then `last`, whose result it returns; each step races `broken`. */
+/** Runs `steps`, which yield nothing, in order, then `last`, whose result it returns; each races `broken`. */
 export async function runSteps<C extends { readonly urls: EngineUrls }, R>(
   context: C,
-  steps: readonly BootStep<C, unknown>[],
+  steps: readonly BootStep<C, void>[],
   last: BootStep<C, R>,
   broken: Promise<never>,
 ): Promise<R> {

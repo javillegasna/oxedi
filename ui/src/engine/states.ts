@@ -108,11 +108,12 @@ export class Lifecycle<R extends Versioned> {
     return boot;
   }
 
-  #send(event: Event<R>): Promise<unknown> {
+  // Async only for the releases: the phase moves before the first await.
+  async #send(event: Event<R>): Promise<void> {
     const before = this.#phase;
     const { phase, release } = transition(before, event);
     this.#phase = phase;
     if (phase !== before) for (const listener of this.#listeners) listener(stateOf(phase));
-    return Promise.all(release.map((running) => this.release(running)));
+    await Promise.all(release.map((running) => this.release(running)));
   }
 }

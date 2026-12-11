@@ -2,8 +2,10 @@
 import { AsyncDuckDB, VoidLogger } from '@duckdb/duckdb-wasm';
 import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm';
 import { readRows } from './duckdb-cells.ts';
-import { QueryError, reasonOf } from './port.ts';
-import type { Queries, Rows, SqlValue } from './port.ts';
+import { FileError, handleOf } from './files.ts';
+import type { FileHandle, FileRegistry } from './files.ts';
+import { QueryError, START_FIRST, reasonOf } from './port.ts';
+import type { Queries, QueryFailure, Rows, SqlValue } from './port.ts';
 import { Lifecycle } from './states.ts';
 import { EngineBootError, runSteps } from './steps.ts';
 import type { BootStep, EngineUrls } from './steps.ts';
@@ -71,6 +73,11 @@ async function boot(urls: EngineUrls): Promise<Running> {
   });
 }
 
+// DuckDB names its exception's type first; an Invalid Input Error is the engine refusing the data a
+// query reads (read_835's refusals), any other type a query that failed.
+const failureOf = (error: unknown): QueryFailure =>
+  reasonOf(error).startsWith('Invalid Input Error:') ? 'data-refused' : 'query-failed';
+
 async function query(connection: AsyncDuckDBConnection, sql: string, params: readonly SqlValue[]) {
   if (params.length === 0) return connection.query(sql);
   const statement = await connection.prepare(sql);
@@ -81,8 +88,12 @@ async function query(connection: AsyncDuckDBConnection, sql: string, params: rea
   }
 }
 
-/** DuckDB-WASM in its worker with the oxedi extension, answering the Queries port. */
-export class DuckDbEngine extends Lifecycle<Running> implements Queries {
+// A registered file's name: a fresh UUID, so a file's own name never reaches SQL or the engine.
+const FILE_SUFFIX = '.x12';
+const REPORT = 'reload the page, and report it when it persists';
+
+/** DuckDB-WASM in its worker with the oxedi extension, answering the Queries and FileRegistry ports. */
+export class DuckDbEngine extends Lifecycle<Running> implements Queries, FileRegistry {
   constructor(readonly urls: EngineUrls) {
     super(
       () => boot(urls),
@@ -91,11 +102,29 @@ export class DuckDbEngine extends Lifecycle<Running> implements Queries {
   }
 
   async run(sql: string, params: readonly SqlValue[]): Promise<Rows> {
-    const { connection } = await this.running(sql);
+    const { connection } = await this.running((phase) => new QueryError(sql, 'not-running', `the engine is ${phase}`));
     try {
       return readRows(await query(connection, sql, params));
     } catch (error) {
-      throw new QueryError(sql, `the query failed: ${reasonOf(error)}`, 'correct the query');
+      throw new QueryError(sql, failureOf(error), reasonOf(error));
     }
+  }
+
+  /** Registers `bytes` in the engine's file system, which takes them over: they read as empty after. */
+  async register(bytes: Uint8Array): Promise<FileHandle> {
+    const handle = handleOf(`${crypto.randomUUID()}${FILE_SUFFIX}`);
+    await this.#onFiles('the file was not registered with the engine', (db) => db.registerFileBuffer(handle, bytes));
+    return handle;
+  }
+
+  async release(handle: FileHandle): Promise<void> {
+    await this.#onFiles('the file was not released from the engine', (db) => db.dropFile(handle));
+  }
+
+  async #onFiles(what: string, work: (db: AsyncDuckDB) => Promise<unknown>): Promise<void> {
+    const { db } = await this.running((phase) => new FileError(what, `the engine is ${phase}`, START_FIRST));
+    await work(db).catch((error: unknown) => {
+      throw new FileError(what, reasonOf(error), REPORT);
+    });
   }
 }

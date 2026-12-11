@@ -1,5 +1,4 @@
 // The engine's lifecycle as one state machine: each state carries its data, transition() moves it.
-import { QueryError } from './port.ts';
 import { bootErrorOf } from './steps.ts';
 import type { BootStage, EngineBootError } from './steps.ts';
 
@@ -66,10 +65,13 @@ export class Lifecycle<R extends Versioned> {
   #phase: Phase<R> = { kind: 'idle' };
   readonly #listeners = new Set<(state: EngineState) => void>();
 
-  constructor(
-    private readonly boot: () => Promise<R>,
-    private readonly release: (running: R) => Promise<void>,
-  ) {}
+  readonly #boot: () => Promise<R>;
+  readonly #release: (running: R) => Promise<void>;
+
+  constructor(boot: () => Promise<R>, release: (running: R) => Promise<void>) {
+    this.#boot = boot;
+    this.#release = release;
+  }
 
   /** Calls `listener` with the state now and on every change; the returned function unsubscribes. */
   subscribe(listener: (state: EngineState) => void): () => void {
@@ -90,17 +92,17 @@ export class Lifecycle<R extends Versioned> {
     await this.#send({ kind: 'stop' });
   }
 
-  /** The running engine for `sql`: waits for a boot that runs, refuses in any other phase. */
-  protected async running(sql: string): Promise<R> {
+  /** The running engine: waits for a boot that runs, and in any other phase throws `refused(phase)`. */
+  protected async running(refused: (phase: string) => Error): Promise<R> {
     const phase = this.#phase;
     if (phase.kind === 'ready') return phase.running;
-    if (phase.kind !== 'starting') throw new QueryError(sql, `the engine is ${phase.kind}`, 'call start() and wait for it first');
+    if (phase.kind !== 'starting') throw refused(phase.kind);
     await phase.boot.catch(() => undefined);
-    return this.running(sql);
+    return this.running(refused);
   }
 
   #begin(): Promise<R> {
-    const boot = this.boot();
+    const boot = this.#boot();
     boot.then(
       (running) => this.#send({ kind: 'booted', boot, running }),
       (error: unknown) => this.#send({ kind: 'boot-failed', boot, error: bootErrorOf(error, 'worker', 'the worker', 'the engine did not boot') }),
@@ -114,6 +116,6 @@ export class Lifecycle<R extends Versioned> {
     const { phase, release } = transition(before, event);
     this.#phase = phase;
     if (phase !== before) for (const listener of this.#listeners) listener(stateOf(phase));
-    await Promise.all(release.map((running) => this.release(running)));
+    await Promise.all(release.map((running) => this.#release(running)));
   }
 }

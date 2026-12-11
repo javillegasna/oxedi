@@ -8,7 +8,7 @@ interface Fake {
 }
 class Probe extends Lifecycle<Fake> {
   query(sql: string): Promise<Fake> {
-    return this.running(sql);
+    return this.running((phase) => new QueryError(sql, 'not-running', `the engine is ${phase}`));
   }
 }
 
@@ -66,7 +66,7 @@ describe('Lifecycle', () => {
 
   test('a query waits for a boot that runs, and is refused when idle or stopped', async () => {
     const { engine, boots } = machine();
-    await expect(engine.query('SELECT 1')).rejects.toThrow(new QueryError('SELECT 1', 'the engine is idle', 'call start() and wait for it first'));
+    await expect(engine.query('SELECT 1')).rejects.toThrow(new QueryError('SELECT 1', 'not-running', 'the engine is idle'));
     void engine.start();
     const waiting = engine.query('SELECT 1');
     boots[0]?.resolve(FAKE);

@@ -20,12 +20,27 @@ export interface Queries {
   run(sql: string, params: readonly SqlValue[]): Promise<Rows>;
 }
 
-/** A query refused or failed: why, the SQL, and what to do. */
+/** What a refused call to a stopped, idle or failed engine is told to do. */
+export const START_FIRST = 'call start() and wait for it first';
+
+/**
+ * Why a query did not answer: the engine was not running, the engine refused the data the query
+ * reads (a file it cannot read), or the query itself failed. Each has its own fix.
+ */
+export type QueryFailure = 'not-running' | 'data-refused' | 'query-failed';
+
+const FIXES: Record<QueryFailure, string> = {
+  'not-running': START_FIRST,
+  'data-refused': "give the query data the engine reads; the reason is the engine's",
+  'query-failed': 'correct the query',
+};
+
+/** A query that did not answer: the reason, the SQL, and the fix for its kind of failure. */
 export class QueryError extends Error {
   override readonly name = 'QueryError';
 
-  constructor(readonly sql: string, what: string, fix: string) {
-    super(`${what} · query ${JSON.stringify(sql)} · ${fix}`);
+  constructor(readonly sql: string, readonly failure: QueryFailure, readonly reason: string) {
+    super(`${reason} · query ${JSON.stringify(sql)} · ${FIXES[failure]}`);
   }
 }
 

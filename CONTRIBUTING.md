@@ -72,6 +72,7 @@ do; a static pyenv build does not.
 | One Python test | `make py-dev && .venv/bin/pytest crates/oxedi_py/tests/test_spec.py -k version` | 5 s |
 | The SQL tests | `make release && make test_release` | 40 s |
 | The viewer's unit checks | `make viewer-units` | under 1 s |
+| The UI package | `make sandbox CMD="make ui-build ui-bundle-check ui-test" TOOLS=viewer` | a few minutes |
 | Before pushing | `make gates`, plus `make py-test` when `crates/oxedi_py` changed | a few minutes |
 
 Before pushing, `make check-plan` prints the checks your change needs, area by area, and
@@ -465,16 +466,29 @@ build is one self-contained `dist/oxedi-viewer.js`, with its type declarations a
 elements manifest; its stories run as browser tests, accessibility checks included.
 
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
-`bun install --lockfile-only` in `ui/`, with the Bun version of the sandbox's viewer shell
-(`make sandbox CMD="bun --version" TOOLS=viewer`), and track `ui/bun.lock` with `git add`.
+`bun install --lockfile-only` in `ui/`, with the Bun version `ui/.bun-version` names, and track
+`ui/bun.lock` with `git add`. That file is the one place Bun's version is written: CI installs it,
+and every `ui-*` target that runs Bun fails when the `bun` on the PATH differs from it, naming both
+versions. It is the sandbox's viewer shell's version, so when an update of the shell moves Bun,
+the sandbox run says so and `ui/.bun-version` is edited to match.
 
-Everything else runs in the sandbox's viewer shell (see [Sandbox](#sandbox)):
+The package's `playwright` stays at the version of the `playwright` pin in `docs/requirements.txt`,
+so one Chromium serves the viewer's browser tests and the stories: Dependabot does not propose the
+package's `playwright`, which moves with that pin, by hand.
+
+Everything else runs in the sandbox's viewer shell (see [Sandbox](#sandbox)), where the fetch phase
+has installed `ui/node_modules`; on a machine with the tools, `make ui-install` does that install:
 
 ```bash
-make sandbox CMD="make wasm && cd ui && bun run build" TOOLS=viewer             # dist/oxedi-viewer.js
-make sandbox CMD="make wasm && cd ui && bun run test" TOOLS=viewer              # the stories in Chromium
-make sandbox CMD="make wasm && cd ui && bun run build-storybook" TOOLS=viewer   # dist/storybook
+make sandbox CMD="make ui-build ui-bundle-check" TOOLS=viewer   # dist/oxedi-viewer.js and its limits
+make sandbox CMD="make ui-test" TOOLS=viewer                     # the stories in Chromium
+make sandbox CMD="make ui-storybook" TOOLS=viewer               # the catalog in dist/storybook
 ```
+
+Each of `ui-build`, `ui-test` and `ui-storybook` builds the module first (`make wasm`).
+`ui-bundle-check` fails when `dist/oxedi-viewer.js` is missing, when `dist/` holds another `.js`
+file beside it, when the bundle names a network API (`fetch(`, `XMLHttpRequest`, `WebSocket`,
+`sendBeacon`) or when it is over 409,600 bytes gzipped (`UI_BUNDLE_LIMIT` in `make/ui.mk`).
 
 `ui/dist` is git-ignored, so it stays in the run's throwaway copy; the sandbox keeps only
 `ui/node_modules` between runs.

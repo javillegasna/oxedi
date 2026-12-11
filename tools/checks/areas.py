@@ -80,7 +80,8 @@ AREAS: tuple[Area, ...] = (
         ("crates/oxedi_core/**", "crates/oxedi_duckdb/**", "crates/oxedi_py/**", *BUILD,
          ".gitmodules",
          # The browser test of the WASM build and what it installs.
-         "ui/tests/duckdb-wasm/**", "ui/package.json", "ui/bun.lock", ".github/actions/**",
+         "ui/tests/duckdb-wasm/**", "ui/package.json", "ui/bun.lock", "ui/.bun-version",
+         ".github/actions/**",
          ".github/workflows/ci.yml", ".github/workflows/_duckdb.yml"),
         (Command("make release", Where.HOST), Command("make test_release", Where.HOST),
          Command("make duckdb-oracle", Where.HOST),
@@ -103,10 +104,13 @@ AREAS: tuple[Area, ...] = (
     Area(
         "viewer",
         ("crates/oxedi_core/**", "crates/oxedi_py/**", "crates/oxedi_wasm/**", "viewer/**",
-         "docs/llms.txt", "docs/requirements.txt", *BUILD, ".github/actions/**",
+         "docs/llms.txt", "docs/requirements.txt",
+         # The UI package, its Bun version file included, is built and tested in this area's job.
+         "ui/**", *BUILD, ".github/actions/**",
          ".github/workflows/ci.yml", ".github/workflows/_viewer.yml",
          ".github/scripts/publish-viewer.sh"),
-        (Command("make viewer-test wasm-size-check", Where.SANDBOX_VIEWER),),
+        # One make call, so the module the viewer and the UI package share is built once.
+        (Command("make viewer-test wasm-size-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
         ("clippy for the wasm32 target and the publish dry run",),
     ),
     Area(

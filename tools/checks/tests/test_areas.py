@@ -48,6 +48,9 @@ class ChangedAreasTest(unittest.TestCase):
             "crates/oxedi_duckdb/src/lib.rs": ["rust", "duckdb", "docs", "workflows"],
             "crates/oxedi_core/src/lib.rs": EVERY,
             "docs/index.md": ["docs"],
+            "ui/src/oxedi-viewer.ts": ["viewer"],
+            # CI's Bun comes from it in the DuckDB and Viewer jobs.
+            "ui/.bun-version": ["duckdb", "viewer"],
             ".github/workflows/_python.yml": ["rust", "python", "workflows"],
             # A composite action runs every area.
             ".github/actions/setup-uv/action.yml": EVERY,
@@ -98,6 +101,14 @@ class TableTest(unittest.TestCase):
             with self.subTest(area=name):
                 self.assertIn(f"needs.changes.outputs.{name} == 'true'", ci)
                 self.assertIn(f"{name}: ${{{{ steps.filter.outputs.{name} }}}}", ci)
+
+    def test_the_viewer_area_checks_the_ui_package_in_its_sandbox_call(self):
+        viewer = next(area for area in areas.AREAS if area.name == "viewer")
+        self.assertEqual(
+            viewer.commands,
+            (areas.Command("make viewer-test wasm-size-check ui-build ui-bundle-check ui-test",
+                           areas.Where.SANDBOX_VIEWER),),
+        )
 
     def test_a_sandbox_command_names_its_tools(self):
         command = areas.Command("make viewer-test", areas.Where.SANDBOX_VIEWER)

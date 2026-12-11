@@ -1,67 +1,137 @@
+/* The variant sets the colours of each state, hover and pressed sharing a foreground; a page may
+   override them on the host. */
 :host {
+  --ox-button-fg: var(--ox-text);
+  --ox-button-bg: var(--ox-surface-1);
+  --ox-button-edge: var(--ox-line-strong);
+  --ox-button-hover-fg: var(--ox-text);
+  --ox-button-hover-bg: var(--ox-surface-2);
+  --ox-button-pressed-bg: var(--ox-mark);
+  --ox-button-pressed-edge: var(--ox-accent);
+  --ox-button-disabled-bg: var(--ox-surface-2);
+  --ox-button-disabled-edge: var(--ox-line);
+  --ox-button-weight: var(--ox-weight-medium);
+
   display: inline-block;
+  max-width: 100%;
 }
 :host([hidden]) {
   display: none;
 }
-/* --ox-line-strong keeps the border at 3:1. */
+/* Mixing in the text colour keeps the label contrast growing in both themes. */
+:host([variant='primary']) {
+  --ox-button-fg: var(--ox-on-accent);
+  --ox-button-bg: var(--ox-accent);
+  --ox-button-edge: var(--ox-accent);
+  --ox-button-hover-fg: var(--ox-on-accent);
+  --ox-button-hover-bg: color-mix(in srgb, var(--ox-accent) 88%, var(--ox-text));
+  --ox-button-pressed-bg: color-mix(in srgb, var(--ox-accent) 70%, var(--ox-text));
+}
+:host([variant='quiet']) {
+  --ox-button-fg: var(--ox-text-muted);
+  --ox-button-weight: var(--ox-weight-regular);
+  --ox-button-bg: transparent;
+  --ox-button-edge: transparent;
+  --ox-button-pressed-bg: var(--ox-surface-2);
+  --ox-button-pressed-edge: transparent;
+  --ox-button-disabled-bg: transparent;
+  --ox-button-disabled-edge: transparent;
+}
+/* The accent on its own tint falls under 4.5:1 in light, so hover and pressed turn the text. */
+:host([variant='inline']) {
+  --ox-button-fg: var(--ox-accent);
+  --ox-button-bg: transparent;
+  --ox-button-hover-bg: transparent;
+  --ox-button-disabled-bg: transparent;
+}
+
 button {
-  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ox-space-1-5);
+  max-width: 100%;
+  height: var(--ox-control-h-md);
   margin: 0;
-  padding: var(--ox-space-1) var(--ox-space-2);
-  border: 1px solid var(--ox-line-strong);
-  border-radius: var(--ox-radius-sm);
-  background: var(--ox-surface-1);
-  color: var(--ox-text);
+  padding: 0 var(--ox-space-3);
+  border: 1px solid var(--ox-button-edge);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-button-bg);
+  color: var(--ox-button-fg);
   font-family: var(--ox-font-sans);
-  font-size: var(--ox-text-md);
-  line-height: inherit;
+  font-size: var(--ox-text-control);
+  font-weight: var(--ox-button-weight);
+  white-space: nowrap;
   cursor: pointer;
 }
+::slotted([slot='icon']) {
+  flex: none;
+}
+[part='label'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:host([size='sm']) button {
+  height: var(--ox-control-h-sm);
+}
+:host([size='xs']) button {
+  height: var(--ox-control-h-xs);
+  padding: 0 var(--ox-space-2);
+  border-radius: var(--ox-radius-md);
+  font-size: var(--ox-text-sm);
+}
+:host button.icon-only {
+  aspect-ratio: 1;
+  padding: 0;
+}
+.icon-only [part='label'] {
+  display: none;
+}
+:host([variant='inline']) button {
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ox-radius-sm);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 button:hover:not(:disabled) {
-  background: var(--ox-surface-2);
+  background: var(--ox-button-hover-bg);
+  color: var(--ox-button-hover-fg);
 }
 button:active:not(:disabled),
 :host([toggle][pressed]) button:not(:disabled) {
-  background: var(--ox-mark);
-  border-color: var(--ox-accent);
+  border-color: var(--ox-button-pressed-edge);
+  background: var(--ox-button-pressed-bg);
+  color: var(--ox-button-hover-fg);
+}
+:host([toggle][pressed]) button {
+  font-weight: var(--ox-weight-strong);
 }
 button:focus-visible {
   outline: 2px solid var(--ox-focus-ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
-/* Mixing in the text colour keeps the label contrast growing in both themes. */
-:host([variant='primary']) button {
-  border-color: var(--ox-accent);
-  background: var(--ox-accent);
-  color: var(--ox-on-accent);
-}
-:host([variant='primary']) button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ox-accent) 85%, var(--ox-text));
-}
-:host([variant='primary']) button:active:not(:disabled),
-:host([variant='primary'][toggle][pressed]) button:not(:disabled) {
-  background: color-mix(in srgb, var(--ox-accent) 70%, var(--ox-text));
-}
-:host([variant='inline']) button {
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--ox-accent);
-  font-family: var(--ox-font-mono);
-  text-decoration: underline;
-}
-/* The accent on its own tint falls under 4.5:1 in light. */
-:host([variant='inline']) button:hover:not(:disabled),
-:host([variant='inline']) button:active:not(:disabled),
-:host([variant='inline'][toggle][pressed]) button:not(:disabled) {
-  background: var(--ox-mark);
-  color: var(--ox-text);
-}
-button:disabled,
-:host([variant]) button:disabled {
-  border-color: var(--ox-line);
-  background: var(--ox-surface-2);
+button:disabled {
+  border-color: var(--ox-button-disabled-edge);
+  background: var(--ox-button-disabled-bg);
   color: var(--ox-text-faint);
-  cursor: not-allowed;
+  cursor: default;
+}
+
+/* Under forced colours a pressed toggle keeps its own fill and a disabled button turns grey. */
+@media (forced-colors: active) {
+  :host([toggle][pressed]) button:not(:disabled) {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+  button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
 }

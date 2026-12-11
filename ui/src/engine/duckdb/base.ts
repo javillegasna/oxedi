@@ -22,7 +22,7 @@ function parse(value: string, page: string): URL {
 }
 
 function folderOf(value: string, page: string): URL {
-  if (value.trim() === '') throw new EngineBaseError('empty', value, 'is empty', EXAMPLE);
+  if (value.trim() === '') throw new EngineBaseError('empty', value, 'is empty', 'give it a value: the same-origin path that serves the engine, such as /engine/');
   const base = parse(value, page);
   const origin = new URL(page).origin;
   if (base.origin !== origin) {

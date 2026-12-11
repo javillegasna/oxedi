@@ -55,7 +55,16 @@ test('a DeferredEngine builds its ports on first use, forwards their states, and
   await engine.stop();
   await engine.release(handle);
   await engine.start();
-  expect([built.length, seen]).toEqual([2, ['idle', 'idle', 'starting', 'ready', 'stopped', 'idle', 'starting', 'ready']]);
+  expect([built.length, seen]).toEqual([2, ['idle', 'idle', 'starting', 'ready', 'ready', 'stopped', 'idle', 'starting', 'ready']]);
+});
+
+test('a DeferredEngine starts the engine for the first registration, and not before', async () => {
+  const engine = new DeferredEngine(() => ({ queries: new FixedQueries({}), files: new FixedFiles(), lifecycle: new FixedLifecycle() }));
+  const seen: EngineState['kind'][] = [];
+  engine.subscribe((state) => seen.push(state.kind));
+  expect(seen).toEqual(['idle']);
+  await engine.register(new Uint8Array(1));
+  expect(seen).toEqual(['idle', 'idle', 'starting', 'ready']);
 });
 
 test('a DeferredEngine whose seam throws fails the call that built it, and builds nothing', async () => {

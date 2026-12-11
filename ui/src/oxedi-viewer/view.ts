@@ -3,8 +3,19 @@
 import type { EngineUrls } from '../engine/host.ts';
 import type { EngineState, FileFacts, FileState, MaskKind } from '../engine/index.ts';
 
-/** `engine-base` read: the engine's URLs, or the message of why the value is refused. */
-export type Base = { readonly kind: 'urls'; readonly urls: EngineUrls } | { readonly kind: 'refused'; readonly message: string };
+/** `engine-base` read: no attribute, the engine's URLs, or the message of why the value is refused. */
+export type Base =
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'urls'; readonly urls: EngineUrls }
+  | { readonly kind: 'refused'; readonly message: string };
+
+/** What an element with no engine-base attribute is told. */
+export const MISSING_BASE =
+  'the element has no engine-base attribute · add one naming the same-origin folder that serves the engine, such as engine-base="/engine/"';
+
+/** Why the engine cannot be reached from `base`, which holds no URLs. */
+export const baseProblem = (base: Exclude<Base, { readonly kind: 'urls' }>): string =>
+  base.kind === 'absent' ? MISSING_BASE : base.message;
 
 interface Named {
   readonly name: string;
@@ -36,9 +47,9 @@ function fileView(file: FileState, ready: boolean): View {
   }
 }
 
-/** A refused engine-base comes first, then an engine that did not boot, then the file. */
+/** A missing or refused engine-base comes first, then an engine that did not boot, then the file. */
 export function viewOf(base: Base, engine: EngineState, file: FileState): View {
-  if (base.kind === 'refused') return { kind: 'misconfigured', message: base.message };
+  if (base.kind !== 'urls') return { kind: 'misconfigured', message: baseProblem(base) };
   if (engine.kind === 'failed') return { kind: 'failed', where: 'engine', message: engine.message };
   return fileView(file, engine.kind === 'ready');
 }

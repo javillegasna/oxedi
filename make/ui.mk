@@ -13,7 +13,8 @@ UI_BUNDLE_LIMIT     := 409600
 
 ui-bun-version: ## fail unless bun --version is the version ui/.bun-version names
 	@want=$$(cat $(UI_BUN_VERSION_FILE)); have=$$(bun --version 2>/dev/null); \
-	  test "$$have" = "$$want" || { echo "ui-bun-version: $(UI_BUN_VERSION_FILE) names Bun $$want but bun --version is '$${have:-none}'; run Bun $$want, or edit $(UI_BUN_VERSION_FILE) when the sandbox's viewer shell moved to $$have (CI reads the file too)"; exit 1; }
+	  test -n "$$have" || { echo "ui-bun-version: no bun on PATH; install Bun $$want ($(UI_BUN_VERSION_FILE)), or run the target in make sandbox TOOLS=viewer"; exit 1; }; \
+	  test "$$have" = "$$want" || { echo "ui-bun-version: $(UI_BUN_VERSION_FILE) names Bun $$want but bun --version is $$have; run Bun $$want, or edit $(UI_BUN_VERSION_FILE) when the sandbox's viewer shell moved to $$have (CI reads the file too)"; exit 1; }
 
 # The only target that reaches the network; the sandbox's fetch phase runs the same install.
 ui-install: ui-bun-version ## install ui/ from its lockfile, running no package script

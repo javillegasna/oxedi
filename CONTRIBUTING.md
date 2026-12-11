@@ -508,6 +508,22 @@ API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 4
 (`UI_BUNDLE_LIMIT` in `make/ui.mk`). `ui-storybook` fails when the built file holding the tokens
 lowers `light-dark()`.
 
+`ui/src/engine/` runs DuckDB-WASM with the oxedi extension, with no DOM. Views import only
+`index.ts`: the `Queries` port and `FixedQueries`, its in-memory adapter for tests and stories;
+the element alone imports `host.ts` and its `DuckDbEngine`. The host page names one same-origin
+folder, `engine-base`, and serves under it, exactly:
+
+| Path under `engine-base` | File |
+|---|---|
+| `duckdb/duckdb-browser-base.worker.js` | from `@duckdb/duckdb-wasm`'s `dist/` |
+| `duckdb/duckdb-base.wasm` | from `@duckdb/duckdb-wasm`'s `dist/`, as `application/wasm` |
+| `extensions/<DuckDB version>/wasm_eh/oxedi.duckdb_extension.wasm` | the extension `make duckdb-wasm` builds, as `application/wasm`; the version is the one DuckDB-WASM reports (today `v2.0.1`), not the `v1.5.6` the extension is built for |
+
+`ui/engine-files.ts` serves that layout under `/engine/` in the tests and in Storybook, and copies
+it into the static catalog. `make sandbox CMD="make ui-engine-test" TOOLS=viewer` boots the engine
+in Chromium; it needs the extension, which a new worktree builds once with
+`make sandbox CMD="make duckdb-wasm" TOOLS=wasm`. `ui-test` runs without it.
+
 `make ui-tokens-check` runs `tools/tokens/check_tokens.py` on `ui/src/tokens.css` and fails when a
 colour pair is under its WCAG contrast minimum; it needs neither Bun nor the module, so it runs on
 the host too.

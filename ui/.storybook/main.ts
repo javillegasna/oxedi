@@ -1,6 +1,7 @@
 import type { StorybookConfig } from '@storybook/web-components-vite';
 import { mergeConfig } from 'vite';
 import { cssTarget } from '../browsers.ts';
+import { engineFilesPlugin } from '../engine-files.ts';
 
 const config: StorybookConfig = {
   framework: '@storybook/web-components-vite',
@@ -21,6 +22,7 @@ const config: StorybookConfig = {
   // keeps only `build.target` of vite.config.ts, so the CSS target is passed here too.
   viteFinal: (viteConfig) =>
     mergeConfig(viteConfig, {
+      plugins: [engineFilesPlugin()],
       optimizeDeps: { include: ['lit', 'lit/directive-helpers.js'] },
       build: { chunkSizeWarningLimit: 1024, cssTarget },
     }),

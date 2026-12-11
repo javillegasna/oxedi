@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, mergeConfig } from 'vitest/config';
+import { engineFilesPlugin } from './engine-files.ts';
 import viteConfig from './vite.config.ts';
 
 // Chromium's own sandbox needs user namespaces, which the sandbox's container does not grant;
@@ -18,11 +19,21 @@ const served = [
   fileURLToPath(new URL('../viewer/pkg', import.meta.url)),
   realpathSync(fileURLToPath(new URL('node_modules', import.meta.url))),
 ];
+// A new object per project: vitest names each instance after its project.
+const browser = () => ({
+  enabled: true,
+  headless: true,
+  // The run must leave nothing outside dist/ and node_modules/.
+  screenshotFailures: false,
+  provider: playwright({ launchOptions: { args: chromiumArgs, executablePath } }),
+  instances: [{ browser: 'chromium' as const }],
+});
 
 // The vite config brings the alias to the generated engine module.
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    plugins: [engineFilesPlugin()],
     server: { fs: { allow: served } },
     test: {
       projects: [
@@ -31,18 +42,10 @@ export default mergeConfig(
           plugins: [
             storybookTest({ configDir: fileURLToPath(new URL('.storybook', import.meta.url)) }),
           ],
-          test: {
-            name: 'storybook',
-            browser: {
-              enabled: true,
-              headless: true,
-              // The run must leave nothing outside dist/ and node_modules/.
-              screenshotFailures: false,
-              provider: playwright({ launchOptions: { args: chromiumArgs, executablePath } }),
-              instances: [{ browser: 'chromium' }],
-            },
-          },
+          test: { name: 'storybook', browser: browser() },
         },
+        // The engine's tests boot DuckDB-WASM with the built extension: make ui-engine-test.
+        { extends: true, test: { name: 'engine', include: ['src/**/*.browser.test.ts'], testTimeout: 60_000, browser: browser() } },
         {
           extends: true,
           test: { name: 'units', include: ['src/**/*.test.ts'], exclude: ['src/**/*.browser.test.ts'], environment: 'node' },

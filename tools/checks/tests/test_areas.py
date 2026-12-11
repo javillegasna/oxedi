@@ -52,6 +52,8 @@ class ChangedAreasTest(unittest.TestCase):
             # CI's Bun comes from it in the DuckDB and Viewer jobs.
             "ui/.bun-version": ["duckdb", "viewer"],
             ".github/workflows/_python.yml": ["rust", "python", "workflows"],
+            # lint.sh lints it with zizmor.
+            ".github/dependabot.yml": ["rust", "workflows"],
             # A composite action runs every area.
             ".github/actions/setup-uv/action.yml": EVERY,
         }

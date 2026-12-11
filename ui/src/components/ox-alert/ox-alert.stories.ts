@@ -10,7 +10,6 @@ const meta: Meta = {
 
 export default meta;
 
-/** The first `ox-alert` of the canvas, rendered and updated. */
 async function rendered(canvasElement: HTMLElement): Promise<OxAlert> {
   const host = canvasElement.querySelector('ox-alert');
   if (!(host instanceof OxAlert)) {
@@ -20,7 +19,6 @@ async function rendered(canvasElement: HTMLElement): Promise<OxAlert> {
   return host;
 }
 
-/** The edge colour an alert paints, read from its box. */
 function edgeOf(host: OxAlert): string {
   const box = host.shadowRoot?.querySelector('[part="alert"]');
   if (!box) {
@@ -29,7 +27,6 @@ function edgeOf(host: OxAlert): string {
   return getComputedStyle(box).borderTopColor;
 }
 
-/** Both tones, in the light and dark themes. */
 export const Gallery: StoryObj = {
   parameters: { themes: 'both' },
   render: () => html`
@@ -45,7 +42,6 @@ export const Gallery: StoryObj = {
   },
 };
 
-/** `tone` defaults to error, is written back to its attribute, and the attribute sets it. */
 export const Reflection: StoryObj = {
   render: () => html`<ox-alert>Failed</ox-alert>`,
   play: async ({ canvasElement }) => {
@@ -63,7 +59,6 @@ export const Reflection: StoryObj = {
   },
 };
 
-/** A tone outside the subset looks like the default `error`, never like another tone. */
 export const UnknownTone: StoryObj = {
   render: () => html`
     <ox-alert tone="ok">Not an alert tone</ox-alert>
@@ -83,7 +78,6 @@ export const UnknownTone: StoryObj = {
   },
 };
 
-/** The host is the live region, unless the author gave another role. */
 export const Role: StoryObj = {
   render: () => html`
     <ox-alert>Failed</ox-alert>
@@ -96,7 +90,6 @@ export const Role: StoryObj = {
   },
 };
 
-/** Long text without spaces wraps inside the alert instead of overflowing its width. */
 export const LongText: StoryObj = {
   render: () => html`
     <div style="width: 200px">

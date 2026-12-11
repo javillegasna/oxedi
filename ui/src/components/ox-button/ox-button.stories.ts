@@ -3,7 +3,7 @@ import { html, nothing } from 'lit';
 import { expect, spyOn, userEvent } from 'storybook/test';
 import { OxButton } from './ox-button.ts';
 import type { OxButtonSize, OxButtonVariant } from './ox-button.ts';
-import { expectThemes } from '../../../.storybook/themes.ts';
+import { expectThemes, resolved } from '../../../.storybook/themes.ts';
 
 const meta: Meta = {
   title: 'ox-button',
@@ -124,16 +124,6 @@ export const Disabled: StoryObj = {
     await expect(inner.disabled).toBe(true);
   },
 };
-
-// The colour a token resolves to where `near` sits, read from a probe beside it.
-function resolved(token: string, near: Element): string {
-  const probe = document.createElement('span');
-  probe.style.color = `var(${token})`;
-  near.after(probe);
-  const colour = getComputedStyle(probe).color;
-  probe.remove();
-  return colour;
-}
 
 export const FocusRing: StoryObj = {
   render: () => html`<ox-button>Show in Loops</ox-button>`,

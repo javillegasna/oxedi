@@ -71,6 +71,15 @@ const byName = <T extends OxTabsChild>(elements: readonly T[]): Map<string, T> =
 
 const selectable = (tab: OxTab): boolean => !tab.disabled && tab.name !== '';
 
+// A tab without a name can never be selected; it is reported once.
+const reported = new WeakSet<OxTab>();
+function reportUnnamed(tab: OxTab): void {
+  if (tab.name === '' && !reported.has(tab)) {
+    reported.add(tab);
+    console.error('<ox-tab> has no name and cannot be selected: give it the name of its panel, as name="loops"');
+  }
+}
+
 const STEPS = new Map<string, (at: number, count: number) => number>([
   ['ArrowRight', (at, count) => (at + 1) % count],
   ['ArrowLeft', (at, count) => (at - 1 + count) % count],
@@ -79,11 +88,14 @@ const STEPS = new Map<string, (at: number, count: number) => number>([
 ]);
 
 /**
- * Tabs that switch between views: APG Tabs with automatic activation.
+ * Tabs that switch between views: APG Tabs with automatic activation, and an ink under the selected one.
  *
  * @slot tab - The `ox-tab` elements, each written with `slot="tab"`.
+ * @slot end - Controls at the end of the bar, such as a search button.
  * @slot - The `ox-tab-panel` elements.
- * @csspart tablist - The row that holds the tabs.
+ * @csspart bar - The row of the tablist and the end slot.
+ * @csspart tablist - The row that holds the tabs; it scrolls sideways when they do not fit.
+ * @csspart ink - The line under the selected tab.
  * @fires oxedi-tab-change - The user selected another tab; `detail.tab` is its `name`.
  */
 export class OxTabs extends LitElement {
@@ -97,6 +109,9 @@ export class OxTabs extends LitElement {
   // Markup can set `selected` before its tabs exist, so the name asked for waits in `asked`.
   private shown = '';
   private asked = '';
+  private inkTab: OxTab | undefined;
+  private inkWasUnder: OxTab | undefined;
+  private readonly resizes = new ResizeObserver(() => this.placeInk());
 
   // Only the children's own changes rewire: a change inside a panel has another target.
   private readonly observer = new MutationObserver((records) => {
@@ -131,13 +146,21 @@ export class OxTabs extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.observer.disconnect();
+    this.resizes.disconnect();
+  }
+
+  protected override firstUpdated(): void {
+    this.wire();
   }
 
   // The tablist is the tabs' ancestor in the flat tree, which the accessibility tree follows; the
   // ids stay in the light DOM, where `aria-controls` and `aria-labelledby` resolve.
   override render(): TemplateResult {
-    return html`<div part="tablist" role="tablist" aria-label=${this.label}>
-        <slot name="tab"></slot>
+    return html`<div part="bar">
+        <div part="tablist" role="tablist" aria-label=${this.label}>
+          <slot name="tab"></slot><span part="ink" aria-hidden="true"></span>
+        </div>
+        <slot name="end"></slot>
       </div>
       <slot></slot>`;
   }
@@ -162,6 +185,7 @@ export class OxTabs extends LitElement {
     const tabFor = byName(tabs);
     const panelFor = byName(panels);
     for (const tab of tabs) {
+      reportUnnamed(tab);
       const panel = tabFor.get(tab.name) === tab ? panelFor.get(tab.name) : undefined;
       wireTab(tab, tab === tabFor.get(next), panel);
     }
@@ -169,6 +193,32 @@ export class OxTabs extends LitElement {
       const tab = panelFor.get(panel.name) === panel ? tabFor.get(panel.name) : undefined;
       wirePanel(panel, panel === panelFor.get(next), tab);
     }
+    this.inkTab = tabFor.get(next);
+    this.track(tabs);
+  }
+
+  // A tab's width changes with its label or a count beside it, so the ink follows every tab's size.
+  private track(tabs: readonly OxTab[]): void {
+    this.resizes.disconnect();
+    const list = this.shadowRoot?.querySelector('[part="tablist"]');
+    if (!list) return;
+    for (const box of [list, ...tabs]) this.resizes.observe(box);
+    this.placeInk();
+  }
+
+  // The ink takes its first place without sliding; from the first move on it slides, as in a resize.
+  private placeInk(): void {
+    const list = this.shadowRoot?.querySelector('[part="tablist"]');
+    const ink = this.shadowRoot?.querySelector<HTMLElement>('[part="ink"]');
+    if (!list || !ink) return;
+    ink.hidden = this.inkTab === undefined;
+    if (this.inkTab === undefined) return;
+    const box = this.inkTab.getBoundingClientRect();
+    const origin = list.getBoundingClientRect().left - list.scrollLeft;
+    if (this.inkWasUnder !== undefined && this.inkWasUnder !== this.inkTab) ink.classList.add('slides');
+    ink.style.setProperty('--ox-tabs-ink-x', `${box.left - origin}px`);
+    ink.style.setProperty('--ox-tabs-ink-w', `${box.width}px`);
+    this.inkWasUnder = this.inkTab;
   }
 
   private choose(tab: OxTab | undefined): void {

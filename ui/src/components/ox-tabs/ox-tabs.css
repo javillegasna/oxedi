@@ -7,8 +7,57 @@
 :host([hidden]) {
   display: none;
 }
-[part='tablist'] {
+/* The bottom line is an inset shadow, so the ink, painted above it, covers it under the selected tab. */
+[part='bar'] {
   display: flex;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--ox-line);
+  gap: var(--ox-space-4);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--ox-bar-h);
+  padding: 0 var(--ox-space-3);
+  background: var(--ox-surface);
+  box-shadow: inset 0 -1px 0 var(--ox-line);
+}
+/* At narrow widths the tabs scroll sideways instead of wrapping away from the ink. */
+[part='tablist'] {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-self: stretch;
+  gap: calc(var(--ox-space-1) / 2);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+::slotted([slot='end']) {
+  flex: none;
+  margin-left: auto;
+}
+[part='ink'] {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--ox-tabs-ink-x, 0px) + var(--ox-space-2));
+  width: calc(var(--ox-tabs-ink-w, 0px) - 2 * var(--ox-space-2));
+  height: 2px;
+  border-radius: var(--ox-radius-sm) var(--ox-radius-sm) 0 0;
+  background: var(--ox-accent);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [part='ink'].slides {
+    transition:
+      left var(--ox-motion-slide) var(--ox-motion-ease),
+      width var(--ox-motion-slide) var(--ox-motion-ease);
+  }
+}
+
+/* Forced colours drop shadows and backgrounds: the line becomes a border and the ink keeps its fill. */
+@media (forced-colors: active) {
+  [part='bar'] {
+    border-bottom: 1px solid CanvasText;
+  }
+  [part='ink'] {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
 }

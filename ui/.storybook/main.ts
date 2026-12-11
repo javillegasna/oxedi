@@ -1,5 +1,6 @@
 import type { StorybookConfig } from '@storybook/web-components-vite';
 import { mergeConfig } from 'vite';
+import { cssTarget } from '../browsers.ts';
 
 const config: StorybookConfig = {
   framework: '@storybook/web-components-vite',
@@ -16,11 +17,12 @@ const config: StorybookConfig = {
     `${head}<script>(globalThis.litIssuedWarnings ??= new Set()).add('dev-mode');</script>`,
   // The renderer imports `lit/directive-helpers.js` besides `lit`; pre-bundling both together
   // keeps one copy of lit-html in the page. The static Storybook is a local tool whose axe and
-  // engine chunks are each over Vite's 500 kB advice, so its limit is set above them.
+  // engine chunks are each over Vite's 500 kB advice, so its limit is set above them. Storybook
+  // keeps only `build.target` of vite.config.ts, so the CSS target is passed here too.
   viteFinal: (viteConfig) =>
     mergeConfig(viteConfig, {
       optimizeDeps: { include: ['lit', 'lit/directive-helpers.js'] },
-      build: { chunkSizeWarningLimit: 1024 },
+      build: { chunkSizeWarningLimit: 1024, cssTarget },
     }),
 };
 

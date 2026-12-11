@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect, userEvent } from 'storybook/test';
 import { OxTab, OxTabPanel, OxTabs } from './ox-tabs.ts';
+import { expectThemes } from '../../../.storybook/themes.ts';
 
 const meta: Meta = { title: 'ox-tabs', component: 'ox-tabs' };
 
@@ -48,6 +49,7 @@ export const Gallery: StoryObj = {
   parameters: { themes: 'both' },
   render: views,
   play: async ({ canvasElement }) => {
+    await expectThemes(canvasElement, ['light', 'dark']);
     await expect(canvasElement.querySelectorAll('[data-theme] ox-tabs')).toHaveLength(2);
     const [host, tabs, panels] = await rendered(canvasElement);
     const tablist = host.shadowRoot?.querySelector('[role="tablist"]');

@@ -463,7 +463,9 @@ another origin.
 `ui/` is the embeddable viewer: a Lit and TypeScript package whose `<oxedi-viewer>` element runs
 the same WebAssembly module as `viewer/` (it imports `viewer/pkg`, so `make wasm` comes first). Its
 build is one self-contained `dist/oxedi-viewer.js`, with its type declarations and a custom
-elements manifest; its stories run as browser tests, accessibility checks included.
+elements manifest; its stories run as browser tests, accessibility checks included. It supports
+the browsers with CSS `light-dark()` (Chrome and Edge 123, Firefox 120, Safari 17.5), the CSS target
+`ui/browsers.ts` gives every build of `ui/`, so the tokens follow each element's `color-scheme`.
 
 A component `ox-name` lives in `ui/src/components/ox-name/`: `ox-name.ts` holds the class, the guarded
 `customElements.define` and its `HTMLElementTagNameMap` entry; `ox-name.css` holds its styles (only
@@ -474,8 +476,9 @@ one takes one shared line, `export * from './components/ox-name/ox-name.ts';` in
 the manifest analyses every component folder. A comment in a component says only what the code
 cannot (a reason, an invariant, a browser behaviour), in two lines at most; the class's doc block is
 one line plus its manifest tags (`@slot`, `@csspart`, `@fires`). A story with `parameters: { themes: 'both' }` renders
-in the light and dark themes side by side, so its accessibility check covers both. An embedded
-element follows the `color-scheme` of its page, and `data-theme="light"` or `"dark"` on it or on an
+in the light and dark themes side by side, so its accessibility check covers both; the Storybook
+toolbar's Theme control renders any story in light, dark or side by side. An embedded element
+follows the `color-scheme` of its page, and `data-theme="light"` or `"dark"` on it or on an
 ancestor forces one.
 
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
@@ -500,8 +503,10 @@ make sandbox CMD="make ui-storybook" TOOLS=viewer               # the catalog in
 
 Each of `ui-build`, `ui-test` and `ui-storybook` builds the module first (`make wasm`).
 `ui-bundle-check` fails when `dist/oxedi-viewer.js` is missing, when `dist/` holds another `.js`
-file beside it, when the bundle names a network API (`fetch(`, `XMLHttpRequest`, `WebSocket`,
-`sendBeacon`) or when it is over 409,600 bytes gzipped (`UI_BUNDLE_LIMIT` in `make/ui.mk`).
+file beside it, when the bundle lowers `light-dark()` (`--lightningcss-`), when it names a network
+API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 409,600 bytes gzipped
+(`UI_BUNDLE_LIMIT` in `make/ui.mk`). `ui-storybook` fails when the built file holding the tokens
+lowers `light-dark()`.
 
 `make ui-tokens-check` runs `tools/tokens/check_tokens.py` on `ui/src/tokens.css` and fails when a
 colour pair is under its WCAG contrast minimum; it needs neither Bun nor the module, so it runs on

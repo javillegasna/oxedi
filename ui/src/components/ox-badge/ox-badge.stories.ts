@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect } from 'storybook/test';
 import { OxBadge } from './ox-badge.ts';
+import { expectThemes } from '../../../.storybook/themes.ts';
 
 const meta: Meta = {
   title: 'ox-badge',
@@ -30,10 +31,7 @@ export const Gallery: StoryObj = {
     <ox-badge tone="adjusted" count="5"></ox-badge>
   `,
   play: async ({ canvasElement }) => {
-    const themes = [...canvasElement.querySelectorAll('[data-theme]')].map((panel) =>
-      panel.getAttribute('data-theme'),
-    );
-    await expect(themes).toEqual(['light', 'dark']);
+    await expectThemes(canvasElement, ['light', 'dark']);
     await expect(canvasElement.querySelectorAll('ox-badge')).toHaveLength(12);
   },
 };

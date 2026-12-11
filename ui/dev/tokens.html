@@ -13,6 +13,7 @@
   .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--ox-space-2); }
   .sw { display: flex; gap: var(--ox-space-2); align-items: center; font: var(--ox-text-xs) var(--ox-font-mono); }
   .sw i { width: 28px; height: 28px; flex: none; border: 1px solid var(--ox-line-strong); border-radius: var(--ox-radius-sm); background: var(--c); }
+  .sw.lv { color: var(--c); }
   .box { display: inline-block; width: 48px; height: 32px; margin-right: var(--ox-space-2); background: var(--ox-surface-2); border: 1px solid var(--ox-line-strong); }
   .bar { display: inline-block; height: 12px; background: var(--ox-accent); vertical-align: middle; }
   .row { display: flex; align-items: center; height: var(--ox-row-h); padding: 0 var(--ox-space-2); background: var(--ox-surface-1); border-bottom: 1px solid var(--ox-line); font-family: var(--ox-font-mono); }
@@ -31,6 +32,7 @@
     <div class="sw"><i style="--c:var(--ox-surface)"></i>--ox-surface</div>
     <div class="sw"><i style="--c:var(--ox-surface-1)"></i>--ox-surface-1</div>
     <div class="sw"><i style="--c:var(--ox-surface-2)"></i>--ox-surface-2</div>
+    <div class="sw"><i style="--c:var(--ox-surface-sunk)"></i>--ox-surface-sunk</div>
     <div class="sw"><i style="--c:var(--ox-line)"></i>--ox-line</div>
     <div class="sw"><i style="--c:var(--ox-line-strong)"></i>--ox-line-strong</div>
     <div class="sw"><i style="--c:var(--ox-text)"></i>--ox-text</div>
@@ -55,6 +57,26 @@
     <div class="sw"><i style="--c:var(--ox-adjusted-bg)"></i>--ox-adjusted-bg</div>
     <div class="sw"><i style="--c:var(--ox-neutral)"></i>--ox-neutral</div>
     <div class="sw"><i style="--c:var(--ox-neutral-bg)"></i>--ox-neutral-bg</div>
+  </div>
+  <h2>Syntax of raw X12</h2>
+  <p style="font:var(--ox-text-md)/var(--ox-row-h-dense) var(--ox-font-mono)"><span style="color:var(--ox-syn-seg)">CLP</span><span style="color:var(--ox-syn-delim)">*</span><span style="color:var(--ox-syn-text)">PAT-1001</span><span style="color:var(--ox-syn-delim)">*</span><span style="color:var(--ox-syn-code)">1</span><span style="color:var(--ox-syn-delim)">*</span><span style="color:var(--ox-syn-num)">1234.50</span><span style="color:var(--ox-syn-delim)">~</span> <span style="color:var(--ox-syn-seg)">DTM</span><span style="color:var(--ox-syn-delim)">*</span><span style="color:var(--ox-syn-code)">232</span><span style="color:var(--ox-syn-delim)">*</span><span style="color:var(--ox-syn-date)">20240115</span><span style="color:var(--ox-syn-delim)">~</span></p>
+  <div class="swatches">
+    <div class="sw"><i style="--c:var(--ox-syn-seg)"></i>--ox-syn-seg</div>
+    <div class="sw"><i style="--c:var(--ox-syn-delim)"></i>--ox-syn-delim</div>
+    <div class="sw"><i style="--c:var(--ox-syn-code)"></i>--ox-syn-code</div>
+    <div class="sw"><i style="--c:var(--ox-syn-num)"></i>--ox-syn-num</div>
+    <div class="sw"><i style="--c:var(--ox-syn-date)"></i>--ox-syn-date</div>
+    <div class="sw"><i style="--c:var(--ox-syn-text)"></i>--ox-syn-text</div>
+  </div>
+  <h2>Nesting levels</h2>
+  <div class="swatches">
+    <div class="sw lv" style="--c:var(--ox-lv-interchange)"><i></i>--ox-lv-interchange</div>
+    <div class="sw lv" style="--c:var(--ox-lv-group)"><i></i>--ox-lv-group</div>
+    <div class="sw lv" style="--c:var(--ox-lv-transaction)"><i></i>--ox-lv-transaction</div>
+    <div class="sw lv" style="--c:var(--ox-lv-1)"><i></i>--ox-lv-1</div>
+    <div class="sw lv" style="--c:var(--ox-lv-2)"><i></i>--ox-lv-2</div>
+    <div class="sw lv" style="--c:var(--ox-lv-3)"><i></i>--ox-lv-3</div>
+    <div class="sw lv" style="--c:var(--ox-lv-deep)"><i></i>--ox-lv-deep</div>
   </div>
   <h2>Type</h2>
   <div style="font-size:var(--ox-text-xs)">--ox-text-xs 11px</div>

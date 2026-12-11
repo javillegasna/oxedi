@@ -10,7 +10,6 @@ const meta: Meta = {
 
 export default meta;
 
-/** The first `ox-badge` of the canvas, rendered and updated, with the text of its badge part. */
 async function rendered(canvasElement: HTMLElement): Promise<[OxBadge, () => string | null]> {
   const host = canvasElement.querySelector('ox-badge');
   if (!(host instanceof OxBadge)) {
@@ -20,7 +19,6 @@ async function rendered(canvasElement: HTMLElement): Promise<[OxBadge, () => str
   return [host, () => host.shadowRoot?.querySelector('[part="badge"]')?.textContent ?? null];
 }
 
-/** Every tone, in the light and dark themes. */
 export const Gallery: StoryObj = {
   parameters: { themes: 'both' },
   render: () => html`
@@ -39,7 +37,6 @@ export const Gallery: StoryObj = {
   },
 };
 
-/** The count is written with the reader's number format, not a fixed one. */
 export const NumberFormat: StoryObj = {
   render: () => html`<ox-badge count="1234"></ox-badge>`,
   play: async ({ canvasElement }) => {
@@ -51,7 +48,6 @@ export const NumberFormat: StoryObj = {
   },
 };
 
-/** A value that is not a non-negative safe integer shows and reads as 0, never NaN or a rounded number. */
 export const InvalidCount: StoryObj = {
   render: () => html`<ox-badge count="abc"></ox-badge>`,
   play: async ({ canvasElement }) => {
@@ -74,7 +70,6 @@ export const InvalidCount: StoryObj = {
   },
 };
 
-/** `count` and `tone` default to 0 and neutral, are written back to attributes, and attributes set them. */
 export const Reflection: StoryObj = {
   render: () => html`<ox-badge></ox-badge>`,
   play: async ({ canvasElement }) => {

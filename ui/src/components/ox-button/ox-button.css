@@ -1,11 +1,10 @@
-/* Only --ox-* tokens give colour, type, radius and space, so both themes come from the sheet.
-   The border is --ox-line-strong, the sheet's line for controls, which keeps 3:1. */
 :host {
   display: inline-block;
 }
 :host([hidden]) {
   display: none;
 }
+/* --ox-line-strong keeps the border at 3:1. */
 button {
   box-sizing: border-box;
   margin: 0;
@@ -31,8 +30,7 @@ button:focus-visible {
   outline: 2px solid var(--ox-focus-ring);
   outline-offset: 2px;
 }
-/* The accent mixed with the text colour darkens it in light and lightens it in dark, so the
-   label's contrast on it only grows. */
+/* Mixing in the text colour keeps the label contrast growing in both themes. */
 :host([variant='primary']) button {
   border-color: var(--ox-accent);
   background: var(--ox-accent);
@@ -53,7 +51,7 @@ button:focus-visible {
   font-family: var(--ox-font-mono);
   text-decoration: underline;
 }
-/* The accent on its own tint falls under 4.5:1 in light, so the label turns to the text colour. */
+/* The accent on its own tint falls under 4.5:1 in light. */
 :host([variant='inline']) button:hover:not(:disabled),
 :host([variant='inline']) button:active:not(:disabled),
 :host([variant='inline'][toggle][pressed]) button:not(:disabled) {

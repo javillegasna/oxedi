@@ -471,7 +471,9 @@ A component `ox-name` lives in `ui/src/components/ox-name/`: `ox-name.ts` holds 
 `import styles from './ox-name.css?inline'` and `static override styles = unsafeCSS(styles)`;
 `ox-name.stories.ts` holds its stories and their `play` tests. Adding
 one takes one shared line, `export * from './components/ox-name/ox-name.ts';` in `ui/src/index.ts`;
-the manifest analyses every component folder. A story with `parameters: { themes: 'both' }` renders
+the manifest analyses every component folder. A comment in a component says only what the code
+cannot (a reason, an invariant, a browser behaviour), in two lines at most; the class's doc block is
+one line plus its manifest tags (`@slot`, `@csspart`, `@fires`). A story with `parameters: { themes: 'both' }` renders
 in the light and dark themes side by side, so its accessibility check covers both.
 
 Only the lockfile is written on the host: after a change to `ui/package.json`, run

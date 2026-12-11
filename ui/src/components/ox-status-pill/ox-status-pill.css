@@ -1,4 +1,3 @@
-/* Only --ox-* tokens give colour, type, radius and space, so both themes come from the sheet. */
 :host {
   display: inline-block;
 }

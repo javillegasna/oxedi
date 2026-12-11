@@ -1,6 +1,5 @@
-/* The tone is the host's `tone` attribute, so one sheet gives the same three colours to every
-   component that adopts it: --ox-tone-fg (text), --ox-tone-bg (fill) and --ox-tone-edge (border).
-   A component paints with those and never names a tone; an unknown value keeps the neutral set. */
+/* The host's `tone` sets --ox-tone-fg, --ox-tone-bg and --ox-tone-edge; an unknown tone keeps
+   the neutral set. */
 :host {
   --ox-tone-fg: var(--ox-text-muted);
   --ox-tone-bg: var(--ox-surface-2);

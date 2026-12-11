@@ -11,7 +11,6 @@ const meta: Meta = {
 
 export default meta;
 
-/** The element loads the engine and shows the version the engine itself reports. */
 export const EngineVersion: StoryObj = {
   render: () => html`<oxedi-viewer></oxedi-viewer>`,
   play: async ({ canvasElement }) => {

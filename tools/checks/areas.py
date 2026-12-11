@@ -110,7 +110,7 @@ AREAS: tuple[Area, ...] = (
          ".github/workflows/ci.yml", ".github/workflows/_viewer.yml",
          ".github/scripts/publish-viewer.sh"),
         # One make call, so the module the viewer and the UI package share is built once.
-        (Command("make viewer-test wasm-size-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
+        (Command("make ui-tokens-check viewer-test wasm-size-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
         ("clippy for the wasm32 target and the publish dry run",),
     ),
     Area(

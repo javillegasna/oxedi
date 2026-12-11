@@ -66,6 +66,8 @@
 
   /* Height of a table row. */
   --ox-row-h: 28px;
+  /* Line height of dense monospace lists, such as the segment text. */
+  --ox-row-h-dense: 22px;
 }
 
 [data-theme="light"],

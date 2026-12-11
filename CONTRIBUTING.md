@@ -490,6 +490,10 @@ Each of `ui-build`, `ui-test` and `ui-storybook` builds the module first (`make 
 file beside it, when the bundle names a network API (`fetch(`, `XMLHttpRequest`, `WebSocket`,
 `sendBeacon`) or when it is over 409,600 bytes gzipped (`UI_BUNDLE_LIMIT` in `make/ui.mk`).
 
+`make ui-tokens-check` runs `tools/tokens/check_tokens.py` on `ui/src/tokens.css` and fails when a
+colour pair is under its WCAG contrast minimum; it needs neither Bun nor the module, so it runs on
+the host too.
+
 `ui/dist` is git-ignored, so it stays in the run's throwaway copy; the sandbox keeps only
 `ui/node_modules` between runs.
 

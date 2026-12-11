@@ -33,3 +33,13 @@ export async function expectThemes(canvas: HTMLElement, themes: readonly Theme[]
     root.colorScheme = '';
   }
 }
+
+// The colour a token resolves to where `near` sits, read from a probe beside it.
+export function resolved(token: string, near: Element): string {
+  const probe = document.createElement('span');
+  probe.style.color = `var(${token})`;
+  near.after(probe);
+  const colour = getComputedStyle(probe).color;
+  probe.remove();
+  return colour;
+}

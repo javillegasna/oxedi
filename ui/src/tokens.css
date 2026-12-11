@@ -1,6 +1,6 @@
-/* Design tokens of the oxedi UI. Every colour is light-dark(light, dark) and follows the
-   color-scheme of the element that reads it. A page loading this file follows the OS; a shadow
-   host inherits its page's color-scheme, and data-theme on it or an ancestor forces one. */
+/* Design tokens of the oxedi UI, from one design screen that holds both themes. A colour is
+   light-dark(light, dark) and follows the color-scheme of the element that reads it: the OS for a
+   page, the page's for a shadow host, and data-theme on it or an ancestor forces one. */
 :root {
   color-scheme: light dark;
 }
@@ -10,7 +10,7 @@
 
   /* Surfaces: page, panel, raised or alternate row. */
   --ox-surface: light-dark(#faf8ff, #11131a);
-  --ox-surface-1: light-dark(#f2f3ff, #191b23);
+  --ox-surface-1: light-dark(#ffffff, #191b23);
   --ox-surface-2: light-dark(#eaedff, #1d1f27);
 
   /* Borders. --ox-line is decorative (dividers) and has no contrast minimum; --ox-line-strong
@@ -26,20 +26,23 @@
   /* Accent: links, selected controls, the focus ring. */
   --ox-accent: light-dark(#0058be, #adc6ff);
   --ox-on-accent: light-dark(#ffffff, #002e6a);
-  --ox-focus-ring: light-dark(#0058be, #adc6ff);
+  --ox-focus-ring: var(--ox-accent);
   /* Highlight of the current line and the search match background (a tint of the accent). */
   --ox-mark: color-mix(in srgb, var(--ox-accent) 25%, transparent);
 
-  /* Semantic colours: the foreground and the background it sits on. The design has no warn, and
-     its light info and dark ok-bg and info-bg fail the contrast check, so those keep their own. */
+  /* Semantic colours: the foreground and the background it sits on. */
   --ox-ok: light-dark(#007a52, #4edea3);
   --ox-ok-bg: light-dark(#d1fae5, #0f2e25);
-  --ox-info: light-dark(#00657c, #4cd7f6);
+  --ox-info: light-dark(#075985, #4cd7f6);
   --ox-info-bg: light-dark(#e0f2fe, #0b2d36);
   --ox-warn: light-dark(#8a5000, #f59e0b);
   --ox-warn-bg: light-dark(#fcebc6, #33260a);
   --ox-error: light-dark(#ba1a1a, #ffb4ab);
-  --ox-error-bg: light-dark(#ffdad6, #93000a);
+  --ox-error-bg: light-dark(#ffdad6, #4a1512);
+  --ox-adjusted: var(--ox-accent);
+  --ox-adjusted-bg: color-mix(in srgb, var(--ox-accent) 12%, transparent);
+  --ox-neutral: var(--ox-text-muted);
+  --ox-neutral-bg: var(--ox-surface-2);
 
   /* Typography: Geist and JetBrains Mono when the host loads them, system fonts otherwise; the
      package never loads a font (the viewer's policy forbids other origins). */
@@ -51,7 +54,7 @@
   --ox-text-lg: 14px;
 
   --ox-radius-sm: 2px;
-  --ox-radius-md: 6px;
+  --ox-radius-md: 4px;
   --ox-radius-lg: 8px;
   --ox-radius-full: 999px;
 
@@ -60,7 +63,6 @@
   --ox-space-2: 8px;
   --ox-space-3: 12px;
   --ox-space-4: 16px;
-  --ox-space-5: 20px;
   --ox-space-6: 24px;
 
   /* Height of a table row. */

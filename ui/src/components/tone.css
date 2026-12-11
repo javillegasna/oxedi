@@ -1,8 +1,8 @@
 /* The host's `tone` sets --ox-tone-fg, --ox-tone-bg and --ox-tone-edge; an unknown tone keeps
    the neutral set. */
 :host {
-  --ox-tone-fg: var(--ox-text-muted);
-  --ox-tone-bg: var(--ox-surface-2);
+  --ox-tone-fg: var(--ox-neutral);
+  --ox-tone-bg: var(--ox-neutral-bg);
   --ox-tone-edge: var(--ox-line-strong);
 }
 :host([tone='ok']) {
@@ -24,4 +24,10 @@
   --ox-tone-fg: var(--ox-error);
   --ox-tone-bg: var(--ox-error-bg);
   --ox-tone-edge: var(--ox-error);
+}
+
+:host([tone='adjusted']) {
+  --ox-tone-fg: var(--ox-adjusted);
+  --ox-tone-bg: var(--ox-adjusted-bg);
+  --ox-tone-edge: var(--ox-adjusted);
 }

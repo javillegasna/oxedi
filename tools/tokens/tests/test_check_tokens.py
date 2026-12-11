@@ -22,8 +22,11 @@ def sheet(overrides: dict[str, str]) -> str:
     for name in check_tokens.SEMANTIC:
         tokens[name] = "#202020, #f8f8f8"
         tokens[f"{name}-bg"] = "#ffffff, #101010"
+    tokens.pop("adjusted-bg")
+    tokens["adjusted"] = "#202020, #f8f8f8"
     tokens.update(overrides)
     lines = [f"--ox-{n}: light-dark({v});" for n, v in tokens.items() if v is not None]
+    lines.append("--ox-adjusted-bg: color-mix(in srgb, var(--ox-adjusted) 12%, transparent);")
     return ":root { " + " ".join(lines) + " }"
 
 
@@ -44,6 +47,20 @@ class CheckTokens(unittest.TestCase):
     def test_a_theme_with_one_value_is_not_a_colour(self) -> None:
         _, failures = check_tokens.check(sheet({"focus-ring": "#1a56c4"}))
         self.assertIn("dark: --ox-focus-ring is not defined as a colour", failures)
+
+    def test_an_alias_takes_the_value_of_its_token(self) -> None:
+        colors, _ = check_tokens.parse_tokens(":root { --ox-a: #112233; --ox-b: var(--ox-a); }")
+        self.assertEqual(colors["b"], {"light": "#112233", "dark": "#112233"})
+
+    def test_a_tint_is_composited_over_the_surface_it_sits_on(self) -> None:
+        self.assertEqual(check_tokens.composite("#000000", 0.5, "#ffffff"), "#808080")
+        report, _ = check_tokens.check(sheet({}))
+        self.assertIn("light: --ox-adjusted on --ox-adjusted-bg over --ox-surface-1 "
+                      "12.81:1 (minimum 4.5:1)", report)
+
+    def test_a_tint_that_is_too_faint_for_its_text_fails(self) -> None:
+        _, failures = check_tokens.check(sheet({"adjusted": "#b0b0b0, #606060"}))
+        self.assertTrue(any("--ox-adjusted on --ox-adjusted-bg over --ox-surface-1" in f for f in failures))
 
     def test_the_real_tokens_pass(self) -> None:
         _, failures = check_tokens.check(REAL.read_text(encoding="utf-8"))

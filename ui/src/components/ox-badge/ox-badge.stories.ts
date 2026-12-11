@@ -27,13 +27,14 @@ export const Gallery: StoryObj = {
     <ox-badge tone="info" count="1234"></ox-badge>
     <ox-badge tone="warn" count="3"></ox-badge>
     <ox-badge tone="error" count="987654"></ox-badge>
+    <ox-badge tone="adjusted" count="5"></ox-badge>
   `,
   play: async ({ canvasElement }) => {
     const themes = [...canvasElement.querySelectorAll('[data-theme]')].map((panel) =>
       panel.getAttribute('data-theme'),
     );
     await expect(themes).toEqual(['light', 'dark']);
-    await expect(canvasElement.querySelectorAll('ox-badge')).toHaveLength(10);
+    await expect(canvasElement.querySelectorAll('ox-badge')).toHaveLength(12);
   },
 };
 

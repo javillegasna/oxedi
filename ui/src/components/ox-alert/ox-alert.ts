@@ -1,30 +1,64 @@
-import { LitElement, html, unsafeCSS } from 'lit';
-import type { PropertyValues, TemplateResult } from 'lit';
+import { LitElement, html, svg, unsafeCSS } from 'lit';
+import type { SVGTemplateResult, TemplateResult } from 'lit';
 import styles from './ox-alert.css?inline';
 import { toneStyles } from '../tone.ts';
 import type { Tone } from '../tone.ts';
 
-export type AlertTone = Extract<Tone, 'warn' | 'error'>;
+const TONES = ['error', 'warn'] as const satisfies readonly Tone[];
+const VARIANTS = ['card', 'tinted'] as const;
+export type AlertTone = (typeof TONES)[number];
+export type AlertVariant = (typeof VARIANTS)[number];
+
+// The word and the shape say the severity without colour: an octagon for an error, a triangle
+// for a warning, each with its exclamation mark.
+const SEVERITY: Record<AlertTone, { word: string; shape: SVGTemplateResult }> = {
+  error: {
+    word: 'Error',
+    shape: svg`<path d="M5.3 1.3h5.4l4 4v5.4l-4 4H5.3l-4-4V5.3z" /><path d="M8 4.6v4.1M8 11v.3" />`,
+  },
+  warn: {
+    word: 'Warning',
+    shape: svg`<path d="M8 1.8L15 14H1z" /><path d="M8 6v3.6M8 11.6v.3" />`,
+  },
+};
+
+function oneOf<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
+  return allowed.find((item) => item === value) ?? fallback;
+}
 
 /**
- * A message that must be read now: a live region with `role="alert"` unless the author sets another.
+ * A problem to read now, as a card with its severity; a live region with `role="alert"` unless the author sets another.
  *
- * @slot - The message.
- * @csspart alert - The rounded box around the message.
+ * @slot - The message: what failed and what to do.
+ * @slot title - One line naming the problem; required.
+ * @slot action - A control at the top right, such as an `ox-button` that shows the problem elsewhere.
+ * @slot where - Where it happened (the rule, the element, a path), drawn small and muted.
+ * @slot raw - The raw segment in a sunken box; its underline can use `--ox-alert-severity`.
+ * @csspart alert - The card.
+ * @csspart mark - The severity's shape.
+ * @csspart severity - The severity's word.
+ * @csspart heading - The line with the severity's word and the title.
+ * @csspart message - The box around the message.
  */
 export class OxAlert extends LitElement {
   static override properties = {
     tone: { reflect: true },
+    variant: { reflect: true },
   };
 
   static override styles = [toneStyles, unsafeCSS(styles)];
 
-  /** Any value other than `'warn'` or `'error'` becomes `'error'`. */
+  /** Any value other than these becomes `'error'`. */
   declare tone: AlertTone;
+  /** `'card'` on a panel, `'tinted'` in the severity's background; any other value becomes `'card'`. */
+  declare variant: AlertVariant;
+
+  private reportedUntitled = false;
 
   constructor() {
     super();
     this.tone = 'error';
+    this.variant = 'card';
   }
 
   // The role sits on the host, whose light-DOM content is the message; a role inside the shadow
@@ -36,15 +70,33 @@ export class OxAlert extends LitElement {
     }
   }
 
-  // Runs before render, so the reflected attribute carries the checked value.
-  protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('tone') && this.tone !== 'warn' && this.tone !== 'error') {
-      this.tone = 'error';
+  // Runs before render, so the reflected attributes carry the checked values.
+  protected override willUpdate(): void {
+    this.tone = oneOf(this.tone, TONES, 'error');
+    this.variant = oneOf(this.variant, VARIANTS, 'card');
+  }
+
+  protected override updated(): void {
+    const untitled = this.querySelector(':scope > [slot="title"]') === null;
+    if (untitled && !this.reportedUntitled) {
+      console.error('<ox-alert> has no title: add one line naming the problem, as <span slot="title">');
     }
+    this.reportedUntitled = untitled;
   }
 
   override render(): TemplateResult {
-    return html`<div part="alert"><slot></slot></div>`;
+    const { word, shape } = SEVERITY[this.tone];
+    return html`<div part="alert">
+      <svg part="mark" viewBox="0 0 16 16" aria-hidden="true">${shape}</svg>
+      <div part="heading">
+        <span part="severity">${word}<span class="hidden">: </span></span
+        ><slot name="title" @slotchange=${() => this.requestUpdate()}></slot>
+      </div>
+      <slot name="action"></slot>
+      <div part="message"><slot></slot></div>
+      <slot name="where"></slot>
+      <slot name="raw"></slot>
+    </div>`;
   }
 }
 

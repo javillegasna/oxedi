@@ -1,11 +1,11 @@
-import { LitElement, css, html } from 'lit';
+import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
+import styles from './ox-badge.css?inline';
 import { toneStyles } from '../tone.ts';
 import type { Tone } from '../tone.ts';
 
 /**
- * A count beside a label, written with the reader's number format. It sits inside the accessible
- * name of what holds it ("Diagnostics 3").
+ * A count beside a label, written with the reader's number format.
  *
  * @csspart badge - The rounded box around the number.
  */
@@ -15,38 +15,10 @@ export class OxBadge extends LitElement {
     tone: { reflect: true },
   };
 
-  // Only --ox-* tokens give colour, type, radius and space, so both themes come from the sheet.
-  static override styles = [
-    toneStyles,
-    css`
-      :host {
-        display: inline-block;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      span {
-        display: inline-block;
-        box-sizing: border-box;
-        padding: 0 var(--ox-space-2);
-        border: 1px solid var(--ox-tone-edge);
-        border-radius: var(--ox-radius-full);
-        background: var(--ox-tone-bg);
-        color: var(--ox-tone-fg);
-        font-family: var(--ox-font-sans);
-        font-size: var(--ox-text-xs);
-      }
-    `,
-  ];
+  static override styles = [toneStyles, unsafeCSS(styles)];
 
-  /**
-   * Reflects to `count`. A count is a non-negative whole number the engine can add exactly (a
-   * safe integer); anything else (`NaN`, a negative, a fraction, a number too large) is replaced
-   * by `0`, and the property and attribute then read `0`, so the badge never shows a rounded or
-   * meaningless number.
-   */
+  /** A value that is not a non-negative safe integer becomes 0. */
   declare count: number;
-  /** Reflects to `tone`; an unknown value looks like `'neutral'`. */
   declare tone: Tone;
 
   constructor() {
@@ -55,7 +27,7 @@ export class OxBadge extends LitElement {
     this.tone = 'neutral';
   }
 
-  // Set before rendering, so the reflected attribute carries the checked value too.
+  // Runs before render, so the reflected attribute carries the checked value.
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('count') && !(Number.isSafeInteger(this.count) && this.count >= 0)) {
       this.count = 0;
@@ -67,7 +39,6 @@ export class OxBadge extends LitElement {
   }
 }
 
-// A second load of the bundle must not throw on the already-registered name.
 if (!customElements.get('ox-badge')) {
   customElements.define('ox-badge', OxBadge);
 }

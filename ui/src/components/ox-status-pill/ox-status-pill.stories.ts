@@ -10,7 +10,6 @@ const meta: Meta = {
 
 export default meta;
 
-/** The first `ox-status-pill` of the canvas, rendered and updated. */
 async function rendered(canvasElement: HTMLElement): Promise<OxStatusPill> {
   const host = canvasElement.querySelector('ox-status-pill');
   if (!(host instanceof OxStatusPill)) {
@@ -20,7 +19,6 @@ async function rendered(canvasElement: HTMLElement): Promise<OxStatusPill> {
   return host;
 }
 
-/** Every tone, in the light and dark themes. */
 export const Gallery: StoryObj = {
   parameters: { themes: 'both' },
   render: () => html`
@@ -39,7 +37,6 @@ export const Gallery: StoryObj = {
   },
 };
 
-/** The default slot is the text of the pill, which is exposed as the `pill` part and no live region. */
 export const SlotText: StoryObj = {
   render: () => html`<ox-status-pill>Loaded 42 segments</ox-status-pill>`,
   play: async ({ canvasElement }) => {
@@ -51,7 +48,6 @@ export const SlotText: StoryObj = {
   },
 };
 
-/** `tone` defaults to neutral, is written back to its attribute, and the attribute sets it. */
 export const Reflection: StoryObj = {
   render: () => html`<ox-status-pill>Idle</ox-status-pill>`,
   play: async ({ canvasElement }) => {

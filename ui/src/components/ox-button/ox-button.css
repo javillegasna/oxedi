@@ -1,0 +1,67 @@
+:host {
+  display: inline-block;
+}
+:host([hidden]) {
+  display: none;
+}
+/* --ox-line-strong keeps the border at 3:1. */
+button {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--ox-space-1) var(--ox-space-2);
+  border: 1px solid var(--ox-line-strong);
+  border-radius: var(--ox-radius-sm);
+  background: var(--ox-surface-1);
+  color: var(--ox-text);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-md);
+  line-height: inherit;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: var(--ox-surface-2);
+}
+button:active:not(:disabled),
+:host([toggle][pressed]) button:not(:disabled) {
+  background: var(--ox-mark);
+  border-color: var(--ox-accent);
+}
+button:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: 2px;
+}
+/* Mixing in the text colour keeps the label contrast growing in both themes. */
+:host([variant='primary']) button {
+  border-color: var(--ox-accent);
+  background: var(--ox-accent);
+  color: var(--ox-on-accent);
+}
+:host([variant='primary']) button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ox-accent) 85%, var(--ox-text));
+}
+:host([variant='primary']) button:active:not(:disabled),
+:host([variant='primary'][toggle][pressed]) button:not(:disabled) {
+  background: color-mix(in srgb, var(--ox-accent) 70%, var(--ox-text));
+}
+:host([variant='inline']) button {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ox-accent);
+  font-family: var(--ox-font-mono);
+  text-decoration: underline;
+}
+/* The accent on its own tint falls under 4.5:1 in light. */
+:host([variant='inline']) button:hover:not(:disabled),
+:host([variant='inline']) button:active:not(:disabled),
+:host([variant='inline'][toggle][pressed]) button:not(:disabled) {
+  background: var(--ox-mark);
+  color: var(--ox-text);
+}
+button:disabled,
+:host([variant]) button:disabled {
+  border-color: var(--ox-line);
+  background: var(--ox-surface-2);
+  color: var(--ox-text-faint);
+  cursor: not-allowed;
+}

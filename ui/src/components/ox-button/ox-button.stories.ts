@@ -10,7 +10,6 @@ const meta: Meta = {
 
 export default meta;
 
-/** The first `ox-button` of the canvas, rendered and updated, with its inner native button. */
 async function rendered(canvasElement: HTMLElement): Promise<[OxButton, HTMLButtonElement]> {
   const host = canvasElement.querySelector('ox-button');
   if (!(host instanceof OxButton)) {
@@ -24,7 +23,6 @@ async function rendered(canvasElement: HTMLElement): Promise<[OxButton, HTMLButt
   return [host, inner];
 }
 
-/** Counts the clicks that reach a listener on the host. */
 function countClicks(host: OxButton): () => number {
   let clicks = 0;
   host.addEventListener('click', () => {
@@ -33,7 +31,6 @@ function countClicks(host: OxButton): () => number {
   return () => clicks;
 }
 
-/** Every variant, enabled and disabled, and a toggle off and on, in the light and dark themes. */
 export const Gallery: StoryObj = {
   parameters: { themes: 'both' },
   render: () => html`
@@ -57,7 +54,6 @@ export const Gallery: StoryObj = {
   },
 };
 
-/** One click on the button reaches the host's listener once. */
 export const Click: StoryObj = {
   render: () => html`<ox-button>Run</ox-button>`,
   play: async ({ canvasElement }) => {
@@ -68,7 +64,6 @@ export const Click: StoryObj = {
   },
 };
 
-/** While disabled, no click reaches a listener: not a pointer click, nor a scripted one. */
 export const Disabled: StoryObj = {
   render: () => html`<ox-button disabled>Run</ox-button>`,
   play: async ({ canvasElement }) => {
@@ -82,7 +77,6 @@ export const Disabled: StoryObj = {
   },
 };
 
-/** With the focus on the button, Enter and Space each activate it once. */
 export const Keyboard: StoryObj = {
   render: () => html`<ox-button>Run</ox-button>`,
   play: async ({ canvasElement }) => {
@@ -97,7 +91,6 @@ export const Keyboard: StoryObj = {
   },
 };
 
-/** Focusing the host puts the focus on its inner button. */
 export const FocusDelegation: StoryObj = {
   render: () => html`<ox-button>Run</ox-button>`,
   play: async ({ canvasElement }) => {
@@ -108,7 +101,6 @@ export const FocusDelegation: StoryObj = {
   },
 };
 
-/** The host owns `pressed`: the button never flips it, and `aria-pressed` exists only with `toggle`. */
 export const Toggle: StoryObj = {
   render: () => html`<ox-button>Errors</ox-button>`,
   play: async ({ canvasElement }) => {
@@ -135,7 +127,6 @@ export const Toggle: StoryObj = {
   },
 };
 
-/** Every property is written back to its attribute, and every attribute sets its property. */
 export const Reflection: StoryObj = {
   render: () => html`<ox-button>Run</ox-button>`,
   play: async ({ canvasElement }) => {

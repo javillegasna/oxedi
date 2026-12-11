@@ -1,9 +1,9 @@
 // The in-memory adapters of Queries and FileRegistry, for tests and stories: fixed answers by SQL
 // text, and registered bytes held in a map.
-import { FileError, handleOf } from './files.ts';
-import type { FileHandle, FileRegistry } from './files.ts';
-import { QueryError } from './port.ts';
-import type { Queries, Rows, SqlValue } from './port.ts';
+import { FileError, handleOf } from '../ports/files.ts';
+import type { FileHandle, FileRegistry } from '../ports/files.ts';
+import { QueryError } from '../ports/queries.ts';
+import type { Queries, Rows, SqlValue } from '../ports/queries.ts';
 
 /** The rows of one query, or a function of its bound values. */
 export type Answer = Rows | ((params: readonly SqlValue[]) => Rows);

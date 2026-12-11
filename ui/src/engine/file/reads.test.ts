@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { FixedQueries } from './fixed.ts';
-import { handleOf } from './files.ts';
+import { FixedQueries } from '../memory/fixed.ts';
+import { handleOf } from '../ports/files.ts';
 import { MaskKey } from './mask.ts';
-import { QueryError } from './port.ts';
-import type { Cell, Rows } from './port.ts';
+import { QueryError } from '../ports/queries.ts';
+import type { Cell, Rows } from '../ports/queries.ts';
 import { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT, ShapeError, readFacts } from './reads.ts';
 
 const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'];

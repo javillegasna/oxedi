@@ -1,6 +1,6 @@
 // The DuckDB adapter's reading of Arrow results into the port's cells, one cell at a time.
 import { Type } from 'apache-arrow';
-import type { Cell, Rows } from './port.ts';
+import type { Cell, Rows } from '../ports/queries.ts';
 
 // The part of an Arrow table the reading uses; Arrow's builders run `new Function`, so the cells are
 // read one by one through `get`.

@@ -23,8 +23,8 @@ ui-install: ui-bun-version ## install ui/ from its lockfile, running no package 
 ui-build: wasm ui-bun-version ## build ui/dist/oxedi-viewer.js, its type declarations and manifest
 	cd ui && bun run build
 
-ui-test: wasm ui-bun-version ## run the package's stories as browser tests in Chromium
-	cd ui && bun run test
+ui-test: wasm ui-bun-version ## run the package's stories as browser tests in Chromium, and its unit tests
+	cd ui && bun run test --project storybook --project units
 
 # The built stylesheet that holds the tokens keeps light-dark() as written: lowered, every colour is
 # fixed at :root, so neither a panel's data-theme nor a page's color-scheme would change it.

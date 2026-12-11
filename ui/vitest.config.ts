@@ -43,6 +43,10 @@ export default mergeConfig(
             },
           },
         },
+        {
+          extends: true,
+          test: { name: 'units', include: ['src/**/*.test.ts'], exclude: ['src/**/*.browser.test.ts'], environment: 'node' },
+        },
       ],
     },
   }),

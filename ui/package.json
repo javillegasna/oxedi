@@ -21,11 +21,11 @@
     "@storybook/addon-vitest": "10.6.7",
     "@storybook/web-components-vite": "10.6.7",
     "@vitest/browser-playwright": "5.1.2",
-    "apache-arrow": "17.0.0",
+    "apache-arrow": "21.2.0",
     "playwright": "1.63.0",
     "storybook": "10.6.7",
     "typescript": "7.0.2",
-    "vite": "8.3.7",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   }
 }

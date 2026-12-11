@@ -465,6 +465,13 @@ the same WebAssembly module as `viewer/` (it imports `viewer/pkg`, so `make wasm
 build is one self-contained `dist/oxedi-viewer.js`, with its type declarations and a custom
 elements manifest; its stories run as browser tests, accessibility checks included.
 
+A component `ox-name` lives in `ui/src/components/ox-name/`: `ox-name.ts` holds the class, its
+styles (only `--ox-*` tokens from `ui/src/tokens.css`), the guarded `customElements.define` and its
+`HTMLElementTagNameMap` entry; `ox-name.stories.ts` holds its stories and their `play` tests. Adding
+one takes one shared line, `export * from './components/ox-name/ox-name.ts';` in `ui/src/index.ts`;
+the manifest analyses every component folder. A story with `parameters: { themes: 'both' }` renders
+in the light and dark themes side by side, so its accessibility check covers both.
+
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
 `bun install --lockfile-only` in `ui/`, with the Bun version `ui/.bun-version` names, and track
 `ui/bun.lock` with `git add`. That file is the one place Bun's version is written: CI installs it,

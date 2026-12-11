@@ -17,13 +17,13 @@
   "devDependencies": {
     "@custom-elements-manifest/analyzer": "0.11.0",
     "@duckdb/duckdb-wasm": "1.33.1-dev128.0",
-    "@storybook/addon-a11y": "10.6.7",
-    "@storybook/addon-vitest": "10.6.7",
-    "@storybook/web-components-vite": "10.6.7",
+    "@storybook/addon-a11y": "11.0.2",
+    "@storybook/addon-vitest": "11.0.2",
+    "@storybook/web-components-vite": "11.0.2",
     "@vitest/browser-playwright": "5.1.2",
     "apache-arrow": "21.2.0",
     "playwright": "1.63.0",
-    "storybook": "10.6.7",
+    "storybook": "11.0.2",
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"

@@ -1,9 +1,12 @@
 /* Design tokens of the oxedi UI. Every colour is light-dark(light, dark) and follows the
-   color-scheme of the element that reads it. Both themes take the design system's table, whose
-   prose names other values; tools/tokens/check_tokens.py checks the contrast of the pairs. */
+   color-scheme of the element that reads it. A page loading this file follows the OS; a shadow
+   host inherits its page's color-scheme, and data-theme on it or an ancestor forces one. */
+:root {
+  color-scheme: light dark;
+}
+
 :root,
 :host {
-  color-scheme: light dark;
 
   /* Surfaces: page, panel, raised or alternate row. */
   --ox-surface: light-dark(#faf8ff, #11131a);

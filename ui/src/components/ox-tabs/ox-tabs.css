@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  color: var(--ox-text);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-md);
+}
+:host([hidden]) {
+  display: none;
+}
+[part='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--ox-line);
+}

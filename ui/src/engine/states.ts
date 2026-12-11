@@ -30,28 +30,22 @@ export interface Move<R> {
 const to = <R>(phase: Phase<R>): Move<R> => ({ phase, release: [] });
 const isCurrent = <R>(phase: Phase<R>, boot: Promise<R>): boolean => phase.kind === 'starting' && phase.boot === boot;
 
-// A boot that lands after a stop, or after a newer start, is stale: its handles are released.
-const MOVES = {
-  start: <R>(phase: Phase<R>, begin: () => Promise<R>): Move<R> =>
-    to(phase.kind === 'starting' || phase.kind === 'ready' ? phase : { kind: 'starting', boot: begin() }),
-  booted: <R>(phase: Phase<R>, boot: Promise<R>, running: R): Move<R> =>
-    isCurrent(phase, boot) ? to({ kind: 'ready', running }) : { phase, release: [running] },
-  failed: <R>(phase: Phase<R>, boot: Promise<R>, error: EngineBootError): Move<R> =>
-    to(isCurrent(phase, boot) ? { kind: 'failed', error } : phase),
-  stop: <R>(phase: Phase<R>): Move<R> => ({ phase: { kind: 'stopped' }, release: phase.kind === 'ready' ? [phase.running] : [] }),
-};
+const isBusy = <R>(phase: Phase<R>): boolean => phase.kind === 'starting' || phase.kind === 'ready';
 
-/** The one place the lifecycle moves. */
+/** The one place the lifecycle moves: one case per event, one line per outcome. */
 export function transition<R>(phase: Phase<R>, event: Event<R>): Move<R> {
   switch (event.kind) {
+    // A start joins a boot that runs or succeeded; from idle, failed or stopped it boots anew.
     case 'start':
-      return MOVES.start(phase, event.begin);
+      return to(isBusy(phase) ? phase : { kind: 'starting', boot: event.begin() });
+    // A boot that lands after a stop or a newer start is stale: its handles are released.
     case 'booted':
-      return MOVES.booted(phase, event.boot, event.running);
+      return isCurrent(phase, event.boot) ? to({ kind: 'ready', running: event.running }) : { phase, release: [event.running] };
     case 'boot-failed':
-      return MOVES.failed(phase, event.boot, event.error);
+      return to(isCurrent(phase, event.boot) ? { kind: 'failed', error: event.error } : phase);
+    // A stop in any phase stops; a running engine's handles are released.
     case 'stop':
-      return MOVES.stop(phase);
+      return { phase: { kind: 'stopped' }, release: phase.kind === 'ready' ? [phase.running] : [] };
   }
 }
 

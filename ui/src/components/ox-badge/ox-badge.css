@@ -1,17 +1,46 @@
+/* The variant picks the colours from the tone; a plain neutral count recedes to the faint text. */
 :host {
-  display: inline-block;
+  --ox-badge-fg: var(--ox-tone-fg);
+  --ox-badge-bg: var(--ox-tone-bg);
+  --ox-badge-pad: var(--ox-space-1-5);
+  --ox-badge-weight: var(--ox-weight-medium);
+
+  display: inline;
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-xs);
+  white-space: nowrap;
 }
 :host([hidden]) {
   display: none;
 }
-span {
-  display: inline-block;
-  box-sizing: border-box;
-  padding: 0 var(--ox-space-2);
-  border: 1px solid var(--ox-tone-edge);
+:host([variant='plain']) {
+  --ox-badge-bg: transparent;
+  --ox-badge-pad: 0;
+  --ox-badge-weight: var(--ox-weight-regular);
+}
+:host([variant='plain'][tone='neutral']) {
+  --ox-badge-fg: var(--ox-text-faint);
+}
+
+/* Inline, so the fill covers the glyphs' height and the line keeps its own. */
+[part='badge'] {
+  padding: 0 var(--ox-badge-pad);
   border-radius: var(--ox-radius-full);
-  background: var(--ox-tone-bg);
-  color: var(--ox-tone-fg);
-  font-family: var(--ox-font-sans);
-  font-size: var(--ox-text-xs);
+  background: var(--ox-badge-bg);
+  color: var(--ox-badge-fg);
+  font-weight: var(--ox-badge-weight);
+}
+:host([variant='filled']) [part='unit'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Forced colours drop the fill, so a transparent outline turns into the badge's edge. */
+@media (forced-colors: active) {
+  :host([variant='filled']) [part='badge'] {
+    outline: 1px solid transparent;
+  }
 }

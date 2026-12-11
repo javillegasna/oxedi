@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { DuckDbEngine, EngineBootError, engineUrls } from './host.ts';
-import type { EngineState } from './host.ts';
-import { QueryError } from './index.ts';
+import { QueryError } from '../ports/queries.ts';
+import { DuckDbEngine } from './adapter.ts';
+import { engineUrls } from './base.ts';
+import type { EngineState } from './lifecycle.ts';
+import { EngineBootError } from './steps.ts';
 
 const engines: DuckDbEngine[] = [];
 function engine(base: string): { engine: DuckDbEngine; states: EngineState['kind'][] } {

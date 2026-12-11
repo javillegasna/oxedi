@@ -1,8 +1,8 @@
 // The viewer's file as one state machine: each phase carries its data, transition() moves it, and
 // observers see a projection with no handle and no key.
-import type { FileHandle } from './files.ts';
-import { isCurrent, to } from './machine.ts';
-import type { Move } from './machine.ts';
+import type { FileHandle } from '../ports/files.ts';
+import { isCurrent, to } from '../machine/machine.ts';
+import type { Move } from '../machine/machine.ts';
 import type { Mask, MaskKey, MaskKind } from './mask.ts';
 import type { FileFacts } from './reads.ts';
 

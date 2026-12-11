@@ -1,12 +1,12 @@
 // The DuckDB-WASM adapter of Queries: the only file that imports the engine library.
 import { AsyncDuckDB, VoidLogger } from '@duckdb/duckdb-wasm';
 import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm';
-import { readRows } from './duckdb-cells.ts';
-import { FileError, handleOf } from './files.ts';
-import type { FileHandle, FileRegistry } from './files.ts';
-import { QueryError, START_FIRST, reasonOf } from './port.ts';
-import type { Queries, QueryFailure, Rows, SqlValue } from './port.ts';
-import { Lifecycle } from './states.ts';
+import { readRows } from './cells.ts';
+import { FileError, handleOf } from '../ports/files.ts';
+import type { FileHandle, FileRegistry } from '../ports/files.ts';
+import { QueryError, START_FIRST, reasonOf } from '../ports/queries.ts';
+import type { Queries, QueryFailure, Rows, SqlValue } from '../ports/queries.ts';
+import { Lifecycle } from './lifecycle.ts';
 import { EngineBootError, runSteps } from './steps.ts';
 import type { BootStep, EngineUrls } from './steps.ts';
 

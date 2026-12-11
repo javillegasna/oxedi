@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { FileSession } from './file-session.ts';
-import type { FileState } from './file-states.ts';
-import { FileError } from './files.ts';
-import type { FileHandle } from './files.ts';
-import { FixedFiles, FixedQueries } from './fixed.ts';
-import type { Rows, SqlValue } from './port.ts';
+import { FileSession } from './session.ts';
+import type { FileState } from './states.ts';
+import { FileError } from '../ports/files.ts';
+import type { FileHandle } from '../ports/files.ts';
+import { FixedFiles, FixedQueries } from '../memory/fixed.ts';
+import type { Rows, SqlValue } from '../ports/queries.ts';
 import { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT } from './reads.ts';
 
 const SUMMARY: Rows = {

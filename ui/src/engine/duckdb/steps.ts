@@ -1,5 +1,5 @@
 // The boot as data: each step names its stage, the URL it reaches for and what its failure says.
-import { reasonOf } from './port.ts';
+import { reasonOf } from '../ports/queries.ts';
 
 /** The engine's same-origin URLs, from the fixed layout under the host page's `engine-base`. */
 export interface EngineUrls {

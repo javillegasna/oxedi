@@ -481,6 +481,21 @@ toolbar's Theme control renders any story in light, dark or side by side. An emb
 follows the `color-scheme` of its page, and `data-theme="light"` or `"dark"` on it or on an
 ancestor forces one.
 
+The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
+`index.ts` that re-exports it and tests beside their files:
+
+| Folder | Holds | May use |
+|---|---|---|
+| `ports/` | the `Queries` and `FileRegistry` contracts | nothing |
+| `machine/` | the generic runner of state machines | nothing |
+| `duckdb/` | the DuckDB-WASM adapter, its boot and lifecycle; the only importer of `@duckdb/duckdb-wasm` and `apache-arrow` | ports, machine |
+| `memory/` | the in-memory adapters for tests and stories | ports |
+| `file/` | the loaded file: mask, queries, state machine, session | ports, machine (its tests also memory) |
+
+Views import the engine only from `engine/index.ts`; the host element `oxedi-viewer` alone may
+also import `engine/host.ts`. `ui/src/engine/architecture.test.ts` holds this table as data and
+fails, with what to do, on an import it does not allow, an unused entry or a cycle.
+
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
 `bun install --lockfile-only` in `ui/`, with the Bun version `ui/.bun-version` names, and track
 `ui/bun.lock` with `git add`. That file is the one place Bun's version is written: CI installs it,

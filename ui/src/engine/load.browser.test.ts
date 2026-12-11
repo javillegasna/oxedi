@@ -2,10 +2,10 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import findingsUrl from '../../../crates/oxedi_core/tests/fixtures/masked_findings_5010_sample.txt?url';
 import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import claimsUrl from '../../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?url';
-import { MaskKey } from './mask.ts';
+import { MaskKey } from './file/mask.ts';
 import { DuckDbEngine, FileSession, engineUrls } from './host.ts';
 import type { FileHandle, FileRegistry, FileState } from './index.ts';
-import { FILE_SUMMARY } from './reads.ts';
+import { FILE_SUMMARY } from './file/reads.ts';
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);

@@ -1,6 +1,6 @@
 import { Type } from 'apache-arrow';
 import { describe, expect, test } from 'vitest';
-import { CellError, readRows } from './duckdb-cells.ts';
+import { CellError, readRows } from './cells.ts';
 
 const INT = { typeId: Type.Int, children: null };
 const LIST = { name: 'codes', type: { typeId: Type.List, children: [{ name: 'item', type: INT }] } };

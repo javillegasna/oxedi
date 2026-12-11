@@ -1,9 +1,9 @@
 // What the viewer reads of a registered file, as data: each query's SQL for either mask, and the
 // decoder that turns its one row into a typed value or refuses its shape.
-import type { FileHandle } from './files.ts';
+import type { FileHandle } from '../ports/files.ts';
 import type { Mask, MaskKind } from './mask.ts';
-import { QueryError } from './port.ts';
-import type { Cell, Queries, Rows, SqlValue } from './port.ts';
+import { QueryError } from '../ports/queries.ts';
+import type { Cell, Queries, Rows, SqlValue } from '../ports/queries.ts';
 
 /** A result without the shape its query promises: the query, where, what was found and what was expected. */
 export class ShapeError extends Error {

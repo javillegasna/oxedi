@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { LARGE_FILE_BYTES, fileStateOf, transition } from './file-states.ts';
-import type { FileEvent, FilePhase, Load, Reading } from './file-states.ts';
-import { handleOf } from './files.ts';
+import { LARGE_FILE_BYTES, fileStateOf, transition } from './states.ts';
+import type { FileEvent, FilePhase, Load, Reading } from './states.ts';
+import { handleOf } from '../ports/files.ts';
 import { MaskKey } from './mask.ts';
 import type { Mask } from './mask.ts';
 import type { FileFacts } from './reads.ts';

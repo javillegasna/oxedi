@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { QueryError } from './port.ts';
-import { Lifecycle } from './states.ts';
+import { QueryError } from '../ports/queries.ts';
+import { Lifecycle } from './lifecycle.ts';
 import { EngineBootError } from './steps.ts';
 
 interface Fake {

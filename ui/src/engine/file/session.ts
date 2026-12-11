@@ -1,14 +1,14 @@
 // Runs the file machine for one viewer: it loads through the two ports, and makes the viewer's mask
 // key, which never leaves it.
-import { fileStateOf, transition } from './file-states.ts';
-import type { FileEvent, FilePhase, FileState, Load, Reading, Source } from './file-states.ts';
-import { FileError } from './files.ts';
-import type { FileHandle, FileRegistry } from './files.ts';
-import { Machine, releaseErrorOf } from './machine.ts';
+import { fileStateOf, transition } from './states.ts';
+import type { FileEvent, FilePhase, FileState, Load, Reading, Source } from './states.ts';
+import { FileError } from '../ports/files.ts';
+import type { FileHandle, FileRegistry } from '../ports/files.ts';
+import { Machine, releaseErrorOf } from '../machine/machine.ts';
 import { MaskKey } from './mask.ts';
 import type { Mask, MaskKind } from './mask.ts';
-import { reasonOf } from './port.ts';
-import type { Queries } from './port.ts';
+import { reasonOf } from '../ports/queries.ts';
+import type { Queries } from '../ports/queries.ts';
 import { readFacts } from './reads.ts';
 
 const errorOf = (error: unknown): Error =>

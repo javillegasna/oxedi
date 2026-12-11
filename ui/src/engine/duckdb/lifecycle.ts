@@ -1,6 +1,6 @@
 // The engine's lifecycle as one state machine: each state carries its data, transition() moves it.
-import { Machine, isCurrent, to } from './machine.ts';
-import type { Move } from './machine.ts';
+import { Machine, isCurrent, to } from '../machine/machine.ts';
+import type { Move } from '../machine/machine.ts';
 import { bootErrorOf } from './steps.ts';
 import type { BootStage, EngineBootError } from './steps.ts';
 

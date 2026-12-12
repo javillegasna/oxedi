@@ -162,7 +162,7 @@ export const Empty: StoryObj = {
   render: () => viewer(),
   play: async ({ canvasElement }) => {
     const [first] = await viewers(canvasElement);
-    await expect(shown(first)).toContain('Open an X12 file or drop one here Mask patient data');
+    await expect(shown(first)).toContain('Drop an X12 file anywhere An 835 or an 837 is read right here, in this page. It is never uploaded. Choose a file Try the sample Mask patient data');
   },
 };
 
@@ -213,7 +213,7 @@ export const Failed: StoryObj = {
   play: async ({ canvasElement }) => {
     const [first] = await openInEach(canvasElement, 'not X12');
     await showing(first, `The file was not read Invalid Input Error: read_835: "fixed-1.x12"${NOT_X12}`);
-    await expect(shown(first)).toContain('Open an X12 file');
+    await expect(shown(first)).toContain('Choose a file');
   },
 };
 
@@ -241,17 +241,70 @@ export const DiagnosticsRefusedForAnotherTransactionSet: StoryObj = {
   },
 };
 
+// The switch unmasks and the facts are read again; Close returns to the intake.
 export const MaskAndClose: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await viewers(canvasElement);
+    const seen = recorded(first);
+    first.makePorts = new MemoryEngine().make;
+    await first.open(AN_835.file, AN_835.name);
+    await userEvent.click(first.shadowRoot?.querySelector('ox-switch') ?? first);
+    await waitFor(() => expect(first.getAttribute('mask')).toBe('shown'));
+    await showing(first, '0 diagnostics unmasked no segment selected');
+    await expect(seen.loaded).toHaveLength(2);
+    await userEvent.click(first.shadowRoot?.querySelector('ox-button') ?? first);
+    await showing(first, 'Choose a file Try the sample');
+  },
+};
+
+const tabsOf = (viewer: OxediViewer) => [...(viewer.shadowRoot?.querySelectorAll('ox-tab') ?? [])];
+const selectedTab = (viewer: OxediViewer) => tabsOf(viewer).find((tab) => tab.getAttribute('aria-selected') === 'true')?.textContent?.trim();
+
+// A tab changes by mouse and by keyboard; its panel says the view is not built yet.
+export const TabsByMouseAndKeyboard: StoryObj = {
   render: () => viewer(),
   play: async ({ canvasElement }) => {
     const [first] = await viewers(canvasElement);
     first.makePorts = new MemoryEngine().make;
     await first.open(AN_835.file, AN_835.name);
-    await userEvent.click(first.shadowRoot?.querySelector('ox-switch') ?? first);
-    await waitFor(() => expect(first.getAttribute('mask')).toBe('shown'));
     await showing(first, 'Segments 62');
-    await userEvent.click([...(first.shadowRoot?.querySelectorAll('ox-button') ?? [])].at(-1) ?? first);
-    await showing(first, 'Open an X12 file');
+    await userEvent.click(tabsOf(first)[1] ?? first);
+    await waitFor(() => expect(selectedTab(first)).toBe('Diagnostics'));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(selectedTab(first)).toBe('Text'));
+    const panel = first.shadowRoot?.querySelector('ox-tab-panel[name="text"]');
+    await expect([panel?.hidden, panel?.textContent?.trim()]).toEqual([false, 'The text of the file is not shown here yet.']);
+  },
+};
+
+// A file dragged over the element shows the veil; dropping it opens the file.
+export const DropOpens: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await viewers(canvasElement);
+    first.makePorts = new MemoryEngine().make;
+    const data = new DataTransfer();
+    data.items.add(new File([AN_835.file], AN_835.name));
+    first.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true, cancelable: true }));
+    await showing(first, 'Release to read it here');
+    const veil = first.shadowRoot?.querySelector('[part="drop-veil"]') ?? first;
+    veil.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+    await showing(first, 'balanced_5010_sample.txt 1.6 KB');
+    await expect(first.shadowRoot?.querySelector('[part="drop-veil"]')).toBeNull();
+  },
+};
+
+// The sample opens through open(), as any file does.
+export const SampleOpens: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await viewers(canvasElement);
+    const seen = recorded(first);
+    first.makePorts = new MemoryEngine().make;
+    await userEvent.click([...(first.shadowRoot?.querySelectorAll('ox-button') ?? [])][1] ?? first);
+    await showing(first, 'balanced_5010_sample.txt 1.6 KB');
+    await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([['balanced_5010_sample.txt', 1597]]);
   },
 };
 
@@ -269,7 +322,7 @@ export const MovedThenRemoved: StoryObj = {
     await waitFor(() => expect(engine.states.at(-1)).toBe('stopped'));
     await expect(engine.files.map((files) => files.held())).toEqual([[]]);
     parent.append(first);
-    await showing(first, 'Open an X12 file');
+    await showing(first, 'Choose a file');
   },
 };
 
@@ -289,7 +342,7 @@ export const AFailedStopIsReportedAndTheNextOpenLoads: StoryObj = {
     const { errors } = recorded(first);
     first.setAttribute('engine-base', '/engine/other/');
     await waitFor(() => expect(errors).toEqual([{ where: 'engine', message: 'the worker did not stop' }]));
-    await showing(first, 'Open an X12 file');
+    await showing(first, 'Choose a file');
     await first.open(AN_835.file, AN_835.name);
     await showing(first, 'Segments 62');
     await expect(engine.files).toHaveLength(2);

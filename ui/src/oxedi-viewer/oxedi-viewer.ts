@@ -1,10 +1,8 @@
-import { LitElement, html, unsafeCSS } from 'lit';
+import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import tokens from '../tokens.css?inline';
 import styles from './oxedi-viewer.css?inline';
 import { oneOf } from '../components/checks.ts';
-import '../components/ox-alert/ox-alert.ts';
-import '../components/ox-button/ox-button.ts';
 import { DuckDbEngine, EngineBaseError, FileSession, engineUrls } from '../engine/host.ts';
 import type { EngineUrls } from '../engine/host.ts';
 import type { MaskKind } from '../engine/index.ts';
@@ -12,6 +10,8 @@ import { DeferredEngine } from './deferred-engine.ts';
 import { FIRST_TAB, tabIdOf } from './frame-data.ts';
 import type { TabId } from './frame-data.ts';
 import { frame, frameStyles } from './frame.ts';
+import { dropVeil, intakeCard, intakeStyles, problem, question, waiting } from './intake.ts';
+import { SAMPLE_NAME, sampleFile } from './sample.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
@@ -43,7 +43,6 @@ function baseOf(value: string | null): Base {
 const stopErrorOf = (error: unknown): Error =>
   error instanceof Error ? error : new Error(`the engine was not stopped: ${String(error)} · reload the page`);
 
-const megabytes = (size: number): string => `${(size / (1024 * 1024)).toFixed(1)} MB`;
 
 /**
  * Opens one X12 file in DuckDB-WASM, served from `engine-base`, and shows what the engine read of it.
@@ -51,7 +50,8 @@ const megabytes = (size: number): string => `${(size / (1024 * 1024)).toFixed(1)
  * @attr engine-base - The same-origin folder that serves the engine, such as `/engine/`; required.
  * @fires oxedi-loaded - A file was read; `detail` holds its name, size and facts.
  * @fires oxedi-error - engine-base, the engine or the file failed; `detail` holds where and the message.
- * @csspart intake - The way to choose or drop a file.
+ * @csspart intake - The card that takes a file: choose one, drop one, or try the sample.
+ * @csspart drop-veil - What covers the element while a file is dragged over it.
  * @csspart status - The line that says what runs.
  * @csspart question - The question before a large file is read.
  * @csspart frame - The frame around a loaded file: its title bar, views and status bar.
@@ -69,7 +69,7 @@ export class OxediViewer extends LitElement {
     return [...super.observedAttributes, 'engine-base'];
   }
 
-  static override styles = [unsafeCSS(tokens), ...frameStyles, unsafeCSS(styles)];
+  static override styles = [unsafeCSS(tokens), ...frameStyles, intakeStyles, unsafeCSS(styles)];
 
   /** `'masked'` hides patient data, `'shown'` shows it; any other value becomes `'masked'`. */
   declare mask: MaskKind;
@@ -82,12 +82,14 @@ export class OxediViewer extends LitElement {
   readonly #fileState = new StateController(this, this.#session);
   #announced: View = { kind: 'empty' };
   #tab: TabId = FIRST_TAB;
+  #veil: 'hidden' | 'shown' = 'hidden';
   #selection: Selection = NOTHING;
   #tearing: Promise<void> = Promise.resolve();
 
   constructor() {
     super();
     this.mask = 'masked';
+    this.addEventListener('dragenter', (event) => this.#dragged(event));
   }
 
   /** Opens `file`, replacing the one open; a Blob that is no File needs its `name`. */
@@ -144,29 +146,33 @@ export class OxediViewer extends LitElement {
   }
 
   override render(): TemplateResult {
+    return html`${this.#shown()}${this.#veil === 'shown' ? dropVeil({ onLeave: () => this.#showVeil('hidden'), onFiles: this.#openFirst }) : nothing}`;
+  }
+
+  #shown(): TemplateResult {
     const view = this.#view();
     switch (view.kind) {
       case 'misconfigured':
-        return this.#problem('The viewer cannot reach its engine', view.message);
+        return problem('The viewer cannot reach its engine', view.message);
       case 'empty':
         return this.#intake();
       case 'starting':
-        return this.#status(`Starting the engine to read ${view.name}…`);
+        return waiting(`Starting the engine to read ${view.name}…`);
       case 'too-large':
-        return this.#question(view.name, view.size);
+        return question({ ...view, onConfirm: () => void this.confirm(), onCancel: () => void this.cancel() });
       case 'loading':
-        return this.#status(`Reading ${view.name}…`);
+        return waiting(`Reading ${view.name}…`);
       case 'loaded':
         return frame({
           ...view,
           tab: this.#tab,
           selection: this.#selection,
-          onMask: (mask) => void (this.mask = mask),
+          onMask: this.#setMask,
           onClose: () => void this.close(),
           onTab: (name) => this.#chooseTab(name),
         });
       case 'failed':
-        return html`${this.#problem(FAILED[view.where], view.message)}${this.#intake()}`;
+        return html`${problem(FAILED[view.where], view.message)}${this.#intake()}`;
     }
   }
 
@@ -214,45 +220,35 @@ export class OxediViewer extends LitElement {
     this.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
   }
 
-  #problem(title: string, message: string): TemplateResult {
-    return html`<ox-alert><span slot="title">${title}</span> ${message}</ox-alert>`;
-  }
-
-  #status(text: string): TemplateResult {
-    return html`<p part="status" role="status">${text}</p>`;
-  }
-
-  #maskSwitch(): TemplateResult {
-    const flip = (): void => void (this.mask = this.mask === 'masked' ? 'shown' : 'masked');
-    return html`<ox-button toggle ?pressed=${this.mask === 'masked'} @click=${flip}>Mask patient data</ox-button>`;
-  }
-
   #intake(): TemplateResult {
-    const choose = (): void => this.renderRoot.querySelector('input')?.click();
-    const chosen = (event: Event): void => this.#openFirst(event.target instanceof HTMLInputElement ? event.target.files : null);
-    const drop = (event: DragEvent): void => {
-      event.preventDefault();
-      this.#openFirst(event.dataTransfer?.files ?? null);
-    };
-    return html`<div part="intake" @dragover=${(event: DragEvent) => event.preventDefault()} @drop=${drop}>
-      <ox-button variant="primary" @click=${choose}>Open an X12 file</ox-button>
-      <span>or drop one here</span>
-      ${this.#maskSwitch()}
-      <input type="file" hidden @change=${chosen} />
-    </div>`;
+    return intakeCard({
+      mask: this.mask,
+      onMask: this.#setMask,
+      onFiles: this.#openFirst,
+      onSample: () => void this.open(sampleFile(), SAMPLE_NAME),
+    });
   }
 
-  #openFirst(files: FileList | null): void {
-    const [file] = files ?? [];
+  readonly #setMask = (mask: MaskKind): void => {
+    this.mask = mask;
+  };
+
+  readonly #openFirst = (files: readonly File[]): void => {
+    this.#showVeil('hidden');
+    const [file] = files;
     if (file !== undefined) void this.open(file);
+  };
+
+  // A file dragged over an element that can reach its engine shows the veil, which takes the drop.
+  #dragged(event: DragEvent): void {
+    if (!event.dataTransfer?.types.includes('Files') || this.#view().kind === 'misconfigured') return;
+    event.preventDefault();
+    this.#showVeil('shown');
   }
 
-  #question(name: string, size: number): TemplateResult {
-    return html`<div part="question" role="group" aria-label="Large file">
-      <p>${name} is ${megabytes(size)}. Reading a file this large can take a while and use a lot of memory.</p>
-      <ox-button variant="primary" @click=${() => void this.confirm()}>Read it</ox-button>
-      <ox-button @click=${() => void this.cancel()}>Cancel</ox-button>
-    </div>`;
+  #showVeil(veil: 'hidden' | 'shown'): void {
+    this.#veil = veil;
+    this.requestUpdate();
   }
 }
 

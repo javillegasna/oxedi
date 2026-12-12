@@ -1,0 +1,34 @@
+/* The sunken column beside a view: labels on the left, values in mono on the right. */
+[part='side-panel'] {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--ox-space-3) var(--ox-space-4);
+  border-right: 1px solid var(--ox-line);
+  background: var(--ox-surface);
+}
+[part='side-panel'] h2 {
+  margin: 0 0 var(--ox-space-2);
+  font-size: var(--ox-text-control);
+  font-weight: var(--ox-weight-strong);
+}
+[part='side-panel'] dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ox-space-1) var(--ox-space-3);
+  margin: 0;
+  font-size: var(--ox-text-sm);
+}
+[part='side-panel'] dt {
+  color: var(--ox-text-muted);
+}
+[part='side-panel'] dd {
+  margin: 0;
+  font-family: var(--ox-font-mono);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+[part='side-panel'] dd.unavailable {
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-sans);
+  text-align: left;
+}

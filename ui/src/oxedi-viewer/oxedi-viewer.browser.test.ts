@@ -5,6 +5,9 @@ import type { ErrorDetail, LoadedDetail } from './oxedi-viewer.ts';
 
 afterEach(() => document.body.replaceChildren());
 
+// The side panel's values for the fixture balanced_5010_sample.txt, as the engine reads it.
+const READOUT = ['835', '5010', '62', '1597', '* : ~ ^', '63', '0'];
+
 function mounted(base: string) {
   const viewer = document.createElement('oxedi-viewer');
   viewer.setAttribute('engine-base', base);
@@ -20,8 +23,7 @@ function mounted(base: string) {
 test('the element on the real engine opens a fixture and shows its summary', async () => {
   const { viewer, loaded, texts } = mounted('/engine/');
   await viewer.open(await (await fetch(balancedUrl)).blob(), 'balanced.835');
-  const readout = ['balanced.835', '1597 bytes', '835 5010', '62', 'element * · component : · segment ~ · repetition ^', '63', '0'];
-  await expect.poll(() => texts('dd')).toEqual(readout);
+  await expect.poll(() => texts('dd')).toEqual(READOUT);
   expect(loaded.map(({ name, size }) => [name, size])).toEqual([['balanced.835', 1597]]);
 });
 

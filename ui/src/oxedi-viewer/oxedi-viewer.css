@@ -2,7 +2,7 @@
 :host {
   display: block;
   box-sizing: border-box;
-  padding: var(--ox-space-4);
+  overflow: hidden;
   border: 1px solid var(--ox-line);
   border-radius: var(--ox-radius-lg);
   background: var(--ox-surface-1);
@@ -15,16 +15,23 @@
   display: none;
 }
 
+/* Before a file is loaded, each state sits in the element's padding; the frame fills it edge to edge. */
 [part='intake'],
 [part='question'],
-[part='actions'] {
+[part='status'],
+ox-alert {
+  margin: var(--ox-space-4);
+}
+
+[part='intake'],
+[part='question'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ox-space-2);
 }
 ox-alert + [part='intake'] {
-  margin-top: var(--ox-space-3);
+  margin-top: 0;
 }
 [part='intake'] > span {
   color: var(--ox-text-muted);
@@ -34,19 +41,4 @@ ox-alert + [part='intake'] {
 }
 p {
   margin: 0;
-}
-
-dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--ox-space-1) var(--ox-space-4);
-  margin: 0 0 var(--ox-space-3);
-}
-dt {
-  color: var(--ox-text-muted);
-}
-dd {
-  margin: 0;
-  font-family: var(--ox-font-mono);
-  overflow-wrap: anywhere;
 }

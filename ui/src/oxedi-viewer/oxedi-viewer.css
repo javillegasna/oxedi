@@ -1,0 +1,52 @@
+/* The element draws its own panel from the tokens it adopts, so an embedding page needs no stylesheet. */
+:host {
+  display: block;
+  box-sizing: border-box;
+  padding: var(--ox-space-4);
+  border: 1px solid var(--ox-line);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface-1);
+  color: var(--ox-text);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-md);
+  line-height: 1.45;
+}
+:host([hidden]) {
+  display: none;
+}
+
+[part='intake'],
+[part='question'],
+[part='actions'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ox-space-2);
+}
+ox-alert + [part='intake'] {
+  margin-top: var(--ox-space-3);
+}
+[part='intake'] > span {
+  color: var(--ox-text-muted);
+}
+[part='question'] > p {
+  flex-basis: 100%;
+}
+p {
+  margin: 0;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--ox-space-1) var(--ox-space-4);
+  margin: 0 0 var(--ox-space-3);
+}
+dt {
+  color: var(--ox-text-muted);
+}
+dd {
+  margin: 0;
+  font-family: var(--ox-font-mono);
+  overflow-wrap: anywhere;
+}

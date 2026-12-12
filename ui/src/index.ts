@@ -1,4 +1,4 @@
-import './oxedi-viewer.ts';
+export * from './oxedi-viewer/oxedi-viewer.ts';
 export * from './components/ox-button/ox-button.ts';
 export * from './components/ox-status-pill/ox-status-pill.ts';
 export * from './components/ox-badge/ox-badge.ts';

@@ -1,6 +1,6 @@
 # UI package (ui/, @oxedi/ui). Included by the root Makefile; the package runs the engine as
 # DuckDB-WASM with the oxedi extension, which make duckdb-wasm builds.
-.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check
+.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check ui-try-build ui-try
 
 ##@ UI
 # ui/.bun-version is the one place Bun's version is written: CI's setup-bun reads it, and every
@@ -56,3 +56,16 @@ ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API, un
 	@gz=$$(gzip -9 -c $(UI_BUNDLE) | wc -c); \
 	  test $$gz -le $(UI_BUNDLE_LIMIT) || { echo "ui-bundle-check: $(UI_BUNDLE) is $$gz bytes gzipped, over the limit of $(UI_BUNDLE_LIMIT); shrink the bundle, or raise UI_BUNDLE_LIMIT in make/ui.mk when the growth is wanted"; exit 1; }; \
 	  echo "ui-bundle-check: $(UI_BUNDLE) $$gz bytes gzipped (limit $(UI_BUNDLE_LIMIT)), one file, no network API"
+
+# The page that tries the element is assembled into build/, which the sandbox keeps between runs,
+# and served from there on the host: the sandbox opens no port.
+UI_TRY_PORT := 8002
+ui-try-build: ui-build ## assemble a page with the element and the engine into build/ui-try (run in make sandbox TOOLS=viewer)
+	@test -f $(DUCKDB_WASM) || { echo "ui-try-build: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
+	cd ui && bun try/assemble.ts ../build/ui-try
+
+ui-try: ## serve the page ui-try-build assembled in the sandbox at http://127.0.0.1:8002 (on the host)
+	@dir=$$($(SANDBOX_PY) kept --root '$(CURDIR)')/ui-try; \
+	  test -f "$$dir/index.html" || { echo "ui-try: no page in $$dir; assemble it first with: make sandbox CMD=\"make ui-try-build\" TOOLS=viewer"; exit 1; }; \
+	  echo "ui-try: open http://127.0.0.1:$(UI_TRY_PORT)/ (Ctrl-C stops it)"; \
+	  $(PYTHON_BIN) -I -B -m http.server $(UI_TRY_PORT) --bind 127.0.0.1 --directory "$$dir"

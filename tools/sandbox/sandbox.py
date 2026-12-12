@@ -3,6 +3,7 @@
     sandbox.py run   --root DIR --tools SHELL           the command in SANDBOX_CMD over DIR
     sandbox.py pr    --root DIR --tools SHELL --pr N    the command in SANDBOX_TARGET over pull request N
     sandbox.py clean --root DIR [--all]                 DIR's storage, or the whole store and /nix
+    sandbox.py kept  --root DIR                         prints where DIR's runs keep their build folder
 
 The tools always come from DIR's flake and this folder's scripts, also for a pull request, whose
 clone is only the checkout. Exit status: the command's, 124 past SANDBOX_TIMEOUT, 130 on Ctrl-C,
@@ -135,7 +136,12 @@ def clean_action(args: argparse.Namespace) -> int:
     return 0
 
 
-ACTIONS = {"run": run_action, "pr": pr_action, "clean": clean_action}
+def kept_action(args: argparse.Namespace) -> int:
+    print(Store.at(store_root(os.environ)).checkout(args.root).kept("build"))
+    return 0
+
+
+ACTIONS = {"run": run_action, "pr": pr_action, "clean": clean_action, "kept": kept_action}
 
 
 def parser() -> argparse.ArgumentParser:

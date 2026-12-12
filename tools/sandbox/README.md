@@ -66,6 +66,7 @@ other than the ones the phase sets reaches a container.
 shell environments under `shared/`, one folder per checkout under `checkouts/` (its `target`,
 venvs, `node_modules`, the `build` where the wasm shell leaves the DuckDB extension and the
 viewer shell's browser test reads it, the patch and the worktree's path) and the pull request clones under `prs/`.
+`sandbox.py kept --root DIR` prints where DIR's `build` is kept, which `make ui-try` serves from.
 
 ## Reviewing a pull request
 

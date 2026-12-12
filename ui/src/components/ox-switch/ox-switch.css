@@ -1,0 +1,83 @@
+/* The track is the state: off is an outline with a grey thumb, on is the accent with its thumb moved over. */
+:host {
+  display: inline-block;
+  max-width: 100%;
+}
+:host([hidden]) {
+  display: none;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ox-space-2);
+  max-width: 100%;
+  height: var(--ox-control-h-md);
+  margin: 0;
+  padding: 0 var(--ox-space-1);
+  border: 0;
+  border-radius: var(--ox-radius-md);
+  background: none;
+  color: var(--ox-text);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-control);
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: 1px;
+}
+
+[part='track'] {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 30px;
+  height: 18px;
+  border: 1px solid var(--ox-line-strong);
+  border-radius: var(--ox-radius-full);
+  background: var(--ox-surface-1);
+}
+[part='track']::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ox-line-strong);
+}
+:host([checked]) [part='track'] {
+  border-color: var(--ox-accent);
+  background: var(--ox-accent);
+}
+:host([checked]) [part='track']::after {
+  transform: translateX(12px);
+  background: var(--ox-on-accent);
+}
+[part='label'] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [part='track'],
+  [part='track']::after {
+    transition:
+      transform var(--ox-motion-slide) var(--ox-motion-ease),
+      background var(--ox-motion-slide) var(--ox-motion-ease);
+  }
+}
+
+/* Under forced colours the thumb keeps a visible fill on either side. */
+@media (forced-colors: active) {
+  [part='track']::after {
+    background: CanvasText;
+  }
+  :host([checked]) [part='track'] {
+    background: Highlight;
+  }
+}

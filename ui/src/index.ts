@@ -5,3 +5,4 @@ export * from './components/ox-badge/ox-badge.ts';
 export * from './components/ox-alert/ox-alert.ts';
 export type { Tone } from './components/tone.ts';
 export * from './components/ox-tabs/ox-tabs.ts';
+export * from './components/ox-switch/ox-switch.ts';

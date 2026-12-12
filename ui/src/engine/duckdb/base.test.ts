@@ -14,7 +14,7 @@ describe('engineUrls', () => {
   });
 
   test.each([
-    ['', 'empty', 'engine-base "" is empty · write the same-origin path that serves the engine, such as /engine/'],
+    ['', 'empty', 'engine-base "" is empty · give it a value: the same-origin path that serves the engine, such as /engine/'],
     ['http://[::1', 'malformed', 'engine-base "http://[::1" is not a URL · write the same-origin path that serves the engine, such as /engine/'],
     [
       'https://cdn.test/engine/',

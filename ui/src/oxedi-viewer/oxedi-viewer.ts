@@ -6,11 +6,12 @@ import { oneOf } from '../components/checks.ts';
 import '../components/ox-alert/ox-alert.ts';
 import '../components/ox-button/ox-button.ts';
 import { DuckDbEngine, EngineBaseError, FileSession, engineUrls } from '../engine/host.ts';
+import type { EngineUrls } from '../engine/host.ts';
 import type { Fact, FileSummary, MaskKind } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
 import { StateController } from './state-controller.ts';
-import { eventsOf, viewOf } from './view.ts';
+import { baseProblem, eventsOf, viewOf } from './view.ts';
 import type { Base, ErrorDetail, LoadedDetail, View, ViewerEvent } from './view.ts';
 
 export type { ErrorDetail, LoadedDetail, MakePorts, Ports };
@@ -24,7 +25,8 @@ export const duckDbPorts: MakePorts = (urls, releaseFailed) => {
   return { queries: engine, files: engine, lifecycle: engine };
 };
 
-function baseOf(value: string): Base {
+function baseOf(value: string | null): Base {
+  if (value === null) return { kind: 'absent' };
   try {
     return { kind: 'urls', urls: engineUrls(value, location.href) };
   } catch (error) {
@@ -32,6 +34,9 @@ function baseOf(value: string): Base {
     throw error;
   }
 }
+
+const stopErrorOf = (error: unknown): Error =>
+  error instanceof Error ? error : new Error(`the engine was not stopped: ${String(error)} · reload the page`);
 
 const megabytes = (size: number): string => `${(size / (1024 * 1024)).toFixed(1)} MB`;
 const factText = (fact: Fact<number>): string => (fact.kind === 'read' ? String(fact.value) : `unavailable: ${fact.reason}`);
@@ -41,6 +46,7 @@ const delimiters = (s: FileSummary): string =>
 /**
  * Opens one X12 file in DuckDB-WASM, served from `engine-base`, and shows what the engine read of it.
  *
+ * @attr engine-base - The same-origin folder that serves the engine, such as `/engine/`; required.
  * @fires oxedi-loaded - A file was read; `detail` holds its name, size and facts.
  * @fires oxedi-error - engine-base, the engine or the file failed; `detail` holds where and the message.
  * @csspart intake - The way to choose or drop a file.
@@ -50,28 +56,30 @@ const delimiters = (s: FileSummary): string =>
  */
 export class OxediViewer extends LitElement {
   static override properties = {
-    engineBase: { attribute: 'engine-base' },
     mask: { reflect: true },
   };
 
+  // engine-base is read from the attribute itself, so a missing one is told apart from an empty one.
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'engine-base'];
+  }
+
   static override styles = [unsafeCSS(tokens), unsafeCSS(styles)];
 
-  /** The same-origin folder that serves the engine, such as `/engine/`; required, with no default. */
-  declare engineBase: string;
   /** `'masked'` hides patient data, `'shown'` shows it; any other value becomes `'masked'`. */
   declare mask: MaskKind;
   /** The seam the engine is built through when a file opens; stories give it in-memory ports. */
   makePorts: MakePorts = duckDbPorts;
 
   readonly #engine = new DeferredEngine(() => this.#ports());
-  readonly #session = new FileSession(this.#engine, this.#engine, (error) => this.#releaseFailed(error));
+  readonly #session = new FileSession(this.#engine, this.#engine, (error) => this.#engineFailed(error));
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
   #announced: View = { kind: 'empty' };
+  #tearing: Promise<void> = Promise.resolve();
 
   constructor() {
     super();
-    this.engineBase = '';
     this.mask = 'masked';
   }
 
@@ -79,9 +87,8 @@ export class OxediViewer extends LitElement {
   open(file: File): Promise<void>;
   open(file: Blob, name: string): Promise<void>;
   async open(file: Blob, name = file instanceof File ? file.name : 'file'): Promise<void> {
-    engineUrls(this.engineBase, location.href);
-    // A boot that fails is shown from the engine's state; this promise only starts it.
-    this.#engine.start().catch(() => undefined);
+    this.#urls();
+    await this.#tearing;
     await this.#session.open(name, file);
   }
 
@@ -106,10 +113,17 @@ export class OxediViewer extends LitElement {
     });
   }
 
+  // A new engine-base closes the file and stops the engine; the next load builds it from the new value.
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name !== 'engine-base') return;
+    void this.#teardown();
+    this.requestUpdate();
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     this.mask = oneOf(this.mask, MASKS, 'masked');
     if (changed.has('mask')) void (this.mask === 'masked' ? this.#session.mask() : this.#session.unmask());
-    if (changed.get('engineBase') !== undefined) void this.#teardown();
   }
 
   protected override updated(): void {
@@ -139,19 +153,32 @@ export class OxediViewer extends LitElement {
   }
 
   #view(): View {
-    return viewOf(baseOf(this.engineBase), this.#engineState.state, this.#fileState.state);
+    return viewOf(baseOf(this.getAttribute('engine-base')), this.#engineState.state, this.#fileState.state);
+  }
+
+  #urls(): EngineUrls {
+    const base = baseOf(this.getAttribute('engine-base'));
+    if (base.kind === 'urls') return base.urls;
+    throw new Error(baseProblem(base));
   }
 
   #ports(): Ports {
-    return this.makePorts(engineUrls(this.engineBase, location.href), (error) => this.#releaseFailed(error));
+    return this.makePorts(this.#urls(), (error) => this.#engineFailed(error));
   }
 
-  async #teardown(): Promise<void> {
-    await this.#session.close();
-    await this.#engine.stop();
+  // Teardowns run in order and an open waits for them, so none stops an engine a later open built;
+  // each link ends settled, a failure reported as the engine's, so no later link inherits it.
+  #teardown(): Promise<void> {
+    this.#tearing = this.#tearing
+      .then(async () => {
+        await this.#session.close();
+        await this.#engine.stop();
+      })
+      .catch((error: unknown) => this.#engineFailed(stopErrorOf(error)));
+    return this.#tearing;
   }
 
-  #releaseFailed(error: Error): void {
+  #engineFailed(error: Error): void {
     this.#dispatch({ type: 'oxedi-error', detail: { where: 'engine', message: error.message } });
   }
 

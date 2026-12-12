@@ -42,16 +42,23 @@ export class DeferredEngine implements Queries, FileRegistry, EngineLifecycle {
     const built = this.#built;
     if (built.kind === 'none') return;
     this.#built = { kind: 'none' };
-    await built.ports.lifecycle.stop();
-    built.unsubscribe();
+    try {
+      await built.ports.lifecycle.stop();
+    } finally {
+      built.unsubscribe();
+    }
   }
 
   async run(sql: string, params: readonly SqlValue[]): Promise<Rows> {
     return this.#ports().queries.run(sql, params);
   }
 
+  // Loading a file is the one use that needs a running engine: each registration starts it, or
+  // joins the boot that runs, so an opened file that is never loaded requests nothing.
   async register(bytes: Uint8Array): Promise<FileHandle> {
-    return this.#ports().files.register(bytes);
+    const ports = this.#ports();
+    await ports.lifecycle.start();
+    return ports.files.register(bytes);
   }
 
   // A handle of an engine that was stopped went with it: there is nothing left to release.

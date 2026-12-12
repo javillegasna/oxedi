@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { EngineState, FileFacts, FileState } from '../engine/index.ts';
-import { eventsOf, viewOf } from './view.ts';
+import { MISSING_BASE, eventsOf, viewOf } from './view.ts';
 import type { Base, View } from './view.ts';
 
 const URLS: Base = { kind: 'urls', urls: { worker: '/w.js', wasm: '/d.wasm', extensions: '/x' } };
-const REFUSED: Base = { kind: 'refused', message: 'engine-base "" is empty · write /engine/' };
+const REFUSED: Extract<Base, { kind: 'refused' }> = { kind: 'refused', message: 'engine-base "" is empty · write /engine/' };
 const FACTS = { segments: { kind: 'read', value: 63 } } as FileFacts;
 const named = { name: 'a.835', size: 1597, mask: 'masked' } as const;
 
@@ -28,6 +28,7 @@ const FILES = Object.keys(FILE) as FileState['kind'][];
 // Each row: engine-base, the engine states, the file states, and the view every combination shows.
 const ROWS: readonly [string, Base, readonly EngineState['kind'][], readonly FileState['kind'][], View][] = [
   ['a refused engine-base hides everything else', REFUSED, ENGINES, FILES, { kind: 'misconfigured', message: REFUSED.message }],
+  ['a missing engine-base hides everything else', { kind: 'absent' }, ENGINES, FILES, { kind: 'misconfigured', message: MISSING_BASE }],
   ['an engine that did not boot comes before the file', URLS, ['failed'], FILES, { kind: 'failed', where: 'engine', message: 'no wasm' }],
   ['no file, whatever the engine does', URLS, ['idle', 'starting', 'ready', 'stopped'], ['empty'], { kind: 'empty' }],
   ['a large file waits for its answer', URLS, ['idle', 'starting', 'ready', 'stopped'], ['too-large'], { kind: 'too-large', name: 'a.835', size: 1597 }],
@@ -47,6 +48,12 @@ describe('viewOf', () => {
     expect(new Set(covered).size).toBe(covered.length);
     expect(covered.filter((row) => row.startsWith('urls'))).toHaveLength(ENGINES.length * FILES.length);
   });
+});
+
+test('a missing engine-base says to add the attribute, apart from an empty one', () => {
+  expect(MISSING_BASE).toBe(
+    'the element has no engine-base attribute · add one naming the same-origin folder that serves the engine, such as engine-base="/engine/"',
+  );
 });
 
 describe('eventsOf', () => {

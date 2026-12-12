@@ -6,6 +6,7 @@ import { DIAGNOSTIC_COUNT, FILE_SUMMARY, FixedFiles, FixedLifecycle, FixedQuerie
 import type { Answer, BootOutcome, EngineState, Queries, Rows } from '../engine/index.ts';
 import { OxediViewer } from './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail, MakePorts } from './oxedi-viewer.ts';
+import { MISSING_BASE } from './view.ts';
 
 const meta: Meta = {
   title: 'oxedi-viewer',
@@ -107,10 +108,11 @@ export const MissingEngineBase: StoryObj = {
   render: () => html`<oxedi-viewer></oxedi-viewer>`,
   play: async ({ canvasElement }) => {
     const [first] = await viewers(canvasElement);
-    await expect(shown(first)).toContain(
-      'The viewer cannot reach its engine engine-base "" is empty · write the same-origin path that serves the engine, such as /engine/',
-    );
-    await expect(first.open(FILE, 'a.835')).rejects.toThrow('engine-base "" is empty');
+    await expect(shown(first)).toContain(`The viewer cannot reach its engine ${MISSING_BASE}`);
+    await expect(first.open(FILE, 'a.835')).rejects.toThrow(MISSING_BASE);
+    first.setAttribute('engine-base', '');
+    await first.updateComplete;
+    await expect(shown(first)).toContain('engine-base "" is empty · give it a value: the same-origin path that serves the engine');
   },
 };
 
@@ -140,6 +142,23 @@ export const TooLarge: StoryObj = {
     const large = new Blob([new Uint8Array(LARGE_FILE_BYTES + 1)]);
     const [first] = await openInEach(canvasElement, 'an 835', READY, large);
     await showing(first, 'a.835 is 20.0 MB. Reading a file this large can take a while');
+  },
+};
+
+export const LargeFileStartsTheEngineOnlyWhenRead: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await viewers(canvasElement);
+    const engine = new MemoryEngine();
+    first.makePorts = engine.make;
+    const large = new Blob([new Uint8Array(LARGE_FILE_BYTES + 1)]);
+    await first.open(large, 'a.835');
+    await first.cancel();
+    await expect([engine.files.length, engine.states]).toEqual([0, []]);
+    await first.open(large, 'a.835');
+    await first.confirm();
+    await showing(first, 'Segments 62');
+    await expect([engine.files.length, engine.states.slice(0, 3)]).toEqual([1, ['idle', 'starting', 'ready']]);
   },
 };
 
@@ -210,6 +229,28 @@ export const MovedThenRemoved: StoryObj = {
     await expect(engine.files.map((files) => files.held())).toEqual([[]]);
     parent.append(first);
     await showing(first, 'Open an X12 file');
+  },
+};
+
+export const AFailedStopIsReportedAndTheNextOpenLoads: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await viewers(canvasElement);
+    const engine = new MemoryEngine();
+    let failures = 1;
+    first.makePorts = (urls, releaseFailed) => {
+      const ports = engine.make(urls, releaseFailed);
+      const { lifecycle } = ports;
+      const stop = (): Promise<void> => (failures-- > 0 ? Promise.reject(new Error('the worker did not stop')) : lifecycle.stop());
+      return { ...ports, lifecycle: { subscribe: (listener) => lifecycle.subscribe(listener), start: () => lifecycle.start(), stop } };
+    };
+    await first.open(FILE, 'a.835');
+    const { errors } = recorded(first);
+    first.setAttribute('engine-base', '/engine/other/');
+    await waitFor(() => expect(errors).toEqual([{ where: 'engine', message: 'the worker did not stop' }]));
+    await first.open(FILE, 'b.835');
+    await showing(first, 'File b.835');
+    await expect(engine.files).toHaveLength(2);
   },
 };
 

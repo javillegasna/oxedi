@@ -3,7 +3,7 @@ import { html } from 'lit';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
 import { DIAGNOSTIC_COUNT, FILE_SUMMARY, FixedFiles, FixedLifecycle, FixedQueries, QueryError, SEGMENT_COUNT } from '../engine/index.ts';
-import type { Answer, BootOutcome, EngineState, Queries, Rows } from '../engine/index.ts';
+import type { Answer, BootOutcome, EngineState, MaskKind, Queries, Rows } from '../engine/index.ts';
 import { OxediViewer } from './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail, MakePorts } from './oxedi-viewer.ts';
 import { MISSING_BASE } from './view.ts';
@@ -16,32 +16,64 @@ const meta: Meta = {
 
 export default meta;
 
-// What the in-memory engine is given: a 5010 835, an 837P whose diagnostics it refuses, bytes that
-// are not X12, or a file whose queries never answer.
-type Memory = 'an 835' | 'an 837' | 'not X12' | 'slow';
 const READY: Promise<BootOutcome> = Promise.resolve({ kind: 'ready', version: 'memory' });
 const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'];
-const summary = (set: string): Rows => ({ columns: COLUMNS, rows: [['5010', set, 62n, 1597n, '*', ':', '~', '^']] });
+const summary = (set: string, segments: bigint, bytes: bigint): Rows => ({ columns: COLUMNS, rows: [['5010', set, segments, bytes, '*', ':', '~', '^']] });
 const count = (n: bigint): Rows => ({ columns: ['count'], rows: [[n]] });
-const NOT_X12 = 'is not an X12 interchange: input does not start with an ISA segment';
-const NOT_835 = 'declares transaction set 837, which this spec does not read';
-const refused =
-  (sql: string, what: string): Answer =>
+// The refusals read_835 gives, naming the handle the in-memory registry makes.
+const NOT_X12 = ' is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])';
+const NOT_THIS_SET =
+  ': segment #2 ST01 holds "837", not a code the spec reads there ("835"), and the file declares no version the spec covers at GS08 ("005010X221A1"): it is another transaction set or guide than the spec reads; read it with a spec of its own, or leave it out of the paths';
+
+type Reply = (sql: string) => Answer;
+const answer = (rows: Rows): Reply => () => rows;
+const refusal =
+  (what: string): Reply =>
+  (sql) =>
   () => {
-    throw new QueryError(sql, 'data-refused', `Invalid Input Error: read_835: "fixed-1.x12" ${what}`);
+    throw new QueryError(sql, 'data-refused', `Invalid Input Error: read_835: "fixed-1.x12"${what}`);
   };
 
-function answers(memory: Memory): Record<string, Answer> {
-  return Object.fromEntries(
-    (['shown', 'masked'] as const).flatMap((mask) => [
-      [FILE_SUMMARY.sql[mask], memory === 'not X12' ? refused(FILE_SUMMARY.sql[mask], NOT_X12) : summary(memory === 'an 837' ? '837' : '835')],
-      [SEGMENT_COUNT.sql[mask], count(63n)],
-      [DIAGNOSTIC_COUNT.sql[mask], memory === 'an 837' ? refused(DIAGNOSTIC_COUNT.sql[mask], NOT_835) : count(0n)],
-    ]),
-  );
+/** A canned file: its name, bytes of its size, and the engine's reply to each query. */
+interface Canned {
+  readonly name: string;
+  readonly file: Blob;
+  readonly replies: readonly [summary: Reply, segments: Reply, diagnostics: Reply] | 'never';
 }
 
+// The 835 and the 837P reply what the engine reports for the fixtures balanced_5010_sample.txt and
+// 837p/patient_claims.837, which the engine's browser tests read; `slow` never replies.
+const CANNED = {
+  'an 835': {
+    name: 'balanced_5010_sample.txt',
+    file: new Blob([new Uint8Array(1597)]),
+    replies: [answer(summary('835', 62n, 1597n)), answer(count(63n)), answer(count(0n))],
+  },
+  'an 837P': {
+    name: 'patient_claims.837',
+    file: new Blob([new Uint8Array(1174)]),
+    replies: [answer(summary('837', 46n, 1174n)), answer(count(47n)), refusal(NOT_THIS_SET)],
+  },
+  'not X12': { name: 'notes.txt', file: new Blob(['hello, this is not an X12 file']), replies: [refusal(NOT_X12), refusal(NOT_X12), refusal(NOT_X12)] },
+  slow: { name: 'balanced_5010_sample.txt', file: new Blob([new Uint8Array(1597)]), replies: 'never' },
+} satisfies Record<string, Canned>;
+type Memory = keyof typeof CANNED;
+const AN_835 = CANNED['an 835'];
+
 const silent: Queries = { run: () => new Promise(() => {}) };
+
+const MASKS: readonly MaskKind[] = ['shown', 'masked'];
+
+function queriesOf({ replies }: Canned): Queries {
+  if (replies === 'never') return silent;
+  const [summary, segments, diagnostics] = replies;
+  const each: readonly [Readonly<Record<MaskKind, string>>, Reply][] = [
+    [FILE_SUMMARY.sql, summary],
+    [SEGMENT_COUNT.sql, segments],
+    [DIAGNOSTIC_COUNT.sql, diagnostics],
+  ];
+  return new FixedQueries(Object.fromEntries(MASKS.flatMap((mask) => each.map(([sql, reply]) => [sql[mask], reply(sql[mask])]))));
+}
 
 /** The element's ports in memory; it keeps what it built, for a story to look at. */
 class MemoryEngine {
@@ -58,11 +90,9 @@ class MemoryEngine {
     const lifecycle = new FixedLifecycle(this.boot);
     lifecycle.subscribe((state) => this.states.push(state.kind));
     this.files.push(files);
-    return { queries: this.memory === 'slow' ? silent : new FixedQueries(answers(this.memory)), files, lifecycle };
+    return { queries: queriesOf(CANNED[this.memory]), files, lifecycle };
   };
 }
-
-const FILE = new Blob(['ISA*00*~']);
 
 async function viewers(canvas: HTMLElement): Promise<[OxediViewer, ...OxediViewer[]]> {
   const [first, ...rest] = [...canvas.querySelectorAll('oxedi-viewer')];
@@ -85,11 +115,11 @@ function shown(viewer: OxediViewer): string {
 const showing = (viewer: OxediViewer, text: string): Promise<void> => waitFor(() => expect(shown(viewer)).toContain(text));
 
 // Each panel's viewer gets its own in-memory engine and opens `file`, without waiting for the load.
-async function openInEach(canvas: HTMLElement, memory: Memory, boot = READY, file = FILE): Promise<OxediViewer[]> {
+async function openInEach(canvas: HTMLElement, memory: Memory, boot = READY, file = CANNED[memory].file): Promise<OxediViewer[]> {
   const all = await viewers(canvas);
   for (const each of all) {
     each.makePorts = new MemoryEngine(memory, boot).make;
-    void each.open(file, 'a.835');
+    void each.open(file, CANNED[memory].name);
   }
   return all;
 }
@@ -109,7 +139,7 @@ export const MissingEngineBase: StoryObj = {
   play: async ({ canvasElement }) => {
     const [first] = await viewers(canvasElement);
     await expect(shown(first)).toContain(`The viewer cannot reach its engine ${MISSING_BASE}`);
-    await expect(first.open(FILE, 'a.835')).rejects.toThrow(MISSING_BASE);
+    await expect(first.open(AN_835.file, AN_835.name)).rejects.toThrow(MISSING_BASE);
     first.setAttribute('engine-base', '');
     await first.updateComplete;
     await expect(shown(first)).toContain('engine-base "" is empty · give it a value: the same-origin path that serves the engine');
@@ -141,7 +171,7 @@ export const TooLarge: StoryObj = {
   play: async ({ canvasElement }) => {
     const large = new Blob([new Uint8Array(LARGE_FILE_BYTES + 1)]);
     const [first] = await openInEach(canvasElement, 'an 835', READY, large);
-    await showing(first, 'a.835 is 20.0 MB. Reading a file this large can take a while');
+    await showing(first, 'balanced_5010_sample.txt is 20.0 MB. Reading a file this large can take a while');
   },
 };
 
@@ -166,7 +196,7 @@ export const Starting: StoryObj = {
   render: () => viewer(),
   play: async ({ canvasElement }) => {
     const [first] = await openInEach(canvasElement, 'slow', new Promise(() => {}));
-    await showing(first, 'Starting the engine to read a.835…');
+    await showing(first, 'Starting the engine to read balanced_5010_sample.txt…');
   },
 };
 
@@ -174,7 +204,7 @@ export const Loading: StoryObj = {
   render: () => viewer(),
   play: async ({ canvasElement }) => {
     const [first] = await openInEach(canvasElement, 'slow');
-    await showing(first, 'Reading a.835…');
+    await showing(first, 'Reading balanced_5010_sample.txt…');
   },
 };
 
@@ -182,7 +212,7 @@ export const Failed: StoryObj = {
   render: () => viewer(),
   play: async ({ canvasElement }) => {
     const [first] = await openInEach(canvasElement, 'not X12');
-    await showing(first, `The file was not read Invalid Input Error: read_835: "fixed-1.x12" ${NOT_X12}`);
+    await showing(first, `The file was not read Invalid Input Error: read_835: "fixed-1.x12"${NOT_X12}`);
     await expect(shown(first)).toContain('Open an X12 file');
   },
 };
@@ -192,11 +222,20 @@ export const Loaded: StoryObj = {
   play: async ({ canvasElement }) => {
     const all = await viewers(canvasElement);
     const seen = recorded(all[0]);
-    for (const each of all) each.makePorts = new MemoryEngine('an 837').make;
-    await Promise.all(all.map((each) => each.open(FILE, 'claims.837')));
-    await showing(all[0], 'Specification 837 5010 Segments 62');
-    await expect(shown(all[0])).toContain(`Diagnostics unavailable: Invalid Input Error: read_835: "fixed-1.x12" ${NOT_835}`);
-    await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([['claims.837', FILE.size]]);
+    for (const each of all) each.makePorts = new MemoryEngine('an 835').make;
+    await Promise.all(all.map((each) => each.open(AN_835.file, AN_835.name)));
+    await showing(all[0], 'File balanced_5010_sample.txt Size 1597 bytes Specification 835 5010 Segments 62');
+    await expect(shown(all[0])).toContain('Pieces 63 Diagnostics 0');
+    await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([[AN_835.name, 1597]]);
+  },
+};
+
+export const DiagnosticsRefusedForAnotherTransactionSet: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await openInEach(canvasElement, 'an 837P');
+    await showing(first, 'File patient_claims.837 Size 1174 bytes Specification 837 5010 Segments 46');
+    await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_835: "fixed-1.x12"${NOT_THIS_SET}`);
   },
 };
 
@@ -205,7 +244,7 @@ export const MaskAndClose: StoryObj = {
   play: async ({ canvasElement }) => {
     const [first] = await viewers(canvasElement);
     first.makePorts = new MemoryEngine().make;
-    await first.open(FILE, 'a.835');
+    await first.open(AN_835.file, AN_835.name);
     await userEvent.click(first.shadowRoot?.querySelector('ox-button[toggle]') ?? first);
     await waitFor(() => expect(first.getAttribute('mask')).toBe('shown'));
     await showing(first, 'Segments 62');
@@ -220,7 +259,7 @@ export const MovedThenRemoved: StoryObj = {
     const [first] = await viewers(canvasElement);
     const engine = new MemoryEngine();
     first.makePorts = engine.make;
-    await first.open(FILE, 'a.835');
+    await first.open(AN_835.file, AN_835.name);
     const parent = first.parentElement ?? canvasElement;
     canvasElement.append(first);
     await showing(first, 'Segments 62');
@@ -244,12 +283,13 @@ export const AFailedStopIsReportedAndTheNextOpenLoads: StoryObj = {
       const stop = (): Promise<void> => (failures-- > 0 ? Promise.reject(new Error('the worker did not stop')) : lifecycle.stop());
       return { ...ports, lifecycle: { subscribe: (listener) => lifecycle.subscribe(listener), start: () => lifecycle.start(), stop } };
     };
-    await first.open(FILE, 'a.835');
+    await first.open(AN_835.file, AN_835.name);
     const { errors } = recorded(first);
     first.setAttribute('engine-base', '/engine/other/');
     await waitFor(() => expect(errors).toEqual([{ where: 'engine', message: 'the worker did not stop' }]));
-    await first.open(FILE, 'b.835');
-    await showing(first, 'File b.835');
+    await showing(first, 'Open an X12 file');
+    await first.open(AN_835.file, AN_835.name);
+    await showing(first, 'Segments 62');
     await expect(engine.files).toHaveLength(2);
   },
 };

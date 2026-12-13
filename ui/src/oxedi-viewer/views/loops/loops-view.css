@@ -1,0 +1,77 @@
+/* The design's two sides: a column of the facts over the tree, and the path over the detail. The
+   list is sized by its column, never by the window. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(16rem, 340px) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.left {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--ox-line);
+  background: var(--ox-surface);
+}
+details {
+  flex: none;
+  border-bottom: 1px solid var(--ox-line);
+}
+summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ox-space-2);
+  padding: var(--ox-space-2) var(--ox-space-3);
+  cursor: pointer;
+  font-size: var(--ox-text-control);
+  font-weight: var(--ox-weight-strong);
+}
+summary:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: -2px;
+}
+.version {
+  margin-left: auto;
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-sm);
+  font-weight: var(--ox-weight-regular);
+}
+h2 {
+  flex: none;
+  margin: 0;
+  padding: var(--ox-space-2) var(--ox-space-3) var(--ox-space-1);
+  font-size: var(--ox-text-control);
+  font-weight: var(--ox-weight-strong);
+}
+[part='tree'] {
+  flex: 1 1 auto;
+  min-height: 0;
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-control);
+}
+.right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--ox-surface-1);
+}
+ox-path-bar {
+  flex: none;
+  padding: var(--ox-space-2) var(--ox-space-6);
+  border-bottom: 1px solid var(--ox-line);
+}
+[part='detail'] {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 0;
+}
+.note,
+.empty {
+  margin: 0;
+  padding: var(--ox-space-4);
+  color: var(--ox-text-muted);
+}

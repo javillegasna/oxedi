@@ -1,7 +1,6 @@
 import type { ReactiveControllerHost } from 'lit';
 import { describe, expect, test } from 'vitest';
-import type { LoadedFile, SegmentRange, SegmentRow } from '../../../engine/index.ts';
-import { NO_FILE } from '../../frame-data.ts';
+import type { LoadedFile, SegmentRange, SegmentRow } from '../../engine/index.ts';
 import { EMPTY_CACHE, PAGE_SIZE, pageOf, rowAt, transition } from './page-cache.ts';
 import type { PageCache, PageEvent } from './page-cache.ts';
 import { PageCacheController } from './page-cache-controller.ts';
@@ -77,7 +76,7 @@ test('the controller drops an answer that lands after the file changed, and reco
   const { cache } = controller();
   cache.fileChanged(fileOf(() => new Promise((done) => (answer = done))));
   cache.shown(0, 10);
-  cache.fileChanged(NO_FILE);
+  cache.fileChanged({ kind: 'none' });
   answer(ROWS);
   await settle();
   expect(pageOf(cache.cache, 0)).toEqual({ kind: 'absent' });

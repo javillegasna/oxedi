@@ -7,3 +7,5 @@ export type { Tone } from './components/tone.ts';
 export * from './components/ox-tabs/ox-tabs.ts';
 export * from './components/ox-switch/ox-switch.ts';
 export * from './components/ox-virtual-list/ox-virtual-list.ts';
+export * from './components/ox-level-mark/ox-level-mark.ts';
+export * from './components/ox-path-bar/ox-path-bar.ts';

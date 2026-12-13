@@ -9,9 +9,9 @@ import { NO_COUNT, NO_FILE, byFact, isLoaded } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
-import { rowAt } from './page-cache.ts';
-import type { CachedRow } from './page-cache.ts';
-import { PageCacheController } from './page-cache-controller.ts';
+import { rowAt } from '../../segment-pages/page-cache.ts';
+import type { CachedRow } from '../../segment-pages/page-cache.ts';
+import { PageCacheController } from '../../segment-pages/page-cache-controller.ts';
 import styles from './text-view.css?inline';
 
 /** One line of the view, whatever its page holds. */
@@ -99,7 +99,6 @@ export const TEXT_VIEW: ViewRow = {
   id: 'text',
   label: 'Text',
   count: () => NO_COUNT,
-  side: false,
   render: (file, selection) => html`<oxedi-text-view .file=${file} .selection=${selection}></oxedi-text-view>`,
 };
 

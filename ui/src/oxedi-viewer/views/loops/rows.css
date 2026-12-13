@@ -1,0 +1,78 @@
+/* A row of the tree: rails in the colours of the levels that hold it, then its mark or stop and
+   its text, clipped to the column. */
+[role='treeitem'] {
+  gap: var(--ox-space-1);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.rail {
+  flex: none;
+  align-self: stretch;
+  width: 13px;
+  background: linear-gradient(currentColor, currentColor) no-repeat 5.5px 0 / 2px 100%;
+  opacity: 0.75;
+}
+.twisty {
+  flex: none;
+  width: 14px;
+  color: var(--ox-text-faint);
+  text-align: center;
+}
+.loop {
+  color: var(--ox-text);
+  font-weight: var(--ox-weight-strong);
+}
+.count {
+  margin-left: auto;
+  padding-left: var(--ox-space-2);
+  color: var(--ox-text-faint);
+  font-size: var(--ox-text-xs);
+}
+.stop {
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin: 0 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+[aria-selected='true'] .stop {
+  background: currentColor;
+}
+.num {
+  flex: none;
+  color: var(--ox-text-faint);
+}
+.id {
+  flex: none;
+  color: var(--ox-syn-seg);
+  font-weight: var(--ox-weight-strong);
+}
+.preview {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ox-text-muted);
+  text-overflow: ellipsis;
+}
+.lv-interchange {
+  color: var(--ox-lv-interchange);
+}
+.lv-group {
+  color: var(--ox-lv-group);
+}
+.lv-transaction {
+  color: var(--ox-lv-transaction);
+}
+.lv-loop-1 {
+  color: var(--ox-lv-1);
+}
+.lv-loop-2 {
+  color: var(--ox-lv-2);
+}
+.lv-loop-3 {
+  color: var(--ox-lv-3);
+}
+.lv-deeper {
+  color: var(--ox-lv-deep);
+}

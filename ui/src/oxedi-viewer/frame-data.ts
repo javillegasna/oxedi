@@ -1,6 +1,6 @@
 // What the frame shows of a loaded file, as data: what a view is to it, the rows of its side panel
 // and the items of its status bar, each derived from the facts by a pure function.
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import type { Fact, FileFacts, FileSummary, LoadedFile, MaskKind } from '../engine/index.ts';
 import { selectionText } from './selection.ts';
@@ -36,21 +36,24 @@ export const counted = (fact: Fact<number>, unit: string): TabCount =>
   byFact<TabCount>(fact, (count) => ({ kind: 'count', count, unit }), () => NO_COUNT);
 
 /**
- * One view of the loaded file, as data: its tab's id and label, its count from the facts, whether
- * its panel holds the side panel, and its body for the loaded file and the selection.
+ * One view of the loaded file, as data: its tab's id and label, its count from the facts, and its
+ * body for the loaded file and the selection. Every view is handed the file's facts, the side
+ * panel's template, which it places or leaves out.
  */
 export interface ViewRow {
   readonly id: string;
   readonly label: string;
   readonly count: (facts: FileFacts) => TabCount;
-  readonly side: boolean;
-  readonly render: (file: LoadedFile, selection: Selection) => TemplateResult;
+  readonly render: (file: LoadedFile, selection: Selection, facts: TemplateResult) => TemplateResult;
 }
 
+/** Where a view not built yet puts the facts it is handed: beside its sentence, or nowhere. */
+export type FactsPlace = 'beside' | 'none';
+
 /** A view that is not built yet: its panel says so in one sentence. */
-export const notBuilt = (row: Omit<ViewRow, 'render'>, sentence: string): ViewRow => ({
+export const notBuilt = (row: Omit<ViewRow, 'render'>, sentence: string, place: FactsPlace = 'none'): ViewRow => ({
   ...row,
-  render: () => html`<p class="empty">${sentence}</p>`,
+  render: (_file, _selection, facts) => html`${place === 'beside' ? facts : nothing}<p class="empty">${sentence}</p>`,
 });
 
 /** One row of the side panel: what it is, and its value or why the engine gave none. */

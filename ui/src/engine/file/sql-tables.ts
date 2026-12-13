@@ -8,6 +8,7 @@ import type { Fact } from '../ports/repository.ts';
 import type { Built, FileTables, Mask } from '../ports/tables.ts';
 import { oneRow, readFile } from './reads.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
+import { EDGES } from './tables/edges.ts';
 import { FILE } from './tables/file.ts';
 import { SEGMENTS } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
@@ -28,7 +29,8 @@ export class SqlFileTables implements FileTables {
     const summary = await this.#open(FILE, handle, mask, guard);
     const segments = await this.#open(SEGMENTS, handle, mask, guard);
     const diagnostics = await this.#open(DIAGNOSTICS, handle, mask, guard);
-    return { facts: { summary, segments: segments.count, diagnostics }, repository: { segments: segments.rows } };
+    const edges = await this.#open(EDGES, handle, mask, guard);
+    return { facts: { summary, segments: segments.count, diagnostics }, repository: { segments: segments.rows, loops: edges.loops } };
   }
 
   async drop(): Promise<void> {

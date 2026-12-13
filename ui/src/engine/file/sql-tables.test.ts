@@ -9,13 +9,14 @@ import { MaskKey } from './mask.ts';
 import type { Mask } from './mask.ts';
 import { SqlFileTables } from './sql-tables.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
+import { EDGES, LOOPS_SQL } from './tables/edges.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
 
 const HANDLE = handleOf('fixed-1.x12');
 const SHOWN: Mask = { kind: 'shown' };
-const TABLES = [FILE, SEGMENTS, DIAGNOSTICS];
+const TABLES = [FILE, SEGMENTS, DIAGNOSTICS, EDGES];
 const LIVE = () => true;
 const written = (n: bigint): Rows => ({ columns: ['Count'], rows: [[n]] });
 const SUMMARY: Rows = {
@@ -29,7 +30,7 @@ const failing = (failure: QueryFailure) => (): Rows => {
 // Answers a 5010 835 under either mask, `changed` its own way, and keeps every statement run.
 function engine(changed: Readonly<Record<string, Answer>> = {}) {
   const ran: [string, readonly SqlValue[]][] = [];
-  const counts = [written(1n), written(63n), written(0n)];
+  const counts = [written(1n), written(63n), written(0n), written(0n)];
   const fixed = new FixedQueries({
     ...Object.fromEntries(TABLES.flatMap((table, at) => (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask), counts[at] ?? written(0n)]))),
     ...Object.fromEntries(TABLES.map(({ name }) => [dropSql(name), { columns: [], rows: [] }])),
@@ -46,6 +47,7 @@ test('the build statements read every table from read_835, the masked ones with 
     "CREATE OR REPLACE TEMP TABLE oxedi_file AS SELECT * FROM read_835(?, table_name := 'file', mask_key := ?)",
     "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_835(?, table_name := 'segments', mask_key := ?)",
     "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_835(?, table_name := 'diagnostics', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_835(?, table_name := 'edges', mask_key := ?)",
   ]);
   expect([buildSql(SEGMENTS, 'shown'), dropSql(SEGMENTS.name)]).toEqual([
     "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_835(?, table_name := 'segments')",
@@ -58,7 +60,7 @@ test('a masked build binds the handle and the hex of the key, and its counts are
   const { ran, tables } = engine();
   const { facts } = await tables.build(HANDLE, { kind: 'masked', key }, LIVE);
   expect([facts.summary.bytes, facts.segments, facts.diagnostics]).toEqual([1597, { kind: 'read', value: 63 }, { kind: 'read', value: 0 }]);
-  expect(ran.map(([, params]) => params)).toEqual([[HANDLE, key.sqlValue()], [], [HANDLE, key.sqlValue()], [HANDLE, key.sqlValue()]]);
+  expect(ran.map(([, params]) => params)).toEqual([[HANDLE, key.sqlValue()], [], ...Array(3).fill([HANDLE, key.sqlValue()])]);
 });
 
 test("a table the engine refuses is not built, a held one of that name is dropped, and its count keeps the engine's reason", async () => {
@@ -69,9 +71,9 @@ test("a table the engine refuses is not built, a held one of that name is droppe
   refusing = true;
   const { facts } = await tables.build(HANDLE, SHOWN, LIVE);
   expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
-  expect(said().slice(-2)).toEqual([buildSql(DIAGNOSTICS, 'shown'), dropSql(DIAGNOSTICS.name)]);
+  expect(said().slice(-3, -1)).toEqual([buildSql(DIAGNOSTICS, 'shown'), dropSql(DIAGNOSTICS.name)]);
   await tables.drop();
-  expect(said().slice(-2)).toEqual([dropSql(FILE.name), dropSql(SEGMENTS.name)]);
+  expect(said().slice(-3)).toEqual([dropSql(FILE.name), dropSql(SEGMENTS.name), dropSql(EDGES.name)]);
 });
 
 test('a refused file table, a build that fails and a broken result fail the build', async () => {
@@ -105,4 +107,16 @@ test('the repository reads its table, and refuses before the query or after the 
     'the segments were not read: the file was closed or its mask changed since this repository was handed out · read from the loaded file the viewer holds now',
   );
   expect(said().length).toBe(before);
+});
+
+test('the loops are read once from the edges and segments tables, and are unavailable with the reason when edges was refused', async () => {
+  const rows = { columns: ['name', 'ordinal', 'first', 'last', 'parent_loop', 'parent_ordinal'], rows: [['interchange', 1n, 0n, 1n, null, null]] };
+  const { said, tables } = engine({ [LOOPS_SQL]: rows });
+  const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
+  expect(await repository.loops()).toEqual({ kind: 'read', value: [{ name: 'interchange', ordinal: 1, depth: 0, parent: { kind: 'root' }, first: 0, last: 1 }] });
+  expect(said().at(-1)).toBe(LOOPS_SQL);
+  const refused = engine({ [buildSql(EDGES, 'shown')]: failing('data-refused') });
+  const built = await refused.tables.build(HANDLE, SHOWN, LIVE);
+  expect(await built.repository.loops()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
+  expect(refused.said()).not.toContain(LOOPS_SQL);
 });

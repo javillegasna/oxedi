@@ -47,13 +47,16 @@ ui-tokens-check: ## fail when a colour pair of ui/src/tokens.css is under its WC
 	$(PYTHON_BIN) -I -B tools/tokens/check_tokens.py
 
 # The package ships one self-contained file that opens no connection. Only top-level files count.
-ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API, under 409,600 bytes gzipped
+ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API and no view whose flag is off, under 409,600 bytes gzipped
 	@test -f $(UI_BUNDLE) || { echo "ui-bundle-check: no $(UI_BUNDLE); run make ui-build first"; exit 1; }
 	@extra=$$(find ui/dist -maxdepth 1 -type f -name '*.js' ! -name oxedi-viewer.js | sort | paste -sd ' ' -); \
 	  test -z "$$extra" || { echo "ui-bundle-check: ui/dist holds JavaScript beside the bundle: $$extra; the package ships one file, so make the build emit only $(UI_BUNDLE) (ui/vite.config.ts) and remove the rest"; exit 1; }
 	@! grep -qF -e '--lightningcss-' $(UI_BUNDLE) || { echo "ui-bundle-check: $(UI_BUNDLE) lowers light-dark(); set the CSS target to the browsers that support it (ui/browsers.ts)"; exit 1; }
 	@found=$$(grep -oE 'fetch\(|XMLHttpRequest|WebSocket|sendBeacon' $(UI_BUNDLE) | sort -u | paste -sd ' ' -); \
 	  test -z "$$found" || { echo "ui-bundle-check: $(UI_BUNDLE) names a network API: $$found; the element must open no connection, so remove the code that brings it in"; exit 1; }
+	@for flag in $$(grep -oE '"[a-z0-9-]+": *false' ui/src/flags.json | sed -E 's/^"([a-z0-9-]+)".*/\1/'); do \
+	  ! grep -qF "oxedi-$$flag" $(UI_BUNDLE) || { echo "ui-bundle-check: $(UI_BUNDLE) holds oxedi-$$flag though its flag is off in ui/src/flags.json; a view behind a flag is defined on first use and cut by its constant in ui/src/oxedi-viewer/views/index.ts"; exit 1; }; \
+	done
 	@gz=$$(gzip -9 -c $(UI_BUNDLE) | wc -c); \
 	  test $$gz -le $(UI_BUNDLE_LIMIT) || { echo "ui-bundle-check: $(UI_BUNDLE) is $$gz bytes gzipped, over the limit of $(UI_BUNDLE_LIMIT); shrink the bundle, or raise UI_BUNDLE_LIMIT in make/ui.mk when the growth is wanted"; exit 1; }; \
 	  echo "ui-bundle-check: $(UI_BUNDLE) $$gz bytes gzipped (limit $(UI_BUNDLE_LIMIT)), one file, no network API"

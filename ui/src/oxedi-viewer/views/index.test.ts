@@ -1,18 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import type { FileFacts } from '../../engine/index.ts';
 import { FIRST_VIEW, VIEWS, viewIdOf } from './index.ts';
+import { LOOPS_VIEW } from './loops/loops-view.ts';
 
 const facts = (diagnostics: FileFacts['diagnostics']) => ({ diagnostics }) as FileFacts;
 
 describe('the views', () => {
-  test('are Loops, Diagnostics, Text and SQL, the first one Loops, and only Loops beside the side panel', () => {
-    expect([FIRST_VIEW, VIEWS.map(({ id, label, side }) => [id, label, side])]).toEqual([
+  test('are Loops, Diagnostics, Text and SQL, the first one Loops', () => {
+    expect([FIRST_VIEW, VIEWS.map(({ id, label }) => [id, label])]).toEqual([
       'loops',
       [
-        ['loops', 'Loops', true],
-        ['diagnostics', 'Diagnostics', false],
-        ['text', 'Text', false],
-        ['sql', 'SQL', false],
+        ['loops', 'Loops'],
+        ['diagnostics', 'Diagnostics'],
+        ['text', 'Text'],
+        ['sql', 'SQL'],
       ],
     ]);
   });
@@ -30,4 +31,8 @@ describe('the views', () => {
   test('take a name only when a view has it', () => {
     expect([viewIdOf('sql', 'loops'), viewIdOf('outline', 'text')]).toEqual(['sql', 'text']);
   });
+});
+
+test("the Loops tab holds the view when this build's flag is on, and its not-built row when it is off", () => {
+  expect([VIEWS[0]?.id, VIEWS[0] === LOOPS_VIEW]).toEqual(['loops', __OXEDI_FLAG__.loopsView]);
 });

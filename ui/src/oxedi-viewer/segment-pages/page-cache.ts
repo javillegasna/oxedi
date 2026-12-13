@@ -1,7 +1,7 @@
 // The segments read so far, by page, as one state machine: a range shown asks for the pages it needs,
 // an answer fills its page, and another loaded file (a new file or mask) empties the cache and reads
 // the range shown last from it.
-import type { SegmentRange, SegmentRow } from '../../../engine/index.ts';
+import type { SegmentRange, SegmentRow } from '../../engine/index.ts';
 
 /** Segments in a page; page `n` holds segments from `n * PAGE_SIZE` on. */
 export const PAGE_SIZE = 200;

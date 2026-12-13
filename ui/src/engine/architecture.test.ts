@@ -23,8 +23,13 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   'part/question': { uses: ['components'], tests: [] },
   'part/drop-veil': { uses: [], tests: [] },
   // A view's stories read the story helpers and files of .storybook/ (`other`).
-  'view/text': { uses: ['components', 'index', 'viewer-data'], tests: ['other'] },
-  views: { uses: ['viewer-data', 'view/text'], tests: ['index'] },
+  'view/text': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
+  'view/loops': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
+  // The segments read so far, a page at a time: what views share, over the engine's door alone.
+  'segment-pages': { uses: ['index'], tests: [] },
+  views: { uses: ['viewer-data', 'view/text', 'view/loops'], tests: ['index'] },
+  // The build-time flags' type and their file: a cut point reads only the constants the build defines.
+  flags: { uses: [], tests: [] },
   'part/frame': {
     uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar', 'views'],
     tests: [],
@@ -41,6 +46,8 @@ const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = join(SRC, 'engine');
 const PARTS = join(SRC, HOST_ELEMENT, 'components');
 const VIEWS = join(SRC, HOST_ELEMENT, 'views');
+const SEGMENT_PAGES = join(SRC, HOST_ELEMENT, 'segment-pages');
+const FLAG_FILES = [join(SRC, 'flags.ts'), join(SRC, 'flags.json')];
 const TEST_FILE = /\.(test|stories)\.ts$/;
 
 interface Import {
@@ -85,6 +92,8 @@ const within = (path: string, folder: string): boolean => path.startsWith(folder
 function placeOf(path: string): Place {
   if (within(path, ENGINE)) return engineModule(path);
   if (within(path, PARTS)) return { kind: 'part', module: `part/${relative(PARTS, path).split(sep)[0] ?? ''}` };
+  if (FLAG_FILES.includes(path)) return { kind: 'part', module: 'flags' };
+  if (within(path, SEGMENT_PAGES)) return { kind: 'part', module: 'segment-pages' };
   if (dirname(path) === VIEWS) return { kind: 'part', module: 'views' };
   if (within(path, VIEWS)) return { kind: 'part', module: `view/${relative(VIEWS, path).split(sep)[0] ?? ''}` };
   if (within(path, join(SRC, 'components'))) return { kind: 'other', module: 'components' };

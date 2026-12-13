@@ -488,18 +488,30 @@ parts and the views table. A part that proves generic moves to `ui/src/component
 component.
 
 A view of the loaded file, such as the Text view, is a custom element in
-`ui/src/oxedi-viewer/views/<view>/`, with its styles, its stories and the state it alone needs (the
-Text view's page cache). Its input is the loaded file, one object per load, and the selection; a
-new object is a new file or mask, and the view starts its state again from it. It announces a
-choice as a bubbling `oxedi-select` event, which the host turns into the selection. It may import
-what a part may import, never the host element, a part or another view. The frame renders a tab
+`ui/src/oxedi-viewer/views/<view>/`, with its styles, its stories and the state it alone needs. Its
+input is the loaded file, one object per load, and the selection; a new object is a new file or
+mask, and the view starts its state again from it. It announces a choice as a bubbling
+`oxedi-select` event, which the host turns into the selection. It may import what a part may
+import and what views share (`ui/src/oxedi-viewer/segment-pages/`, the segments read so far a page
+at a time, which uses only the engine's door), never the host element, a part or another view. The frame renders a tab
 per row of `views/index.ts` and knows the data of no view: a row is the view's id, label, the
-count its tab derives from the facts, whether the side panel shows, and how its element renders
-for the loaded file and the selection; a view not built yet is a row made by `notBuilt` with its
-one sentence. Adding a view is its folder and one row. A view's stories render its element over
+count its tab derives from the facts, and how its element renders for the loaded file, the
+selection and the file's facts (the side panel's template, which every view is handed and places
+or leaves out); a view not built yet is a row made by `notBuilt` with its one sentence. Adding a view is its folder and one row. A view's stories render its element over
 `loadedFileOf` (the in-memory repository) and the canned files of `.storybook/files.ts`; the
 viewer's stories keep the element's own states. The architecture test's table has a row per part
 and per view.
+
+Feature flags let code merge before it reaches a user. They live in `ui/src/flags.json`, a flag
+name and `true` or `false`, and are read when the package is built, never at run time: the build
+turns each into a constant `__OXEDI_FLAG__.<name in camel case>` (`ui/build-flags.ts`), so the
+code behind a flag that is off is not in the bundle, which `make ui-bundle-check` holds for a
+view by its tag `oxedi-<flag>`. A view is gated one way: its row in `views/index.ts` is
+`__OXEDI_FLAG__.<name> ? ITS_ROW : its not-built row`, and nothing else reads the flag; the view
+defines its element on first use and keeps work out of its module's load, so the bundler can
+leave it out. Its own stories and tests mount it directly, so nothing but
+the bundle changes when the flag flips. A test fails on a flag nobody reads, and a flag is removed
+in the pull request that turns its feature on for good.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
@@ -518,7 +530,8 @@ those tables. Each table is one module of `file/tables/`, which owns its fixed n
 unavailable, and its reads. `file/sql-tables.ts` is the facade that builds them in turn and drops
 the ones it built. They are temporary tables of the viewer's connection, read as `temp.<name>`; a
 changed mask builds them again and closing the file drops them. A new table is a module there and
-a line in the facade.
+a line in the facade; a new read of it is a method on the `FileRepository` port, its answer in the
+in-memory `FixedTables`, and the data of the stories' files in `.storybook/files.ts`.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.

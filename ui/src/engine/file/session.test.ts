@@ -6,6 +6,7 @@ import type { FileHandle } from '../ports/files.ts';
 import { FixedFiles, FixedQueries } from '../memory/fixed.ts';
 import type { Rows, SqlValue } from '../ports/queries.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
+import { EDGES } from './tables/edges.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
@@ -33,7 +34,7 @@ const said = (sql: string, params: readonly SqlValue[]): string => `${sql.split(
 function session(files = new FixedFiles(), built = true, dropped = true) {
   const ran: string[] = [];
   const none: Rows = { columns: [], rows: [] };
-  const tables = [FILE, SEGMENTS, DIAGNOSTICS].flatMap((table) => [
+  const tables = [FILE, SEGMENTS, DIAGNOSTICS, EDGES].flatMap((table) => [
     ...(dropped ? [[dropSql(table.name), none]] : []),
     ...(built ? (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask), { columns: ['Count'], rows: [[1n]] }]) : []),
   ]);
@@ -55,8 +56,8 @@ function session(files = new FixedFiles(), built = true, dropped = true) {
   return { file, files, ran, states, failures, loaded, kinds: () => states.map((state) => `${state.kind}:${state.mask}`) };
 }
 
-const DROPS = ['DROP oxedi_file 0', 'DROP oxedi_segments 0', 'DROP oxedi_diagnostics 0'];
-const builds = (bound: number) => [`CREATE oxedi_file ${bound}`, 'SELECT oxedi_file 0', `CREATE oxedi_segments ${bound}`, `CREATE oxedi_diagnostics ${bound}`];
+const DROPS = ['DROP oxedi_file 0', 'DROP oxedi_segments 0', 'DROP oxedi_diagnostics 0', 'DROP oxedi_edges 0'];
+const builds = (bound: number) => [`CREATE oxedi_file ${bound}`, 'SELECT oxedi_file 0', `CREATE oxedi_segments ${bound}`, `CREATE oxedi_diagnostics ${bound}`, `CREATE oxedi_edges ${bound}`];
 
 test('a file builds its tables masked, builds them again from its handle when the mask changes, and drops them on close', async () => {
   const { file, files, ran, states, failures, kinds } = session();

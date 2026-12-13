@@ -2,7 +2,7 @@
 // The host element alone imports host.ts, which boots the engine behind the ports.
 export { FileError, QueryError } from './ports/index.ts';
 export type { BootStage, Cell, EngineLifecycle, EngineState, FileHandle, FileRegistry, Queries, QueryFailure, Rows, SqlValue } from './ports/index.ts';
-export { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT, ShapeError } from './file/index.ts';
-export type { Fact, FileFacts, FileState, FileSummary, MaskKind } from './file/index.ts';
+export { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT, SEGMENT_ROWS_SQL, ShapeError, readSegmentRows } from './file/index.ts';
+export type { Fact, FileFacts, FileState, FileSummary, MaskKind, SegmentId, SegmentRange, SegmentRow, SegmentText } from './file/index.ts';
 export { FixedFiles, FixedLifecycle, FixedQueries } from './memory/index.ts';
 export type { Answer, BootOutcome } from './memory/index.ts';

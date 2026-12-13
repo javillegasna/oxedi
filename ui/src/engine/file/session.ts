@@ -10,6 +10,8 @@ import type { Mask, MaskKind } from './mask.ts';
 import { reasonOf } from '../ports/queries.ts';
 import type { Queries } from '../ports/queries.ts';
 import { readFacts } from './reads.ts';
+import { readSegmentRows } from './segment-rows.ts';
+import type { SegmentRange, SegmentRow } from './segment-rows.ts';
 
 const errorOf = (error: unknown): Error =>
   error instanceof Error ? error : new FileError('the file was not loaded', reasonOf(error), 'reload the page, and report it when it persists');
@@ -82,6 +84,13 @@ export class FileSession {
 
   close(): Promise<void> {
     return this.#run({ kind: 'close' });
+  }
+
+  /** Segments of the loaded file in `range`, read with its mask; refused while no file is loaded. */
+  async segments(range: SegmentRange): Promise<readonly SegmentRow[]> {
+    const phase = this.#machine.phase;
+    if (phase.kind !== 'loaded') throw new FileError('the segments were not read', `the file is ${phase.kind}`, 'open a file and wait for it to load');
+    return readSegmentRows(this.#queries, phase.handle, phase.mask, range);
   }
 
   async #run(event: FileEvent): Promise<void> {

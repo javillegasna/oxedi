@@ -17,6 +17,7 @@ export class ShapeError extends Error {
 const COUNT = 'a whole number from 0 to 2^53 - 1';
 
 const isText = (cell: Cell): cell is string => typeof cell === 'string';
+const isBytes = (cell: Cell): cell is Uint8Array => cell instanceof Uint8Array;
 const isCount = (cell: Cell): cell is number | bigint =>
   (typeof cell === 'number' || typeof cell === 'bigint') && cell >= 0 && Number.isSafeInteger(Number(cell));
 
@@ -24,8 +25,8 @@ const isCount = (cell: Cell): cell is number | bigint =>
 const describe = (cell: Cell): string =>
   cell === null ? 'NULL' : cell instanceof Uint8Array ? 'bytes' : Array.isArray(cell) ? 'a list' : `a ${typeof cell}`;
 
-/** The one row of a result, read by column name: a missing column or a cell of another kind is refused. */
-class RowReader {
+/** One row of a result, read by column name: a missing column or a cell of another kind is refused. */
+export class RowReader {
   readonly #query: string;
   readonly #columns: readonly string[];
   readonly #cells: readonly Cell[];
@@ -45,6 +46,11 @@ class RowReader {
   textOrNull(column: string): string | null {
     const cell = this.#cell(column, 'text or NULL');
     return cell === null || isText(cell) ? cell : this.#refuse(column, cell, 'text or NULL');
+  }
+
+  bytes(column: string): Uint8Array {
+    const cell = this.#cell(column, 'bytes');
+    return isBytes(cell) ? cell : this.#refuse(column, cell, 'bytes');
   }
 
   count(column: string): number {
@@ -123,7 +129,7 @@ const counted = (name: string, table: Table): FileQuery<number> =>
 export const SEGMENT_COUNT = counted('segment count', 'segments');
 export const DIAGNOSTIC_COUNT = counted('diagnostic count', 'diagnostics');
 
-const paramsOf = (handle: FileHandle, mask: Mask): readonly SqlValue[] =>
+export const paramsOf = (handle: FileHandle, mask: Mask): readonly SqlValue[] =>
   mask.kind === 'masked' ? [handle, mask.key.sqlValue()] : [handle];
 
 /** `query` of the file registered as `handle`, read with `mask`. */

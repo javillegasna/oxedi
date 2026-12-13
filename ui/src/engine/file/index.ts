@@ -6,3 +6,5 @@ export type { Fact, FileFacts, FileQuery, FileSummary } from './reads.ts';
 export { FileSession } from './session.ts';
 export { LARGE_FILE_BYTES } from './states.ts';
 export type { FileState } from './states.ts';
+export { SEGMENT_ROWS_SQL, displayText, readSegmentRows } from './segment-rows.ts';
+export type { SegmentId, SegmentRange, SegmentRow, SegmentText } from './segment-rows.ts';

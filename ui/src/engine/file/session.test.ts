@@ -6,6 +6,7 @@ import type { FileHandle } from '../ports/files.ts';
 import { FixedFiles, FixedQueries } from '../memory/fixed.ts';
 import type { Rows, SqlValue } from '../ports/queries.ts';
 import { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT } from './reads.ts';
+import { SEGMENT_ROWS_SQL } from './segment-rows.ts';
 
 const SUMMARY: Rows = {
   columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
@@ -31,6 +32,8 @@ function session(files = new FixedFiles(), answered = true) {
       [DIAGNOSTIC_COUNT.sql[mask], answer({ columns: ['count'], rows: [[0n]] })],
     ]),
   );
+  answers[SEGMENT_ROWS_SQL.shown] = answer({ columns: ['segment', 'id', 'raw'], rows: [[0n, 'ISA', new TextEncoder().encode('ISA*00~')]] });
+  answers[SEGMENT_ROWS_SQL.masked] = answer({ columns: ['segment', 'id'], rows: [[0n, 'ISA']] });
   const failures: Error[] = [];
   const file = new FileSession(files, new FixedQueries(answered ? answers : {}), (error) => failures.push(error));
   const states: FileState[] = [];
@@ -101,4 +104,14 @@ test('a release that rejects with something other than an Error reaches the sink
   expect(failures.map(String)).toEqual([
     'ReleaseError: a file registered with the engine was not released: worker gone · reload the page, and report it when it persists',
   ]);
+});
+
+test('the segments are read from the loaded file with its mask, and refused while none is loaded', async () => {
+  const { file } = session();
+  const range = { first: 0, limit: 1 };
+  await expect(file.segments(range)).rejects.toThrow('the segments were not read: the file is empty · open a file and wait for it to load');
+  await file.open('a.835', FILE);
+  expect((await file.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'hidden' }]);
+  await file.unmask();
+  expect((await file.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'shown', text: 'ISA*00~' }]);
 });

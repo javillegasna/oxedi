@@ -1,10 +1,11 @@
-use oxedi_core::api::DelimiterChoice;
+use oxedi_core::api::{DelimiterChoice, SegmentChoice};
 
 use super::shape::table_name;
 use super::{Shape, c_message, guarded, panic_message};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
 use crate::options::{Options, SpecOption, TableChoice, VersionOption};
+use crate::scan::{FileTable, Source};
 
 #[test]
 fn a_panic_becomes_an_internal_error() {
@@ -77,6 +78,7 @@ fn options_of(name: &str) -> Options {
         ignore_errors: false,
         mask: None,
         delimiters: DelimiterChoice::FromHeader,
+        segments: SegmentChoice::Every,
     }
 }
 
@@ -102,4 +104,35 @@ fn the_file_table_is_the_cores_columns() {
         (shape.table.as_str(), shape.columns.len(), shape.types.len()),
         ("file", 8, 8)
     );
+}
+
+#[test]
+fn a_range_of_segments_is_kept_by_the_tables_with_a_row_per_segment_and_refused_by_the_others() {
+    let builtins = Builtins::load();
+    let range = SegmentChoice::Range {
+        first: 24,
+        count: 1,
+    };
+    let ranged = |name: &str| {
+        let options = Options {
+            segments: range,
+            ..options_of(name)
+        };
+        Shape::of(builtins.fallback(), &options).map(|shape| shape.source)
+    };
+    let kept = [
+        ("segments", Source::About(FileTable::Segments(range))),
+        ("elements", Source::About(FileTable::Elements(range))),
+    ];
+    for (name, source) in kept {
+        assert_eq!(ranged(name).ok(), Some(source), "{name}");
+    }
+    for name in ["file", "diagnostics", "claims", "edges", "*"] {
+        assert!(
+            matches!(ranged(name), Err(ReadError::SegmentRangeTable { ref table }) if table == name),
+            "{name}"
+        );
+        let every = Shape::of(builtins.fallback(), &options_of(name));
+        assert!(every.is_ok(), "{name}");
+    }
 }

@@ -134,6 +134,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 | `mask_key` | none | hide patient data: a key of at least 16 bytes. NULL is refused. See [Sharing data without patient information](../python/without-patient-data.md) |
 | `mask_dates` | `'year'` | with `mask_key`, how masked dates change: `'year'`, `'shift'` or `'keep'`. An error without `mask_key` |
 | `delimiters` | the ISA's | the delimiters to read every file with, the struct [`COPY`](writing.md#options) takes, such as `{'release': '?'}`: a field left out is `*`, `:`, `~`, repetition `^`, no release. NULL is refused. Give it for a file written with a release character, which the ISA cannot declare |
+| `segment_range` | every segment | with `table_name := 'segments'` or `'elements'`, build only the rows of these segments: `{'first': 24, 'count': 1}` ([below](#read-chosen-segments)). An error with any other table. NULL is refused |
 
 `read_835` refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
 the file, the segment and the codes: its first `GS08` declares no version of the spec it is checked
@@ -303,6 +304,31 @@ columns are `BLOB`.
 With `mask_key` the `start`, `end` and `value` columns are not in the result: the rows say which
 elements and components each segment has and what they are called, not what they hold or how long
 it is.
+
+## Read chosen segments
+
+`segments` and `elements` have a row or more for every segment of the file. To read a few
+segments of a large file, name them with `segment_range`, a struct of the 0-based index of the
+`first` segment and the `count` of segments to read:
+
+```sql
+SELECT kind, element, component, value, name
+FROM read_835('remittance.835', table_name := 'elements',
+              segment_range := {'first': 24, 'count': 1});
+```
+
+The rows are the ones `WHERE segment >= first AND segment < first + count` gives, and a `WHERE`
+still applies to them, but only those rows are built: `elements` reads the chosen segments alone,
+and `segments` reads the file up to the last of them, since the loop of a segment depends on the
+segments before it. With several files the range is taken of each file.
+
+Both fields are whole numbers from 0 to 4294967295; anything else, such as a negative number, a
+decimal, a missing field or NULL, is an error that shows the value given. A range that goes past
+the file's last segment stops there, and one that starts past it, or has a `count` of 0, gives no
+rows: files differ in length, and a filter gives none either. In a prepared statement the two
+numbers can be parameters, as in `segment_range := {'first': ?, 'count': ?}`. DuckDB-WASM binds a
+JavaScript number as a `DOUBLE`, so cast it there: `?::BIGINT`. Any other table refuses
+`segment_range`: its rows are not one per segment.
 
 ## Read every table at once
 

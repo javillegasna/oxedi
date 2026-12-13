@@ -416,6 +416,30 @@ fn mask_dates_unknown() {
 }
 
 #[test]
+fn segment_range() {
+    assert_eq!(
+        text(ReadError::SegmentRange {
+            given: "STRUCT(\"first\" INTEGER) {'first': -1}".to_owned()
+        }),
+        "read_835: segment_range is STRUCT(\"first\" INTEGER) {'first': -1}, which names no \
+         range of segments; give the 0-based index of the first segment and how many to read, \
+         each a whole number from 0 to 4294967295, as segment_range := {'first': 24, 'count': 1}"
+    );
+}
+
+#[test]
+fn segment_range_table() {
+    assert_eq!(
+        text(ReadError::SegmentRangeTable {
+            table: "claims".to_owned()
+        }),
+        "read_835: segment_range chooses segments, and the table \"claims\" has no row per \
+         segment; give it with table_name := 'segments' or 'elements', or leave it out and \
+         filter the rows with WHERE"
+    );
+}
+
+#[test]
 fn mask_dates_without_key() {
     assert_eq!(
         text(ReadError::MaskDatesWithoutKey {

@@ -1,0 +1,111 @@
+# name: test/sql/read_835_segment_range.test
+# description: segment_range builds the rows of chosen segments of the segments and elements tables
+# group: [oxedi]
+
+require oxedi
+
+# A window of the segments table keeps each segment's loop, which comes from the segments before
+# it; the fields are read by name.
+
+query ITIITI
+SELECT segment, id, start, "end", loop, loop_ordinal
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'segments',
+              segment_range := {'count': 3, 'first': 17});
+----
+17	CLP	549	591	2100	1
+18	NM1	591	624	2100	1
+19	NM1	624	662	2100	1
+
+# For both tables the rows are those of the whole table with WHERE. A range across the file's end
+# stops at its last segment, and one past it or of no segment gives no rows.
+
+# The macros give the table with =, which every DuckDB version forwards; the range is a STRUCT
+# of their parameters, an expression DuckDB binds when the macro is called.
+
+statement ok
+CREATE MACRO ranged(t, f, c) AS TABLE
+  SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name = t, segment_range := {'first': f, 'count': c});
+
+statement ok
+CREATE MACRO filtered(t, f, c) AS TABLE
+  SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name = t) WHERE segment >= f AND segment < f + c;
+
+query IIII
+SELECT
+  (SELECT count(*) FROM (SELECT * FROM ranged('segments', 17, 10) EXCEPT SELECT * FROM filtered('segments', 17, 10))),
+  (SELECT count(*) FROM (SELECT * FROM filtered('segments', 17, 10) EXCEPT SELECT * FROM ranged('segments', 17, 10))),
+  (SELECT count(*) FROM (SELECT * FROM ranged('elements', 17, 10) EXCEPT SELECT * FROM filtered('elements', 17, 10))),
+  (SELECT count(*) FROM (SELECT * FROM filtered('elements', 17, 10) EXCEPT SELECT * FROM ranged('elements', 17, 10)));
+----
+0	0	0	0
+
+query IIII
+SELECT 0, 1, (SELECT count(*) FROM ranged('segments', 0, 1)), (SELECT count(*) FROM ranged('elements', 0, 1))
+UNION ALL
+SELECT 5, 0, (SELECT count(*) FROM ranged('segments', 5, 0)), (SELECT count(*) FROM ranged('elements', 5, 0))
+UNION ALL
+SELECT 17, 10, (SELECT count(*) FROM ranged('segments', 17, 10)), (SELECT count(*) FROM ranged('elements', 17, 10))
+UNION ALL
+SELECT 60, 50, (SELECT count(*) FROM ranged('segments', 60, 50)), (SELECT count(*) FROM ranged('elements', 60, 50))
+UNION ALL
+SELECT 63, 1, (SELECT count(*) FROM ranged('segments', 63, 1)), (SELECT count(*) FROM ranged('elements', 63, 1))
+UNION ALL
+SELECT 4294967295, 4294967295, (SELECT count(*) FROM ranged('segments', 4294967295, 4294967295)), (SELECT count(*) FROM ranged('elements', 4294967295, 4294967295))
+ORDER BY 1;
+----
+0	1	1	19
+5	0	0	0
+17	10	10	57
+60	50	3	6
+63	1	0	0
+4294967295	4294967295	0	0
+
+# DuckDB still applies a WHERE to the rows built, and a masked read takes the range too.
+
+query TT
+SELECT kind, name
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements', mask_key := 'a key of sixteen bytes or more',
+              segment_range := {'first': 20, 'count': 9})
+WHERE segment = 24 AND element = 2;
+----
+simple	line_item_charge_amount
+
+# A prepared statement binds the two numbers.
+
+statement ok
+PREPARE one_segment AS
+  SELECT count(*), min(segment), max(segment)
+  FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := $1, segment_range := {'first': $2, 'count': $3});
+
+query III
+EXECUTE one_segment('elements', 24, 1);
+----
+8	24	24
+
+# With several files the range is taken of each file.
+
+query TI
+SELECT parse_filename(filename), count(*)
+FROM read_835(['../oxedi_core/tests/fixtures/balanced_5010_sample.txt', '../oxedi_core/tests/fixtures/multi_claim_sample.txt'],
+              table_name := 'segments', filename := true, segment_range := {'first': 1, 'count': 2})
+GROUP BY ALL ORDER BY ALL;
+----
+balanced_5010_sample.txt	2
+multi_claim_sample.txt	2
+
+# Only the tables with a row per segment take it, and it is a STRUCT of the two whole numbers.
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', segment_range := {'first': 24, 'count': 1});
+----
+read_835: segment_range chooses segments, and the table "claims" has no row per segment; give it with table_name := 'segments' or 'elements', or leave it out and filter the rows with WHERE
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements', segment_range := NULL);
+----
+read_835: segment_range must not be NULL; leave it out to use its default
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements', segment_range := {'first': -1, 'count': 1});
+----
+read_835: segment_range is STRUCT {'first': -1, 'count': 1}, which names no range of segments; give the 0-based index of the first segment and how many to read, each a whole number from 0 to 4294967295, as segment_range := {'first': 24, 'count': 1}

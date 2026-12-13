@@ -80,6 +80,16 @@ pub enum ReadError {
         /// The mode given.
         dates: String,
     },
+    /// `segment_range` is not a STRUCT of a first segment and a count.
+    SegmentRange {
+        /// The value given, with its type.
+        given: String,
+    },
+    /// `segment_range` was given for a table that has no row per segment.
+    SegmentRangeTable {
+        /// The table the call reads.
+        table: String,
+    },
     /// `table_name` names no table of the spec.
     UnknownTable {
         /// The core's account of the name given and the tables there are.
@@ -371,6 +381,18 @@ impl fmt::Display for ReadError {
                 "{FUNCTION}: mask_dates {dates:?} was given without mask_key; mask_dates only \
                  chooses how a mask treats dates, so give mask_key as well"
             ),
+            ReadError::SegmentRange { given } => write!(
+                f,
+                "{FUNCTION}: segment_range is {given}, which names no range of segments; give \
+                 the 0-based index of the first segment and how many to read, each a whole \
+                 number from 0 to 4294967295, as segment_range := {{'first': 24, 'count': 1}}"
+            ),
+            ReadError::SegmentRangeTable { table } => write!(
+                f,
+                "{FUNCTION}: segment_range chooses segments, and the table {table:?} has no row \
+                 per segment; give it with table_name := 'segments' or 'elements', or leave it \
+                 out and filter the rows with WHERE"
+            ),
             ReadError::UnknownTable { source } => write!(
                 f,
                 "{FUNCTION}: {source}; table_name may also be {}",
@@ -469,6 +491,8 @@ impl std::error::Error for ReadError {
             | ReadError::Mask { .. }
             | ReadError::Delimiters(_)
             | ReadError::MaskDatesWithoutKey { .. }
+            | ReadError::SegmentRange { .. }
+            | ReadError::SegmentRangeTable { .. }
             | ReadError::UnknownTable { .. }
             | ReadError::UnknownVersion { .. }
             | ReadError::PatternWithoutExternalAccess { .. }

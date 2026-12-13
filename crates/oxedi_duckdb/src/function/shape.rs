@@ -2,8 +2,8 @@
 //! DuckDB types and where its rows come from.
 
 use oxedi_core::api::{
-    ColumnType, Mask, RAW_COLUMN, ReservedTable, Spec, elements_columns, every_type, file_columns,
-    segments_columns,
+    ColumnType, Mask, RAW_COLUMN, ReservedTable, SegmentChoice, Spec, elements_columns, every_type,
+    file_columns, segments_columns,
 };
 
 use crate::builtins::{SchemaTable, SpecSchema};
@@ -25,16 +25,25 @@ pub(crate) struct Shape {
 impl Shape {
     /// The shape of the table `options` names: the diagnostics, the file's,
     /// the segments', the elements', every table at once, or one of
-    /// `builtin`'s tables.
+    /// `builtin`'s tables, read for the segments the options choose.
     pub(super) fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        if let Some(table) = ReservedTable::of(name) {
-            let (binary, mask) = (options.binary, options.mask.as_ref());
-            return Shape::reserved(table, builtin.spec(), binary, mask);
+        let shape = match ReservedTable::of(name) {
+            Some(table) => {
+                let (binary, mask) = (options.binary, options.mask.as_ref());
+                Shape::reserved(table, builtin.spec(), binary, mask)
+            }
+            None => {
+                let table = table_of(builtin, name)?;
+                let columns = table.columns.clone();
+                Shape::typed(&table.name, columns, options.binary, Source::Spec)
+            }
+        }?;
+        // A range of segments is refused for a table with no row per segment.
+        match shape.source.clone().of_segments(options.segments) {
+            Some(source) => Ok(Shape { source, ..shape }),
+            None => Err(ReadError::SegmentRangeTable { table: shape.table }),
         }
-        let table = table_of(builtin, name)?;
-        let columns = table.columns.clone();
-        Shape::typed(&table.name, columns, options.binary, Source::Spec)
     }
 
     /// The shape of the table the extension itself returns under `table`'s
@@ -58,11 +67,11 @@ impl Shape {
             }
             ReservedTable::Segments => {
                 let columns = segments_columns(mask);
-                let source = Source::About(FileTable::Segments);
+                let source = Source::About(FileTable::Segments(SegmentChoice::Every));
                 Shape::typed(name, columns, binary, source).map(Shape::with_blob_raw)
             }
             ReservedTable::Elements => {
-                let source = Source::About(FileTable::Elements);
+                let source = Source::About(FileTable::Elements(SegmentChoice::Every));
                 Shape::typed(name, elements_columns(mask), binary, source)
             }
             ReservedTable::Every => Ok(Shape {

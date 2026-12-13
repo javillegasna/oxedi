@@ -8,6 +8,10 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(…, segment_range := {'first': 24, 'count': 1})` builds only the rows of the chosen
+  segments of the `segments` and `elements` tables, the rows a `WHERE` on `segment` gives, without
+  building the rest of the file's; a range past the file's last segment stops there, and any other
+  table refuses the parameter.
 - `read_835(…, table_name := 'elements')` reads one row per piece of each segment's text, as the
   core splits it: the segment identifier, each element and each component of a composite, with its
   byte range in the file, its value and the name the spec gives the place; with a mask the `start`,

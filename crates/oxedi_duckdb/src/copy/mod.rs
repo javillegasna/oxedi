@@ -45,7 +45,7 @@ use input::BoundTable;
 use options::Settings;
 
 pub(crate) use error::DelimitersError;
-pub(crate) use options::delimiters;
+pub(crate) use options::{Kind, OptionValue, delimiters};
 pub(crate) use read::option_value;
 
 /// Registers the `edi835` copy format on `connection`, with `builtins` as

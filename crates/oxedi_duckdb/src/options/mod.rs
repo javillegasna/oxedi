@@ -1,12 +1,17 @@
 //! The arguments of `read_835`, read from the bind info.
+//!
+//! - `mod.rs`: the named parameters and the options a call gives.
+//! - `segment_range.rs`: the segments `segment_range` names.
+
+mod segment_range;
 
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{DateMode, DelimiterChoice, Identity, Mask, UnknownVersion};
+use oxedi_core::api::{DateMode, DelimiterChoice, Identity, Mask, SegmentChoice, UnknownVersion};
 
 use crate::builtins::{Builtins, LookupError, SpecSchema};
-use crate::copy::{delimiters, option_value};
+use crate::copy::{OptionValue, delimiters, option_value};
 use crate::error::ReadError;
 use crate::files::FileSystem;
 use crate::packages::{self, ListFault, PackagesError};
@@ -40,7 +45,7 @@ impl ParamType {
 }
 
 /// The named parameters, in registration order, with their types.
-pub const NAMED: [(&str, ParamType); 9] = [
+pub const NAMED: [(&str, ParamType); 10] = [
     ("table_name", ParamType::Varchar),
     ("filename", ParamType::Boolean),
     ("version", ParamType::Varchar),
@@ -50,6 +55,7 @@ pub const NAMED: [(&str, ParamType); 9] = [
     ("mask_dates", ParamType::Varchar),
     ("packages", ParamType::VarcharList),
     ("delimiters", ParamType::Any),
+    ("segment_range", ParamType::Any),
 ];
 
 /// What one call of `read_835` asked for.
@@ -71,6 +77,9 @@ pub struct Options {
     pub mask: Option<Mask>,
     /// Where each file's delimiters come from: its ISA, or `delimiters`.
     pub delimiters: DelimiterChoice,
+    /// The segments whose rows to build: every one, or those `segment_range`
+    /// names.
+    pub segments: SegmentChoice,
 }
 
 /// Which table `read_835` returns.
@@ -201,9 +210,7 @@ impl Options {
     pub unsafe fn of_bind(info: ffi::duckdb_bind_info) -> Result<Options, ReadError> {
         let bind = Bind { info };
         let paths = bind.paths()?;
-        let table_name = bind
-            .text("table_name")?
-            .map_or(TableChoice::SpecDefault, TableChoice::Named);
+        let (table_name, segments) = bind.rows()?;
         let [filename, binary, ignore_errors] =
             bind.flags(["filename", "binary", "ignore_errors"])?;
         Ok(Options {
@@ -215,6 +222,7 @@ impl Options {
             ignore_errors,
             mask: bind.mask()?,
             delimiters: bind.delimiters()?,
+            segments,
         })
     }
 }
@@ -280,18 +288,42 @@ impl Bind {
         mask_of(self.text("mask_key")?, self.text("mask_dates")?)
     }
 
+    /// A parameter of any type, checked by its reader: `None` when not
+    /// given, refused when NULL.
+    fn any(&self, name: &'static str) -> Result<Option<OptionValue>, ReadError> {
+        match self.named(name) {
+            Named::Absent => Ok(None),
+            Named::Null => Err(ReadError::NullOption { name }),
+            // SAFETY: `value` is a live value owned here.
+            Named::Given(value) => Ok(Some(unsafe { option_value(&value) })),
+        }
+    }
+
     /// The `delimiters`: the file's ISA when not given, refused when NULL.
     fn delimiters(&self) -> Result<DelimiterChoice, ReadError> {
-        let value = match self.named("delimiters") {
-            Named::Absent => return Ok(DelimiterChoice::FromHeader),
-            Named::Null => return Err(ReadError::NullOption { name: "delimiters" }),
-            Named::Given(value) => value,
+        let Some(given) = self.any("delimiters")? else {
+            return Ok(DelimiterChoice::FromHeader);
         };
-        // SAFETY: `value` is a live value owned here.
-        let given = unsafe { option_value(&value) };
         delimiters(&given)
             .map(DelimiterChoice::Given)
             .map_err(ReadError::Delimiters)
+    }
+
+    /// The rows the call returns: the table `table_name` names, the spec's
+    /// default when not given, and of it the segments `segment_range` names,
+    /// every one when not given; either is refused when NULL, and the second
+    /// when it is not a range.
+    fn rows(&self) -> Result<(TableChoice, SegmentChoice), ReadError> {
+        let table = self
+            .text("table_name")?
+            .map_or(TableChoice::SpecDefault, TableChoice::Named);
+        let Some(given) = self.any("segment_range")? else {
+            return Ok((table, SegmentChoice::Every));
+        };
+        match segment_range::of(&given) {
+            Some(range) => Ok((table, range)),
+            None => Err(ReadError::SegmentRange { given: given.shown }),
+        }
     }
 
     /// Boolean parameters, `false` when not given, refused when NULL.

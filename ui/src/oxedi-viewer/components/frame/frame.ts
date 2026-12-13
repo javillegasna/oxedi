@@ -1,16 +1,16 @@
-// The frame around a loaded file: the title bar, the tabs of its views with their counts, each view's
-// panel, and the status bar.
+// The frame around a loaded file: the title bar, a tab per row of the views table with its count,
+// each view's panel, and the status bar; it knows the data of no view.
 import { html, nothing, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
 import '../../../components/ox-badge/ox-badge.ts';
 import '../../../components/ox-tabs/ox-tabs.ts';
 import type { LoadedFile } from '../../../engine/index.ts';
-import { TABS, metadataOf, statusOf } from '../../frame-data.ts';
-import type { Tab, TabBody, TabCount, TabId } from '../../frame-data.ts';
+import { metadataOf, statusOf } from '../../frame-data.ts';
+import type { TabCount, ViewRow } from '../../frame-data.ts';
 import type { Selection } from '../../selection.ts';
 import { sidePanel, sidePanelStyles } from '../side-panel/side-panel.ts';
 import { statusBar, statusBarStyles } from '../status-bar/status-bar.ts';
-import '../../views/text/text-view.ts';
+import { VIEWS } from '../../views/index.ts';
 import { titleBar, titleBarStyles } from '../title-bar/title-bar.ts';
 import type { TitleBar } from '../title-bar/title-bar.ts';
 import styles from './frame.css?inline';
@@ -20,7 +20,8 @@ export const frameStyles = [titleBarStyles, sidePanelStyles, statusBarStyles, un
 export interface Frame extends TitleBar {
   /** The loaded file, one object per load. */
   readonly file: LoadedFile;
-  readonly tab: TabId;
+  /** The id of the view whose tab is selected. */
+  readonly tab: string;
   readonly selection: Selection;
   /** Called with the name of the tab the user chose. */
   readonly onTab: (name: string) => void;
@@ -37,19 +38,9 @@ function badge(count: TabCount): TemplateResult | typeof nothing {
   }
 }
 
-// The TABS table says which body each tab's panel holds.
-function bodyOf(body: TabBody, { file, selection }: Frame): TemplateResult {
-  switch (body.kind) {
-    case 'empty':
-      return html`<p class="empty">${body.text}</p>`;
-    case 'text':
-      return html`<oxedi-text-view .file=${file} .selection=${selection}></oxedi-text-view>`;
-  }
-}
-
-function panel(tab: Tab, frame: Frame): TemplateResult {
-  return html`<ox-tab-panel name=${tab.id}>
-    <div class="view">${tab.side ? sidePanel(metadataOf(frame.file.facts)) : nothing}${bodyOf(tab.body, frame)}</div>
+function panel(view: ViewRow, { file, selection }: Frame): TemplateResult {
+  return html`<ox-tab-panel name=${view.id}>
+    <div class="view">${view.side ? sidePanel(metadataOf(file.facts)) : nothing}${view.render(file, selection)}</div>
   </ox-tab-panel>`;
 }
 
@@ -59,8 +50,8 @@ export function frame(given: Frame): TemplateResult {
   return html`<div part="frame" @oxedi-select=${(event: CustomEvent<{ readonly selection: Selection }>) => onSelect(event.detail.selection)}>
     ${titleBar(given)}
     <ox-tabs selected=${tab} @oxedi-tab-change=${(event: CustomEvent<{ readonly tab: string }>) => onTab(event.detail.tab)}>
-      ${TABS.map((each) => html`<ox-tab slot="tab" name=${each.id}>${each.label}${badge(each.count(facts))}</ox-tab>`)}
-      ${TABS.map((each) => panel(each, given))}
+      ${VIEWS.map((each) => html`<ox-tab slot="tab" name=${each.id}>${each.label}${badge(each.count(facts))}</ox-tab>`)}
+      ${VIEWS.map((each) => panel(each, given))}
     </ox-tabs>
     ${statusBar(statusOf(facts, mask, selection))}
   </div>`;

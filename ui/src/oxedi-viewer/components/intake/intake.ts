@@ -6,6 +6,7 @@ import '../../../components/ox-alert/ox-alert.ts';
 import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-switch/ox-switch.ts';
 import type { MaskKind } from '../../../engine/index.ts';
+import { switchedMask } from '../../mask-switch.ts';
 import styles from './intake.css?inline';
 
 export const intakeStyles = unsafeCSS(styles);
@@ -31,7 +32,6 @@ export function intakeCard({ mask, onMask, onFiles, onSample }: IntakeCard): Tem
     onFiles([...(input.files ?? [])]);
     input.value = '';
   };
-  const flipped = (event: CustomEvent<{ readonly checked: boolean }>): void => onMask(event.detail.checked ? 'masked' : 'shown');
   return html`<div part="intake">
     <p class="prompt" aria-hidden="true"><b>ISA</b>*00*…*00501*<b>~</b></p>
     <h2>Drop an X12 file anywhere</h2>
@@ -39,7 +39,7 @@ export function intakeCard({ mask, onMask, onFiles, onSample }: IntakeCard): Tem
     <div class="actions">
       <ox-button variant="primary" @click=${choose}>Choose a file</ox-button>
       <ox-button @click=${onSample}>Try the sample</ox-button>
-      <ox-switch ?checked=${mask === 'masked'} @oxedi-switch-change=${flipped}>Mask patient data</ox-switch>
+      <ox-switch ?checked=${mask === 'masked'} @oxedi-switch-change=${(event: CustomEvent<{ readonly checked: boolean }>) => onMask(switchedMask(event))}>Mask patient data</ox-switch>
     </div>
     <input type="file" hidden @change=${chosen} />
   </div>`;

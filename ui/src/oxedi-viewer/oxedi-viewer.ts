@@ -9,8 +9,7 @@ import { baseOf } from './base.ts';
 import { duckDbPorts } from './duckdb-ports.ts';
 import type { MaskKind } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
-import { FIRST_TAB, tabIdOf } from './frame-data.ts';
-import type { TabId } from './frame-data.ts';
+import { FIRST_VIEW, viewIdOf } from './views/index.ts';
 import { dropVeil, dropVeilStyles } from './components/drop-veil/drop-veil.ts';
 import { frame, frameStyles } from './components/frame/frame.ts';
 import { intakeCard, intakeStyles, problem, waiting } from './components/intake/intake.ts';
@@ -70,7 +69,7 @@ export class OxediViewer extends LitElement {
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
   #announced: View = { kind: 'empty' };
-  #tab: TabId = FIRST_TAB;
+  #tab = FIRST_VIEW;
   #veil: 'hidden' | 'shown' = 'hidden';
   #selection: Selection = NOTHING;
   #tearing: Promise<void> = Promise.resolve();
@@ -208,7 +207,7 @@ export class OxediViewer extends LitElement {
   }
 
   #chooseTab(name: string): void {
-    this.#tab = tabIdOf(name, this.#tab);
+    this.#tab = viewIdOf(name, this.#tab);
     this.#select({ kind: 'tab-changed' });
   }
 

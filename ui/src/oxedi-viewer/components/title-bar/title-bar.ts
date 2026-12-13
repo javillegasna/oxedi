@@ -4,6 +4,7 @@ import type { TemplateResult } from 'lit';
 import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-switch/ox-switch.ts';
 import type { MaskKind } from '../../../engine/index.ts';
+import { switchedMask } from '../../mask-switch.ts';
 import styles from './title-bar.css?inline';
 
 export const titleBarStyles = unsafeCSS(styles);
@@ -22,7 +23,6 @@ const CLOSE = svg`<path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width
 const kilobytes = (size: number): string => `${(size / 1024).toFixed(1)} KB`;
 
 export function titleBar({ name, size, mask, onMask, onClose }: TitleBar): TemplateResult {
-  const flipped = (event: CustomEvent<{ readonly checked: boolean }>): void => onMask(event.detail.checked ? 'masked' : 'shown');
   return html`<div part="title-bar">
     <div class="file" title=${name}>
       <span class="name">${name}</span><span class="size">${kilobytes(size)}</span>
@@ -31,6 +31,6 @@ export function titleBar({ name, size, mask, onMask, onClose }: TitleBar): Templ
       >
     </div>
     <span class="spacer"></span>
-    <ox-switch ?checked=${mask === 'masked'} @oxedi-switch-change=${flipped}>Mask patient data</ox-switch>
+    <ox-switch ?checked=${mask === 'masked'} @oxedi-switch-change=${(event: CustomEvent<{ readonly checked: boolean }>) => onMask(switchedMask(event))}>Mask patient data</ox-switch>
   </div>`;
 }

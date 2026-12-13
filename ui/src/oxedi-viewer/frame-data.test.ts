@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { FileFacts } from '../engine/index.ts';
-import { TABS, metadataOf, statusOf, tabIdOf } from './frame-data.ts';
+import { metadataOf, statusOf } from './frame-data.ts';
 import { NOTHING } from './selection.ts';
 
 // What the engine reports for the fixture balanced_5010_sample.txt, and an 837P whose diagnostics it refuses.
@@ -24,32 +24,6 @@ const AN_837P: FileFacts = {
   segments: { kind: 'read', value: 47 },
   diagnostics: { kind: 'unavailable', reason: REFUSED },
 };
-
-describe('the tabs', () => {
-  test('are Loops, Diagnostics, Text and SQL, Text holding its view and each other an empty state, and only Loops the side panel', () => {
-    expect(TABS.map(({ id, label, side }) => [id, label, side])).toEqual([
-      ['loops', 'Loops', true],
-      ['diagnostics', 'Diagnostics', false],
-      ['text', 'Text', false],
-      ['sql', 'SQL', false],
-    ]);
-    expect(TABS.map(({ body }) => (body.kind === 'empty' ? body.text.endsWith('.') : body.kind))).toEqual([true, true, 'text', true]);
-  });
-
-  test('count the diagnostics the engine read, and nothing when it refused them', () => {
-    expect(TABS.map(({ count }) => count(AN_835))).toEqual([
-      { kind: 'none' },
-      { kind: 'count', count: 0, unit: 'diagnostics' },
-      { kind: 'none' },
-      { kind: 'none' },
-    ]);
-    expect(TABS.map(({ count }) => count(AN_837P).kind)).toEqual(['none', 'none', 'none', 'none']);
-  });
-
-  test('take a name only when a tab has it', () => {
-    expect([tabIdOf('sql', 'loops'), tabIdOf('outline', 'text')]).toEqual(['sql', 'text']);
-  });
-});
 
 test('the side panel shows every fact, a refused one with the engine reason', () => {
   expect(metadataOf(AN_837P)).toEqual([

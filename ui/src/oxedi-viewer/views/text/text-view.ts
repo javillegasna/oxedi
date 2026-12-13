@@ -5,8 +5,8 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { ListSelection } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { SegmentId } from '../../../engine/index.ts';
-import { NO_FILE, byFact, isLoaded } from '../../frame-data.ts';
-import type { ViewedFile } from '../../frame-data.ts';
+import { NO_COUNT, NO_FILE, byFact, isLoaded } from '../../frame-data.ts';
+import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from './page-cache.ts';
@@ -93,6 +93,15 @@ export class OxediTextView extends LitElement {
     ></ox-virtual-list>`;
   }
 }
+
+/** The Text view's row in the views table. */
+export const TEXT_VIEW: ViewRow = {
+  id: 'text',
+  label: 'Text',
+  count: () => NO_COUNT,
+  side: false,
+  render: (file, selection) => html`<oxedi-text-view .file=${file} .selection=${selection}></oxedi-text-view>`,
+};
 
 if (!customElements.get('oxedi-text-view')) {
   customElements.define('oxedi-text-view', OxediTextView);

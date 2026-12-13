@@ -1,5 +1,7 @@
-// What the frame shows of a loaded file, as data: its tabs, the rows of its side panel and the items
-// of its status bar, each derived from the facts by a pure function.
+// What the frame shows of a loaded file, as data: what a view is to it, the rows of its side panel
+// and the items of its status bar, each derived from the facts by a pure function.
+import { html } from 'lit';
+import type { TemplateResult } from 'lit';
 import type { Fact, FileFacts, FileSummary, LoadedFile, MaskKind } from '../engine/index.ts';
 import { selectionText } from './selection.ts';
 import type { Selection } from './selection.ts';
@@ -24,48 +26,32 @@ export const byFact = <T>(fact: Fact<number>, onRead: (value: number) => T, onRe
 export const shownOf = (fact: Fact<number>): Shown =>
   byFact<Shown>(fact, (value) => read(String(value)), (reason) => ({ kind: 'unavailable', reason }));
 
-export type TabId = 'loops' | 'diagnostics' | 'text' | 'sql';
-
 /** Beside a tab's label: nothing, or a count with the noun it counts. */
 export type TabCount = { readonly kind: 'none' } | { readonly kind: 'count'; readonly count: number; readonly unit: string };
 
-const NO_COUNT: TabCount = { kind: 'none' };
+export const NO_COUNT: TabCount = { kind: 'none' };
 
-// A count the engine refused shows nothing on its tab; the side panel gives the reason.
-const counted = (fact: Fact<number>, unit: string): TabCount =>
+/** A count the engine refused shows nothing on its tab; the side panel gives the reason. */
+export const counted = (fact: Fact<number>, unit: string): TabCount =>
   byFact<TabCount>(fact, (count) => ({ kind: 'count', count, unit }), () => NO_COUNT);
 
-/** What a tab's panel holds: a view that is not built yet, said in one sentence, or the Text view. */
-export type TabBody = { readonly kind: 'empty'; readonly text: string } | { readonly kind: 'text' };
-
-/** One tab: its id, its label, its count from the facts, whether its panel holds the side panel, and its body. */
-export interface Tab {
-  readonly id: TabId;
+/**
+ * One view of the loaded file, as data: its tab's id and label, its count from the facts, whether
+ * its panel holds the side panel, and its body for the loaded file and the selection.
+ */
+export interface ViewRow {
+  readonly id: string;
   readonly label: string;
   readonly count: (facts: FileFacts) => TabCount;
   readonly side: boolean;
-  readonly body: TabBody;
+  readonly render: (file: LoadedFile, selection: Selection) => TemplateResult;
 }
 
-const empty = (text: string): TabBody => ({ kind: 'empty', text });
-
-export const TABS: readonly Tab[] = [
-  { id: 'loops', label: 'Loops', count: () => NO_COUNT, side: true, body: empty('The loops of the file are not shown here yet.') },
-  {
-    id: 'diagnostics',
-    label: 'Diagnostics',
-    count: (facts) => counted(facts.diagnostics, 'diagnostics'),
-    side: false,
-    body: empty('The diagnostics of the file are not listed here yet.'),
-  },
-  { id: 'text', label: 'Text', count: () => NO_COUNT, side: false, body: { kind: 'text' } },
-  { id: 'sql', label: 'SQL', count: () => NO_COUNT, side: false, body: empty('Queries over the file cannot be written here yet.') },
-];
-
-export const FIRST_TAB: TabId = 'loops';
-
-/** The tab named `name`, or `current` when no tab has that name. */
-export const tabIdOf = (name: string, current: TabId): TabId => TABS.find((tab) => tab.id === name)?.id ?? current;
+/** A view that is not built yet: its panel says so in one sentence. */
+export const notBuilt = (row: Omit<ViewRow, 'render'>, sentence: string): ViewRow => ({
+  ...row,
+  render: () => html`<p class="empty">${sentence}</p>`,
+});
 
 /** One row of the side panel: what it is, and its value or why the engine gave none. */
 export interface MetaRow {

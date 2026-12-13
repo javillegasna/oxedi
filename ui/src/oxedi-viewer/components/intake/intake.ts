@@ -1,5 +1,5 @@
-// What the element shows before a file is loaded, in the intake's place: the card that takes a file,
-// a problem, a line while something runs, the question before a large file, and the drop veil.
+// The card that takes a file before one is loaded, and the two lines that share its place: a problem,
+// and what runs while a file is read.
 import { html, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
 import '../../../components/ox-alert/ox-alert.ts';
@@ -49,36 +49,3 @@ export const problem = (title: string, message: string): TemplateResult =>
   html`<ox-alert><span slot="title">${title}</span> ${message}</ox-alert>`;
 
 export const waiting = (text: string): TemplateResult => html`<p part="status" role="status">${text}</p>`;
-
-const megabytes = (size: number): string => `${(size / (1024 * 1024)).toFixed(1)} MB`;
-
-export interface Question {
-  readonly name: string;
-  /** In bytes. */
-  readonly size: number;
-  readonly onConfirm: () => void;
-  readonly onCancel: () => void;
-}
-
-export const question = ({ name, size, onConfirm, onCancel }: Question): TemplateResult =>
-  html`<div part="question" role="group" aria-label="Large file">
-    <p>${name} is ${megabytes(size)}. Reading a file this large can take a while and use a lot of memory.</p>
-    <ox-button variant="primary" @click=${onConfirm}>Read it</ox-button>
-    <ox-button @click=${onCancel}>Cancel</ox-button>
-  </div>`;
-
-export interface DropVeil {
-  readonly onLeave: () => void;
-  readonly onFiles: (files: readonly File[]) => void;
-}
-
-/** Covers the element while a file is dragged over it; dropping the file opens it. */
-export function dropVeil({ onLeave, onFiles }: DropVeil): TemplateResult {
-  const dropped = (event: DragEvent): void => {
-    event.preventDefault();
-    onFiles([...(event.dataTransfer?.files ?? [])]);
-  };
-  return html`<div part="drop-veil" @dragover=${(event: DragEvent) => event.preventDefault()} @dragleave=${onLeave} @drop=${dropped}>
-    <div>Release to read it here</div>
-  </div>`;
-}

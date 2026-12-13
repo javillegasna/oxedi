@@ -1,0 +1,11 @@
+/* The question and its two answers in one row, the question on a line of its own. */
+[part='question'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ox-space-2);
+}
+[part='question'] > p {
+  flex-basis: 100%;
+  margin: 0;
+}

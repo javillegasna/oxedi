@@ -8,8 +8,8 @@ import type { PathStep } from '../../../components/ox-path-bar/ox-path-bar.ts';
 import '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { ListSelection, OxVirtualList, TreeItem } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { LoadedFile, LoopRow } from '../../../engine/index.ts';
-import { NO_FILE, isLoaded } from '../../frame-data.ts';
-import type { ViewedFile } from '../../frame-data.ts';
+import { NO_COUNT, NO_FILE, isLoaded } from '../../frame-data.ts';
+import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from '../../segment-pages/page-cache.ts';
@@ -248,6 +248,17 @@ export class OxediLoopsView extends LitElement {
 export function defineLoopsView(): void {
   if (!customElements.get('oxedi-loops-view')) customElements.define('oxedi-loops-view', OxediLoopsView);
 }
+
+/** The Loops view's row in the views table: the facts it is handed go to the top of its left column. */
+export const LOOPS_VIEW: ViewRow = {
+  id: 'loops',
+  label: 'Loops',
+  count: () => NO_COUNT,
+  render: (file, selection, facts) => {
+    defineLoopsView();
+    return html`<oxedi-loops-view .file=${file} .selection=${selection}>${facts}</oxedi-loops-view>`;
+  },
+};
 
 declare global {
   interface HTMLElementTagNameMap {

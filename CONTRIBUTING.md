@@ -502,6 +502,17 @@ or leaves out); a view not built yet is a row made by `notBuilt` with its one se
 viewer's stories keep the element's own states. The architecture test's table has a row per part
 and per view.
 
+Feature flags let code merge before it reaches a user. They live in `ui/src/flags.json`, a flag
+name and `true` or `false`, and are read when the package is built, never at run time: the build
+turns each into a constant `__OXEDI_FLAG__.<name in camel case>` (`ui/build-flags.ts`), so the
+code behind a flag that is off is not in the bundle, which `make ui-bundle-check` holds for a
+view by its tag `oxedi-<flag>`. A view is gated one way: its row in `views/index.ts` is
+`__OXEDI_FLAG__.<name> ? ITS_ROW : its not-built row`, and nothing else reads the flag; the view
+defines its element on first use and keeps work out of its module's load, so the bundler can
+leave it out. Its own stories and tests mount it directly, so nothing but
+the bundle changes when the flag flips. A test fails on a flag nobody reads, and a flag is removed
+in the pull request that turns its feature on for good.
+
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
 

@@ -1,7 +1,7 @@
 // The segment detail as data: the ruler's pieces and the elements table's rows from one decoded
 // segment, and which piece is pointed at, shared by both.
 import type { RulerMark, RulerPart, RulerPiece } from '../../../components/ox-segment-ruler/ox-segment-ruler.ts';
-import type { ElementDetail, ElementName, SegmentDetail } from '../../../engine/index.ts';
+import type { ComponentDetail, ElementDetail, ElementName, HiddenComponent, SegmentDetail } from '../../../engine/index.ts';
 import type { Selection } from '../../selection.ts';
 
 export type ShownDetail = Extract<SegmentDetail, { readonly kind: 'shown' }>;
@@ -40,24 +40,33 @@ export function piecesOf({ id, delimiters, elements }: ShownDetail): readonly Ru
   ];
 }
 
+/** A cell of the value column: the value, or hidden while masked. */
+export type RowValue = { readonly kind: 'shown'; readonly text: string } | { readonly kind: 'hidden' };
+
 /** One row of the elements table: an element or a component of a composite, and what choosing it selects. */
 export interface ElementRow {
   readonly key: string;
   readonly label: string;
   readonly name: ElementName;
-  readonly value: string;
+  readonly value: RowValue;
   readonly level: 'element' | 'component';
   readonly choice: Selection;
 }
 
-/** The rows: each element with its whole value, a composite's components after it. */
-export function rowsOf({ segment, delimiters, elements }: ShownDetail): readonly ElementRow[] {
-  return elements.flatMap(({ position, name, components }): ElementRow[] => {
+export type HiddenDetail = Extract<SegmentDetail, { readonly kind: 'hidden' }>;
+
+/** The rows: each element with its whole value, a composite's components after it; masked, no value. */
+export function rowsOf(detail: ShownDetail | HiddenDetail): readonly ElementRow[] {
+  const { segment } = detail;
+  const shown = (text: string): RowValue => (detail.kind === 'shown' ? { kind: 'shown', text } : { kind: 'hidden' });
+  const values = (components: readonly (HiddenComponent | ComponentDetail)[]): readonly string[] => components.map((part) => ('value' in part ? part.value : ''));
+  const between = detail.kind === 'shown' ? detail.delimiters.component : '';
+  return detail.elements.flatMap(({ position, name, components }): ElementRow[] => {
     const element: ElementRow = {
       key: elementKey(position),
       label: label(position),
       name,
-      value: components.map((component) => component.value).join(delimiters.component),
+      value: shown(values(components).join(between)),
       level: 'element',
       choice: { kind: 'element', segment, element: position },
     };
@@ -67,8 +76,8 @@ export function rowsOf({ segment, delimiters, elements }: ShownDetail): readonly
       ...components.map((component): ElementRow => ({
         key: componentKey(position, component.position),
         label: `${label(position)}-${component.position}`,
-        name: { kind: 'not-given' },
-        value: component.value,
+        name: component.name,
+        value: shown('value' in component ? component.value : ''),
         level: 'component',
         choice: { kind: 'component', segment, element: position, component: component.position },
       })),

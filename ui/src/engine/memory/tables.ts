@@ -57,7 +57,9 @@ function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask:
       const detail = details(segment);
       await Promise.resolve();
       guard('the segment was not read');
-      return mask === 'masked' && detail.kind === 'shown' ? { kind: 'hidden', segment, id: detail.id } : detail;
+      if (mask === 'shown' || detail.kind !== 'shown') return detail;
+      const elements = detail.elements.map(({ position, name, components }) => ({ position, name, components: components.map((part) => ({ position: part.position, name: part.name })) }));
+      return { kind: 'hidden', segment, id: detail.id, elements };
     },
     diagnostics: async () => {
       guard('the diagnostics were not read');

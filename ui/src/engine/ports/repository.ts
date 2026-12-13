@@ -63,12 +63,13 @@ export interface LoopRow {
   readonly last: number;
 }
 
-/** What an element is called: by a source of names, or not given, which is all the engine gives today. */
+/** What an element or a component is called: the name the spec gives it, or none when it defines none. */
 export type ElementName = { readonly kind: 'named'; readonly name: string } | { readonly kind: 'not-given' };
 
-/** One value of an element: its 1-based position, its text, and where it sits in the segment's line. */
+/** One value of an element: its 1-based position, its name, its text, and where it sits in the segment's line. */
 export interface ComponentDetail {
   readonly position: number;
+  readonly name: ElementName;
   readonly value: string;
   /** 0-based offsets into the segment's `line`, `end` one past the last character. */
   readonly start: number;
@@ -93,9 +94,25 @@ export interface LineDelimiters {
   readonly terminator: string;
 }
 
+/** A component while masked: its position and name, and no value or place in the line. */
+export interface HiddenComponent {
+  /** 1-based. */
+  readonly position: number;
+  readonly name: ElementName;
+}
+
+/** An element while masked: its position, name and components, and no value or place in the line. */
+export interface HiddenElement {
+  /** 1-based, as X12 numbers them. */
+  readonly position: number;
+  readonly name: ElementName;
+  /** One for a simple element, two or more for a composite. */
+  readonly components: readonly HiddenComponent[];
+}
+
 /**
- * One segment as the detail shows it: decoded into its elements, hidden while masked (its number
- * and identifier only), or unavailable with the reason.
+ * One segment as the detail shows it: decoded into its elements, hidden while masked (its number,
+ * identifier and structure with names, no value), or unavailable with the reason.
  */
 export type SegmentDetail =
   | {
@@ -108,7 +125,7 @@ export type SegmentDetail =
       readonly delimiters: LineDelimiters;
       readonly elements: readonly ElementDetail[];
     }
-  | { readonly kind: 'hidden'; readonly segment: number; readonly id: SegmentId }
+  | { readonly kind: 'hidden'; readonly segment: number; readonly id: SegmentId; readonly elements: readonly HiddenElement[] }
   | { readonly kind: 'unavailable'; readonly segment: number; readonly reason: string };
 
 /** The SNIP level of the rule a diagnostic reports, as the engine numbers it. */

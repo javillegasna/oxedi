@@ -14,13 +14,13 @@ const DETAIL: ShownDetail = {
       position: 1,
       name: { kind: 'not-given' },
       components: [
-        { position: 1, value: 'HC', start: 4, end: 6 },
-        { position: 2, value: '99213', start: 7, end: 12 },
+        { position: 1, name: { kind: 'not-given' }, value: 'HC', start: 4, end: 6 },
+        { position: 2, name: { kind: 'named', name: 'procedure_code' }, value: '99213', start: 7, end: 12 },
       ],
       start: 4,
       end: 12,
     },
-    { position: 2, name: { kind: 'named', name: 'amount' }, components: [{ position: 1, value: '', start: 13, end: 13 }], start: 13, end: 13 },
+    { position: 2, name: { kind: 'named', name: 'amount' }, components: [{ position: 1, name: { kind: 'named', name: 'amount' }, value: '', start: 13, end: 13 }], start: 13, end: 13 },
   ],
 };
 
@@ -41,12 +41,20 @@ test('the line is the identifier, each element after its delimiter with its comp
 });
 
 test('the table has a row per element and per component of a composite, each choosing its place', () => {
-  expect(rowsOf(DETAIL).map(({ key, label, value, level, choice }) => [key, label, value, level, choice])).toEqual([
-    ['1', '01', 'HC:99213', 'element', { kind: 'element', segment: 21, element: 1 }],
-    ['1.1', '01-1', 'HC', 'component', { kind: 'component', segment: 21, element: 1, component: 1 }],
-    ['1.2', '01-2', '99213', 'component', { kind: 'component', segment: 21, element: 1, component: 2 }],
-    ['2', '02', '', 'element', { kind: 'element', segment: 21, element: 2 }],
+  const text = (value: string) => ({ kind: 'shown', text: value });
+  expect(rowsOf(DETAIL).map(({ key, label, name, value, level, choice }) => [key, label, name.kind, value, level, choice])).toEqual([
+    ['1', '01', 'not-given', text('HC:99213'), 'element', { kind: 'element', segment: 21, element: 1 }],
+    ['1.1', '01-1', 'not-given', text('HC'), 'component', { kind: 'component', segment: 21, element: 1, component: 1 }],
+    ['1.2', '01-2', 'named', text('99213'), 'component', { kind: 'component', segment: 21, element: 1, component: 2 }],
+    ['2', '02', 'named', text(''), 'element', { kind: 'element', segment: 21, element: 2 }],
   ]);
+  const hidden = rowsOf({
+    kind: 'hidden',
+    segment: 21,
+    id: DETAIL.id,
+    elements: DETAIL.elements.map(({ position, name, components }) => ({ position, name, components: components.map((part) => ({ position: part.position, name: part.name })) })),
+  });
+  expect(hidden.map(({ key, value }) => [key, value.kind])).toEqual([['1', 'hidden'], ['1.1', 'hidden'], ['1.2', 'hidden'], ['2', 'hidden']]);
 });
 
 test('an element is pointed at itself or through one of its components, and nothing is when none is', () => {

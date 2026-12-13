@@ -10,7 +10,7 @@ import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { PageCacheController } from '../../segment-pages/page-cache-controller.ts';
 import { NOT_POINTED, componentKey, elementKey, piecesOf, rowsOf } from './detail-data.ts';
-import type { Pointed, ShownDetail } from './detail-data.ts';
+import type { HiddenDetail, Pointed, ShownDetail } from './detail-data.ts';
 import { elementsTable, elementsTableStyles } from './elements-table.ts';
 import { aroundOf, linesAround, linesAroundStyles } from './lines-around.ts';
 import styles from './segment-detail.css?inline';
@@ -20,7 +20,7 @@ type Detail =
   | { readonly kind: 'none' }
   | { readonly kind: 'loading'; readonly segment: number }
   | { readonly kind: 'loaded'; readonly detail: ShownDetail }
-  | { readonly kind: 'hidden'; readonly segment: number; readonly id: SegmentId }
+  | { readonly kind: 'hidden'; readonly detail: HiddenDetail }
   | { readonly kind: 'failed'; readonly segment: number; readonly reason: string };
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -31,7 +31,7 @@ function detailOf(answer: SegmentDetail): Detail {
     case 'shown':
       return { kind: 'loaded', detail: answer };
     case 'hidden':
-      return answer;
+      return { kind: 'hidden', detail: answer };
     case 'unavailable':
       return { kind: 'failed', segment: answer.segment, reason: answer.reason };
   }
@@ -95,8 +95,8 @@ export class OxediSegmentDetail extends LitElement {
       case 'failed':
         return html`<p class="note">The elements of segment ${detail.segment} are not shown: ${detail.reason}</p>${this.#around(detail.segment)}`;
       case 'hidden':
-        return html`<h2>${idText(detail.id)}<span class="where">segment ${detail.segment}</span></h2>
-          <p class="note">Its text is hidden while masked: no line and no elements are shown.</p>${this.#around(detail.segment)}`;
+        return html`<h2>${idText(detail.detail.id)}<span class="where">segment ${detail.detail.segment}</span></h2>
+          <p class="note">Its text is hidden while masked: the elements show their names, not their values.</p>${this.#split(detail.detail)}`;
       case 'loaded':
         return this.#loaded(detail.detail);
     }
@@ -138,18 +138,22 @@ export class OxediSegmentDetail extends LitElement {
         .marked=${marked}
         @oxedi-piece-point=${(event: CustomEvent<{ readonly mark: Pointed }>) => (this.pointed = event.detail.mark)}
       ></ox-segment-ruler>
-      <div class="split">
-        <div>
-          <h3>Elements<span class="aside">${detail.elements.length} positions</span></h3>
-          ${elementsTable({
-            rows: rowsOf(detail),
-            pointed: marked,
-            onPoint: (pointed) => (this.pointed = pointed),
-            onChoose: (choice) => this.dispatchEvent(selectEvent(choice)),
-          })}
-        </div>
-        <div><h3>Around it in the file</h3>${linesAround(this.#pages.cache, detail.segment, this.#total())}</div>
-      </div>`;
+      ${this.#split(detail)}`;
+  }
+
+  #split(detail: ShownDetail | HiddenDetail): TemplateResult {
+    return html`<div class="split">
+      <div>
+        <h3>Elements<span class="aside">${detail.elements.length} positions</span></h3>
+        ${elementsTable({
+          rows: rowsOf(detail),
+          pointed: this.pointed.kind === 'none' ? selectedKey(this.selection) : this.pointed,
+          onPoint: (pointed) => (this.pointed = pointed),
+          onChoose: (choice) => this.dispatchEvent(selectEvent(choice)),
+        })}
+      </div>
+      <div><h3>Around it in the file</h3>${linesAround(this.#pages.cache, detail.segment, this.#total())}</div>
+    </div>`;
   }
 
   #around(segment: number): TemplateResult {

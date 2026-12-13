@@ -10,6 +10,7 @@ import type { Mask } from './mask.ts';
 import { SqlFileTables } from './sql-tables.ts';
 import { DIAGNOSTICS, DIAGNOSTICS_SQL } from './tables/diagnostics.ts';
 import { EDGES, LOOPS_SQL } from './tables/edges.ts';
+import { SHOWN_DETAIL_SQL } from './tables/elements.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
@@ -121,12 +122,12 @@ test('the loops are read once from the edges and segments tables, and are unavai
   expect(refused.said()).not.toContain(LOOPS_SQL);
 });
 
-test('a segment detail is unavailable with the reason, and no statement splits its text', async () => {
-  const { said, tables } = engine();
+test('a segment detail reads the elements of read_835 for that segment, with the handle and the segment bound', async () => {
+  const rows = { columns: ['kind', 'element', 'component', 'start', 'end', 'name', 'segment_start', 'raw'], rows: [['id', null, null, 0n, 3n, null, 0n, new TextEncoder().encode('ISA~')]] };
+  const { ran, tables } = engine({ [SHOWN_DETAIL_SQL]: rows });
   const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
-  const before = said().length;
-  expect(await repository.segmentDetail(4)).toEqual({ kind: 'unavailable', segment: 4, reason: 'the engine does not give a segment split into its elements yet' });
-  expect(said().length).toBe(before);
+  expect(await repository.segmentDetail(0)).toMatchObject({ kind: 'shown', segment: 0, id: { kind: 'named', id: 'ISA' }, line: 'ISA', elements: [] });
+  expect(ran.at(-1)).toEqual([SHOWN_DETAIL_SQL, [HANDLE, 0]]);
 });
 
 test('the diagnostics are read once from their built table, and are unavailable with the reason when it was refused', async () => {

@@ -43,6 +43,8 @@ const segmentRows =
       return { segment, id: idOf(piece(segment)), text: { kind: 'shown', text: piece(segment).replace(/^\n+/, '') } };
     });
 
+const NOT_GIVEN = { kind: 'not-given' } as const;
+
 // A piece decoded as the core splits it with the story files' `*`, `:` and `~`: no leading trivia and
 // no terminator, then elements, then components; no repetition split, so ISA16 (`:`) is two empty components.
 const decoded =
@@ -57,11 +59,11 @@ const decoded =
       at = start + value.length;
       let offset = start;
       const components = value.split(':').map((text, part) => {
-        const component = { position: part + 1, value: text, start: offset, end: offset + text.length };
+        const component = { position: part + 1, name: NOT_GIVEN, value: text, start: offset, end: offset + text.length };
         offset = component.end + 1;
         return component;
       });
-      return { position: index + 1, name: { kind: 'not-given' }, components, start, end: at };
+      return { position: index + 1, name: NOT_GIVEN, components, start, end: at };
     });
     return { kind: 'shown', segment, id: idOf(piece(segment)), line, delimiters: { element: '*', component: ':', terminator: '~' }, elements };
   };

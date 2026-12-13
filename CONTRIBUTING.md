@@ -482,10 +482,10 @@ ancestor forces one.
 A part of the viewer, such as its title bar or its intake, lives in
 `ui/src/oxedi-viewer/components/<part>/` as `<part>.ts` and `<part>.css`: a pure function from data
 and callbacks to a Lit template, with its own styles and no state. It may import the viewer's data
-files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`), `ui/src/components/` and
-`engine/index.ts`, never the host element, and only `frame` imports other parts; the architecture
-test's table has a row per part. A part that proves generic moves to `ui/src/components/ox-name/`
-as a component.
+files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`, `page-cache.ts`),
+`ui/src/components/` and `engine/index.ts`, never the host element, and only `frame` imports other
+parts; the architecture test's table has a row per part. A part that proves generic moves to
+`ui/src/components/ox-name/` as a component.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
@@ -496,7 +496,13 @@ The engine the viewer queries lives in `ui/src/engine/`, one folder per role, ea
 | `machine/` | the generic runner of state machines | nothing |
 | `duckdb/` | the DuckDB-WASM adapter, its boot and lifecycle; the only importer of `@duckdb/duckdb-wasm` and `apache-arrow` | ports, machine |
 | `memory/` | the in-memory adapters for tests and stories | ports |
-| `file/` | the loaded file: mask, queries, state machine, session | ports, machine (its tests also memory) |
+| `file/` | the loaded file: mask, its tables, the queries over them, state machine, session | ports, machine (its tests also memory) |
+
+A load reads the file into engine tables once, under the current mask, and every view queries
+those tables. `file/tables.ts` lists them, one row each: the table's fixed name, the `read_835`
+table it is built from, and whether a refusal fails the load or leaves its fact unavailable. They
+are temporary tables of the viewer's connection, read as `temp.<name>`; a changed mask builds them
+again and closing the file drops them. A view that reads another table adds a row there.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.

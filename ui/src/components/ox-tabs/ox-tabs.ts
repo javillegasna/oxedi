@@ -1,5 +1,6 @@
 import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyDeclarations, TemplateResult } from 'lit';
+import panelStyles from './ox-tab-panel.css?inline';
 import tabStyles from './ox-tab.css?inline';
 import tabsStyles from './ox-tabs.css?inline';
 
@@ -43,12 +44,14 @@ export class OxTab extends OxTabsChild {
 }
 
 /**
- * The view of one tab, a direct child of `ox-tabs`, hidden while another tab is selected.
+ * The view of one tab, a direct child of `ox-tabs`, hidden while another tab is selected; it fills the height left under the bar.
  *
  * @slot - The view.
  * @csspart panel - The box around the view.
  */
 export class OxTabPanel extends OxTabsChild {
+  static override styles = unsafeCSS(panelStyles);
+
   override render(): TemplateResult {
     return html`<div part="panel"><slot></slot></div>`;
   }

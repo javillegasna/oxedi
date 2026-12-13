@@ -1,5 +1,7 @@
+/* A column: the bar keeps its height and the shown panel takes the rest of the host's. */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   color: var(--ox-text);
   font-family: var(--ox-font-sans);
   font-size: var(--ox-text-md);
@@ -9,6 +11,7 @@
 }
 /* The bottom line is an inset shadow, so the ink, painted above it, covers it under the selected tab. */
 [part='bar'] {
+  flex: none;
   display: flex;
   gap: var(--ox-space-4);
   align-items: center;
@@ -81,4 +84,8 @@
   [part='tablist']:is(.more-left, .more-right) {
     mask-image: none;
   }
+}
+::slotted(ox-tab-panel) {
+  flex: 1 1 auto;
+  min-height: 0;
 }

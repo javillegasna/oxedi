@@ -21,13 +21,14 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   'part/intake': { uses: ['components', 'index'], tests: [] },
   'part/question': { uses: ['components'], tests: [] },
   'part/drop-veil': { uses: [], tests: [] },
+  'part/text-view': { uses: ['components', 'index', 'viewer-data'], tests: [] },
   'part/frame': {
-    uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar'],
+    uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar', 'part/text-view'],
     tests: [],
   },
 };
 // The viewer's data files, which its parts may read; its other root files are the host's (`viewer-host`).
-const VIEWER_DATA = ['view.ts', 'selection.ts', 'frame-data.ts', 'sample.ts'];
+const VIEWER_DATA = ['view.ts', 'selection.ts', 'frame-data.ts', 'sample.ts', 'page-cache.ts'];
 // Outside the engine only the host element's folder may import host.ts; every other file imports index.ts.
 const HOST_ELEMENT = 'oxedi-viewer';
 // Only the DuckDB adapter imports the engine library and its Arrow results.

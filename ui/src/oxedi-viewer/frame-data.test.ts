@@ -26,14 +26,14 @@ const AN_837P: FileFacts = {
 };
 
 describe('the tabs', () => {
-  test('are Loops, Diagnostics, Text and SQL, each with its empty state, and only Loops holds the side panel', () => {
+  test('are Loops, Diagnostics, Text and SQL, Text holding its view and each other an empty state, and only Loops the side panel', () => {
     expect(TABS.map(({ id, label, side }) => [id, label, side])).toEqual([
       ['loops', 'Loops', true],
       ['diagnostics', 'Diagnostics', false],
       ['text', 'Text', false],
       ['sql', 'SQL', false],
     ]);
-    expect(TABS.every(({ empty }) => empty.endsWith('.'))).toBe(true);
+    expect(TABS.map(({ body }) => (body.kind === 'empty' ? body.text.endsWith('.') : body.kind))).toEqual([true, true, 'text', true]);
   });
 
   test('count the diagnostics the engine read, and nothing when it refused them', () => {

@@ -9,12 +9,15 @@ import { MaskKey } from './mask.ts';
 import type { Mask, MaskKind } from './mask.ts';
 import { reasonOf } from '../ports/queries.ts';
 import type { Queries } from '../ports/queries.ts';
-import { readFacts } from './reads.ts';
+import { buildTables, dropTables } from './build.ts';
+import { readSegmentRows } from './segment-rows.ts';
+import type { SegmentRange, SegmentRow } from './segment-rows.ts';
 
 const errorOf = (error: unknown): Error =>
   error instanceof Error ? error : new FileError('the file was not loaded', reasonOf(error), 'reload the page, and report it when it persists');
 
 const RELEASES = 'a file registered with the engine';
+const TABLES = "the viewer's tables of a file";
 
 const bytesOf = (file: Blob): Promise<Uint8Array> =>
   file.arrayBuffer().then(
@@ -31,10 +34,14 @@ export class FileSession {
   readonly #queries: Queries;
   readonly #releaseFailed: (error: Error) => void;
   readonly #machine: Machine<FilePhase, FileEvent, FileState, FileHandle>;
+  // The tables have fixed names, so their work runs one step at a time, in the order it was asked;
+  // only that work reads and sets whether the engine holds them.
+  #tables: Promise<unknown> = Promise.resolve();
+  #built = false;
 
   /**
-   * `releaseFailed` receives, as an Error, what a release that failed rejected with: the engine may
-   * still hold those bytes. Patient data starts as `mask` says: masked unless the host chooses shown.
+   * `releaseFailed` receives, as an Error, what a release or a drop of the file's tables that failed
+   * rejected with: the engine may still hold that data. Patient data starts as `mask` says: masked unless the host chooses shown.
    */
   constructor(files: FileRegistry, queries: Queries, releaseFailed: (error: Error) => void, mask: MaskKind = 'masked') {
     this.#files = files;
@@ -58,9 +65,11 @@ export class FileSession {
     return this.#machine.subscribe(listener);
   }
 
-  /** Opens `file` as `name`, replacing the file; its bytes are read only when it loads. */
-  open(name: string, file: Blob): Promise<void> {
-    return this.#run({ kind: 'open', name, file });
+  /** Opens `file` as `name`, replacing the file and its tables; its bytes are read only when it loads. */
+  async open(name: string, file: Blob): Promise<void> {
+    const dropped = this.#drop();
+    await this.#run({ kind: 'open', name, file });
+    await dropped;
   }
 
   /** Loads a file that waits for confirmation because it is larger than LARGE_FILE_BYTES. */
@@ -80,9 +89,37 @@ export class FileSession {
     return this.#run({ kind: 'mask-off' });
   }
 
-  close(): Promise<void> {
-    return this.#run({ kind: 'close' });
+  /** Closes the file and drops its tables, after any load that runs has built its own. */
+  async close(): Promise<void> {
+    const dropped = this.#drop();
+    await this.#run({ kind: 'close' });
+    await dropped;
   }
+
+  /** Segments of the loaded file in `range`, read from its table under its mask; refused while no file is loaded. */
+  async segments(range: SegmentRange): Promise<readonly SegmentRow[]> {
+    const phase = this.#machine.phase;
+    if (phase.kind !== 'loaded') throw new FileError('the segments were not read', `the file is ${phase.kind}`, 'open a file and wait for it to load');
+    return readSegmentRows(this.#queries, phase.mask.kind, range);
+  }
+
+  #serial<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.#tables.then(work);
+    this.#tables = run.catch(() => undefined);
+    return run;
+  }
+
+  // Runs after the loads asked before it, and only when one built: the engine may not even run.
+  // A drop that fails ends in the sink.
+  #drop(): Promise<void> {
+    return this.#serial(async () => {
+      if (!this.#built) return;
+      this.#built = false;
+      await dropTables(this.#queries);
+    }).catch(this.#dropFailed);
+  }
+
+  readonly #dropFailed = (failure: unknown): void => this.#releaseFailed(releaseErrorOf(TABLES, failure));
 
   async #run(event: FileEvent): Promise<void> {
     await this.#machine.send(event);
@@ -90,7 +127,7 @@ export class FileSession {
   }
 
   readonly #load: Load = (source, mask) => {
-    const work = this.#read(source, mask);
+    const work = this.#serial(() => this.#read(source, mask));
     const failed = (error: unknown): FileEvent => ({ kind: 'failed', work, error: errorOf(error) });
     return this.#machine.track(work, (reading) => ({ kind: 'loaded', work, reading }), failed);
   };
@@ -98,8 +135,12 @@ export class FileSession {
   async #read(source: Source, mask: Mask): Promise<Reading> {
     const handle = source.kind === 'file' ? await this.#files.register(await bytesOf(source.file)) : source.handle;
     try {
-      return { handle, mask: mask.kind, facts: await readFacts(this.#queries, handle, mask) };
+      const facts = await buildTables(this.#queries, handle, mask);
+      this.#built = true;
+      return { handle, mask: mask.kind, facts };
     } catch (error) {
+      this.#built = false;
+      await dropTables(this.#queries).catch(this.#dropFailed);
       await this.#files.release(handle).catch((failure: unknown) => this.#releaseFailed(releaseErrorOf(RELEASES, failure)));
       throw error;
     }

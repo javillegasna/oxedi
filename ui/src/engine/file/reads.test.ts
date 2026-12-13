@@ -1,26 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import { FixedQueries } from '../memory/fixed.ts';
-import { handleOf } from '../ports/files.ts';
-import { MaskKey } from './mask.ts';
-import { QueryError } from '../ports/queries.ts';
 import type { Cell, Rows } from '../ports/queries.ts';
-import { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT, ShapeError, readFacts } from './reads.ts';
+import { FILE_SUMMARY, ShapeError, oneRow } from './reads.ts';
 
 const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'];
 const BALANCED: readonly Cell[] = ['5010', '835', 62n, 1597n, '*', ':', '~', '^'];
 const summaryRows = (...rows: (readonly Cell[])[]): Rows => ({ columns: COLUMNS, rows });
 const count = (n: Cell): Rows => ({ columns: ['count'], rows: [[n]] });
-const HANDLE = handleOf('fixed-1.x12');
-const SHOWN = { kind: 'shown' } as const;
+const SEGMENT_COUNT = oneRow('segment count', 'SELECT count(*) AS count FROM temp.oxedi_segments', (row) => row.count('count'));
 
 describe('the file queries', () => {
-  test('read the handle from the first ? and a mask key from the second', () => {
-    expect(FILE_SUMMARY.sql).toEqual({
-      shown: "SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition FROM read_835(?, table_name := 'file')",
-      masked:
-        "SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition FROM read_835(?, table_name := 'file', mask_key := ?)",
-    });
-    expect(DIAGNOSTIC_COUNT.sql.masked).toBe("SELECT count(*) AS count FROM read_835(?, table_name := 'diagnostics', mask_key := ?)");
+  test("read the file table in the connection's temp catalog, with nothing to bind", () => {
+    expect(FILE_SUMMARY.sql).toBe('SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition FROM temp.oxedi_file');
   });
 
   test('decode the file row into a summary, a 4010 file with no repetition delimiter', () => {
@@ -54,50 +44,5 @@ describe('the file queries', () => {
 
   test.each([[-1], [1.5], [2n ** 53n], [[1]]])('refuse the count %s', (cell) => {
     expect(() => SEGMENT_COUNT.decode(count(cell))).toThrow(/^segment count: column "count" is a (number|bigint|list), expected a whole number/);
-  });
-});
-
-describe('readFacts', () => {
-  test('binds the handle, and the hex of the key when masked', async () => {
-    const key = MaskKey.random();
-    const bound: unknown[] = [];
-    const answer = (rows: Rows) => (params: readonly unknown[]) => (bound.push(params), rows);
-    const queries = new FixedQueries({
-      [FILE_SUMMARY.sql.masked]: answer(summaryRows(BALANCED)),
-      [SEGMENT_COUNT.sql.masked]: answer(count(63n)),
-      [DIAGNOSTIC_COUNT.sql.masked]: answer(count(0n)),
-    });
-    const facts = await readFacts(queries, HANDLE, { kind: 'masked', key });
-    expect([facts.summary.bytes, facts.segments, facts.diagnostics]).toEqual([1597, { kind: 'read', value: 63 }, { kind: 'read', value: 0 }]);
-    expect(bound).toEqual(Array(3).fill([HANDLE, key.sqlValue()]));
-  });
-
-  // Answers every query of a 5010 835, except `refused`, which fails as `failure`.
-  const refusing = (refused: string, failure: 'data-refused' | 'query-failed') =>
-    new FixedQueries({
-      [FILE_SUMMARY.sql.shown]: summaryRows(BALANCED),
-      [SEGMENT_COUNT.sql.shown]: count(63n),
-      [DIAGNOSTIC_COUNT.sql.shown]: count(0n),
-      [refused]: () => {
-        throw new QueryError(refused, failure, 'Invalid Input Error: read_835: not this set');
-      },
-    });
-
-  test("a count the engine refuses for this file is unavailable, with the engine's reason in full", async () => {
-    const facts = await readFacts(refusing(DIAGNOSTIC_COUNT.sql.shown, 'data-refused'), HANDLE, SHOWN);
-    expect([facts.segments, facts.diagnostics]).toEqual([
-      { kind: 'read', value: 63 },
-      { kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' },
-    ]);
-  });
-
-  test('a count whose query fails, a refused summary and a broken shape fail the read', async () => {
-    await expect(readFacts(refusing(SEGMENT_COUNT.sql.shown, 'query-failed'), HANDLE, SHOWN)).rejects.toThrow('· correct the query');
-    await expect(readFacts(refusing(FILE_SUMMARY.sql.shown, 'data-refused'), HANDLE, SHOWN)).rejects.toThrow(QueryError);
-    await expect(readFacts(refusing(FILE_SUMMARY.sql.shown, 'data-refused'), HANDLE, SHOWN)).rejects.toThrow(
-      "Invalid Input Error: read_835: not this set · query \"SELECT spec_version",
-    );
-    const broken = new FixedQueries({ [FILE_SUMMARY.sql.shown]: count(1n), [SEGMENT_COUNT.sql.shown]: count(1n), [DIAGNOSTIC_COUNT.sql.shown]: count(1n) });
-    await expect(readFacts(broken, HANDLE, SHOWN)).rejects.toThrow(ShapeError);
   });
 });

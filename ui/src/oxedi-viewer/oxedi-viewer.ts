@@ -16,6 +16,7 @@ import { frame, frameStyles } from './components/frame/frame.ts';
 import { intakeCard, intakeStyles, problem, waiting } from './components/intake/intake.ts';
 import { question, questionStyles } from './components/question/question.ts';
 import { SAMPLE_NAME, sampleFile } from './sample.ts';
+import { PageCacheController } from './page-cache-controller.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
@@ -69,6 +70,7 @@ export class OxediViewer extends LitElement {
   readonly #session = new FileSession(this.#engine, this.#engine, (error) => this.#engineFailed(error));
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
+  readonly #pages = new PageCacheController(this, (range) => this.#session.segments(range));
   #announced: View = { kind: 'empty' };
   #tab: TabId = FIRST_TAB;
   #veil: 'hidden' | 'shown' = 'hidden';
@@ -87,7 +89,7 @@ export class OxediViewer extends LitElement {
   async open(file: Blob, name = file instanceof File ? file.name : 'file'): Promise<void> {
     this.#urls();
     await this.#tearing;
-    this.#select({ kind: 'file-closed' });
+    this.#fileClosed();
     await this.#session.open(name, file);
   }
 
@@ -101,7 +103,7 @@ export class OxediViewer extends LitElement {
   }
 
   close(): Promise<void> {
-    this.#select({ kind: 'file-closed' });
+    this.#fileClosed();
     return this.#session.close();
   }
 
@@ -123,9 +125,9 @@ export class OxediViewer extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     this.mask = oneOf(this.mask, MASKS, 'masked');
-    if (!changed.has('mask')) return;
-    this.#selection = transition(this.#selection, { kind: 'mask-changed' });
-    void (this.mask === 'masked' ? this.#session.mask() : this.#session.unmask());
+    if (changed.has('mask')) this.#maskChanged();
+    // The cache is emptied and the session set loading in one task, so a loaded view means its mask applies.
+    if (this.#view().kind === 'loaded' && !this.#pages.cache.ready) this.#pages.fileReady();
   }
 
   protected override updated(): void {
@@ -158,7 +160,10 @@ export class OxediViewer extends LitElement {
           selection: this.#selection,
           onMask: this.#setMask,
           onClose: () => void this.close(),
+          pages: this.#pages.cache,
           onTab: (name) => this.#chooseTab(name),
+          onShown: (first, last) => this.#pages.shown(first, last),
+          onSelect: (segment) => this.#select({ kind: 'select', selection: { kind: 'segment', segment } }),
         });
       case 'failed':
         return html`${problem(FAILED[view.where], view.message)}${this.#intake()}`;
@@ -184,11 +189,26 @@ export class OxediViewer extends LitElement {
   #teardown(): Promise<void> {
     this.#tearing = this.#tearing
       .then(async () => {
+        this.#fileClosed();
         await this.#session.close();
         await this.#engine.stop();
       })
       .catch((error: unknown) => this.#engineFailed(stopErrorOf(error)));
     return this.#tearing;
+  }
+
+  // A closed or newly opened file clears the selection and empties the page cache.
+  #fileClosed(): void {
+    this.#select({ kind: 'file-closed' });
+    this.#pages.fileClosed();
+  }
+
+  // Runs during willUpdate, so the selection changes without asking for another update; the session
+  // moves to loading at once, before any page can be asked for.
+  #maskChanged(): void {
+    this.#selection = transition(this.#selection, { kind: 'mask-changed' });
+    this.#pages.maskChanged();
+    void (this.mask === 'masked' ? this.#session.mask() : this.#session.unmask());
   }
 
   #select(event: SelectionEvent): void {

@@ -2514,6 +2514,9 @@ refused, and <code>mask_dates</code> without <code>mask_key</code> is an error.<
 │ 924149a1fc712857  │ 2024-01-01     │
 └───────────────────┴────────────────┘
 </code></pre></div>
+<p>The tables about the file itself hold no masked value: with a mask, <code>segments</code> has no <code>raw</code> column
+and <code>elements</code> has no <code>start</code>, <code>end</code> or <code>value</code> column (see
+<a href="../../duckdb/reading/#read-the-elements">Reading with SQL</a>).</p>
 <div class="admonition warning">
 <p class="admonition-title">A literal key stays in the query history</p>
 <p>A key written in the SQL text can appear in <code>EXPLAIN ANALYZE</code> output, in the <code>LINE 1:</code>

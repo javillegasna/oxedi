@@ -1197,6 +1197,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-the-elements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the elements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-every-table-at-once" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2278,6 +2289,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-the-elements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the elements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-every-table-at-once" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2485,7 +2507,7 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <tr>
 <td><code>table_name</code></td>
 <td><code>'claims'</code></td>
-<td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code>, <code>diagnostics</code>, <code>file</code>, <code>segments</code> or <code>*</code> (every table at once, <a href="#read-every-table-at-once">below</a>)</td>
+<td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code>, <code>diagnostics</code>, <code>file</code>, <code>segments</code>, <code>elements</code> or <code>*</code> (every table at once, <a href="#read-every-table-at-once">below</a>)</td>
 </tr>
 <tr>
 <td><code>filename</code></td>
@@ -2567,7 +2589,7 @@ macro is created.</p>
 <tr>
 <td><code>table_name</code></td>
 <td><code>VARCHAR</code></td>
-<td>The table, as <code>table_name :=</code> names it. <code>diagnostics</code>, <code>file</code> and <code>segments</code> come last.</td>
+<td>The table, as <code>table_name :=</code> names it. <code>diagnostics</code>, <code>file</code>, <code>segments</code> and <code>elements</code> come last.</td>
 </tr>
 <tr>
 <td><code>column_name</code></td>
@@ -2612,7 +2634,7 @@ ones <code>DESCRIBE</code> gives for <code>read_835</code> with the same <code>v
 │ services             │ claim       │ claims   │
 └──────────────────────┴─────────────┴──────────┘
 </code></pre></div>
-<p><code>diagnostics</code>, <code>file</code> and <code>segments</code> are listed because <code>read_835</code> returns them; <code>COPY</code> does not take them. <code>segments</code> is described as an unmasked read returns it; a masked read has no <code>raw</code> column. <code>*</code> is not listed: its one column holds the tables listed here.</p>
+<p><code>diagnostics</code>, <code>file</code>, <code>segments</code> and <code>elements</code> are listed because <code>read_835</code> returns them; <code>COPY</code> does not take them. <code>segments</code> and <code>elements</code> are described as an unmasked read returns them; a masked read has no <code>raw</code> column in <code>segments</code> and no <code>start</code>, <code>end</code> or <code>value</code> column in <code>elements</code>. <code>*</code> is not listed: its one column holds the tables listed here.</p>
 <p><code>packages</code> describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
 DuckDB's file system and the stack is checked as <code>oxedi.validate_stack</code> checks it. It cannot be
@@ -2709,6 +2731,85 @@ gap. The <code>file</code> table counts only the pieces that have an identifier,
 this table. The table checks no transaction set: <code>loop</code> and <code>loop_ordinal</code> come from the spec the
 file was read with. With <code>mask_key</code> the <code>raw</code> column is not in the result; <code>id</code> is the piece's
 first element, so a malformed piece can still show data there, as <code>diagnostics</code> can.</p>
+<h2 id="read-the-elements">Read the elements<a class="headerlink" href="#read-the-elements" title="Permanent link">&para;</a></h2>
+<p><code>table_name := 'elements'</code> returns one row for each part of each segment's text, in file order, as
+oxedi splits it: the segment identifier, then each element, and after a composite element one row
+for each of its components.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>segment</code></td>
+<td><code>BIGINT</code></td>
+<td>the 0-based index of the segment, the <code>segment</code> of <a href="#read-the-segments"><code>segments</code></a></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>VARCHAR</code></td>
+<td><code>id</code> (the segment identifier), <code>simple</code> (an element with one value), <code>composite</code> (an element with components) or <code>component</code> (one value of a composite)</td>
+</tr>
+<tr>
+<td><code>element</code></td>
+<td><code>BIGINT</code></td>
+<td>the element's position, from 1: <code>2</code> for <code>CLP02</code>; NULL for the <code>id</code> row</td>
+</tr>
+<tr>
+<td><code>component</code></td>
+<td><code>BIGINT</code></td>
+<td>the component's position in its composite, from 1; NULL for the other kinds</td>
+</tr>
+<tr>
+<td><code>start</code>, <code>end</code></td>
+<td><code>BIGINT</code></td>
+<td>the byte range of the part in the file, from 0, as <code>segments</code> counts; <code>end</code> is one past the last byte, and the delimiters around the part are outside the range</td>
+</tr>
+<tr>
+<td><code>value</code></td>
+<td><code>VARCHAR</code></td>
+<td>the part's value; empty for an empty element, NULL for a <code>composite</code> row, whose values are in its <code>component</code> rows</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>VARCHAR</code></td>
+<td>the name the spec gives the element or the component; NULL when it defines none, and for the <code>id</code> row</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">element</span><span class="p">,</span><span class="w"> </span><span class="n">component</span><span class="p">,</span><span class="w"> </span><span class="k">start</span><span class="p">,</span><span class="w"> </span><span class="ss">"end"</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">name</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'elements'</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">segment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">24</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌───────────┬─────────┬───────────┬───────┬───────┬─────────┬─────────────────────────────────────────────────┐
+│   kind    │ element │ component │ start │  end  │  value  │                      name                       │
+│  varchar  │  int64  │   int64   │ int64 │ int64 │ varchar │                     varchar                     │
+├───────────┼─────────┼───────────┼───────┼───────┼─────────┼─────────────────────────────────────────────────┤
+│ id        │    NULL │      NULL │   725 │   728 │ SVC     │ NULL                                            │
+│ composite │       1 │      NULL │   729 │   737 │ NULL    │ composite_medical_procedure                     │
+│ component │       1 │         1 │   729 │   731 │ HC      │ product_or_service_id_qualifier                 │
+│ component │       1 │         2 │   732 │   737 │ 99213   │ procedure_code                                  │
+│ simple    │       2 │      NULL │   738 │   741 │ 200     │ line_item_charge_amount                         │
+│ simple    │       3 │      NULL │   742 │   745 │ 150     │ line_item_provider_payment_amount               │
+│ simple    │       4 │      NULL │   746 │   746 │         │ national_uniform_billing_committee_revenue_code │
+│ simple    │       5 │      NULL │   747 │   748 │ 1       │ units_of_service_paid_count                     │
+└───────────┴─────────┴───────────┴───────┴───────┴─────────┴─────────────────────────────────────────────────┘
+</code></pre></div>
+<p>A segment without text, such as a line break alone at the end of the file, has no row here. An
+element is split only on the component delimiter, never on the repetition delimiter, and every
+segment is split the same way: the last element of the <code>ISA</code>, which holds the component delimiter
+itself, is a <code>composite</code> of two empty components. With a release character (<code>delimiters</code>), <code>start</code>
+and <code>end</code> cover the part as written and <code>value</code> is the part without its release characters. The
+names come from the spec the file was read with, so a place a 4010 file's spec does not define has
+no name. Like <code>segments</code>, the table checks no transaction set. With <code>binary := true</code> the text
+columns are <code>BLOB</code>.</p>
+<p>With <code>mask_key</code> the <code>start</code>, <code>end</code> and <code>value</code> columns are not in the result: the rows say which
+elements and components each segment has and what they are called, not what they hold or how long
+it is.</p>
 <h2 id="read-every-table-at-once">Read every table at once<a class="headerlink" href="#read-every-table-at-once" title="Permanent link">&para;</a></h2>
 <p><code>table_name := '*'</code> returns one row for each file, with one column, <code>tables</code>: a <code>STRUCT</code> with a
 field per table of the spec, <code>edges</code> last, each a list of that table's rows as <code>STRUCT</code>s. A list

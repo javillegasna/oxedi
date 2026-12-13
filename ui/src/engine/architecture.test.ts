@@ -1,10 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 
-// The engine's modules (a folder, or index and host at its root) and the modules each may use; a
-// test or story may also use its row's `tests`. Every other root file follows the host row.
+// The engine's modules (a folder, or index and host at its root), the viewer's parts, and the modules
+// each may use; a test or story may also use its row's `tests`. Every other engine root file follows
+// the host row. A part may use the viewer's data files, the generic components and the engine's
+// index; only the frame uses other parts.
 const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonly tests: readonly string[] }>> = {
   ports: { uses: [], tests: [] },
   machine: { uses: [], tests: [] },
@@ -13,7 +15,19 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   file: { uses: ['ports', 'machine'], tests: ['memory'] },
   index: { uses: ['ports', 'memory', 'file'], tests: [] },
   host: { uses: ['ports', 'duckdb', 'file'], tests: ['index'] },
+  'part/title-bar': { uses: ['components', 'index'], tests: [] },
+  'part/side-panel': { uses: ['viewer-data'], tests: [] },
+  'part/status-bar': { uses: ['viewer-data'], tests: [] },
+  'part/intake': { uses: ['components', 'index'], tests: [] },
+  'part/question': { uses: ['components'], tests: [] },
+  'part/drop-veil': { uses: [], tests: [] },
+  'part/frame': {
+    uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar'],
+    tests: [],
+  },
 };
+// The viewer's data files, which its parts may read; its other root files are the host's (`viewer-host`).
+const VIEWER_DATA = ['view.ts', 'selection.ts', 'frame-data.ts', 'sample.ts'];
 // Outside the engine only the host element's folder may import host.ts; every other file imports index.ts.
 const HOST_ELEMENT = 'oxedi-viewer';
 // Only the DuckDB adapter imports the engine library and its Arrow results.
@@ -21,6 +35,7 @@ const ENGINE_PACKAGES = ['@duckdb/duckdb-wasm', 'apache-arrow'];
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = join(SRC, 'engine');
+const PARTS = join(SRC, HOST_ELEMENT, 'components');
 const TEST_FILE = /\.(test|stories)\.ts$/;
 
 interface Import {
@@ -28,7 +43,8 @@ interface Import {
   readonly line: number;
   readonly spec: string;
 }
-type Place = { readonly inEngine: false } | { readonly inEngine: true; readonly module: string };
+/** Where a file sits: in the engine or among the viewer's parts, which the table checks, or elsewhere. */
+type Place = { readonly kind: 'engine' | 'part' | 'other'; readonly module: string };
 
 const shown = (path: string): string => `ui/${relative(join(SRC, '..'), path).split(sep).join('/')}`;
 const at = ({ file, line, spec }: Import): string => `${shown(file)}:${line} · ${spec}`;
@@ -53,12 +69,20 @@ function importsOf(file: string): Import[] {
   });
 }
 
+function engineModule(path: string): Place {
+  const [first = '', ...rest] = relative(ENGINE, path).split(sep);
+  if (rest.length > 0) return { kind: 'engine', module: first };
+  return { kind: 'engine', module: first === 'index.ts' ? 'index' : 'host' };
+}
+
+const within = (path: string, folder: string): boolean => path.startsWith(folder + sep);
+
 function placeOf(path: string): Place {
-  const parts = relative(ENGINE, path).split(sep);
-  const [first = '', ...rest] = parts;
-  if (first === '..') return { inEngine: false };
-  if (rest.length > 0) return { inEngine: true, module: first };
-  return { inEngine: true, module: first === 'index.ts' ? 'index' : 'host' };
+  if (within(path, ENGINE)) return engineModule(path);
+  if (within(path, PARTS)) return { kind: 'part', module: `part/${relative(PARTS, path).split(sep)[0] ?? ''}` };
+  if (within(path, join(SRC, 'components'))) return { kind: 'other', module: 'components' };
+  if (dirname(path) !== join(SRC, HOST_ELEMENT)) return { kind: 'other', module: 'other' };
+  return { kind: 'other', module: VIEWER_DATA.includes(basename(path)) ? 'viewer-data' : 'viewer-host' };
 }
 
 function packageProblem(imp: Import): string[] {
@@ -78,18 +102,17 @@ function tableProblem(imp: Import, from: string, to: string): string[] {
   const row = TABLE[from] ?? { uses: [], tests: [] };
   const allowed = TEST_FILE.test(imp.file) ? [...row.uses, ...row.tests] : row.uses;
   if (allowed.includes(to)) return [];
-  const fix = `depend on a port in ports/, or add "${to}" to the row of ${from} when the design allows it`;
+  const fix = `import what ${from} needs from a module its row lists, or add "${to}" to the row of ${from} when the design allows it`;
   return [`${from} uses ${to}, which the table does not allow · ${at(imp)} · ${fix}`];
 }
 
-/** The problems of one import; an import between two engine modules is added to `edges`. */
+/** The problems of one import; an import the table checks is added to `edges`. */
 function problemsOf(imp: Import, edges: Set<string>): string[] {
   if (!imp.spec.startsWith('.')) return packageProblem(imp);
   const target = resolve(dirname(imp.file), imp.spec.replace(/\?.*$/, ''));
   const [from, to] = [placeOf(imp.file), placeOf(target)];
-  if (!to.inEngine) return [];
-  if (!from.inEngine) return doorProblem(imp, target);
-  if (from.module === to.module) return [];
+  if (from.kind === 'other') return to.kind === 'engine' ? doorProblem(imp, target) : [];
+  if ((from.kind === 'engine' && to.kind !== 'engine') || from.module === to.module) return [];
   edges.add(`${from.module} ${to.module}${TEST_FILE.test(imp.file) ? ' test' : ''}`);
   return tableProblem(imp, from.module, to.module);
 }
@@ -118,10 +141,10 @@ function cycles(edges: ReadonlySet<string>): string[] {
   for (const [from = '', to = ''] of [...edges].map((edge) => edge.split(' '))) next.set(from, [...(next.get(from) ?? []), to]);
   const cycle = [...next.keys()].map((module) => cycleFrom(module, next, [])).find((found) => found.length > 0) ?? [];
   if (cycle.length === 0) return [];
-  return [`the engine's folders form a cycle: ${cycle.join(' → ')} · ui/src/engine · imports between them · move what both need into a folder both may use`];
+  return [`the table's modules form a cycle: ${cycle.join(' → ')} · ui/src · imports between them · move what both need into a module both may use`];
 }
 
-test('the engine keeps its folders, doors and engine library where the table puts them', () => {
+test('the engine and the viewer\'s parts keep their modules, doors and engine library where the table puts them', () => {
   const edges = new Set<string>();
   const problems = sourceFiles(SRC).flatMap(importsOf).flatMap((imp) => problemsOf(imp, edges));
   expect([...problems, ...unusedEntries(edges), ...cycles(edges)]).toEqual([]);

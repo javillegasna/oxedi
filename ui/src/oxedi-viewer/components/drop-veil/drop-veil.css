@@ -1,0 +1,18 @@
+/* Over the whole element while a file is dragged over it. */
+[part='drop-veil'] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ox-surface) 82%, transparent);
+}
+[part='drop-veil'] > div {
+  padding: var(--ox-space-6);
+  border: 2px dashed var(--ox-accent);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface-1);
+  font-size: var(--ox-text-lg);
+  font-weight: var(--ox-weight-strong);
+  pointer-events: none;
+}

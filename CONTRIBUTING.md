@@ -481,10 +481,11 @@ ancestor forces one.
 
 A part of the viewer, such as its title bar or its intake, lives in
 `ui/src/oxedi-viewer/components/<part>/` as `<part>.ts` and `<part>.css`: a pure function from data
-and callbacks to a Lit template, with its own styles and no state. It imports data types from
-`ui/src/oxedi-viewer/` and components from `ui/src/components/`, never the host element, and only
-`frame` composes other parts; a part that proves generic moves to `ui/src/components/ox-name/` as a
-component.
+and callbacks to a Lit template, with its own styles and no state. It may import the viewer's data
+files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`), `ui/src/components/` and
+`engine/index.ts`, never the host element, and only `frame` imports other parts; the architecture
+test's table has a row per part. A part that proves generic moves to `ui/src/components/ox-name/`
+as a component.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
@@ -497,9 +498,10 @@ The engine the viewer queries lives in `ui/src/engine/`, one folder per role, ea
 | `memory/` | the in-memory adapters for tests and stories | ports |
 | `file/` | the loaded file: mask, queries, state machine, session | ports, machine (its tests also memory) |
 
-Views import the engine only from `engine/index.ts`; the host element `oxedi-viewer` alone may
-also import `engine/host.ts`. `ui/src/engine/architecture.test.ts` holds this table as data and
-fails, with what to do, on an import it does not allow, an unused entry or a cycle.
+Views import the engine only from `engine/index.ts`; the root files of the host element's module,
+`ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.
+`ui/src/engine/architecture.test.ts` holds this table, and the parts' rows, as data and fails, with
+what to do, on an import it does not allow, an unused entry or a cycle.
 
 Only the lockfile is written on the host: after a change to `ui/package.json`, run
 `bun install --lockfile-only` in `ui/`, with the Bun version `ui/.bun-version` names, and track
@@ -528,10 +530,10 @@ API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 4
 lowers `light-dark()`.
 
 `ui/src/engine/` runs DuckDB-WASM with the oxedi extension, with no DOM. Views import only
-`index.ts`: the ports and their in-memory adapters for tests and stories; the element alone
-imports `host.ts` and its `DuckDbEngine`, through its `makePorts` seam, which the stories replace
-with the in-memory ports. The host page names one same-origin folder, `engine-base`, and serves
-under it, exactly:
+`index.ts`: the ports and their in-memory adapters for tests and stories. The element's `makePorts`
+seam defaults to `duckDbPorts` (`ui/src/oxedi-viewer/duckdb-ports.ts`), which builds the
+`DuckDbEngine` from `host.ts`; the stories replace it with the in-memory ports. The host page names
+one same-origin folder, `engine-base`, and serves under it, exactly:
 
 | Path under `engine-base` | File |
 |---|---|

@@ -3,42 +3,31 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import tokens from '../tokens.css?inline';
 import styles from './oxedi-viewer.css?inline';
 import { oneOf } from '../components/checks.ts';
-import { DuckDbEngine, EngineBaseError, FileSession, engineUrls } from '../engine/host.ts';
+import { FileSession } from '../engine/host.ts';
 import type { EngineUrls } from '../engine/host.ts';
+import { baseOf } from './base.ts';
+import { duckDbPorts } from './duckdb-ports.ts';
 import type { MaskKind } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
 import { FIRST_TAB, tabIdOf } from './frame-data.ts';
 import type { TabId } from './frame-data.ts';
+import { dropVeil, dropVeilStyles } from './components/drop-veil/drop-veil.ts';
 import { frame, frameStyles } from './components/frame/frame.ts';
-import { dropVeil, intakeCard, intakeStyles, problem, question, waiting } from './components/intake/intake.ts';
+import { intakeCard, intakeStyles, problem, waiting } from './components/intake/intake.ts';
+import { question, questionStyles } from './components/question/question.ts';
 import { SAMPLE_NAME, sampleFile } from './sample.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
 import { StateController } from './state-controller.ts';
 import { baseProblem, eventsOf, viewOf } from './view.ts';
-import type { Base, ErrorDetail, LoadedDetail, View, ViewerEvent } from './view.ts';
+import type { ErrorDetail, LoadedDetail, View, ViewerEvent } from './view.ts';
 
+export { duckDbPorts };
 export type { ErrorDetail, LoadedDetail, MakePorts, Ports };
 
 const MASKS = ['masked', 'shown'] as const satisfies readonly MaskKind[];
 const FAILED: Record<'engine' | 'file', string> = { engine: 'The engine did not start', file: 'The file was not read' };
-
-/** The production seam: DuckDB-WASM with the oxedi extension behind every port. */
-export const duckDbPorts: MakePorts = (urls, releaseFailed) => {
-  const engine = new DuckDbEngine(urls, releaseFailed);
-  return { queries: engine, files: engine, lifecycle: engine };
-};
-
-function baseOf(value: string | null): Base {
-  if (value === null) return { kind: 'absent' };
-  try {
-    return { kind: 'urls', urls: engineUrls(value, location.href) };
-  } catch (error) {
-    if (error instanceof EngineBaseError) return { kind: 'refused', message: error.message };
-    throw error;
-  }
-}
 
 const stopErrorOf = (error: unknown): Error =>
   error instanceof Error ? error : new Error(`the engine was not stopped: ${String(error)} · reload the page`);
@@ -69,7 +58,7 @@ export class OxediViewer extends LitElement {
     return [...super.observedAttributes, 'engine-base'];
   }
 
-  static override styles = [unsafeCSS(tokens), ...frameStyles, intakeStyles, unsafeCSS(styles)];
+  static override styles = [unsafeCSS(tokens), ...frameStyles, intakeStyles, questionStyles, dropVeilStyles, unsafeCSS(styles)];
 
   /** `'masked'` hides patient data, `'shown'` shows it; any other value becomes `'masked'`. */
   declare mask: MaskKind;
@@ -177,11 +166,11 @@ export class OxediViewer extends LitElement {
   }
 
   #view(): View {
-    return viewOf(baseOf(this.getAttribute('engine-base')), this.#engineState.state, this.#fileState.state);
+    return viewOf(baseOf(this.getAttribute('engine-base'), location.href), this.#engineState.state, this.#fileState.state);
   }
 
   #urls(): EngineUrls {
-    const base = baseOf(this.getAttribute('engine-base'));
+    const base = baseOf(this.getAttribute('engine-base'), location.href);
     if (base.kind === 'urls') return base.urls;
     throw new Error(baseProblem(base));
   }

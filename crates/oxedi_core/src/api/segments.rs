@@ -1,5 +1,6 @@
 //! The `segments` table: one row per piece of the document.
 
+use super::choice::SegmentChoice;
 use super::file::{count, owned};
 use crate::column::{Cell, RowError, Table};
 use crate::document::{Document, Span};
@@ -37,37 +38,60 @@ pub fn segments_columns(mask: Option<&Mask>) -> Vec<(String, ColumnType)> {
     )
 }
 
-/// The `segments` table of `document`: a row per piece, in document order, so
-/// that `segment` is the index diagnostics use, the `raw` cells joined are the
-/// file and `start` and `end` (one past the last byte) tile it. `id` is NULL
+/// The `segments` table of `document`: a row per piece `segments` chooses, in
+/// document order, so that `segment` is the index diagnostics use, and with
+/// every piece chosen the `raw` cells joined are the file and `start` and
+/// `end` (one past the last byte) tile it. `id` is NULL
 /// for a piece with no identifier. `loop` and `loop_ordinal` name the loop
 /// instance that holds the piece as `edges` names one, from one pass of the
-/// loop engine over `spec`; NULL for a piece no loop holds. A `mask` leaves
-/// out the `raw` column.
+/// loop engine over `spec`; NULL for a piece no loop holds. The pass reads the
+/// pieces before the chosen ones too, since each one's loop depends on them,
+/// and stops at the last chosen. A `mask` leaves out the `raw` column.
 pub fn segments_table(
     spec: &Spec,
     document: &Document<'_>,
+    segments: SegmentChoice,
     mask: Option<&Mask>,
 ) -> Result<Table, RowError> {
+    let chosen = segments.indexes(document.len());
     let mut table = Table::new(SEGMENTS_TABLE, segments_columns(mask));
     let mut engine = LoopEngine::new(spec);
     let mut cells = Vec::with_capacity(COLUMNS.len());
     // One segment buffer for the whole pass: each piece is parsed into the
     // previous one's element vectors.
     let mut segment = Segment::empty();
-    for (at, span) in document.spans().enumerate() {
+    for (at, span) in document.spans().enumerate().take(chosen.end) {
         if !document.segment_into(at, &mut segment) {
             break;
         }
-        cells.clear();
-        cells.extend(position_cells(&segment, &span)?);
-        if mask.is_none() {
-            cells.push(Cell::Binary(segment.raw));
+        // Every piece up to the last chosen moves the engine; only the
+        // chosen ones give a row.
+        let holder = holder(engine.feed(&segment));
+        if chosen.contains(&at) {
+            cells.clear();
+            row_cells(&mut cells, spec, &segment, &span, holder, mask.is_none())?;
+            table.push_row(&cells)?;
         }
-        cells.extend(loop_cells(spec, holder(engine.feed(&segment)))?);
-        table.push_row(&cells)?;
     }
     Ok(table)
+}
+
+/// Appends the cells of a piece's row to `cells`: its position, its bytes
+/// when `raw` is set, and the loop instance `holder` that holds it.
+fn row_cells<'a>(
+    cells: &mut Vec<Cell<'a>>,
+    spec: &'a Spec,
+    segment: &Segment<'a>,
+    span: &Span,
+    holder: Option<Instance>,
+    raw: bool,
+) -> Result<(), RowError> {
+    cells.extend(position_cells(segment, span)?);
+    if raw {
+        cells.push(Cell::Binary(segment.raw));
+    }
+    cells.extend(loop_cells(spec, holder)?);
+    Ok(())
 }
 
 /// The `segment`, `id` (NULL when empty), `start` and `end` cells of a piece.

@@ -335,6 +335,7 @@ mod api_door {
     use oxedi_core::api::Rule;
     use oxedi_core::api::SEGMENTS_TABLE;
     use oxedi_core::api::Segment;
+    use oxedi_core::api::SegmentChoice;
     use oxedi_core::api::SegmentIndex;
     use oxedi_core::api::SegmentOutOfRange;
     use oxedi_core::api::SnipLevel;

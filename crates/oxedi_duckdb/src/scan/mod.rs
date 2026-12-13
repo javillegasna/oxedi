@@ -17,8 +17,8 @@ use std::sync::Arc;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, Identity, Mask, NestedType,
-    ROW_COLUMN, RowError, Spec, SpecChoice, Table, Tables, UnknownVersion, builtin, elements_table,
-    file_table, segments_table,
+    ROW_COLUMN, RowError, SegmentChoice, Spec, SpecChoice, Table, Tables, UnknownVersion, builtin,
+    elements_table, file_table, segments_table,
 };
 
 use crate::builtins::Builtins;
@@ -97,8 +97,8 @@ impl FileTable {
         let (spec, mask) = (chosen.spec(), bound.mask.as_ref());
         match self {
             FileTable::File => file_table(bound.spec.builtin_of(chosen), document),
-            FileTable::Segments => segments_table(spec, document, mask),
-            FileTable::Elements => elements_table(spec, document, mask),
+            FileTable::Segments => segments_table(spec, document, SegmentChoice::Every, mask),
+            FileTable::Elements => elements_table(spec, document, SegmentChoice::Every, mask),
         }
     }
 }

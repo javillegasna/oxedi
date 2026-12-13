@@ -4,7 +4,9 @@
 
 mod common;
 
-use oxedi_core::api::{Cell, Document, Element, Segment, Spec, Table, elements_table};
+use oxedi_core::api::{
+    Cell, Document, Element, Segment, SegmentChoice, Spec, Table, elements_table,
+};
 
 /// A row without its place: kind, element, component and value.
 type Piece = (String, Option<i64>, Option<i64>, Option<Vec<u8>>);
@@ -133,7 +135,7 @@ fn the_rows_are_the_parsed_pieces_and_tile_each_segment_with_and_without_a_relea
         for release in [None, Some(b'?'), Some(b'0'), Some(b'E')] {
             let delims = release.map_or(delims, |byte| delims.with_release(byte));
             let document = Document::with_delimiters(&bytes, delims).unwrap();
-            let table = elements_table(&spec, &document, None).unwrap();
+            let table = elements_table(&spec, &document, SegmentChoice::Every, None).unwrap();
             let rows: Vec<_> = (0..table.len()).map(|row| cells(&table, row)).collect();
             let mut rest = rows.as_slice();
             for (at, segment) in document.segments().enumerate() {

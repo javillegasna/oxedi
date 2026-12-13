@@ -1,7 +1,8 @@
 use std::collections::HashSet;
 
 use crate::api::{
-    DateMode, Mask, RAW_COLUMN, SEGMENTS_TABLE, read_tables, segments_columns, segments_table,
+    DateMode, Mask, RAW_COLUMN, SEGMENTS_TABLE, SegmentChoice, read_tables, segments_columns,
+    segments_table,
 };
 use crate::column::{Cell, Table};
 use crate::document::Document;
@@ -17,7 +18,7 @@ fn mask() -> Mask {
 
 fn table_of(bytes: &[u8], mask: Option<&Mask>) -> Table {
     let document = Document::parse(bytes).unwrap();
-    segments_table(&Spec::builtin_835(), &document, mask).unwrap()
+    segments_table(&Spec::builtin_835(), &document, SegmentChoice::Every, mask).unwrap()
 }
 
 /// Row `at` as one line, NULL as `∅`.
@@ -116,7 +117,7 @@ fn every_child_instance_of_the_edges_table_is_a_loop_and_ordinal_of_a_segment() 
     let document = Document::parse(SAMPLE).unwrap();
     let edges = read_tables(&document, &spec, &["edges"], None).unwrap();
     let edges = edges.get("edges").unwrap();
-    let table = segments_table(&spec, &document, None).unwrap();
+    let table = segments_table(&spec, &document, SegmentChoice::Every, None).unwrap();
     let (names, ordinals) = (table.column("loop"), table.column("loop_ordinal"));
     let (names, ordinals) = (names.unwrap(), ordinals.unwrap());
     let held: HashSet<String> = (0..table.len())

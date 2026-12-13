@@ -1,12 +1,13 @@
 //! Throughput of the whole processor (engine, checker, projector) over the
 //! three largest samples in bytes and in table rows, and of the two tables
-//! about the file itself (`segments`, `elements`) in bytes.
+//! about the file itself (`segments`, `elements`) in bytes: of every segment,
+//! and of the last two alone, the range that costs `segments` the most.
 
 mod common;
 
 use common::{SAMPLES, load_from};
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
-use oxedi_core::api::{elements_table, segments_table};
+use oxedi_core::api::{SegmentChoice, elements_table, segments_table};
 use oxedi_core::{document::Document, process::Processor, spec::Spec};
 use std::hint::black_box;
 
@@ -52,12 +53,25 @@ fn file_tables_samples(c: &mut Criterion) {
         let bytes = load_from("tests/samples", name);
         let document = Document::parse(&bytes).expect("sample has an ISA");
         group.throughput(Throughput::Bytes(bytes.len() as u64));
-        group.bench_function(BenchmarkId::new("segments", name), |b| {
-            b.iter(|| segments_table(&spec, black_box(&document), None).map(|table| table.len()));
-        });
-        group.bench_function(BenchmarkId::new("elements", name), |b| {
-            b.iter(|| elements_table(&spec, black_box(&document), None).map(|table| table.len()));
-        });
+        // Two pieces, since the last may be a line break alone, with no text.
+        let end = SegmentChoice::Range {
+            first: document.len().saturating_sub(2),
+            count: 2,
+        };
+        for (which, segments) in [("", SegmentChoice::Every), ("_at_end", end)] {
+            group.bench_function(BenchmarkId::new(format!("segments{which}"), name), |b| {
+                b.iter(|| {
+                    segments_table(&spec, black_box(&document), segments, None)
+                        .map(|table| table.len())
+                });
+            });
+            group.bench_function(BenchmarkId::new(format!("elements{which}"), name), |b| {
+                b.iter(|| {
+                    elements_table(&spec, black_box(&document), segments, None)
+                        .map(|table| table.len())
+                });
+            });
+        }
     }
     group.finish();
 }

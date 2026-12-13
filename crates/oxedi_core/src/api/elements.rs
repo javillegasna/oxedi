@@ -3,6 +3,7 @@
 
 use std::ops::Range;
 
+use super::choice::SegmentChoice;
 use super::file::{count, owned};
 use crate::column::{Cell, RowError, Table};
 use crate::delimiters::Delimiters;
@@ -90,8 +91,8 @@ struct Rows<'a> {
     def: Option<&'a SegmentDef>,
 }
 
-/// The `elements` table of `document`: for each segment with text, in
-/// document order, a row for its identifier (`id`) and one per element
+/// The `elements` table of `document`: for each segment `segments` chooses
+/// that has text, in document order, a row for its identifier (`id`) and one per element
 /// (`simple`, or `composite` followed by one `component` row per value), as
 /// the segment parser splits them. `segment` is the 0-based index the
 /// `segments` table and the diagnostics use; `element` and `component` are
@@ -101,10 +102,11 @@ struct Rows<'a> {
 /// without its release bytes, empty for an empty piece and NULL for a
 /// composite. `name` is the name `spec` gives the element or component, NULL
 /// when it defines none and for the identifier. A `mask` leaves out the
-/// `start`, `end` and `value` columns.
+/// `start`, `end` and `value` columns. Only the chosen segments are read.
 pub fn elements_table(
     spec: &Spec,
     document: &Document<'_>,
+    segments: SegmentChoice,
     mask: Option<&Mask>,
 ) -> Result<Table, RowError> {
     let delims = document.delimiters();
@@ -115,7 +117,10 @@ pub fn elements_table(
         release: delims.release,
         def: None,
     };
-    for (at, span) in document.spans().enumerate() {
+    for at in segments.indexes(document.len()) {
+        let Some(span) = document.span(at) else {
+            break;
+        };
         let body = document.as_bytes().get(span.body.clone());
         // A piece with no text (a line break alone, `~~`) has no id and no
         // elements, so it gives no rows.

@@ -520,7 +520,7 @@ has installed `ui/node_modules`; on a machine with the tools, `make ui-install` 
 ```bash
 make sandbox CMD="make ui-build ui-bundle-check" TOOLS=viewer   # dist/oxedi-viewer.js and its limits
 make sandbox CMD="make ui-test" TOOLS=viewer                     # the stories in Chromium
-make sandbox CMD="make ui-storybook" TOOLS=viewer               # the catalog in dist/storybook
+make sandbox CMD="make ui-storybook" TOOLS=viewer               # the catalog in build/ui-storybook
 ```
 
 `ui-bundle-check` fails when `dist/oxedi-viewer.js` is missing, when `dist/` holds another `.js`
@@ -546,13 +546,18 @@ it into the static catalog. `make sandbox CMD="make ui-engine-test" TOOLS=viewer
 in Chromium; it needs the extension, which a new worktree builds once with
 `make sandbox CMD="make duckdb-wasm" TOOLS=wasm`. `ui-test` runs without it.
 
-To try the element in a browser, assemble a page with it and the engine in the sandbox, then serve
-that page from the host (the sandbox opens no port) and open `http://127.0.0.1:8002/`:
+To try the element or read the story catalog in a browser, build it in the sandbox, then serve it
+from the host (the sandbox opens no port): the trial page at `http://127.0.0.1:8002/`, the catalog
+at `http://127.0.0.1:6006/`. The catalog's stories run on in-memory ports; it copies the extension
+only when `make duckdb-wasm` built it first, which a file of your own opened on the real engine
+needs.
 
 ```bash
 make sandbox CMD="make duckdb-wasm" TOOLS=wasm          # once per worktree: the extension
 make sandbox CMD="make ui-try-build" TOOLS=viewer       # the page, the bundle and the engine
 make ui-try                                             # serves them at http://127.0.0.1:8002/
+make sandbox CMD="make ui-storybook" TOOLS=viewer       # the story catalog
+make ui-storybook-serve                                 # serves it at http://127.0.0.1:6006/
 ```
 
 `make ui-tokens-check` runs `tools/tokens/check_tokens.py` on `ui/src/tokens.css` and fails when a
@@ -560,7 +565,8 @@ colour pair is under its WCAG contrast minimum; it needs neither Bun nor the eng
 the host too.
 
 `ui/dist` is git-ignored, so it stays in the run's throwaway copy; the sandbox keeps
-`ui/node_modules` and `build/` between runs, which is where `ui-try-build` writes its page.
+`ui/node_modules` and `build/` between runs, which is where `ui-try-build` writes its page and
+`ui-storybook` its catalog.
 
 ## Documentation
 
@@ -657,10 +663,11 @@ sequenceDiagram
   mk-->>you: git -C <checkout> apply <patch>
 ```
 
-**What stays on the host.** Targets that need `git`, the network or tools the shells do not
-hold: `make complexity`, `make py-test-nopyx12`, `make release-check`, `make ui-try` (it serves a
-port), the publishing targets, and the DuckDB (except `make duckdb-wasm` and its checks) and docs targets. How a run works, its
-variables and its storage are in [tools/sandbox/README.md](tools/sandbox/README.md).
+**What stays on the host.** Targets that need `git`, the network or tools the shells do not hold:
+`make complexity`, `make py-test-nopyx12`, `make release-check`, `make ui-try` and
+`make ui-storybook-serve` (they serve a port), the publishing targets, and the DuckDB (except
+`make duckdb-wasm` and its checks) and docs targets. How a run works, its variables and its storage
+are in [tools/sandbox/README.md](tools/sandbox/README.md).
 
 ## Releases
 

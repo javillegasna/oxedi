@@ -1,6 +1,6 @@
 # UI package (ui/, @oxedi/ui). Included by the root Makefile; the package runs the engine as
 # DuckDB-WASM with the oxedi extension, which make duckdb-wasm builds.
-.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check ui-try-build ui-try
+.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check ui-try-build ui-try ui-storybook-serve
 
 ##@ UI
 # ui/.bun-version is the one place Bun's version is written: CI's setup-bun reads it, and every
@@ -31,12 +31,14 @@ ui-engine-test: ui-bun-version ## boot DuckDB-WASM with the built oxedi extensio
 	@test -f $(DUCKDB_WASM) || { echo "ui-engine-test: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
 	cd ui && bun run test --project engine
 
-# The built stylesheet that holds the tokens keeps light-dark() as written: lowered, every colour is
-# fixed at :root, so neither a panel's data-theme nor a page's color-scheme would change it.
-ui-storybook: ui-bun-version ## build the story catalog into ui/dist/storybook, with light-dark() kept
-	cd ui && bun run build-storybook
-	@files=$$(grep -rlF -e '--ox-surface:' ui/dist/storybook --include='*.css' --include='*.js'); \
-	  test -n "$$files" || { echo "ui-storybook: no built file of ui/dist/storybook defines --ox-surface; the preview must load ui/src/tokens.css"; exit 1; }; \
+# The catalog is built into build/, which the sandbox keeps, so ui-storybook-serve serves what was
+# checked. The built stylesheet that holds the tokens keeps light-dark() as written: lowered, every
+# colour is fixed at :root, so neither a panel's data-theme nor a page's color-scheme would change it.
+UI_STORYBOOK := build/ui-storybook
+ui-storybook: ui-bun-version ## build the story catalog into build/ui-storybook, with light-dark() kept (run in make sandbox TOOLS=viewer)
+	cd ui && bun run build-storybook -o ../$(UI_STORYBOOK)
+	@files=$$(grep -rlF -e '--ox-surface:' $(UI_STORYBOOK) --include='*.css' --include='*.js'); \
+	  test -n "$$files" || { echo "ui-storybook: no built file of $(UI_STORYBOOK) defines --ox-surface; the preview must load ui/src/tokens.css"; exit 1; }; \
 	  bad=$$({ grep -LF 'light-dark(' $$files; grep -lF -e '--lightningcss-' $$files; } | sort -u | paste -sd ' ' -); \
 	  test -z "$$bad" || { echo "ui-storybook: $$bad lowers light-dark() of the tokens; set the browsers that support it as the CSS target (ui/browsers.ts) in every build of ui/"; exit 1; }
 
@@ -44,8 +46,7 @@ ui-storybook: ui-bun-version ## build the story catalog into ui/dist/storybook, 
 ui-tokens-check: ## fail when a colour pair of ui/src/tokens.css is under its WCAG contrast minimum
 	$(PYTHON_BIN) -I -B tools/tokens/check_tokens.py
 
-# The package ships one self-contained file that opens no connection. Only top-level files count, so
-# the catalog in ui/dist/storybook does not.
+# The package ships one self-contained file that opens no connection. Only top-level files count.
 ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API, under 409,600 bytes gzipped
 	@test -f $(UI_BUNDLE) || { echo "ui-bundle-check: no $(UI_BUNDLE); run make ui-build first"; exit 1; }
 	@extra=$$(find ui/dist -maxdepth 1 -type f -name '*.js' ! -name oxedi-viewer.js | sort | paste -sd ' ' -); \
@@ -57,15 +58,26 @@ ui-bundle-check: ## fail unless ui/dist holds one bundle with no network API, un
 	  test $$gz -le $(UI_BUNDLE_LIMIT) || { echo "ui-bundle-check: $(UI_BUNDLE) is $$gz bytes gzipped, over the limit of $(UI_BUNDLE_LIMIT); shrink the bundle, or raise UI_BUNDLE_LIMIT in make/ui.mk when the growth is wanted"; exit 1; }; \
 	  echo "ui-bundle-check: $(UI_BUNDLE) $$gz bytes gzipped (limit $(UI_BUNDLE_LIMIT)), one file, no network API"
 
-# The page that tries the element is assembled into build/, which the sandbox keeps between runs,
-# and served from there on the host: the sandbox opens no port.
+# Serves a folder the sandbox kept under build/ from the host, as the sandbox opens no port: $(1) the
+# target, $(2) the folder, $(3) the port, $(4) what it holds, $(5) how and $(6) by which target it is made.
+define serve-kept
+@dir=$$($(SANDBOX_PY) kept --root '$(CURDIR)')/$(2); \
+  test -f "$$dir/index.html" || { echo "$(1): no $(4) in $$dir; $(5) it first with: make sandbox CMD=\"make $(6)\" TOOLS=viewer"; exit 1; }; \
+  echo "$(1): open http://127.0.0.1:$(3)/ (Ctrl-C stops it)"; \
+  $(PYTHON_BIN) -I -B -m http.server $(3) --bind 127.0.0.1 --directory "$$dir"
+endef
+
+# The page that tries the element is assembled into build/ and served from there.
 UI_TRY_PORT := 8002
 ui-try-build: ui-build ## assemble a page with the element and the engine into build/ui-try (run in make sandbox TOOLS=viewer)
 	@test -f $(DUCKDB_WASM) || { echo "ui-try-build: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
 	cd ui && bun try/assemble.ts ../build/ui-try
 
 ui-try: ## serve the page ui-try-build assembled in the sandbox at http://127.0.0.1:8002 (on the host)
-	@dir=$$($(SANDBOX_PY) kept --root '$(CURDIR)')/ui-try; \
-	  test -f "$$dir/index.html" || { echo "ui-try: no page in $$dir; assemble it first with: make sandbox CMD=\"make ui-try-build\" TOOLS=viewer"; exit 1; }; \
-	  echo "ui-try: open http://127.0.0.1:$(UI_TRY_PORT)/ (Ctrl-C stops it)"; \
-	  $(PYTHON_BIN) -I -B -m http.server $(UI_TRY_PORT) --bind 127.0.0.1 --directory "$$dir"
+	$(call serve-kept,ui-try,ui-try,$(UI_TRY_PORT),page,assemble,ui-try-build)
+
+# Its stories run on in-memory ports; a file of your own opened on the real engine needs the extension
+# (make duckdb-wasm) built before ui-storybook, which then copies it into the catalog.
+UI_STORYBOOK_PORT := 6006
+ui-storybook-serve: ## serve the story catalog ui-storybook built in the sandbox at http://127.0.0.1:6006 (on the host)
+	$(call serve-kept,ui-storybook-serve,ui-storybook,$(UI_STORYBOOK_PORT),catalog,build,ui-storybook)

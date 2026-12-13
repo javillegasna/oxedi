@@ -2,16 +2,16 @@
 // panel, and the status bar.
 import { html, nothing, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
-import '../components/ox-badge/ox-badge.ts';
-import '../components/ox-tabs/ox-tabs.ts';
-import type { FileFacts } from '../engine/index.ts';
-import { TABS, metadataOf, statusOf } from './frame-data.ts';
-import type { Tab, TabCount, TabId } from './frame-data.ts';
-import type { Selection } from './selection.ts';
-import { sidePanel, sidePanelStyles } from './side-panel.ts';
-import { statusBar, statusBarStyles } from './status-bar.ts';
-import { titleBar, titleBarStyles } from './title-bar.ts';
-import type { TitleBar } from './title-bar.ts';
+import '../../../components/ox-badge/ox-badge.ts';
+import '../../../components/ox-tabs/ox-tabs.ts';
+import type { FileFacts } from '../../../engine/index.ts';
+import { TABS, metadataOf, statusOf } from '../../frame-data.ts';
+import type { Tab, TabCount, TabId } from '../../frame-data.ts';
+import type { Selection } from '../../selection.ts';
+import { sidePanel, sidePanelStyles } from '../side-panel/side-panel.ts';
+import { statusBar, statusBarStyles } from '../status-bar/status-bar.ts';
+import { titleBar, titleBarStyles } from '../title-bar/title-bar.ts';
+import type { TitleBar } from '../title-bar/title-bar.ts';
 import styles from './frame.css?inline';
 
 export const frameStyles = [titleBarStyles, sidePanelStyles, statusBarStyles, unsafeCSS(styles)];

@@ -2,10 +2,10 @@
 // a problem, a line while something runs, the question before a large file, and the drop veil.
 import { html, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
-import '../components/ox-alert/ox-alert.ts';
-import '../components/ox-button/ox-button.ts';
-import '../components/ox-switch/ox-switch.ts';
-import type { MaskKind } from '../engine/index.ts';
+import '../../../components/ox-alert/ox-alert.ts';
+import '../../../components/ox-button/ox-button.ts';
+import '../../../components/ox-switch/ox-switch.ts';
+import type { MaskKind } from '../../../engine/index.ts';
 import styles from './intake.css?inline';
 
 export const intakeStyles = unsafeCSS(styles);

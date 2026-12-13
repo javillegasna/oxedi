@@ -5,14 +5,14 @@ import { FIRST_VIEW, VIEWS, viewIdOf } from './index.ts';
 const facts = (diagnostics: FileFacts['diagnostics']) => ({ diagnostics }) as FileFacts;
 
 describe('the views', () => {
-  test('are Loops, Diagnostics, Text and SQL, the first one Loops, and only Loops beside the side panel', () => {
-    expect([FIRST_VIEW, VIEWS.map(({ id, label, side }) => [id, label, side])]).toEqual([
+  test('are Loops, Diagnostics, Text and SQL, the first one Loops', () => {
+    expect([FIRST_VIEW, VIEWS.map(({ id, label }) => [id, label])]).toEqual([
       'loops',
       [
-        ['loops', 'Loops', true],
-        ['diagnostics', 'Diagnostics', false],
-        ['text', 'Text', false],
-        ['sql', 'SQL', false],
+        ['loops', 'Loops'],
+        ['diagnostics', 'Diagnostics'],
+        ['text', 'Text'],
+        ['sql', 'SQL'],
       ],
     ]);
   });

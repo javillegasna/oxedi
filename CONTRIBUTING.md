@@ -495,9 +495,9 @@ mask, and the view starts its state again from it. It announces a choice as a bu
 import and what views share (`ui/src/oxedi-viewer/segment-pages/`, the segments read so far a page
 at a time, which uses only the engine's door), never the host element, a part or another view. The frame renders a tab
 per row of `views/index.ts` and knows the data of no view: a row is the view's id, label, the
-count its tab derives from the facts, whether the side panel shows, and how its element renders
-for the loaded file and the selection; a view not built yet is a row made by `notBuilt` with its
-one sentence. Adding a view is its folder and one row. A view's stories render its element over
+count its tab derives from the facts, and how its element renders for the loaded file, the
+selection and the file's facts (the side panel's template, which every view is handed and places
+or leaves out); a view not built yet is a row made by `notBuilt` with its one sentence. Adding a view is its folder and one row. A view's stories render its element over
 `loadedFileOf` (the in-memory repository) and the canned files of `.storybook/files.ts`; the
 viewer's stories keep the element's own states. The architecture test's table has a row per part
 and per view.

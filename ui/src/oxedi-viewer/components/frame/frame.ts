@@ -38,9 +38,10 @@ function badge(count: TabCount): TemplateResult | typeof nothing {
   }
 }
 
+// Every view is handed the file's facts as the side panel; the view places it or leaves it out.
 function panel(view: ViewRow, { file, selection }: Frame): TemplateResult {
   return html`<ox-tab-panel name=${view.id}>
-    <div class="view">${view.side ? sidePanel(metadataOf(file.facts)) : nothing}${view.render(file, selection)}</div>
+    <div class="view">${view.render(file, selection, sidePanel(metadataOf(file.facts)))}</div>
   </ox-tab-panel>`;
 }
 

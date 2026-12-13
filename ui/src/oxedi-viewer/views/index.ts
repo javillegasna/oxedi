@@ -4,13 +4,13 @@ import type { ViewRow } from '../frame-data.ts';
 import { TEXT_VIEW } from './text/text-view.ts';
 
 export const VIEWS: readonly ViewRow[] = [
-  notBuilt({ id: 'loops', label: 'Loops', count: () => NO_COUNT, side: true }, 'The loops of the file are not shown here yet.'),
+  notBuilt({ id: 'loops', label: 'Loops', count: () => NO_COUNT }, 'The loops of the file are not shown here yet.', 'beside'),
   notBuilt(
-    { id: 'diagnostics', label: 'Diagnostics', count: (facts) => counted(facts.diagnostics, 'diagnostics'), side: false },
+    { id: 'diagnostics', label: 'Diagnostics', count: (facts) => counted(facts.diagnostics, 'diagnostics') },
     'The diagnostics of the file are not listed here yet.',
   ),
   TEXT_VIEW,
-  notBuilt({ id: 'sql', label: 'SQL', count: () => NO_COUNT, side: false }, 'Queries over the file cannot be written here yet.'),
+  notBuilt({ id: 'sql', label: 'SQL', count: () => NO_COUNT }, 'Queries over the file cannot be written here yet.'),
 ];
 
 export const FIRST_VIEW = 'loops';

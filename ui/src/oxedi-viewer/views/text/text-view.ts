@@ -99,7 +99,6 @@ export const TEXT_VIEW: ViewRow = {
   id: 'text',
   label: 'Text',
   count: () => NO_COUNT,
-  side: false,
   render: (file, selection) => html`<oxedi-text-view .file=${file} .selection=${selection}></oxedi-text-view>`,
 };
 

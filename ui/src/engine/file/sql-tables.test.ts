@@ -4,17 +4,19 @@ import type { Answer } from '../memory/fixed.ts';
 import { handleOf } from '../ports/files.ts';
 import { QueryError } from '../ports/queries.ts';
 import type { QueryFailure, Rows, SqlValue } from '../ports/queries.ts';
+import { StaleError } from '../ports/repository.ts';
 import { MaskKey } from './mask.ts';
 import type { Mask } from './mask.ts';
 import { SqlFileTables } from './sql-tables.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
-import { SEGMENTS } from './tables/segments.ts';
+import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
 
 const HANDLE = handleOf('fixed-1.x12');
 const SHOWN: Mask = { kind: 'shown' };
 const TABLES = [FILE, SEGMENTS, DIAGNOSTICS];
+const LIVE = () => true;
 const written = (n: bigint): Rows => ({ columns: ['Count'], rows: [[n]] });
 const SUMMARY: Rows = {
   columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
@@ -32,6 +34,7 @@ function engine(changed: Readonly<Record<string, Answer>> = {}) {
     ...Object.fromEntries(TABLES.flatMap((table, at) => (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask), counts[at] ?? written(0n)]))),
     ...Object.fromEntries(TABLES.map(({ name }) => [dropSql(name), { columns: [], rows: [] }])),
     [FILE_SUMMARY.sql]: SUMMARY,
+    [SEGMENT_ROWS_SQL]: { columns: ['segment', 'id', 'raw'], rows: [[0n, 'ISA', new TextEncoder().encode('ISA*00~')]] },
     ...changed,
   });
   const queries = { run: (sql: string, params: readonly SqlValue[]) => (ran.push([sql, params]), fixed.run(sql, params)) };
@@ -53,7 +56,7 @@ test('the build statements read every table from read_835, the masked ones with 
 test('a masked build binds the handle and the hex of the key, and its counts are the rows each build wrote', async () => {
   const key = MaskKey.random();
   const { ran, tables } = engine();
-  const facts = await tables.build(HANDLE, { kind: 'masked', key });
+  const { facts } = await tables.build(HANDLE, { kind: 'masked', key }, LIVE);
   expect([facts.summary.bytes, facts.segments, facts.diagnostics]).toEqual([1597, { kind: 'read', value: 63 }, { kind: 'read', value: 0 }]);
   expect(ran.map(([, params]) => params)).toEqual([[HANDLE, key.sqlValue()], [], [HANDLE, key.sqlValue()], [HANDLE, key.sqlValue()]]);
 });
@@ -62,9 +65,9 @@ test("a table the engine refuses is not built, a held one of that name is droppe
   let refusing = false;
   const refusal = failing('data-refused');
   const { said, tables } = engine({ [buildSql(DIAGNOSTICS, 'shown')]: () => (refusing ? refusal() : written(0n)) });
-  await tables.build(HANDLE, SHOWN);
+  await tables.build(HANDLE, SHOWN, LIVE);
   refusing = true;
-  const facts = await tables.build(HANDLE, SHOWN);
+  const { facts } = await tables.build(HANDLE, SHOWN, LIVE);
   expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
   expect(said().slice(-2)).toEqual([buildSql(DIAGNOSTICS, 'shown'), dropSql(DIAGNOSTICS.name)]);
   await tables.drop();
@@ -72,7 +75,7 @@ test("a table the engine refuses is not built, a held one of that name is droppe
 });
 
 test('a refused file table, a build that fails and a broken result fail the build', async () => {
-  const fails = (changed: Readonly<Record<string, Answer>>) => engine(changed).tables.build(HANDLE, SHOWN);
+  const fails = (changed: Readonly<Record<string, Answer>>) => engine(changed).tables.build(HANDLE, SHOWN, LIVE);
   await expect(fails({ [buildSql(FILE, 'shown')]: failing('data-refused') })).rejects.toThrow(QueryError);
   await expect(fails({ [buildSql(SEGMENTS, 'shown')]: failing('query-failed') })).rejects.toThrow(QueryError);
   await expect(fails({ [FILE_SUMMARY.sql]: written(1n) })).rejects.toThrow('file summary: column "spec_version" is not among');
@@ -82,8 +85,24 @@ test('a refused file table, a build that fails and a broken result fail the buil
 test('dropping drops each table held once, and nothing when none is held', async () => {
   const { said, tables } = engine({ [buildSql(SEGMENTS, 'shown')]: failing('query-failed') });
   await tables.drop();
-  await tables.build(HANDLE, SHOWN).catch(() => undefined);
+  await tables.build(HANDLE, SHOWN, LIVE).catch(() => undefined);
   await tables.drop();
   await tables.drop();
   expect(said()).toEqual([buildSql(FILE, 'shown'), FILE_SUMMARY.sql, buildSql(SEGMENTS, 'shown'), dropSql(FILE.name)]);
+});
+
+test('the repository reads its table, and refuses before the query or after the answer once its file is not current', async () => {
+  let live = true;
+  const { said, tables } = engine();
+  const { repository } = await tables.build(HANDLE, SHOWN, () => live);
+  const range = { first: 0, limit: 1 };
+  expect((await repository.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'shown', text: 'ISA*00~' }]);
+  const asked = repository.segments(range);
+  live = false;
+  await expect(asked).rejects.toThrow(StaleError);
+  const before = said().length;
+  await expect(repository.segments(range)).rejects.toThrow(
+    'the segments were not read: the file was closed or its mask changed since this repository was handed out · read from the loaded file the viewer holds now',
+  );
+  expect(said().length).toBe(before);
 });

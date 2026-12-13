@@ -1,6 +1,6 @@
 // The `file` table: its one row, the summary every file has; a refusal of it fails the load.
+import type { FileSummary } from '../../ports/repository.ts';
 import { oneRow, readFile } from '../reads.ts';
-import type { FileSummary } from '../reads.ts';
 import { tableOf } from './table.ts';
 import type { Table } from './table.ts';
 

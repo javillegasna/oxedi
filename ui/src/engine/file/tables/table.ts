@@ -1,16 +1,20 @@
 // What one engine table of the loaded file is, as data: its fixed name, the read_835 table it is
 // built from, what a refusal of it means, and what it gives the file's repository once built.
 import type { Queries } from '../../ports/queries.ts';
-import type { MaskKind } from '../mask.ts';
-import type { Fact } from '../reads.ts';
+import type { Fact, MaskKind } from '../../ports/repository.ts';
 
 /** What a refusal of a table's build means: the load fails, or the table's count is unavailable. */
 export type Refused = 'fails-the-load' | 'unavailable';
 
-/** What a built table is opened with: its count from the build, and the queries that read it. */
+/** Throws a StaleError, saying `what` failed, once the repository's file closed or its mask changed. */
+export type Guard = (what: string) => void;
+
+/** What a built table is opened with: its count from the build, the queries, the mask and the guard. */
 export interface Opened {
   readonly count: Fact<number>;
   readonly queries: Queries;
+  readonly mask: MaskKind;
+  readonly guard: Guard;
 }
 
 /** One engine table: one module owns its name, its build, its count and its reads, as `T`. */

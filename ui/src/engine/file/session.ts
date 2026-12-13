@@ -8,10 +8,7 @@ import { Machine, releaseErrorOf } from '../machine/machine.ts';
 import { MaskKey } from './mask.ts';
 import type { Mask, MaskKind } from './mask.ts';
 import { reasonOf } from '../ports/queries.ts';
-import type { Queries } from '../ports/queries.ts';
-import { SqlFileTables } from './sql-tables.ts';
-import { readSegmentRows } from './tables/segments.ts';
-import type { SegmentRange, SegmentRow } from './tables/segments.ts';
+import type { FileTables } from '../ports/tables.ts';
 
 const errorOf = (error: unknown): Error =>
   error instanceof Error ? error : new FileError('the file was not loaded', reasonOf(error), 'reload the page, and report it when it persists');
@@ -31,9 +28,8 @@ const bytesOf = (file: Blob): Promise<Uint8Array> =>
 export class FileSession {
   readonly #key = MaskKey.random();
   readonly #files: FileRegistry;
-  readonly #queries: Queries;
+  readonly #tables: FileTables;
   readonly #releaseFailed: (error: Error) => void;
-  readonly #tables: SqlFileTables;
   readonly #machine: Machine<FilePhase, FileEvent, FileState, FileHandle>;
   // The tables have fixed names, so their work runs one step at a time, in the order it was asked.
   #serialized: Promise<unknown> = Promise.resolve();
@@ -42,10 +38,9 @@ export class FileSession {
    * `releaseFailed` receives, as an Error, what a release or a drop of the file's tables that failed
    * rejected with: the engine may still hold that data. Patient data starts as `mask` says: masked unless the host chooses shown.
    */
-  constructor(files: FileRegistry, queries: Queries, releaseFailed: (error: Error) => void, mask: MaskKind = 'masked') {
+  constructor(files: FileRegistry, tables: FileTables, releaseFailed: (error: Error) => void, mask: MaskKind = 'masked') {
     this.#files = files;
-    this.#queries = queries;
-    this.#tables = new SqlFileTables(queries);
+    this.#tables = tables;
     this.#releaseFailed = releaseFailed;
     const initial: Mask = mask === 'masked' ? { kind: 'masked', key: this.#key } : { kind: 'shown' };
     this.#machine = new Machine<FilePhase, FileEvent, FileState, FileHandle>(
@@ -96,13 +91,6 @@ export class FileSession {
     await dropped;
   }
 
-  /** Segments of the loaded file in `range`, read from its table under its mask; refused while no file is loaded. */
-  async segments(range: SegmentRange): Promise<readonly SegmentRow[]> {
-    const phase = this.#machine.phase;
-    if (phase.kind !== 'loaded') throw new FileError('the segments were not read', `the file is ${phase.kind}`, 'open a file and wait for it to load');
-    return readSegmentRows(this.#queries, phase.mask.kind, range);
-  }
-
   #serial<T>(work: () => Promise<T>): Promise<T> {
     const run = this.#serialized.then(work);
     this.#serialized = run.catch(() => undefined);
@@ -112,6 +100,12 @@ export class FileSession {
   // Runs after the loads asked before it; a drop that fails ends in the sink.
   #drop(): Promise<void> {
     return this.#serial(() => this.#tables.drop()).catch(this.#dropFailed);
+  }
+
+  // Whether the loaded phase is still the one of the load that holds `lease`.
+  #holds(lease: symbol): boolean {
+    const phase = this.#machine.phase;
+    return phase.kind === 'loaded' && phase.lease === lease;
   }
 
   readonly #dropFailed = (failure: unknown): void => this.#releaseFailed(releaseErrorOf(TABLES, failure));
@@ -130,7 +124,9 @@ export class FileSession {
   async #read(source: Source, mask: Mask): Promise<Reading> {
     const handle = source.kind === 'file' ? await this.#files.register(await bytesOf(source.file)) : source.handle;
     try {
-      return { handle, mask: mask.kind, facts: await this.#tables.build(handle, mask) };
+      const lease = Symbol('load');
+      const { facts, repository } = await this.#tables.build(handle, mask, () => this.#holds(lease));
+      return { handle, lease, file: Object.freeze({ facts, mask: mask.kind, repository }) };
     } catch (error) {
       await this.#tables.drop().catch(this.#dropFailed);
       await this.#files.release(handle).catch((failure: unknown) => this.#releaseFailed(releaseErrorOf(RELEASES, failure)));

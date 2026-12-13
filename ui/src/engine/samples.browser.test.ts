@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { DuckDbEngine, FileSession, engineUrls } from './host.ts';
+import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import type { FileState } from './index.ts';
 
 // Every payer sample, by its file name, as a URL the test server serves.
@@ -47,10 +47,10 @@ test('the samples folder holds payer samples', () => {
 
 test.each(SAMPLES)('%s loads, with the facts the engine reports for it', async (name, url) => {
   const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, engine, failed);
+  const file = new FileSession(engine, new SqlFileTables(engine), failed);
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
   await file.open(name, blob);
   const facts = await reported(new Uint8Array(await blob.arrayBuffer()));
-  expect(states.at(-1)).toEqual({ kind: 'loaded', name, size: blob.size, mask: 'masked', facts });
+  expect(states.at(-1)).toMatchObject({ kind: 'loaded', name, size: blob.size, mask: 'masked', file: { facts } });
 });

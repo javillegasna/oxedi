@@ -3,7 +3,7 @@ import findingsUrl from '../../../crates/oxedi_core/tests/fixtures/masked_findin
 import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import claimsUrl from '../../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?url';
 import { MaskKey } from './file/mask.ts';
-import { DuckDbEngine, FileSession, engineUrls } from './host.ts';
+import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import type { FileHandle, FileRegistry, FileState } from './index.ts';
 import { FILE, buildSql } from './file/index.ts';
 
@@ -28,7 +28,7 @@ function session() {
     },
     release: (handle) => engine.release(handle),
   };
-  const file = new FileSession(files, engine, failed);
+  const file = new FileSession(files, new SqlFileTables(engine), failed);
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
   return { file, made, last: () => states.at(-1) };
@@ -51,9 +51,9 @@ test('a fixture loads with its summary and counts, the same masked and shown, fr
     segments: { kind: 'read', value: 63 },
     diagnostics: { kind: 'read', value: 0 },
   };
-  expect(last()).toEqual({ kind: 'loaded', name: 'balanced.835', size: 1597, mask: 'masked', facts });
+  expect(last()).toMatchObject({ kind: 'loaded', name: 'balanced.835', size: 1597, mask: 'masked', file: { facts, mask: 'masked' } });
   await file.unmask();
-  expect(last()).toEqual({ kind: 'loaded', name: 'balanced.835', size: 1597, mask: 'shown', facts });
+  expect(last()).toMatchObject({ kind: 'loaded', name: 'balanced.835', size: 1597, mask: 'shown', file: { facts, mask: 'shown' } });
   expect(made).toHaveLength(1);
 });
 
@@ -73,10 +73,11 @@ test("a mask key hides the diagnostics' data and the raw bytes, and leaves the c
 
   const { file, last } = session();
   await file.open('findings.835', await blobOf(findingsUrl));
-  const loaded = last();
+  const factsOf = (state = last()) => (state?.kind === 'loaded' ? state.file.facts : expect.unreachable(`not loaded: ${JSON.stringify(state)}`));
+  const maskedFacts = factsOf();
   await file.unmask();
-  expect(last()).toEqual({ ...loaded, mask: 'shown' });
-  expect(loaded).toMatchObject({ facts: { diagnostics: { kind: 'read', value: 5 }, summary: { bytes: 1855 } } });
+  expect([last()?.mask, factsOf()]).toEqual(['shown', maskedFacts]);
+  expect(maskedFacts).toMatchObject({ diagnostics: { kind: 'read', value: 5 }, summary: { bytes: 1855 } });
 });
 
 test("bytes that are not X12 fail with the engine's own message, and their handle is released", async () => {
@@ -106,8 +107,8 @@ test('an 837P loads with its summary and segment count, and its diagnostics unav
   const { file, made, last } = session();
   await file.open('claims.837', await blobOf(claimsUrl));
   const loaded = last();
-  expect(loaded).toMatchObject({ kind: 'loaded', facts: { summary: { specVersion: '5010', transactionSet: '837', bytes: 1174 } } });
-  const facts = loaded?.kind === 'loaded' ? loaded.facts : expect.unreachable(`not loaded: ${JSON.stringify(loaded)}`);
+  expect(loaded).toMatchObject({ kind: 'loaded', file: { facts: { summary: { specVersion: '5010', transactionSet: '837', bytes: 1174 } } } });
+  const facts = loaded?.kind === 'loaded' ? loaded.file.facts : expect.unreachable(`not loaded: ${JSON.stringify(loaded)}`);
   expect(facts.segments).toEqual({ kind: 'read', value: expect.any(Number) });
   expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_835: /) });
   expect(facts.diagnostics).toHaveProperty('reason', expect.stringContaining(String(made[0])));

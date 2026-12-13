@@ -41,7 +41,7 @@ function fileView(file: FileState, ready: boolean): View {
     case 'loading':
       return { kind: ready ? 'loading' : 'starting', name: file.name, size: file.size };
     case 'loaded':
-      return { kind: 'loaded', name: file.name, size: file.size, mask: file.mask, facts: file.facts };
+      return { kind: 'loaded', name: file.name, size: file.size, mask: file.mask, facts: file.file.facts };
     case 'failed':
       return { kind: 'failed', where: 'file', message: file.message };
   }

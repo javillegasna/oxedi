@@ -9,6 +9,8 @@ import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
+import { SqlFileTables } from './sql-tables.ts';
+import type { LoadedFile } from '../ports/repository.ts';
 
 const SUMMARY: Rows = {
   columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
@@ -43,10 +45,14 @@ function session(files = new FixedFiles(), built = true, dropped = true) {
   const fixed = new FixedQueries(answers);
   const queries = { run: (sql: string, params: readonly SqlValue[]) => (ran.push(said(sql, params)), fixed.run(sql, params)) };
   const failures: Error[] = [];
-  const file = new FileSession(files, queries, (error) => failures.push(error));
+  const file = new FileSession(files, new SqlFileTables(queries), (error) => failures.push(error));
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
-  return { file, files, ran, states, failures, kinds: () => states.map((state) => `${state.kind}:${state.mask}`) };
+  const loaded = (): LoadedFile => {
+    const last = states.at(-1);
+    return last?.kind === 'loaded' ? last.file : expect.unreachable(`not loaded: ${JSON.stringify(last)}`);
+  };
+  return { file, files, ran, states, failures, loaded, kinds: () => states.map((state) => `${state.kind}:${state.mask}`) };
 }
 
 const DROPS = ['DROP oxedi_file 0', 'DROP oxedi_segments 0', 'DROP oxedi_diagnostics 0'];
@@ -56,7 +62,7 @@ test('a file builds its tables masked, builds them again from its handle when th
   const { file, files, ran, states, failures, kinds } = session();
   await file.open('a.835', BYTES);
   const read = (value: number) => ({ kind: 'read', value });
-  expect(states.at(-1)).toMatchObject({ kind: 'loaded', name: 'a.835', size: 3, facts: { segments: read(1), diagnostics: read(1) } });
+  expect(states.at(-1)).toMatchObject({ kind: 'loaded', name: 'a.835', size: 3, file: { mask: 'masked', facts: { segments: read(1), diagnostics: read(1) } } });
   await file.unmask();
   expect(files.held()).toEqual(['fixed-1.x12']);
   await file.close();
@@ -139,12 +145,33 @@ test('a release that rejects with something other than an Error reaches the sink
   ]);
 });
 
-test('the segments are read from the loaded file with its mask, and refused while none is loaded', async () => {
-  const { file } = session();
+test('the loaded file reads under its mask, and its repository refuses once the mask changed or the file closed', async () => {
+  const { file, loaded } = session();
   const range = { first: 0, limit: 1 };
-  await expect(file.segments(range)).rejects.toThrow('the segments were not read: the file is empty · open a file and wait for it to load');
   await file.open('a.835', BYTES);
-  expect((await file.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'hidden' }]);
+  const masked = loaded();
+  expect((await masked.repository.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'hidden' }]);
   await file.unmask();
-  expect((await file.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'shown', text: 'ISA*00~' }]);
+  const shown = loaded();
+  expect((await shown.repository.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'shown', text: 'ISA*00~' }]);
+  const stale = 'the segments were not read: the file was closed or its mask changed since this repository was handed out';
+  await expect(masked.repository.segments(range)).rejects.toThrow(stale);
+  const asked = shown.repository.segments(range);
+  await file.close();
+  await expect(asked).rejects.toThrow(stale);
+});
+
+test('the loaded file is one object for its load: a stale landing, a no-op event or a new subscriber gets the same one', async () => {
+  const { file, loaded, kinds } = session();
+  const first = file.open('a.835', BYTES);
+  await file.open('b.835', BYTES);
+  await first;
+  await settle();
+  const held = loaded();
+  await file.cancel();
+  await file.confirm();
+  const later: FileState[] = [];
+  file.subscribe((state) => later.push(state));
+  expect(kinds()).toEqual(['empty:masked', 'loading:masked', 'loading:masked', 'loaded:masked']);
+  expect(later.map((state) => state.kind === 'loaded' && state.file === held)).toEqual([true]);
 });

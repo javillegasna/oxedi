@@ -1,30 +1,10 @@
 // The `segments` table: every piece of the file in file order, read a range at a time with the first
 // segment and the limit bound, and a decoder that reads every row or refuses its shape.
 import type { Queries, Rows } from '../../ports/queries.ts';
-import type { MaskKind } from '../mask.ts';
+import type { Fact, MaskKind, SegmentId, SegmentRange, SegmentRow, SegmentText } from '../../ports/repository.ts';
 import { RowReader } from '../reads.ts';
-import type { Fact } from '../reads.ts';
 import { tableOf } from './table.ts';
 import type { Table } from './table.ts';
-
-/** A segment's identifier, or none for a piece without one, such as a line break alone at the end. */
-export type SegmentId = { readonly kind: 'named'; readonly id: string } | { readonly kind: 'unnamed' };
-
-/** A segment's text for display, or hidden: a masked read never carries the original bytes. */
-export type SegmentText = { readonly kind: 'shown'; readonly text: string } | { readonly kind: 'hidden' };
-
-export interface SegmentRow {
-  /** 0-based, as the engine's `segments.segment`. */
-  readonly segment: number;
-  readonly id: SegmentId;
-  readonly text: SegmentText;
-}
-
-/** Segments from `first` (0-based), at most `limit` of them. */
-export interface SegmentRange {
-  readonly first: number;
-  readonly limit: number;
-}
 
 const NAME = 'segment rows';
 const TABLE = 'oxedi_segments';
@@ -75,9 +55,24 @@ export async function readSegmentRows(queries: Queries, mask: MaskKind, { first,
   return decodeSegmentRows(await queries.run(SEGMENT_ROWS_SQL, [first, limit]), mask);
 }
 
-export const SEGMENTS: Table<Fact<number>> = {
+/** What the segments table gives the repository: its count, and its rows a range at a time. */
+export interface SegmentsTable {
+  readonly count: Fact<number>;
+  readonly rows: (range: SegmentRange) => Promise<readonly SegmentRow[]>;
+}
+
+// The guard runs before the query and after its answer, so rows of a table built since are never returned.
+export const SEGMENTS: Table<SegmentsTable> = {
   name: TABLE,
   from: 'segments',
   refused: 'unavailable',
-  open: async ({ count }) => count,
+  open: async ({ count, queries, mask, guard }) => ({
+    count,
+    rows: async (range) => {
+      guard('the segments were not read');
+      const rows = await readSegmentRows(queries, mask, range);
+      guard('the segments were not read');
+      return rows;
+    },
+  }),
 };

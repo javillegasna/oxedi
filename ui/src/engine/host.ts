@@ -3,4 +3,4 @@
 export { CellError, DuckDbEngine, EngineBaseError, EngineBootError, engineUrls } from './duckdb/index.ts';
 export type { EngineBaseProblem, EngineUrls } from './duckdb/index.ts';
 export type { BootStage, EngineState } from './ports/index.ts';
-export { FileSession, LARGE_FILE_BYTES } from './file/index.ts';
+export { FileSession, LARGE_FILE_BYTES, SqlFileTables } from './file/index.ts';

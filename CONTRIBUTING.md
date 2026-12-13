@@ -492,7 +492,7 @@ The engine the viewer queries lives in `ui/src/engine/`, one folder per role, ea
 
 | Folder | Holds | May use |
 |---|---|---|
-| `ports/` | the `Queries` and `FileRegistry` contracts | nothing |
+| `ports/` | the `Queries`, `FileRegistry` and `FileTables` contracts, and the `FileRepository` a loaded file is read through, with its types | nothing |
 | `machine/` | the generic runner of state machines | nothing |
 | `duckdb/` | the DuckDB-WASM adapter, its boot and lifecycle; the only importer of `@duckdb/duckdb-wasm` and `apache-arrow` | ports, machine |
 | `memory/` | the in-memory adapters for tests and stories | ports |

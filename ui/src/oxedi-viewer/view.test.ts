@@ -19,7 +19,7 @@ const FILE: Record<FileState['kind'], FileState> = {
   empty: { kind: 'empty', mask: 'masked' },
   'too-large': { ...named, kind: 'too-large' },
   loading: { ...named, kind: 'loading' },
-  loaded: { ...named, kind: 'loaded', facts: FACTS },
+  loaded: { ...named, kind: 'loaded', file: { facts: FACTS, mask: 'masked', repository: { segments: async () => [] } } },
   failed: { kind: 'failed', mask: 'masked', message: 'not X12' },
 };
 const ENGINES = Object.keys(ENGINE) as EngineState['kind'][];

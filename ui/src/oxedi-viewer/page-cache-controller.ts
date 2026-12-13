@@ -7,7 +7,7 @@ import type { PageCache, PageEvent } from './page-cache.ts';
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** Reads a range of the loaded file's segments, as FileSession.segments does. */
+/** Reads a range of the loaded file's segments, as its repository does. */
 export type ReadSegments = (range: SegmentRange) => Promise<readonly SegmentRow[]>;
 
 export class PageCacheController {

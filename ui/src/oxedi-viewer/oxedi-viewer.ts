@@ -3,11 +3,12 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import tokens from '../tokens.css?inline';
 import styles from './oxedi-viewer.css?inline';
 import { oneOf } from '../components/checks.ts';
-import { FileSession } from '../engine/host.ts';
+import { FileSession, SqlFileTables } from '../engine/host.ts';
 import type { EngineUrls } from '../engine/host.ts';
 import { baseOf } from './base.ts';
 import { duckDbPorts } from './duckdb-ports.ts';
-import type { MaskKind } from '../engine/index.ts';
+import { FileError } from '../engine/index.ts';
+import type { FileRepository, MaskKind } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
 import { FIRST_TAB, tabIdOf } from './frame-data.ts';
 import type { TabId } from './frame-data.ts';
@@ -67,10 +68,10 @@ export class OxediViewer extends LitElement {
   makePorts: MakePorts = duckDbPorts;
 
   readonly #engine = new DeferredEngine(() => this.#ports());
-  readonly #session = new FileSession(this.#engine, this.#engine, (error) => this.#engineFailed(error));
+  readonly #session = new FileSession(this.#engine, new SqlFileTables(this.#engine), (error) => this.#engineFailed(error));
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
-  readonly #pages = new PageCacheController(this, (range) => this.#session.segments(range));
+  readonly #pages = new PageCacheController(this, (range) => this.#repository().segments(range));
   #announced: View = { kind: 'empty' };
   #tab: TabId = FIRST_TAB;
   #veil: 'hidden' | 'shown' = 'hidden';
@@ -172,6 +173,12 @@ export class OxediViewer extends LitElement {
 
   #view(): View {
     return viewOf(baseOf(this.getAttribute('engine-base'), location.href), this.#engineState.state, this.#fileState.state);
+  }
+
+  #repository(): FileRepository {
+    const file = this.#fileState.state;
+    if (file.kind !== 'loaded') throw new FileError('the segments were not read', `the file is ${file.kind}`, 'open a file and wait for it to load');
+    return file.file.repository;
   }
 
   #urls(): EngineUrls {

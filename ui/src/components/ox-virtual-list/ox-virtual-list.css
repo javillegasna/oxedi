@@ -17,7 +17,7 @@
   position: relative;
   min-width: 100%;
 }
-::slotted([role='option']) {
+::slotted([data-index]) {
   position: absolute;
   right: 0;
   left: 0;
@@ -27,21 +27,21 @@
   overflow: hidden;
   cursor: default;
 }
-::slotted([role='option']:hover) {
+::slotted([data-index]:hover) {
   background: var(--ox-surface);
 }
-::slotted([role='option'][aria-selected='true']) {
+::slotted([data-index][aria-selected='true']) {
   background: var(--ox-adjusted-bg);
   box-shadow: inset 2px 0 var(--ox-accent);
 }
-::slotted([role='option']:focus-visible) {
+::slotted([data-index]:focus-visible) {
   outline: 2px solid var(--ox-focus-ring);
   outline-offset: -2px;
 }
 
 /* Under forced colours the selected row keeps its own fill. */
 @media (forced-colors: active) {
-  ::slotted([role='option'][aria-selected='true']) {
+  ::slotted([data-index][aria-selected='true']) {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

@@ -3,7 +3,7 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import styles from './ox-virtual-list.css?inline';
-import { MissingInput } from '../checks.ts';
+import { MissingInput, oneOf } from '../checks.ts';
 import { renderedOf, revealOffset, windowOf } from './window.ts';
 import type { Range } from './window.ts';
 
@@ -17,6 +17,20 @@ export interface OxRangeChangeDetail {
   readonly last: number;
 }
 
+/** What the list is to assistive technology: a listbox of options, or a tree of items. */
+export const SEMANTICS = ['listbox', 'tree'] as const;
+export type ListSemantics = (typeof SEMANTICS)[number];
+
+/** A tree row's place, which the owner gives: its 1-based level, its 1-based position among its siblings, their number, and whether it opens. */
+export interface TreeItem {
+  readonly level: number;
+  readonly position: number;
+  readonly siblings: number;
+  readonly expanded: 'leaf' | 'open' | 'closed';
+}
+
+const LEAF: TreeItem = { level: 1, position: 1, siblings: 1, expanded: 'leaf' };
+
 export interface OxRowSelectDetail {
   /** 0-based. */
   readonly index: number;
@@ -25,9 +39,10 @@ export interface OxRowSelectDetail {
 const OVERSCAN = 6;
 
 /**
- * A long single-select list whose rows are drawn only while near the viewport, as an APG listbox.
+ * A long single-select list whose rows are drawn only while near the viewport, as an APG listbox,
+ * or as an APG tree whose rows' places the owner gives.
  *
- * @slot - The drawn rows, which the list writes as its own children (each a `role="option"` element), so the owner's styles reach their content.
+ * @slot - The drawn rows, which the list writes as its own children (each a `role="option"` or `role="treeitem"` element), so the owner's styles reach their content.
  * @csspart viewport - The scrolling box, which the host's height sizes.
  * @fires oxedi-range-change - The rows drawn changed; `detail` holds the first and last index, so the owner can load them.
  * @fires oxedi-row-select - The user chose a row by pointer or keyboard; `detail.index` is its index.
@@ -39,6 +54,8 @@ export class OxVirtualList extends LitElement {
     label: {},
     selected: { attribute: false },
     renderRow: { attribute: false },
+    semantics: { reflect: true },
+    treeItem: { attribute: false },
     offset: { state: true },
     viewport: { state: true },
     focused: { state: true },
@@ -56,6 +73,10 @@ export class OxVirtualList extends LitElement {
   declare selected: ListSelection;
   /** The content of the row at an index. */
   declare renderRow: (index: number) => TemplateResult;
+  /** `listbox` by default; any other value than these becomes `'listbox'`. */
+  declare semantics: ListSemantics;
+  /** In a tree, the place of the row at an index; the keys other than the list's own are the owner's. */
+  declare treeItem: (index: number) => TreeItem;
   private declare offset: number;
   private declare viewport: number;
   private declare focused: number;
@@ -73,6 +94,8 @@ export class OxVirtualList extends LitElement {
     this.label = '';
     this.selected = { kind: 'none' };
     this.renderRow = () => html``;
+    this.semantics = 'listbox';
+    this.treeItem = () => LEAF;
     this.offset = 0;
     this.viewport = 0;
     this.focused = 0;
@@ -91,6 +114,7 @@ export class OxVirtualList extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (!(Number.isSafeInteger(this.count) && this.count >= 0)) this.count = 0;
+    this.semantics = oneOf(this.semantics, SEMANTICS, 'listbox');
     this.focused = Math.min(this.focused, Math.max(this.count - 1, 0));
     if (changed.has('selected') && this.selected.kind === 'row') this.reveal(this.selected.index, false);
   }
@@ -106,7 +130,7 @@ export class OxVirtualList extends LitElement {
 
   // The rows are the host's children, slotted here, so the owner styles their content.
   override render(): TemplateResult {
-    return html`<div part="viewport" role="listbox" aria-label=${this.label || nothing} @scroll=${this.scrolled} @keydown=${this.keyed} @click=${this.clicked}>
+    return html`<div part="viewport" role=${this.semantics} aria-label=${this.label || nothing} @scroll=${this.scrolled} @keydown=${this.keyed} @click=${this.clicked}>
       <div class="rows" style=${styleMap({ height: `${this.count * this.rowHeight}px` })}><slot></slot></div>
     </div>`;
   }
@@ -114,8 +138,23 @@ export class OxVirtualList extends LitElement {
   private row(index: number): TemplateResult {
     const selected = this.selected.kind === 'row' && this.selected.index === index;
     const place = styleMap({ top: `${index * this.rowHeight}px`, height: `${this.rowHeight}px` });
-    return html`<div role="option" data-index=${index} style=${place} aria-setsize=${this.count} aria-posinset=${index + 1}
+    const item = this.semantics === 'tree' ? this.treeItem(index) : { ...LEAF, level: Number.NaN, position: index + 1, siblings: this.count };
+    return html`<div role=${this.semantics === 'tree' ? 'treeitem' : 'option'} data-index=${index} style=${place}
+      aria-level=${Number.isNaN(item.level) ? nothing : item.level} aria-setsize=${item.siblings} aria-posinset=${item.position}
+      aria-expanded=${item.expanded === 'leaf' ? nothing : String(item.expanded === 'open')}
       aria-selected=${String(selected)} tabindex=${index === this.focused ? 0 : -1}>${this.renderRow(index)}</div>`;
+  }
+
+  /** Moves the focus to the row at `index`, scrolled into view, without selecting it. */
+  focusRow(index: number): void {
+    if (this.count === 0) return;
+    this.focused = Math.min(Math.max(Math.trunc(index), 0), this.count - 1);
+    this.reveal(this.focused, true);
+    this.focusLater();
+  }
+
+  private focusLater(): void {
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>(`:scope > [data-index="${this.focused}"]`)?.focus());
   }
 
   private box(): HTMLElement | undefined {
@@ -128,7 +167,7 @@ export class OxVirtualList extends LitElement {
   };
 
   private readonly clicked = (event: Event): void => {
-    const row = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
+    const row = event.target instanceof Element ? event.target.closest('[data-index]') : null;
     const index = Number(row?.getAttribute('data-index'));
     if (row !== null && Number.isSafeInteger(index)) this.choose(index);
   };
@@ -139,7 +178,7 @@ export class OxVirtualList extends LitElement {
     if (step === undefined || this.count === 0) return;
     event.preventDefault();
     this.choose(Math.min(Math.max(step(this.focused, page, this.count), 0), this.count - 1));
-    void this.updateComplete.then(() => this.querySelector<HTMLElement>(`:scope > [data-index="${this.focused}"]`)?.focus());
+    this.focusLater();
   };
 
   private choose(index: number): void {

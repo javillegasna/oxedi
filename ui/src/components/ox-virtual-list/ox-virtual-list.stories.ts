@@ -109,3 +109,52 @@ export const MissingLabel: StoryObj = {
       await expect(errors).toHaveBeenCalledTimes(1);
     }),
 };
+
+// As a tree, the rows are items whose level, place among siblings and openness the owner gives;
+// the owner handles Left and Right, here by moving the focus to a row's parent.
+const TREE = [
+  { level: 1, position: 1, siblings: 1, expanded: 'open' },
+  { level: 2, position: 1, siblings: 2, expanded: 'leaf' },
+  { level: 2, position: 2, siblings: 2, expanded: 'closed' },
+] as const;
+const PARENTS = [0, 0, 0];
+
+export const Tree: StoryObj = {
+  parameters: { themes: 'both' },
+  render: () =>
+    html`<ox-virtual-list
+      style="height: 210px"
+      label="Outline"
+      semantics="tree"
+      .count=${TREE.length}
+      row-height="21"
+      .treeItem=${(index: number) => TREE[index] ?? TREE[0]}
+      .renderRow=${(index: number) => html`<span style="padding-left: calc(${TREE[index]?.level ?? 1} * var(--ox-space-3))">Item ${index}</span>`}
+      @keydown=${(event: KeyboardEvent) => {
+        const host = event.currentTarget;
+        if (event.key !== 'ArrowLeft' || !(host instanceof HTMLElement) || host.localName !== 'ox-virtual-list') return;
+        const focused = Number(document.activeElement?.getAttribute('data-index'));
+        host.dispatchEvent(new CustomEvent('story-parent', { detail: PARENTS[focused] ?? 0 }));
+      }}
+    ></ox-virtual-list>`,
+  play: async ({ canvasElement }) => {
+    await expectThemes(canvasElement, ['light', 'dark']);
+    const host = await rendered(canvasElement, 'ox-virtual-list');
+    host.addEventListener('story-parent', (event) => host.focusRow(event instanceof CustomEvent ? Number(event.detail) : 0));
+    const items = () => [...host.querySelectorAll(':scope > [role="treeitem"]')];
+    await waitFor(() => expect(items()).toHaveLength(3));
+    await expect(part(host, 'viewport', HTMLElement).getAttribute('role')).toBe('tree');
+    const attributes = (item: Element | undefined) => ['aria-level', 'aria-posinset', 'aria-setsize', 'aria-expanded'].map((name) => item?.getAttribute(name) ?? null);
+    await expect(items().map(attributes)).toEqual([
+      ['1', '1', '1', 'true'],
+      ['2', '1', '2', null],
+      ['2', '2', '2', 'false'],
+    ]);
+    const seen = chosen(host);
+    await userEvent.click(items()[1] ?? host);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(seen).toEqual([1, 2]);
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-index')).toBe('0'));
+  },
+};

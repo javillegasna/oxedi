@@ -1,6 +1,7 @@
 use oxedi_core::api::DelimiterChoice;
 
-use super::{Shape, c_message, guarded, panic_message, table_name};
+use super::shape::table_name;
+use super::{Shape, c_message, guarded, panic_message};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
 use crate::options::{Options, SpecOption, TableChoice, VersionOption};

@@ -2,7 +2,7 @@
 // data it was given, and its repository reads that data, refusing once its file is not current.
 import type { FileHandle } from '../ports/files.ts';
 import { guardOf } from '../ports/repository.ts';
-import type { FileFacts, FileRepository, MaskKind, SegmentRange, SegmentRow } from '../ports/repository.ts';
+import type { FileFacts, FileRepository, LoadedFile, MaskKind, SegmentRange, SegmentRow } from '../ports/repository.ts';
 import type { Built, FileTables, Mask } from '../ports/tables.ts';
 
 /** The segments of a range as the file holds them, shown; a masked repository hides their text. */
@@ -29,6 +29,10 @@ function repositoryOf(segments: SegmentsOf, mask: MaskKind, live: () => boolean)
     },
   };
 }
+
+/** A loaded file over `file`'s data under `mask`, for a view's tests and stories; it is always current. */
+export const loadedFileOf = ({ facts, segments }: Extract<FixedFile, { readonly kind: 'file' }>, mask: MaskKind): LoadedFile =>
+  Object.freeze({ facts, mask, repository: repositoryOf(segments, mask, () => true) });
 
 /** Answers each build with what `reply` gives at that moment; `calls` keeps every build and drop. */
 export class FixedTables implements FileTables {

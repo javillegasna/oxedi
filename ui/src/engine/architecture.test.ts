@@ -22,7 +22,8 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   'part/intake': { uses: ['components', 'index', 'viewer-data'], tests: [] },
   'part/question': { uses: ['components'], tests: [] },
   'part/drop-veil': { uses: [], tests: [] },
-  'view/text': { uses: ['components', 'index', 'viewer-data'], tests: [] },
+  // A view's stories read the story helpers and files of .storybook/ (`other`).
+  'view/text': { uses: ['components', 'index', 'viewer-data'], tests: ['other'] },
   views: { uses: ['viewer-data', 'view/text'], tests: ['index'] },
   'part/frame': {
     uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar', 'views'],

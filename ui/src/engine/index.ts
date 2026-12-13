@@ -5,5 +5,5 @@ export { FileError, StaleError } from './ports/index.ts';
 export type { BootStage, Built, EngineLifecycle, EngineState, FileHandle, FileRegistry, FileTables, Mask, MaskSecret } from './ports/index.ts';
 export type { Fact, FileFacts, FileRepository, FileSummary, LoadedFile, MaskKind, SegmentId, SegmentRange, SegmentRow, SegmentText } from './ports/index.ts';
 export type { FileState } from './file/index.ts';
-export { FixedFiles, FixedLifecycle, FixedTables } from './memory/index.ts';
+export { FixedFiles, FixedLifecycle, FixedTables, loadedFileOf } from './memory/index.ts';
 export type { BootOutcome, FixedFile, SegmentsOf } from './memory/index.ts';

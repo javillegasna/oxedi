@@ -496,8 +496,10 @@ what a part may import, never the host element, a part or another view. The fram
 per row of `views/index.ts` and knows the data of no view: a row is the view's id, label, the
 count its tab derives from the facts, whether the side panel shows, and how its element renders
 for the loaded file and the selection; a view not built yet is a row made by `notBuilt` with its
-one sentence. Adding a view is its folder and one row. The architecture test's table has a row
-per part and per view.
+one sentence. Adding a view is its folder and one row. A view's stories render its element over
+`loadedFileOf` (the in-memory repository) and the canned files of `.storybook/files.ts`; the
+viewer's stories keep the element's own states. The architecture test's table has a row per part
+and per view.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
@@ -555,7 +557,8 @@ in-memory adapters for tests and stories; no SQL constant or build function leav
 element's `makePorts` seam gives `{ files, lifecycle, tables }` and defaults to `duckDbPorts`
 (`ui/src/oxedi-viewer/duckdb-ports.ts`), which builds the `DuckDbEngine` and the SQL tables over it
 from `host.ts`; the stories give `FixedTables`, which answers each build with the facts and
-segments they hold. The host page names one same-origin folder, `engine-base`, and serves under
+segments they hold. Only the host element's root files reach the SQL implementation, through
+`host.ts`; views and parts read a loaded file only through its `FileRepository`. The host page names one same-origin folder, `engine-base`, and serves under
 it, exactly:
 
 | Path under `engine-base` | File |

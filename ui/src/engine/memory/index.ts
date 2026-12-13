@@ -3,5 +3,5 @@ export { FixedFiles, FixedQueries } from './fixed.ts';
 export type { Answer } from './fixed.ts';
 export { FixedLifecycle } from './lifecycle.ts';
 export type { BootOutcome } from './lifecycle.ts';
-export { FixedTables } from './tables.ts';
+export { FixedTables, loadedFileOf } from './tables.ts';
 export type { FixedFile, SegmentsOf } from './tables.ts';

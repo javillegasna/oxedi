@@ -3,8 +3,8 @@ import { html } from 'lit';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
 import { FixedFiles, FixedLifecycle, FixedTables } from '../engine/index.ts';
-import type { BootOutcome, EngineState, Fact, FileFacts, FixedFile, MaskKind, SegmentId, SegmentsOf } from '../engine/index.ts';
-import fixture from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
+import type { BootOutcome, EngineState, FixedFile, MaskKind } from '../engine/index.ts';
+import { AN_835 as AN_835_FILE, THIRTY_THOUSAND, factsOf, failing, refused } from '../../.storybook/files.ts';
 import { OxediViewer } from './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail, MakePorts } from './oxedi-viewer.ts';
 import { MISSING_BASE } from './view.ts';
@@ -18,41 +18,10 @@ const meta: Meta = {
 export default meta;
 
 const READY: Promise<BootOutcome> = Promise.resolve({ kind: 'ready', version: 'memory' });
-const read = (value: number): Fact<number> => ({ kind: 'read', value });
-// What the engine reports of a file, from its transaction set, its sizes and its diagnostics.
-const factsOf = (set: string, segments: number, bytes: number, pieces: number, diagnostics: Fact<number>): FileFacts => ({
-  summary: { specVersion: '5010', transactionSet: set, segments, bytes, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: '^' },
-  segments: read(pieces),
-  diagnostics,
-});
-// The refusals read_835 gives, naming the handle the in-memory registry makes.
+// The refusals read_835 gives for a file that is not X12 and for an 837P's diagnostics.
 const NOT_X12 = ' is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])';
 const NOT_THIS_SET =
   ': segment #2 ST01 holds "837", not a code the spec reads there ("835"), and the file declares no version the spec covers at GS08 ("005010X221A1"): it is another transaction set or guide than the spec reads; read it with a spec of its own, or leave it out of the paths';
-const refused = (what: string): string => `Invalid Input Error: read_835: "fixed-1.x12"${what}`;
-const failing =
-  (what: string): SegmentsOf =>
-  () => {
-    throw new Error(refused(what));
-  };
-
-// The pieces of balanced_5010_sample.txt as the engine cuts them: each line break opens the next.
-const PIECES = fixture.match(/\n?[^~]*~|\n+$/g) ?? [];
-const fromFixture = (index: number): string => PIECES[index] ?? '';
-const synthetic = (index: number): string => `ROW*${index}~`;
-const idOf = (piece: string): SegmentId => {
-  const id = /^\n?([^*~\n]+)\*/.exec(piece)?.[1];
-  return id === undefined ? { kind: 'unnamed' } : { kind: 'named', id };
-};
-
-// The rows of a range, built only for that range; a masked repository hides their text.
-const segmentRows =
-  (piece: (index: number) => string, total: number): SegmentsOf =>
-  ({ first, limit }) =>
-    Array.from({ length: Math.max(Math.min(limit, total - first), 0) }, (_, at) => {
-      const segment = first + at;
-      return { segment, id: idOf(piece(segment)), text: { kind: 'shown', text: piece(segment).replace(/^\n+/, '') } };
-    });
 
 /** A canned file: its name, bytes of its size, and what the engine builds of it. */
 interface Canned {
@@ -67,7 +36,7 @@ const CANNED = {
   'an 835': {
     name: 'balanced_5010_sample.txt',
     file: new Blob([new Uint8Array(1597)]),
-    built: { kind: 'file', facts: factsOf('835', 62, 1597, 63, read(0)), segments: segmentRows(fromFixture, 63) },
+    built: AN_835_FILE,
   },
   'an 837P': {
     name: 'patient_claims.837',
@@ -75,17 +44,7 @@ const CANNED = {
     built: { kind: 'file', facts: factsOf('837', 46, 1174, 47, { kind: 'unavailable', reason: refused(NOT_THIS_SET) }), segments: failing(NOT_THIS_SET) },
   },
   'not X12': { name: 'notes.txt', file: new Blob(['hello, this is not an X12 file']), built: { kind: 'refused', reason: refused(NOT_X12) } },
-  // A made-up file of 30,000 segments, for the Text view at size, and the 835 whose pages fail.
-  'thirty thousand': {
-    name: 'thirty-thousand.txt',
-    file: new Blob([new Uint8Array(300_000)]),
-    built: { kind: 'file', facts: factsOf('835', 30_000, 300_000, 30_000, read(0)), segments: segmentRows(synthetic, 30_000) },
-  },
-  'pages fail': {
-    name: 'balanced_5010_sample.txt',
-    file: new Blob([new Uint8Array(1597)]),
-    built: { kind: 'file', facts: factsOf('835', 62, 1597, 63, read(0)), segments: failing(' could not be read again') },
-  },
+  'thirty thousand': { name: 'thirty-thousand.txt', file: new Blob([new Uint8Array(300_000)]), built: THIRTY_THOUSAND },
   slow: { name: 'balanced_5010_sample.txt', file: new Blob([new Uint8Array(1597)]), built: { kind: 'never' } },
 } satisfies Record<string, Canned>;
 type Memory = keyof typeof CANNED;
@@ -323,32 +282,6 @@ export const TextOfASmallFile: StoryObj = {
   },
 };
 
-// Masked, a line keeps its number and identifier, says its text is hidden, and stays selectable.
-export const TextMasked: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const first = await textOf(canvasElement, 'an 835', 'masked');
-    await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ISA text hidden while masked'));
-    await expect(textList(first)?.textContent).not.toContain('ACMEPAYER');
-    await userEvent.click(textRows(first)[2] ?? first);
-    await showing(first, 'segment 2');
-  },
-};
-
-// 30,000 segments draw only the lines near the viewport, and read the page that holds the end.
-export const TextOfThirtyThousandSegments: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const first = await textOf(canvasElement, 'thirty thousand', 'shown');
-    await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ROW*0~'));
-    await expect(textRows(first).length).toBeLessThan(80);
-    const list = textList(first);
-    list?.shadowRoot?.querySelector('[part="viewport"]')?.scrollTo({ top: 21 * 30_000 });
-    await waitFor(() => expect(lineText(textRows(first).at(-1))).toBe('29999 ROW*29999~'));
-  },
-};
-
-// A page the engine does not read shows its lines as not read, with the reason.
 // At a height the page gives the element, the list still draws only the lines near its viewport.
 export const TextAtAPageGivenHeight: StoryObj = {
   render: () => html`<oxedi-viewer engine-base="/engine/" style="height: 300px"></oxedi-viewer>`,
@@ -389,14 +322,6 @@ export const TextFileReplaced: StoryObj = {
     opened = 'thirty thousand';
     await first.open(CANNED[opened].file, CANNED[opened].name);
     await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ROW*0~'));
-  },
-};
-
-export const TextPageFails: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const first = await textOf(canvasElement, 'pages fail', 'shown');
-    await waitFor(() => expect(lineText(textRows(first)[0])).toMatch(/^0 This part of the file was not read: Invalid Input Error: read_835: "fixed-1.x12" could not be read again/));
   },
 };
 

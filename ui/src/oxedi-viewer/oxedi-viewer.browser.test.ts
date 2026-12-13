@@ -34,3 +34,12 @@ test('an engine-base that serves no engine shows the card and fires oxedi-error'
   await expect.poll(() => texts('ox-alert')).toEqual([expect.stringContaining(card)]);
   expect(errors).toEqual([{ where: 'engine', message: expect.stringContaining("the engine's worker did not load") }]);
 });
+
+test('the embedded sample opens through the intake and loads on the real engine', async () => {
+  const { viewer, loaded, texts } = mounted('/engine/');
+  await viewer.updateComplete;
+  const sample = [...(viewer.shadowRoot?.querySelectorAll('ox-button') ?? [])].find((button) => button.textContent?.trim() === 'Try the sample');
+  sample?.click();
+  await expect.poll(() => texts('dd'), { timeout: 30_000 }).toEqual(READOUT);
+  expect(loaded.map(({ name, size }) => [name, size])).toEqual([['balanced_5010_sample.txt', 1597]]);
+});

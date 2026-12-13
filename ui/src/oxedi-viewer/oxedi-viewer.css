@@ -1,5 +1,6 @@
 /* The element draws its own panel from the tokens it adopts, so an embedding page needs no stylesheet. */
 :host {
+  position: relative;
   display: block;
   box-sizing: border-box;
   overflow: hidden;
@@ -16,29 +17,8 @@
 }
 
 /* Before a file is loaded, each state sits in the element's padding; the frame fills it edge to edge. */
-[part='intake'],
 [part='question'],
 [part='status'],
 ox-alert {
   margin: var(--ox-space-4);
-}
-
-[part='intake'],
-[part='question'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ox-space-2);
-}
-ox-alert + [part='intake'] {
-  margin-top: 0;
-}
-[part='intake'] > span {
-  color: var(--ox-text-muted);
-}
-[part='question'] > p {
-  flex-basis: 100%;
-}
-p {
-  margin: 0;
 }

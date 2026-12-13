@@ -41,7 +41,7 @@ const CANNED = {
   'an 837P': {
     name: 'patient_claims.837',
     file: new Blob([new Uint8Array(1174)]),
-    built: { kind: 'file', facts: factsOf('837', 46, 1174, 47, { kind: 'unavailable', reason: refused(NOT_THIS_SET) }), segments: failing(NOT_THIS_SET), loops: () => ({ kind: 'unavailable', reason: refused(NOT_THIS_SET) }) },
+    built: { kind: 'file', facts: factsOf('837', 46, 1174, 47, { kind: 'unavailable', reason: refused(NOT_THIS_SET) }), segments: failing(NOT_THIS_SET), details: (segment) => ({ kind: 'unavailable', segment, reason: refused(NOT_THIS_SET) }), loops: () => ({ kind: 'unavailable', reason: refused(NOT_THIS_SET) }) },
   },
   'not X12': { name: 'notes.txt', file: new Blob(['hello, this is not an X12 file']), built: { kind: 'refused', reason: refused(NOT_X12) } },
   'thirty thousand': { name: 'thirty-thousand.txt', file: new Blob([new Uint8Array(300_000)]), built: THIRTY_THOUSAND },

@@ -1,0 +1,12 @@
+/* A panel fills the height its ox-tabs gives it, so a view inside can size itself to the panel. */
+:host {
+  display: block;
+  min-height: 0;
+}
+:host([hidden]) {
+  display: none;
+}
+[part='panel'] {
+  box-sizing: border-box;
+  height: 100%;
+}

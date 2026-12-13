@@ -1,0 +1,32 @@
+/* One mono line per segment: the segment's number in a gutter, then its text or a note; the list fills
+   its panel. */
+[part='text-view'] {
+  height: 100%;
+  min-height: 0;
+  background: var(--ox-surface-1);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-control);
+}
+[part='text-view'] > [role='option'] {
+  white-space: pre;
+}
+[part='text-view'] .num {
+  flex: none;
+  box-sizing: border-box;
+  width: 72px;
+  padding-right: var(--ox-space-3);
+  color: var(--ox-text-faint);
+  text-align: right;
+  user-select: none;
+}
+[part='text-view'] .text {
+  min-width: 0;
+}
+[part='text-view'] .id {
+  padding-right: var(--ox-space-2);
+}
+[part='text-view'] .note {
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-sans);
+  font-style: italic;
+}

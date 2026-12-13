@@ -27,26 +27,31 @@ const NO_COUNT: TabCount = { kind: 'none' };
 const counted = (fact: Fact<number>, unit: string): TabCount =>
   byFact<TabCount>(fact, (count) => ({ kind: 'count', count, unit }), () => NO_COUNT);
 
-/** One tab: its id, its label, its count from the facts, whether its panel holds the side panel, and its empty state. */
+/** What a tab's panel holds: a view that is not built yet, said in one sentence, or the Text view. */
+export type TabBody = { readonly kind: 'empty'; readonly text: string } | { readonly kind: 'text' };
+
+/** One tab: its id, its label, its count from the facts, whether its panel holds the side panel, and its body. */
 export interface Tab {
   readonly id: TabId;
   readonly label: string;
   readonly count: (facts: FileFacts) => TabCount;
   readonly side: boolean;
-  readonly empty: string;
+  readonly body: TabBody;
 }
 
+const empty = (text: string): TabBody => ({ kind: 'empty', text });
+
 export const TABS: readonly Tab[] = [
-  { id: 'loops', label: 'Loops', count: () => NO_COUNT, side: true, empty: 'The loops of the file are not shown here yet.' },
+  { id: 'loops', label: 'Loops', count: () => NO_COUNT, side: true, body: empty('The loops of the file are not shown here yet.') },
   {
     id: 'diagnostics',
     label: 'Diagnostics',
     count: (facts) => counted(facts.diagnostics, 'diagnostics'),
     side: false,
-    empty: 'The diagnostics of the file are not listed here yet.',
+    body: empty('The diagnostics of the file are not listed here yet.'),
   },
-  { id: 'text', label: 'Text', count: () => NO_COUNT, side: false, empty: 'The text of the file is not shown here yet.' },
-  { id: 'sql', label: 'SQL', count: () => NO_COUNT, side: false, empty: 'Queries over the file cannot be written here yet.' },
+  { id: 'text', label: 'Text', count: () => NO_COUNT, side: false, body: { kind: 'text' } },
+  { id: 'sql', label: 'SQL', count: () => NO_COUNT, side: false, body: empty('Queries over the file cannot be written here yet.') },
 ];
 
 export const FIRST_TAB: TabId = 'loops';

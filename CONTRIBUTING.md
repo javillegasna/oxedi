@@ -482,10 +482,10 @@ ancestor forces one.
 A part of the viewer, such as its title bar or its intake, lives in
 `ui/src/oxedi-viewer/components/<part>/` as `<part>.ts` and `<part>.css`: a pure function from data
 and callbacks to a Lit template, with its own styles and no state. It may import the viewer's data
-files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`), `ui/src/components/` and
-`engine/index.ts`, never the host element, and only `frame` imports other parts; the architecture
-test's table has a row per part. A part that proves generic moves to `ui/src/components/ox-name/`
-as a component.
+files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`, `page-cache.ts`),
+`ui/src/components/` and `engine/index.ts`, never the host element, and only `frame` imports other
+parts; the architecture test's table has a row per part. A part that proves generic moves to
+`ui/src/components/ox-name/` as a component.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:

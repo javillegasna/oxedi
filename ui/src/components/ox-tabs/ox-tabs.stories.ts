@@ -265,6 +265,21 @@ export const Narrow: StoryObj = {
   },
 };
 
+// In a host of a given height, the bar keeps its own and the shown panel fills the rest.
+export const PanelFillsTheHeight: StoryObj = {
+  render: () => html`<ox-tabs style="height: 300px">
+    <ox-tab slot="tab" name="text">Text</ox-tab><ox-tab slot="tab" name="sql">SQL</ox-tab>
+    <ox-tab-panel name="text"><div style="height: 100%; overflow: auto">The Text view.</div></ox-tab-panel>
+    <ox-tab-panel name="sql">The SQL view.</ox-tab-panel>
+  </ox-tabs>`,
+  play: async ({ canvasElement }) => {
+    const [host, , [panel]] = await rendered(canvasElement);
+    const bar = part(host, 'bar').getBoundingClientRect().height;
+    await expect(panel?.getBoundingClientRect().height).toBeCloseTo(300 - bar, 0);
+    await expect(panel?.firstElementChild?.getBoundingClientRect().height).toBeCloseTo(300 - bar, 0);
+  },
+};
+
 // A tab without a name cannot be selected: the component says so once on the console.
 export const Unnamed: StoryObj = {
   render: () => html``,

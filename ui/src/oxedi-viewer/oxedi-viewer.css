@@ -1,9 +1,11 @@
-/* The element draws its own panel from the tokens it adopts, so an embedding page needs no stylesheet. */
+/* The element draws its own panel from the tokens it adopts, so an embedding page needs no stylesheet.
+   Its height is its own, 40rem by default; a page that sizes the element gives it another. */
 :host {
   position: relative;
   display: block;
   box-sizing: border-box;
-  overflow: hidden;
+  block-size: 40rem;
+  overflow: auto;
   border: 1px solid var(--ox-line);
   border-radius: var(--ox-radius-lg);
   background: var(--ox-surface-1);

@@ -1,0 +1,138 @@
+// The Diagnostics view: the file's diagnostics as cards in the order reported, filtered by SNIP
+// level, read once per file object; at most MAX_CARDS cards are drawn.
+import { LitElement, html, nothing, unsafeCSS } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
+import '../../../components/ox-choice-group/ox-choice-group.ts';
+import type { DiagnosticRow } from '../../../engine/index.ts';
+import { NO_FILE, counted, isLoaded } from '../../frame-data.ts';
+import type { ViewRow, ViewedFile } from '../../frame-data.ts';
+import { NOTHING, selectEvent } from '../../selection.ts';
+import type { Selection } from '../../selection.ts';
+import { rowAt } from '../../segment-pages/page-cache.ts';
+import { PageCacheController } from '../../segment-pages/page-cache-controller.ts';
+import { diagnosticCard, diagnosticCardStyles } from './diagnostic-card.ts';
+import type { CardLine } from './diagnostic-card.ts';
+import { ALL, choicesOf, countsOf, filterOf, passes, valueOf } from './filter.ts';
+import type { Counts, Filter } from './filter.ts';
+import styles from './diagnostics-view.css?inline';
+
+/** The most cards drawn at once: each is a full alert, and a file broken in thousands of places must not stall the page. */
+export const MAX_CARDS = 200;
+
+/** The diagnostics the view shows: being read, unavailable or failed with the reason, or read with the filter. */
+type Diagnostics =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'unavailable' | 'failed'; readonly reason: string }
+  | { readonly kind: 'loaded'; readonly rows: readonly DiagnosticRow[]; readonly counts: Counts; readonly filter: Filter };
+
+const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+// The selection names a card's place: the same segment, and the same element when it names one.
+function names(selection: Selection, { place }: DiagnosticRow): boolean {
+  if (selection.kind === 'none' || place.kind === 'file' || place.segment !== selection.segment) return false;
+  return selection.kind === 'segment' || (place.kind !== 'segment' && place.element === selection.element);
+}
+
+/**
+ * The Diagnostics view of a loaded file: its diagnostics as cards, filtered by SNIP level.
+ *
+ * @fires oxedi-select - The user selected a diagnostic's place; `detail.selection` names it.
+ */
+export class OxediDiagnosticsView extends LitElement {
+  static override properties = { file: { attribute: false }, selection: { attribute: false }, diagnostics: { state: true } };
+
+  static override styles = [diagnosticCardStyles, unsafeCSS(styles)];
+
+  declare file: ViewedFile;
+  declare selection: Selection;
+  private declare diagnostics: Diagnostics;
+  readonly #pages = new PageCacheController(this);
+
+  constructor() {
+    super();
+    this.file = NO_FILE;
+    this.selection = NOTHING;
+    this.diagnostics = { kind: 'loading' };
+  }
+
+  // Untyped keys: `diagnostics` is private; a change of it asks for the lines of the cards drawn.
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('file')) this.#read(this.file);
+    if (changed.has('diagnostics')) this.#readLines();
+  }
+
+  override render(): TemplateResult {
+    const { diagnostics } = this;
+    switch (diagnostics.kind) {
+      case 'loading':
+        return html`<p class="note" role="status">Reading the diagnostics of the file…</p>`;
+      case 'unavailable':
+        return html`<p class="note">The engine does not give the diagnostics of this file: ${diagnostics.reason}</p>`;
+      case 'failed':
+        return html`<p class="note">The diagnostics of the file were not read: ${diagnostics.reason}</p>`;
+      case 'loaded':
+        return this.#loaded(diagnostics.rows, diagnostics.counts, diagnostics.filter);
+    }
+  }
+
+  #read(file: ViewedFile): void {
+    this.diagnostics = { kind: 'loading' };
+    this.#pages.fileChanged(file);
+    if (!isLoaded(file)) return;
+    const landed = (diagnostics: Diagnostics): void => {
+      if (this.file === file) this.diagnostics = diagnostics;
+    };
+    file.repository.diagnostics().then(
+      (fact) => landed(fact.kind === 'read' ? { kind: 'loaded', rows: fact.value, counts: countsOf(fact.value), filter: ALL } : fact),
+      (error: unknown) => landed({ kind: 'failed', reason: reasonOf(error) }),
+    );
+  }
+
+  #shown(): readonly DiagnosticRow[] {
+    const { diagnostics } = this;
+    return diagnostics.kind === 'loaded' ? diagnostics.rows.filter((row) => passes(diagnostics.filter, row)) : [];
+  }
+
+  #readLines(): void {
+    for (const { place } of this.#shown().slice(0, MAX_CARDS)) if (place.kind !== 'file') this.#pages.shown(place.segment, place.segment);
+  }
+
+  #loaded(rows: readonly DiagnosticRow[], counts: Counts, filter: Filter): TemplateResult {
+    const shown = this.#shown();
+    const more = shown.length - MAX_CARDS;
+    const lineOf = (row: DiagnosticRow): CardLine => (row.place.kind === 'file' ? { kind: 'none' } : { kind: 'segment', cached: rowAt(this.#pages.cache, row.place.segment) });
+    return html`<div class="head">
+        <h2>Diagnostics</h2>
+        <p>${rows.length === 0 ? 'The engine reported no diagnostic for this file.' : `${rows.length} diagnostics, by the SNIP level of their rule.`}</p>
+        ${rows.length === 0 ? nothing : html`<ox-choice-group label="Show" value=${valueOf(filter)} .choices=${choicesOf(counts)} @oxedi-choice=${this.#filtered}></ox-choice-group>`}
+      </div>
+      <ul class="cards">
+        ${shown.slice(0, MAX_CARDS).map(
+          (row) => html`<li>${diagnosticCard({ row, line: lineOf(row), selected: names(this.selection, row), onSelect: (selection) => this.dispatchEvent(selectEvent(selection)) })}</li>`,
+        )}
+      </ul>
+      ${more > 0 ? html`<p class="note">${more} more diagnostics are not drawn: the view draws the first ${MAX_CARDS}.</p>` : nothing}`;
+  }
+
+  readonly #filtered = (event: CustomEvent<{ readonly value: string }>): void => {
+    if (this.diagnostics.kind === 'loaded') this.diagnostics = { ...this.diagnostics, filter: filterOf(event.detail.value) };
+  };
+}
+
+if (!customElements.get('oxedi-diagnostics-view')) {
+  customElements.define('oxedi-diagnostics-view', OxediDiagnosticsView);
+}
+
+/** The Diagnostics view's row in the views table: its tab counts the diagnostics, and it leaves the facts out. */
+export const DIAGNOSTICS_VIEW: ViewRow = {
+  id: 'diagnostics',
+  label: 'Diagnostics',
+  count: (facts) => counted(facts.diagnostics, 'diagnostics'),
+  render: (file, selection) => html`<oxedi-diagnostics-view .file=${file} .selection=${selection}></oxedi-diagnostics-view>`,
+};
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'oxedi-diagnostics-view': OxediDiagnosticsView;
+  }
+}

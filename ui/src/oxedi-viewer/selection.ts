@@ -62,3 +62,18 @@ export function selectionText(selection: Selection): string {
       return `segment ${selection.segment}, element ${selection.element}, component ${selection.component}`;
   }
 }
+
+/** `oxedi-select`'s detail: the place a view's user chose. */
+export interface SelectDetail {
+  readonly selection: Selection;
+}
+
+/** The event a view announces a choice with: it bubbles to the frame, and stays inside the viewer. */
+export const selectEvent = (selection: Selection): CustomEvent<SelectDetail> =>
+  new CustomEvent('oxedi-select', { detail: { selection }, bubbles: true });
+
+declare global {
+  interface HTMLElementEventMap {
+    'oxedi-select': CustomEvent<SelectDetail>;
+  }
+}

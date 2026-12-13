@@ -1,23 +1,20 @@
-// Runs the page cache for its host: it feeds the cache its events, reads the pages the cache asks for
-// and asks the host to render again when a page changes.
+// Runs the page cache for its view: it feeds the cache its events, reads the pages the cache asks
+// for from the loaded file's repository and asks the view to render again when a page changes.
 import type { ReactiveControllerHost } from 'lit';
-import type { SegmentRange, SegmentRow } from '../engine/index.ts';
+import { NO_FILE, isLoaded } from '../../frame-data.ts';
+import type { ViewedFile } from '../../frame-data.ts';
 import { EMPTY_CACHE, transition } from './page-cache.ts';
 import type { PageCache, PageEvent } from './page-cache.ts';
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** Reads a range of the loaded file's segments, as its repository does. */
-export type ReadSegments = (range: SegmentRange) => Promise<readonly SegmentRow[]>;
-
 export class PageCacheController {
   readonly #host: ReactiveControllerHost;
-  readonly #read: ReadSegments;
+  #file: ViewedFile = NO_FILE;
   #cache: PageCache = EMPTY_CACHE;
 
-  constructor(host: ReactiveControllerHost, read: ReadSegments) {
+  constructor(host: ReactiveControllerHost) {
     this.#host = host;
-    this.#read = read;
   }
 
   get cache(): PageCache {
@@ -29,17 +26,10 @@ export class PageCacheController {
     this.#send({ kind: 'range-shown', first, last });
   }
 
-  /** The file is loaded with its current mask: the range shown last is read for it. */
-  fileReady(): void {
-    this.#send({ kind: 'file-ready' });
-  }
-
-  fileClosed(): void {
-    this.#send({ kind: 'file-closed' });
-  }
-
-  maskChanged(): void {
-    this.#send({ kind: 'mask-changed' });
+  /** Another file, or the same one under another mask, or none: the cache starts again from it. */
+  fileChanged(file: ViewedFile): void {
+    this.#file = file;
+    this.#send({ kind: 'file-changed', ready: isLoaded(file) });
   }
 
   #send(event: PageEvent): void {
@@ -47,9 +37,11 @@ export class PageCacheController {
     const { cache, load } = transition(before, event);
     this.#cache = cache;
     if (cache.pages !== before.pages) this.#host.requestUpdate();
+    const file = this.#file;
+    if (!isLoaded(file)) return;
     for (const { page, range } of load) {
       const generation = cache.generation;
-      this.#read(range).then(
+      file.repository.segments(range).then(
         (rows) => this.#send({ kind: 'page-arrived', generation, page, rows }),
         (error: unknown) => this.#send({ kind: 'page-failed', generation, page, reason: reasonOf(error) }),
       );

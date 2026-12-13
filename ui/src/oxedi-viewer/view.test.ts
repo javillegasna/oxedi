@@ -7,6 +7,7 @@ const URLS: Base = { kind: 'urls', urls: { worker: '/w.js', wasm: '/d.wasm', ext
 const REFUSED: Extract<Base, { kind: 'refused' }> = { kind: 'refused', message: 'engine-base "" is empty · write /engine/' };
 const FACTS = { segments: { kind: 'read', value: 63 } } as FileFacts;
 const named = { name: 'a.835', size: 1597, mask: 'masked' } as const;
+const LOADED = { facts: FACTS, mask: 'masked', repository: { segments: async () => [] } } as const;
 
 const ENGINE: Record<EngineState['kind'], EngineState> = {
   idle: { kind: 'idle' },
@@ -19,7 +20,7 @@ const FILE: Record<FileState['kind'], FileState> = {
   empty: { kind: 'empty', mask: 'masked' },
   'too-large': { ...named, kind: 'too-large' },
   loading: { ...named, kind: 'loading' },
-  loaded: { ...named, kind: 'loaded', file: { facts: FACTS, mask: 'masked', repository: { segments: async () => [] } } },
+  loaded: { ...named, kind: 'loaded', file: LOADED },
   failed: { kind: 'failed', mask: 'masked', message: 'not X12' },
 };
 const ENGINES = Object.keys(ENGINE) as EngineState['kind'][];
@@ -34,7 +35,7 @@ const ROWS: readonly [string, Base, readonly EngineState['kind'][], readonly Fil
   ['a large file waits for its answer', URLS, ['idle', 'starting', 'ready', 'stopped'], ['too-large'], { kind: 'too-large', name: 'a.835', size: 1597 }],
   ['a load on an engine not ready shows it starting', URLS, ['idle', 'starting', 'stopped'], ['loading'], { kind: 'starting', name: 'a.835', size: 1597 }],
   ['a load on a ready engine', URLS, ['ready'], ['loading'], { kind: 'loading', name: 'a.835', size: 1597 }],
-  ['a loaded file', URLS, ['idle', 'starting', 'ready', 'stopped'], ['loaded'], { ...named, kind: 'loaded', facts: FACTS }],
+  ['a loaded file', URLS, ['idle', 'starting', 'ready', 'stopped'], ['loaded'], { ...named, kind: 'loaded', file: LOADED }],
   ['a file that was not read', URLS, ['idle', 'starting', 'ready', 'stopped'], ['failed'], { kind: 'failed', where: 'file', message: 'not X12' }],
 ];
 
@@ -57,7 +58,7 @@ test('a missing engine-base says to add the attribute, apart from an empty one',
 });
 
 describe('eventsOf', () => {
-  const loaded: View = { ...named, kind: 'loaded', facts: FACTS };
+  const loaded: View = { ...named, kind: 'loaded', file: LOADED };
   const failed: View = { kind: 'failed', where: 'file', message: 'not X12' };
 
   test('oxedi-loaded fires on entering loaded, with no handle and no key, and not again while it stays', () => {

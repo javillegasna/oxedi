@@ -306,7 +306,8 @@ async function textOf(canvas: HTMLElement, memory: Memory, mask: MaskKind): Prom
   }
   return all[0];
 }
-const textRows = (viewer: OxediViewer) => [...(viewer.shadowRoot?.querySelectorAll('[part="text-view"] > [role="option"]') ?? [])];
+const textList = (viewer: OxediViewer) => viewer.shadowRoot?.querySelector('oxedi-text-view')?.shadowRoot?.querySelector('[part="text-view"]');
+const textRows = (viewer: OxediViewer) => [...(textList(viewer)?.querySelectorAll(':scope > [role="option"]') ?? [])];
 const lineText = (row: Element | undefined) => [...(row?.children ?? [])].map((part) => part.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
 
 // One segment per line with its number, the selected one marked; choosing a line selects its segment.
@@ -328,7 +329,7 @@ export const TextMasked: StoryObj = {
   play: async ({ canvasElement }) => {
     const first = await textOf(canvasElement, 'an 835', 'masked');
     await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ISA text hidden while masked'));
-    await expect(first.shadowRoot?.querySelector('[part="text-view"]')?.textContent).not.toContain('ACMEPAYER');
+    await expect(textList(first)?.textContent).not.toContain('ACMEPAYER');
     await userEvent.click(textRows(first)[2] ?? first);
     await showing(first, 'segment 2');
   },
@@ -341,7 +342,7 @@ export const TextOfThirtyThousandSegments: StoryObj = {
     const first = await textOf(canvasElement, 'thirty thousand', 'shown');
     await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ROW*0~'));
     await expect(textRows(first).length).toBeLessThan(80);
-    const list = first.shadowRoot?.querySelector('[part="text-view"]');
+    const list = textList(first);
     list?.shadowRoot?.querySelector('[part="viewport"]')?.scrollTo({ top: 21 * 30_000 });
     await waitFor(() => expect(lineText(textRows(first).at(-1))).toBe('29999 ROW*29999~'));
   },

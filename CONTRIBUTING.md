@@ -482,10 +482,17 @@ ancestor forces one.
 A part of the viewer, such as its title bar or its intake, lives in
 `ui/src/oxedi-viewer/components/<part>/` as `<part>.ts` and `<part>.css`: a pure function from data
 and callbacks to a Lit template, with its own styles and no state. It may import the viewer's data
-files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`, `page-cache.ts`),
-`ui/src/components/` and `engine/index.ts`, never the host element, and only `frame` imports other
-parts; the architecture test's table has a row per part. A part that proves generic moves to
-`ui/src/components/ox-name/` as a component.
+files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`), `ui/src/components/` and
+`engine/index.ts`, never the host element, and only `frame` imports other parts and the views. A
+part that proves generic moves to `ui/src/components/ox-name/` as a component.
+
+A view of the loaded file, such as the Text view, is a custom element in
+`ui/src/oxedi-viewer/views/<view>/`, with its styles, its stories and the state it alone needs (the
+Text view's page cache). Its input is the loaded file, one object per load, and the selection; a
+new object is a new file or mask, and the view starts its state again from it. It announces a
+choice as a bubbling `oxedi-select` event, which the host turns into the selection. It may import
+what a part may import, never the host element, a part or another view. The architecture test's
+table has a row per part and per view.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:

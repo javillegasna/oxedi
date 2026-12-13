@@ -1,8 +1,16 @@
 // What the frame shows of a loaded file, as data: its tabs, the rows of its side panel and the items
 // of its status bar, each derived from the facts by a pure function.
-import type { Fact, FileFacts, FileSummary, MaskKind } from '../engine/index.ts';
+import type { Fact, FileFacts, FileSummary, LoadedFile, MaskKind } from '../engine/index.ts';
 import { selectionText } from './selection.ts';
 import type { Selection } from './selection.ts';
+
+/** What a view is given before any file: no file at all. */
+export const NO_FILE = { kind: 'none' } as const;
+
+/** A view's file: the loaded file, one object per load, or none. */
+export type ViewedFile = LoadedFile | typeof NO_FILE;
+
+export const isLoaded = (file: ViewedFile): file is LoadedFile => 'repository' in file;
 
 /** A fact as the frame shows it: its text, or the engine's reason it has none. */
 export type Shown = { readonly kind: 'read'; readonly text: string } | { readonly kind: 'unavailable'; readonly reason: string };

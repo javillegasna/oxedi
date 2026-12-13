@@ -7,8 +7,7 @@ import { FileSession } from '../engine/host.ts';
 import type { EngineUrls } from '../engine/host.ts';
 import { baseOf } from './base.ts';
 import { duckDbPorts } from './duckdb-ports.ts';
-import { FileError } from '../engine/index.ts';
-import type { FileRepository, MaskKind } from '../engine/index.ts';
+import type { MaskKind } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
 import { FIRST_TAB, tabIdOf } from './frame-data.ts';
 import type { TabId } from './frame-data.ts';
@@ -17,7 +16,6 @@ import { frame, frameStyles } from './components/frame/frame.ts';
 import { intakeCard, intakeStyles, problem, waiting } from './components/intake/intake.ts';
 import { question, questionStyles } from './components/question/question.ts';
 import { SAMPLE_NAME, sampleFile } from './sample.ts';
-import { PageCacheController } from './page-cache-controller.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
@@ -71,7 +69,6 @@ export class OxediViewer extends LitElement {
   readonly #session = new FileSession(this.#engine, this.#engine, (error) => this.#engineFailed(error));
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
-  readonly #pages = new PageCacheController(this, (range) => this.#repository().segments(range));
   #announced: View = { kind: 'empty' };
   #tab: TabId = FIRST_TAB;
   #veil: 'hidden' | 'shown' = 'hidden';
@@ -127,8 +124,6 @@ export class OxediViewer extends LitElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     this.mask = oneOf(this.mask, MASKS, 'masked');
     if (changed.has('mask')) this.#maskChanged();
-    // The cache is emptied and the session set loading in one task, so a loaded view means its mask applies.
-    if (this.#view().kind === 'loaded' && !this.#pages.cache.ready) this.#pages.fileReady();
   }
 
   protected override updated(): void {
@@ -161,10 +156,8 @@ export class OxediViewer extends LitElement {
           selection: this.#selection,
           onMask: this.#setMask,
           onClose: () => void this.close(),
-          pages: this.#pages.cache,
           onTab: (name) => this.#chooseTab(name),
-          onShown: (first, last) => this.#pages.shown(first, last),
-          onSelect: (segment) => this.#select({ kind: 'select', selection: { kind: 'segment', segment } }),
+          onSelect: (selection) => this.#select({ kind: 'select', selection }),
         });
       case 'failed':
         return html`${problem(FAILED[view.where], view.message)}${this.#intake()}`;
@@ -173,12 +166,6 @@ export class OxediViewer extends LitElement {
 
   #view(): View {
     return viewOf(baseOf(this.getAttribute('engine-base'), location.href), this.#engineState.state, this.#fileState.state);
-  }
-
-  #repository(): FileRepository {
-    const file = this.#fileState.state;
-    if (file.kind !== 'loaded') throw new FileError('the segments were not read', `the file is ${file.kind}`, 'open a file and wait for it to load');
-    return file.file.repository;
   }
 
   #urls(): EngineUrls {
@@ -204,17 +191,14 @@ export class OxediViewer extends LitElement {
     return this.#tearing;
   }
 
-  // A closed or newly opened file clears the selection and empties the page cache.
+  // A closed or newly opened file clears the selection.
   #fileClosed(): void {
     this.#select({ kind: 'file-closed' });
-    this.#pages.fileClosed();
   }
 
-  // Runs during willUpdate, so the selection changes without asking for another update; the session
-  // moves to loading at once, before any page can be asked for.
+  // Runs during willUpdate, so the selection changes without asking for another update.
   #maskChanged(): void {
     this.#selection = transition(this.#selection, { kind: 'mask-changed' });
-    this.#pages.maskChanged();
     void (this.mask === 'masked' ? this.#session.mask() : this.#session.unmask());
   }
 

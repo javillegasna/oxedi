@@ -5,8 +5,7 @@ import claimsUrl from '../../../crates/oxedi_core/tests/fixtures/837p/patient_cl
 import { MaskKey } from './file/mask.ts';
 import { DuckDbEngine, FileSession, engineUrls } from './host.ts';
 import type { FileHandle, FileRegistry, FileState } from './index.ts';
-import { buildSql } from './file/build.ts';
-import { FILE_TABLES } from './file/tables.ts';
+import { FILE, buildSql } from './file/index.ts';
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);
@@ -88,7 +87,7 @@ test("bytes that are not X12 fail with the engine's own message, and their handl
     mask: 'masked',
     message:
       `Invalid Input Error: read_835: "${made[0]}" is not an X12 interchange: input does not start with an ISA segment ` +
-      `(found bytes [68 65 6c 6c 6f 2c 20 74]) · query ${JSON.stringify(buildSql(FILE_TABLES[0], 'masked'))} · give the query data the engine reads; the reason is the engine's`,
+      `(found bytes [68 65 6c 6c 6f 2c 20 74]) · query ${JSON.stringify(buildSql(FILE, 'masked'))} · give the query data the engine reads; the reason is the engine's`,
   });
   expect(await registered(made[0] as FileHandle)).toBe(false);
 });

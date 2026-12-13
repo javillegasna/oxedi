@@ -9,9 +9,9 @@ import { MaskKey } from './mask.ts';
 import type { Mask, MaskKind } from './mask.ts';
 import { reasonOf } from '../ports/queries.ts';
 import type { Queries } from '../ports/queries.ts';
-import { buildTables, dropTables } from './build.ts';
-import { readSegmentRows } from './segment-rows.ts';
-import type { SegmentRange, SegmentRow } from './segment-rows.ts';
+import { SqlFileTables } from './sql-tables.ts';
+import { readSegmentRows } from './tables/segments.ts';
+import type { SegmentRange, SegmentRow } from './tables/segments.ts';
 
 const errorOf = (error: unknown): Error =>
   error instanceof Error ? error : new FileError('the file was not loaded', reasonOf(error), 'reload the page, and report it when it persists');
@@ -33,11 +33,10 @@ export class FileSession {
   readonly #files: FileRegistry;
   readonly #queries: Queries;
   readonly #releaseFailed: (error: Error) => void;
+  readonly #tables: SqlFileTables;
   readonly #machine: Machine<FilePhase, FileEvent, FileState, FileHandle>;
-  // The tables have fixed names, so their work runs one step at a time, in the order it was asked;
-  // only that work reads and sets whether the engine holds them.
-  #tables: Promise<unknown> = Promise.resolve();
-  #built = false;
+  // The tables have fixed names, so their work runs one step at a time, in the order it was asked.
+  #serialized: Promise<unknown> = Promise.resolve();
 
   /**
    * `releaseFailed` receives, as an Error, what a release or a drop of the file's tables that failed
@@ -46,6 +45,7 @@ export class FileSession {
   constructor(files: FileRegistry, queries: Queries, releaseFailed: (error: Error) => void, mask: MaskKind = 'masked') {
     this.#files = files;
     this.#queries = queries;
+    this.#tables = new SqlFileTables(queries);
     this.#releaseFailed = releaseFailed;
     const initial: Mask = mask === 'masked' ? { kind: 'masked', key: this.#key } : { kind: 'shown' };
     this.#machine = new Machine<FilePhase, FileEvent, FileState, FileHandle>(
@@ -104,19 +104,14 @@ export class FileSession {
   }
 
   #serial<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.#tables.then(work);
-    this.#tables = run.catch(() => undefined);
+    const run = this.#serialized.then(work);
+    this.#serialized = run.catch(() => undefined);
     return run;
   }
 
-  // Runs after the loads asked before it, and only when one built: the engine may not even run.
-  // A drop that fails ends in the sink.
+  // Runs after the loads asked before it; a drop that fails ends in the sink.
   #drop(): Promise<void> {
-    return this.#serial(async () => {
-      if (!this.#built) return;
-      this.#built = false;
-      await dropTables(this.#queries);
-    }).catch(this.#dropFailed);
+    return this.#serial(() => this.#tables.drop()).catch(this.#dropFailed);
   }
 
   readonly #dropFailed = (failure: unknown): void => this.#releaseFailed(releaseErrorOf(TABLES, failure));
@@ -135,12 +130,9 @@ export class FileSession {
   async #read(source: Source, mask: Mask): Promise<Reading> {
     const handle = source.kind === 'file' ? await this.#files.register(await bytesOf(source.file)) : source.handle;
     try {
-      const facts = await buildTables(this.#queries, handle, mask);
-      this.#built = true;
-      return { handle, mask: mask.kind, facts };
+      return { handle, mask: mask.kind, facts: await this.#tables.build(handle, mask) };
     } catch (error) {
-      this.#built = false;
-      await dropTables(this.#queries).catch(this.#dropFailed);
+      await this.#tables.drop().catch(this.#dropFailed);
       await this.#files.release(handle).catch((failure: unknown) => this.#releaseFailed(releaseErrorOf(RELEASES, failure)));
       throw error;
     }

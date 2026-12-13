@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { FixedQueries } from '../memory/fixed.ts';
-import type { Cell, Rows, SqlValue } from '../ports/queries.ts';
-import { ShapeError } from './reads.ts';
-import { SEGMENT_ROWS_SQL, decodeSegmentRows, displayText, readSegmentRows } from './segment-rows.ts';
+import { FixedQueries } from '../../memory/fixed.ts';
+import type { Cell, Rows, SqlValue } from '../../ports/queries.ts';
+import { ShapeError } from '../reads.ts';
+import { SEGMENT_ROWS_SQL, decodeSegmentRows, displayText, readSegmentRows } from './segments.ts';
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
 

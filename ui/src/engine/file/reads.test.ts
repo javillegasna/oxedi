@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Cell, Rows } from '../ports/queries.ts';
-import { FILE_SUMMARY, ShapeError, oneRow } from './reads.ts';
+import { ShapeError, oneRow } from './reads.ts';
+import { FILE_SUMMARY } from './tables/file.ts';
 
 const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'];
 const BALANCED: readonly Cell[] = ['5010', '835', 62n, 1597n, '*', ':', '~', '^'];

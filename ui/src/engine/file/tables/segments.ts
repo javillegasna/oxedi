@@ -1,9 +1,11 @@
-// The file's segments in file order, a range at a time, from its table: the first segment and the
-// limit bound, and a decoder that reads every row or refuses its shape.
-import type { Queries, Rows } from '../ports/queries.ts';
-import type { MaskKind } from './mask.ts';
-import { RowReader } from './reads.ts';
-import { tableOf } from './tables.ts';
+// The `segments` table: every piece of the file in file order, read a range at a time with the first
+// segment and the limit bound, and a decoder that reads every row or refuses its shape.
+import type { Queries, Rows } from '../../ports/queries.ts';
+import type { MaskKind } from '../mask.ts';
+import { RowReader } from '../reads.ts';
+import type { Fact } from '../reads.ts';
+import { tableOf } from './table.ts';
+import type { Table } from './table.ts';
 
 /** A segment's identifier, or none for a piece without one, such as a line break alone at the end. */
 export type SegmentId = { readonly kind: 'named'; readonly id: string } | { readonly kind: 'unnamed' };
@@ -25,8 +27,9 @@ export interface SegmentRange {
 }
 
 const NAME = 'segment rows';
+const TABLE = 'oxedi_segments';
 // Every column, as a masked table has no raw one: the decoder reads raw only when shown was asked.
-export const SEGMENT_ROWS_SQL = `SELECT * FROM ${tableOf('oxedi_segments')} WHERE segment >= ? ORDER BY segment LIMIT ?`;
+export const SEGMENT_ROWS_SQL = `SELECT * FROM ${tableOf(TABLE)} WHERE segment >= ? ORDER BY segment LIMIT ?`;
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
 const hex = (byte: number): string => `\\x${byte.toString(16).padStart(2, '0')}`;
@@ -71,3 +74,10 @@ export async function readSegmentRows(queries: Queries, mask: MaskKind, { first,
   if (!bounds) throw new RangeError(`${NAME}: the range from ${first}, ${limit} long, is not two whole numbers from 0 · ask for a range of whole numbers`);
   return decodeSegmentRows(await queries.run(SEGMENT_ROWS_SQL, [first, limit]), mask);
 }
+
+export const SEGMENTS: Table<Fact<number>> = {
+  name: TABLE,
+  from: 'segments',
+  refused: 'unavailable',
+  open: async ({ count }) => count,
+};

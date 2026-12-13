@@ -1,7 +1,6 @@
 // What the viewer reads of the loaded file's tables, as data: each query's SQL, and the decoder that
 // turns its one row into a typed value or refuses its shape.
 import type { Cell, Queries, Rows, SqlValue } from '../ports/queries.ts';
-import { tableOf } from './tables.ts';
 
 /** A result without the shape its query promises: the query, where, what was found and what was expected. */
 export class ShapeError extends Error {
@@ -100,21 +99,6 @@ export interface FileSummary {
   /** `null` when the file has none, as a 4010 file. */
   readonly repetitionDelimiter: string | null;
 }
-
-export const FILE_SUMMARY = oneRow<FileSummary>(
-  'file summary',
-  `SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition FROM ${tableOf('oxedi_file')}`,
-  (row) => ({
-    specVersion: row.text('spec_version'),
-    transactionSet: row.text('transaction_set'),
-    segments: row.count('segments'),
-    bytes: row.count('bytes'),
-    elementDelimiter: row.text('element'),
-    componentDelimiter: row.text('component'),
-    segmentTerminator: row.text('segment'),
-    repetitionDelimiter: row.textOrNull('repetition'),
-  }),
-);
 
 /** `query`, with `params` bound to its `?` in order. */
 export async function readFile<T>(queries: Queries, query: FileQuery<T>, params: readonly SqlValue[] = []): Promise<T> {

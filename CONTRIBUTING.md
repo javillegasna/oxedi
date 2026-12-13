@@ -499,10 +499,12 @@ The engine the viewer queries lives in `ui/src/engine/`, one folder per role, ea
 | `file/` | the loaded file: mask, its tables, the queries over them, state machine, session | ports, machine (its tests also memory) |
 
 A load reads the file into engine tables once, under the current mask, and every view queries
-those tables. `file/tables.ts` lists them, one row each: the table's fixed name, the `read_835`
-table it is built from, and whether a refusal fails the load or leaves its fact unavailable. They
-are temporary tables of the viewer's connection, read as `temp.<name>`; a changed mask builds them
-again and closing the file drops them. A view that reads another table adds a row there.
+those tables. Each table is one module of `file/tables/`, which owns its fixed name, the
+`read_835` table it is built from, whether a refusal fails the load or leaves its count
+unavailable, and its reads. `file/sql-tables.ts` is the facade that builds them in turn and drops
+the ones it built. They are temporary tables of the viewer's connection, read as `temp.<name>`; a
+changed mask builds them again and closing the file drops them. A new table is a module there and
+a line in the facade.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.

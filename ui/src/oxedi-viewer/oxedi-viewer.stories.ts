@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
-import { FILE_SUMMARY, FILE_TABLES, FixedFiles, FixedLifecycle, FixedQueries, QueryError, SEGMENT_ROWS_SQL, buildSql, dropSql } from '../engine/index.ts';
+import { DIAGNOSTICS, FILE, FILE_SUMMARY, FixedFiles, FixedLifecycle, FixedQueries, QueryError, SEGMENTS, SEGMENT_ROWS_SQL, buildSql, dropSql } from '../engine/index.ts';
 import type { Answer, BootOutcome, EngineState, MaskKind, Queries, Rows, SqlValue } from '../engine/index.ts';
 import fixture from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
 import { OxediViewer } from './oxedi-viewer.ts';
@@ -102,13 +102,12 @@ const MASKS: readonly MaskKind[] = ['shown', 'masked'];
 function queriesOf({ replies }: Canned): Queries {
   if (replies === 'never') return silent;
   const [file, segments, diagnostics, summary, rows] = replies;
-  const [fileTable, segmentsTable, diagnosticsTable] = FILE_TABLES;
   const builds = MASKS.flatMap((mask): [string, Reply][] => [
-    [buildSql(fileTable, mask), file],
-    [buildSql(segmentsTable, mask), segments],
-    [buildSql(diagnosticsTable, mask), diagnostics],
+    [buildSql(FILE, mask), file],
+    [buildSql(SEGMENTS, mask), segments],
+    [buildSql(DIAGNOSTICS, mask), diagnostics],
   ]);
-  const drops = FILE_TABLES.map(({ name }): [string, Reply] => [dropSql(name), answer(NONE)]);
+  const drops = [FILE, SEGMENTS, DIAGNOSTICS].map(({ name }): [string, Reply] => [dropSql(name), answer(NONE)]);
   const each: readonly [string, Reply][] = [...builds, ...drops, [FILE_SUMMARY.sql, summary], [SEGMENT_ROWS_SQL, rows]];
   return new FixedQueries(Object.fromEntries(each.map(([sql, reply]) => [sql, reply(sql)])));
 }

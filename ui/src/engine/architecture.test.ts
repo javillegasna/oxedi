@@ -24,6 +24,7 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   'part/drop-veil': { uses: [], tests: [] },
   // A view's stories read the story helpers and files of .storybook/ (`other`).
   'view/text': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
+  'view/diagnostics': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: [] },
   'view/loops': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
   // The segments read so far, a page at a time: what views share, over the engine's door alone.
   'segment-pages': { uses: ['index'], tests: [] },

@@ -1,0 +1,60 @@
+/* One line of mono breadcrumbs; it wraps when it does not fit, Copy path at the end. */
+:host {
+  display: block;
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-sm);
+  color: var(--ox-text-muted);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ox-space-1) var(--ox-space-2);
+}
+[part='path'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: inline-flex;
+  align-items: center;
+}
+[part='step'],
+[part='here'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ox-space-1);
+  padding: 2px var(--ox-space-1);
+  border-radius: var(--ox-radius-sm);
+}
+[part='step'] {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+[part='step']:hover {
+  background: var(--ox-surface-2);
+  color: var(--ox-text);
+}
+[part='step']:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: 1px;
+}
+[part='here'] {
+  color: var(--ox-syn-seg);
+  font-weight: 700;
+}
+.sep {
+  color: var(--ox-text-faint);
+}
+[part='status'],
+.none {
+  color: var(--ox-text-faint);
+  font-family: var(--ox-font-sans);
+}

@@ -1,0 +1,49 @@
+/* The host sets the height; the viewport scrolls inside it and the rows sit at their own offsets. */
+:host {
+  display: block;
+  min-height: 0;
+}
+:host([hidden]) {
+  display: none;
+}
+
+[part='viewport'] {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rows {
+  position: relative;
+  min-width: 100%;
+}
+::slotted([role='option']) {
+  position: absolute;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  cursor: default;
+}
+::slotted([role='option']:hover) {
+  background: var(--ox-surface);
+}
+::slotted([role='option'][aria-selected='true']) {
+  background: var(--ox-adjusted-bg);
+  box-shadow: inset 2px 0 var(--ox-accent);
+}
+::slotted([role='option']:focus-visible) {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Under forced colours the selected row keeps its own fill. */
+@media (forced-colors: active) {
+  ::slotted([role='option'][aria-selected='true']) {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

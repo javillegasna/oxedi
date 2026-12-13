@@ -1,15 +1,8 @@
-/* The sunken column beside a view: labels on the left, values in mono on the right. */
+/* The file's facts where a view places them: labels on the left, values in mono on the right. */
 [part='side-panel'] {
   box-sizing: border-box;
   min-width: 0;
-  padding: var(--ox-space-3) var(--ox-space-4);
-  border-right: 1px solid var(--ox-line);
-  background: var(--ox-surface);
-}
-[part='side-panel'] h2 {
-  margin: 0 0 var(--ox-space-2);
-  font-size: var(--ox-text-control);
-  font-weight: var(--ox-weight-strong);
+  padding: 0 var(--ox-space-4) var(--ox-space-3) var(--ox-space-6);
 }
 [part='side-panel'] dl {
   display: grid;

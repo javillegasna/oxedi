@@ -16,8 +16,8 @@ function shown(value: Shown): TemplateResult {
 }
 
 export function sidePanel(rows: readonly MetaRow[]): TemplateResult {
-  return html`<div part="side-panel" role="group" aria-labelledby="side-panel-title">
-    <h2 id="side-panel-title">File</h2>
+  // No heading of its own: the view that places it names it, as the Loops view's disclosure does.
+  return html`<div part="side-panel" role="group" aria-label="File facts">
     <dl>${rows.map(({ label, shown: value }) => html`<dt>${label}</dt>${shown(value)}`)}</dl>
   </div>`;
 }

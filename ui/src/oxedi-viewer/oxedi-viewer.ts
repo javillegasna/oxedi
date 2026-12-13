@@ -44,7 +44,7 @@ const stopErrorOf = (error: unknown): Error =>
  * @csspart question - The question before a large file is read.
  * @csspart frame - The frame around a loaded file: its title bar, views and status bar.
  * @csspart title-bar - The open file with its size and Close, and the mask's switch.
- * @csspart side-panel - The file's facts beside the Loops view.
+ * @csspart side-panel - The file's facts at the top of the Loops view's left column.
  * @csspart status-bar - The facts in short, the mask's state and the selected place.
  */
 export class OxediViewer extends LitElement {

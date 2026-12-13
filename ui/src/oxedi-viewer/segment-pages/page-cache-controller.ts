@@ -1,16 +1,21 @@
 // Runs the page cache for its view: it feeds the cache its events, reads the pages the cache asks
 // for from the loaded file's repository and asks the view to render again when a page changes.
 import type { ReactiveControllerHost } from 'lit';
-import { NO_FILE, isLoaded } from '../../frame-data.ts';
-import type { ViewedFile } from '../../frame-data.ts';
+import type { LoadedFile } from '../../engine/index.ts';
 import { EMPTY_CACHE, transition } from './page-cache.ts';
 import type { PageCache, PageEvent } from './page-cache.ts';
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** The file whose segments are read: the loaded file, or none. */
+export type PagedFile = LoadedFile | { readonly kind: 'none' };
+
+const NONE: PagedFile = { kind: 'none' };
+const isLoaded = (file: PagedFile): file is LoadedFile => 'repository' in file;
+
 export class PageCacheController {
   readonly #host: ReactiveControllerHost;
-  #file: ViewedFile = NO_FILE;
+  #file: PagedFile = NONE;
   #cache: PageCache = EMPTY_CACHE;
 
   constructor(host: ReactiveControllerHost) {
@@ -27,7 +32,7 @@ export class PageCacheController {
   }
 
   /** Another file, or the same one under another mask, or none: the cache starts again from it. */
-  fileChanged(file: ViewedFile): void {
+  fileChanged(file: PagedFile): void {
     this.#file = file;
     this.#send({ kind: 'file-changed', ready: isLoaded(file) });
   }

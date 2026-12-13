@@ -488,11 +488,12 @@ parts and the views table. A part that proves generic moves to `ui/src/component
 component.
 
 A view of the loaded file, such as the Text view, is a custom element in
-`ui/src/oxedi-viewer/views/<view>/`, with its styles, its stories and the state it alone needs (the
-Text view's page cache). Its input is the loaded file, one object per load, and the selection; a
-new object is a new file or mask, and the view starts its state again from it. It announces a
-choice as a bubbling `oxedi-select` event, which the host turns into the selection. It may import
-what a part may import, never the host element, a part or another view. The frame renders a tab
+`ui/src/oxedi-viewer/views/<view>/`, with its styles, its stories and the state it alone needs. Its
+input is the loaded file, one object per load, and the selection; a new object is a new file or
+mask, and the view starts its state again from it. It announces a choice as a bubbling
+`oxedi-select` event, which the host turns into the selection. It may import what a part may
+import and what views share (`ui/src/oxedi-viewer/segment-pages/`, the segments read so far a page
+at a time, which uses only the engine's door), never the host element, a part or another view. The frame renders a tab
 per row of `views/index.ts` and knows the data of no view: a row is the view's id, label, the
 count its tab derives from the facts, whether the side panel shows, and how its element renders
 for the loaded file and the selection; a view not built yet is a row made by `notBuilt` with its

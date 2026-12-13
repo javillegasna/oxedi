@@ -2,9 +2,11 @@
 // side with the path of the selected segment over the place of the segment's detail.
 import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
+import { levelOf } from '../../../components/ox-level-mark/ox-level-mark.ts';
 import '../../../components/ox-path-bar/ox-path-bar.ts';
+import type { PathStep } from '../../../components/ox-path-bar/ox-path-bar.ts';
 import '../../../components/ox-virtual-list/ox-virtual-list.ts';
-import type { ListSelection, TreeItem } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
+import type { ListSelection, OxVirtualList, TreeItem } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { LoadedFile, LoopRow } from '../../../engine/index.ts';
 import { NO_FILE, isLoaded } from '../../frame-data.ts';
 import type { ViewedFile } from '../../frame-data.ts';
@@ -12,14 +14,15 @@ import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from '../../segment-pages/page-cache.ts';
 import { PageCacheController } from '../../segment-pages/page-cache-controller.ts';
-import { belowTransactions, rowOf, treeOf, visibleRows } from './tree.ts';
+import { belowTransactions, move, reveal, rowOf, treeOf, typeAhead, visibleRows } from './tree.ts';
 import type { Tree, TreeRow } from './tree.ts';
-import { rowStyles, rowView, treeItemOf } from './rows.ts';
+import { nameOf, rowStyles, rowView, treeItemOf } from './rows.ts';
 import styles from './loops-view.css?inline';
 
 /** A file over this many segments opens with its loops below the transactions collapsed: past it an open tree is too long to read. */
 export const COLLAPSE_ABOVE = 1_500;
 const ROW_HEIGHT = 24;
+const TYPE_AHEAD_MS = 600;
 
 /** The loops of the file the view shows: being read, read with the tree's state, unavailable or failed, with the reason. */
 type Loops =
@@ -28,6 +31,16 @@ type Loops =
   | { readonly kind: 'unavailable' | 'failed'; readonly reason: string };
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+// The loops that hold a row, outermost first, from its loop or its parent row.
+function chainOf(tree: Tree, rows: readonly TreeRow[], at: number): readonly number[] {
+  const chain: number[] = [];
+  for (let row = rows[at]; row !== undefined; ) {
+    if (row.kind === 'loop') chain.unshift(row.loop);
+    row = row.place.parent.kind === 'row' ? rows[row.place.parent.index] : undefined;
+  }
+  return chain.filter((loop) => tree.loops[loop] !== undefined);
+}
 
 /**
  * The Loops view of a loaded file: its facts, its loops as a tree with level marks, and the path
@@ -50,6 +63,7 @@ export class OxediLoopsView extends LitElement {
   declare selection: Selection;
   private declare loops: Loops;
   readonly #pages = new PageCacheController(this);
+  #typed = { text: '', at: 0 };
 
   constructor() {
     super();
@@ -58,8 +72,10 @@ export class OxediLoopsView extends LitElement {
     this.loops = { kind: 'loading' };
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
+  // Untyped keys: `loops` is private, and a change of it reveals the selection too.
+  protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('file')) this.#read(this.file);
+    if (changed.has('selection') || changed.has('loops')) this.#revealSelection();
   }
 
   override render(): TemplateResult {
@@ -72,7 +88,7 @@ export class OxediLoopsView extends LitElement {
         ${this.#tree()}
       </div>
       <div class="right">
-        <ox-path-bar></ox-path-bar>
+        <ox-path-bar .steps=${this.#path()} @oxedi-path-step=${this.#stepped}></ox-path-bar>
         <div part="detail"><p class="empty">The decoded segment and its elements are not shown here yet.</p></div>
       </div>`;
   }
@@ -101,6 +117,13 @@ export class OxediLoopsView extends LitElement {
     if (this.loops.kind === 'loaded') this.loops = { ...this.loops, closed, rows: visibleRows(this.loops.tree, closed) };
   }
 
+  #revealSelection(): void {
+    const { loops, selection } = this;
+    if (loops.kind !== 'loaded' || selection.kind === 'none') return;
+    const closed = reveal(loops.tree, loops.closed, selection.segment);
+    if (closed.size !== loops.closed.size) this.#set(closed);
+  }
+
   #tree(): TemplateResult {
     const { loops } = this;
     switch (loops.kind) {
@@ -127,6 +150,7 @@ export class OxediLoopsView extends LitElement {
       .renderRow=${(index: number) => this.#row(tree, rows, index)}
       @oxedi-range-change=${(event: CustomEvent<{ readonly first: number; readonly last: number }>) => this.#shown(rows, event.detail.first, event.detail.last)}
       @oxedi-row-select=${(event: CustomEvent<{ readonly index: number }>) => this.#chosen(rows, event.detail.index)}
+      @keydown=${(event: KeyboardEvent) => this.#keyed(tree, rows, event)}
       @click=${(event: MouseEvent) => this.#clicked(rows, event)}
     ></ox-virtual-list>`;
   }
@@ -178,6 +202,46 @@ export class OxediLoopsView extends LitElement {
     else closed.delete(loop);
     this.#set(closed);
   }
+
+  #keyed(tree: Tree, rows: readonly TreeRow[], event: KeyboardEvent): void {
+    const target = event.target instanceof Element ? event.target.closest('[data-index]') : null;
+    const at = Number(target?.getAttribute('data-index'));
+    const row = rows[at];
+    if (row === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    if ((event.key === 'Enter' || event.key === ' ') && row.kind === 'loop') return this.#act(event, { kind: row.open ? 'close' : 'open', loop: row.loop });
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') return this.#act(event, move(rows, at, event.key, 1));
+    if (event.key.length === 1 && event.key !== ' ') {
+      const now = event.timeStamp;
+      this.#typed = { text: now - this.#typed.at < TYPE_AHEAD_MS ? this.#typed.text + event.key : event.key, at: now };
+      this.#act(event, typeAhead(tree, rows, at, this.#typed.text));
+    }
+  }
+
+  #act(event: KeyboardEvent, step: ReturnType<typeof move>): void {
+    event.preventDefault();
+    if (step.kind === 'focus') this.#listElement()?.focusRow(step.index);
+    if (step.kind === 'open' || step.kind === 'close') this.#toggle(step.loop, step.kind === 'close');
+  }
+
+  #listElement(): OxVirtualList | undefined {
+    return this.shadowRoot?.querySelector('ox-virtual-list') ?? undefined;
+  }
+
+  #path(): readonly PathStep[] {
+    const { loops, selection } = this;
+    if (loops.kind !== 'loaded' || selection.kind === 'none') return [];
+    const at = rowOf(loops.tree, loops.rows, selection.segment);
+    const steps = chainOf(loops.tree, loops.rows, at).map((loop): PathStep => ({ level: levelOf(loops.tree.loops[loop]?.depth ?? 0), label: nameOf(loops.tree.loops[loop]) }));
+    return [...steps, { level: levelOf(steps.length), label: `segment ${selection.segment}` }];
+  }
+
+  readonly #stepped = (event: CustomEvent<{ readonly index: number }>): void => {
+    const { loops, selection } = this;
+    if (loops.kind !== 'loaded' || selection.kind === 'none') return;
+    const loop = chainOf(loops.tree, loops.rows, rowOf(loops.tree, loops.rows, selection.segment))[event.detail.index];
+    const at = loops.rows.findIndex((row) => row.kind === 'loop' && row.loop === loop);
+    if (at >= 0) this.#listElement()?.focusRow(at);
+  };
 }
 
 /** Defines `<oxedi-loops-view>` on first use, so a build that never renders it leaves it out. */

@@ -25,6 +25,7 @@ const of = (file: StoryFile, mask: MaskKind = 'shown', height = '26rem') =>
 const tree = (view: OxediLoopsView) => view.shadowRoot?.querySelector('[part="tree"]');
 const items = (view: OxediLoopsView) => [...(tree(view)?.querySelectorAll(':scope > [role="treeitem"]') ?? [])];
 const text = (item: Element | undefined) => [...(item?.children ?? [])].map((part) => part.textContent ?? '').join(' ').replace(/\s+/g, ' ').trim();
+const path = (view: OxediLoopsView) => view.shadowRoot?.querySelector('ox-path-bar')?.text ?? '';
 
 // Hands each choice back as the selection, as the viewer does, and keeps what was chosen.
 async function viewIn(canvas: HTMLElement): Promise<{ readonly view: OxediLoopsView; readonly chosen: SelectDetail[] }> {
@@ -48,6 +49,7 @@ export const ShallowTree: StoryObj = {
     await expect([attributes(items(view)[0]), attributes(items(view)[2])]).toEqual([['1', 'true'], ['2', 'true']]);
     await userEvent.click(items(view)[3] ?? view);
     await expect(chosen).toEqual([{ selection: { kind: 'segment', segment: 1 } }]);
+    await waitFor(() => expect(path(view)).toBe('interchange#1 / group#1 / segment 1'));
   },
 };
 
@@ -71,6 +73,39 @@ export const ThirtyThousandSegments: StoryObj = {
     await waitFor(() => expect(text(items(view)[6])).toBe('▸ L1#1 3'));
     await expect(items(view).length).toBeLessThan(40);
     await expect(items(view)[6]?.getAttribute('aria-expanded')).toBe('false');
+  },
+};
+
+// The keys of a tree: Down moves, Right opens and enters, Left goes up and closes, letters find a loop.
+export const Keyboard: StoryObj = {
+  render: () => of(THIRTY_THOUSAND),
+  play: async ({ canvasElement }) => {
+    const { view } = await viewIn(canvasElement);
+    await waitFor(() => expect(items(view).length).toBeGreaterThan(6));
+    const focused = () => view.shadowRoot?.activeElement?.getAttribute('data-index');
+    (items(view)[6] as HTMLElement | undefined)?.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(items(view)[6]?.getAttribute('aria-expanded')).toBe('true'));
+    await userEvent.keyboard('{ArrowRight}');
+    await waitFor(() => expect(focused()).toBe('7'));
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(focused()).toBe('6'));
+    await userEvent.keyboard('{ArrowLeft}');
+    await waitFor(() => expect(items(view)[6]?.getAttribute('aria-expanded')).toBe('false'));
+    await userEvent.keyboard('gr');
+    await waitFor(() => expect(focused()).toBe('2'));
+  },
+};
+
+// A segment selected elsewhere opens the loops that hold it, and the path bar names them.
+export const RevealFromOutside: StoryObj = {
+  render: () => of(THIRTY_THOUSAND),
+  play: async ({ canvasElement }) => {
+    const { view } = await viewIn(canvasElement);
+    await waitFor(() => expect(items(view).length).toBeGreaterThan(6));
+    view.selection = { kind: 'segment', segment: 20_008 };
+    await waitFor(() => expect(path(view)).toBe('interchange#1 / group#1 / transaction#1 / L1#2001 / L2#2001 / segment 20008'));
+    await waitFor(() => expect(tree(view)?.querySelector('[aria-selected="true"]')?.textContent).toContain('20008'));
   },
 };
 

@@ -4,6 +4,7 @@ import styles from './ox-path-bar.css?inline';
 import '../ox-button/ox-button.ts';
 import '../ox-level-mark/ox-level-mark.ts';
 import type { Level } from '../ox-level-mark/ox-level-mark.ts';
+import { oneOf } from '../checks.ts';
 
 /** One place on the path: its nesting level and what it is called. */
 export interface PathStep {
@@ -16,23 +17,27 @@ export interface OxPathStepDetail {
   readonly index: number;
 }
 
+/** How the steps read: `navigate`, each step before the last a button and Copy path offered, or `static`, text only. */
+export const PATH_MODES = ['navigate', 'static'] as const;
+export type PathMode = (typeof PATH_MODES)[number];
+
 /** What Copy path last did: nothing yet, copied, or not copied with the reason. */
 type Copied = { readonly kind: 'idle' } | { readonly kind: 'copied' } | { readonly kind: 'failed'; readonly reason: string };
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /**
- * The path to a place as breadcrumbs, each with its level's mark, the last one the place itself,
- * and Copy path, which writes the path as text on the user's click.
+ * The path to a place as breadcrumbs, each with its level's mark, the last one the place itself;
+ * navigable, with Copy path, which writes the path as text on the user's click, or static.
  *
  * @csspart path - The list of steps.
- * @csspart step - A step the user can go to.
+ * @csspart step - A step before the last: a button the user can go to, or text when static.
  * @csspart here - The last step, the place itself.
  * @csspart status - What Copy path did, read aloud when it changes.
  * @fires oxedi-path-step - The user chose a step before the last; `detail.index` is its index.
  */
 export class OxPathBar extends LitElement {
-  static override properties = { steps: { attribute: false }, label: {}, copied: { state: true } };
+  static override properties = { steps: { attribute: false }, label: {}, mode: { reflect: true }, copied: { state: true } };
 
   static override styles = unsafeCSS(styles);
 
@@ -40,12 +45,15 @@ export class OxPathBar extends LitElement {
   declare steps: readonly PathStep[];
   /** The bar's accessible name. */
   declare label: string;
+  /** Any value other than these becomes `'navigate'`. */
+  declare mode: PathMode;
   private declare copied: Copied;
 
   constructor() {
     super();
     this.steps = [];
     this.label = 'Path';
+    this.mode = 'navigate';
     this.copied = { kind: 'idle' };
   }
 
@@ -55,6 +63,7 @@ export class OxPathBar extends LitElement {
   }
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    this.mode = oneOf(this.mode, PATH_MODES, 'navigate');
     if (changed.has('steps')) this.copied = { kind: 'idle' };
   }
 
@@ -63,8 +72,7 @@ export class OxPathBar extends LitElement {
     if (this.steps.length === 0) return html`<div class="bar" role="group" aria-label=${this.label}><span class="none">No place selected</span></div>`;
     return html`<div class="bar" role="group" aria-label=${this.label}>
       <ol part="path">${this.steps.map((step, index) => this.step(step, index))}</ol>
-      <ox-button variant="quiet" size="xs" @click=${this.copy}>Copy path</ox-button>
-      <span part="status" role="status">${this.said()}</span>
+      ${this.mode === 'static' ? nothing : html`<ox-button variant="quiet" size="xs" @click=${this.copy}>Copy path</ox-button><span part="status" role="status">${this.said()}</span>`}
     </div>`;
   }
 
@@ -73,7 +81,9 @@ export class OxPathBar extends LitElement {
     const last = index === this.steps.length - 1;
     const body = last
       ? html`<span part="here" aria-current="location">${mark}${label}</span>`
-      : html`<button part="step" @click=${() => this.choose(index)}>${mark}${label}</button>`;
+      : this.mode === 'static'
+        ? html`<span part="step">${mark}${label}</span>`
+        : html`<button part="step" @click=${() => this.choose(index)}>${mark}${label}</button>`;
     return html`<li>${index > 0 ? html`<span class="sep" aria-hidden="true">/</span>` : nothing}${body}</li>`;
   }
 

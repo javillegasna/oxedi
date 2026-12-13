@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
-import { DIAGNOSTIC_COUNT, FILE_SUMMARY, FixedFiles, FixedLifecycle, FixedQueries, QueryError, SEGMENT_COUNT, SEGMENT_ROWS_SQL } from '../engine/index.ts';
+import { FILE_SUMMARY, FILE_TABLES, FixedFiles, FixedLifecycle, FixedQueries, QueryError, SEGMENT_ROWS_SQL, buildSql, dropSql } from '../engine/index.ts';
 import type { Answer, BootOutcome, EngineState, MaskKind, Queries, Rows, SqlValue } from '../engine/index.ts';
 import fixture from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
 import { OxediViewer } from './oxedi-viewer.ts';
@@ -20,7 +20,9 @@ export default meta;
 const READY: Promise<BootOutcome> = Promise.resolve({ kind: 'ready', version: 'memory' });
 const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'];
 const summary = (set: string, segments: bigint, bytes: bigint): Rows => ({ columns: COLUMNS, rows: [['5010', set, segments, bytes, '*', ':', '~', '^']] });
-const count = (n: bigint): Rows => ({ columns: ['count'], rows: [[n]] });
+// A build answers with the rows it wrote; a drop with none.
+const written = (n: bigint): Rows => ({ columns: ['Count'], rows: [[n]] });
+const NONE: Rows = { columns: [], rows: [] };
 // The refusals read_835 gives, naming the handle the in-memory registry makes.
 const NOT_X12 = ' is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])';
 const NOT_THIS_SET =
@@ -41,26 +43,22 @@ const fromFixture = (index: number): string => PIECES[index] ?? '';
 const synthetic = (index: number): string => `ROW*${index}~`;
 const idOf = (piece: string): string | null => /^\n?([^*~\n]+)\*/.exec(piece)?.[1] ?? null;
 
-// The rows a range query asks for, from the first and limit bound last, built only for that range.
-const rowsOf =
-  (piece: (index: number) => string, total: number, mask: MaskKind): Answer =>
-  (params: readonly SqlValue[]) => {
-    const [first = 0, limit = 0] = params.slice(-2).map(Number);
-    const indexes = Array.from({ length: Math.max(Math.min(limit, total - first), 0) }, (_, at) => first + at);
-    const cells = (index: number) => [BigInt(index), idOf(piece(index)), new TextEncoder().encode(piece(index))];
-    const columns = mask === 'shown' ? ['segment', 'id', 'raw'] : ['segment', 'id'];
-    return { columns, rows: indexes.map((index) => cells(index).slice(0, columns.length)) };
-  };
+// The rows a range query asks for, from the first and limit bound, built only for that range; the
+// viewer hides their raw bytes when it asked masked.
 const segmentRows =
   (piece: (index: number) => string, total: number): Reply =>
-  (sql) =>
-    rowsOf(piece, total, sql === SEGMENT_ROWS_SQL.shown ? 'shown' : 'masked');
+  () =>
+  (params: readonly SqlValue[]) => {
+    const [first = 0, limit = 0] = params.map(Number);
+    const indexes = Array.from({ length: Math.max(Math.min(limit, total - first), 0) }, (_, at) => first + at);
+    return { columns: ['segment', 'id', 'raw'], rows: indexes.map((index) => [BigInt(index), idOf(piece(index)), new TextEncoder().encode(piece(index))]) };
+  };
 
-/** A canned file: its name, bytes of its size, and the engine's reply to each query. */
+/** A canned file: its name, bytes of its size, and the engine's reply to each table's build and each query. */
 interface Canned {
   readonly name: string;
   readonly file: Blob;
-  readonly replies: readonly [summary: Reply, segments: Reply, diagnostics: Reply, rows: Reply] | 'never';
+  readonly replies: readonly [file: Reply, segments: Reply, diagnostics: Reply, summary: Reply, rows: Reply] | 'never';
 }
 
 // The 835 and the 837P reply what the engine reports for the fixtures balanced_5010_sample.txt and
@@ -69,28 +67,28 @@ const CANNED = {
   'an 835': {
     name: 'balanced_5010_sample.txt',
     file: new Blob([new Uint8Array(1597)]),
-    replies: [answer(summary('835', 62n, 1597n)), answer(count(63n)), answer(count(0n)), segmentRows(fromFixture, 63)],
+    replies: [answer(written(1n)), answer(written(63n)), answer(written(0n)), answer(summary('835', 62n, 1597n)), segmentRows(fromFixture, 63)],
   },
   'an 837P': {
     name: 'patient_claims.837',
     file: new Blob([new Uint8Array(1174)]),
-    replies: [answer(summary('837', 46n, 1174n)), answer(count(47n)), refusal(NOT_THIS_SET), refusal(NOT_THIS_SET)],
+    replies: [answer(written(1n)), answer(written(47n)), refusal(NOT_THIS_SET), answer(summary('837', 46n, 1174n)), refusal(NOT_THIS_SET)],
   },
   'not X12': {
     name: 'notes.txt',
     file: new Blob(['hello, this is not an X12 file']),
-    replies: [refusal(NOT_X12), refusal(NOT_X12), refusal(NOT_X12), refusal(NOT_X12)],
+    replies: [refusal(NOT_X12), refusal(NOT_X12), refusal(NOT_X12), refusal(NOT_X12), refusal(NOT_X12)],
   },
   // A made-up file of 30,000 segments, for the Text view at size, and the 835 whose pages fail.
   'thirty thousand': {
     name: 'thirty-thousand.txt',
     file: new Blob([new Uint8Array(300_000)]),
-    replies: [answer(summary('835', 30_000n, 300_000n)), answer(count(30_000n)), answer(count(0n)), segmentRows(synthetic, 30_000)],
+    replies: [answer(written(1n)), answer(written(30_000n)), answer(written(0n)), answer(summary('835', 30_000n, 300_000n)), segmentRows(synthetic, 30_000)],
   },
   'pages fail': {
     name: 'balanced_5010_sample.txt',
     file: new Blob([new Uint8Array(1597)]),
-    replies: [answer(summary('835', 62n, 1597n)), answer(count(63n)), answer(count(0n)), refusal(' could not be read again')],
+    replies: [answer(written(1n)), answer(written(63n)), answer(written(0n)), answer(summary('835', 62n, 1597n)), refusal(' could not be read again')],
   },
   slow: { name: 'balanced_5010_sample.txt', file: new Blob([new Uint8Array(1597)]), replies: 'never' },
 } satisfies Record<string, Canned>;
@@ -103,14 +101,16 @@ const MASKS: readonly MaskKind[] = ['shown', 'masked'];
 
 function queriesOf({ replies }: Canned): Queries {
   if (replies === 'never') return silent;
-  const [summary, segments, diagnostics, rows] = replies;
-  const each: readonly [Readonly<Record<MaskKind, string>>, Reply][] = [
-    [FILE_SUMMARY.sql, summary],
-    [SEGMENT_COUNT.sql, segments],
-    [DIAGNOSTIC_COUNT.sql, diagnostics],
-    [SEGMENT_ROWS_SQL, rows],
-  ];
-  return new FixedQueries(Object.fromEntries(MASKS.flatMap((mask) => each.map(([sql, reply]) => [sql[mask], reply(sql[mask])]))));
+  const [file, segments, diagnostics, summary, rows] = replies;
+  const [fileTable, segmentsTable, diagnosticsTable] = FILE_TABLES;
+  const builds = MASKS.flatMap((mask): [string, Reply][] => [
+    [buildSql(fileTable, mask), file],
+    [buildSql(segmentsTable, mask), segments],
+    [buildSql(diagnosticsTable, mask), diagnostics],
+  ]);
+  const drops = FILE_TABLES.map(({ name }): [string, Reply] => [dropSql(name), answer(NONE)]);
+  const each: readonly [string, Reply][] = [...builds, ...drops, [FILE_SUMMARY.sql, summary], [SEGMENT_ROWS_SQL, rows]];
+  return new FixedQueries(Object.fromEntries(each.map(([sql, reply]) => [sql, reply(sql)])));
 }
 
 /** The element's ports in memory; it keeps what it built, for a story to look at. */

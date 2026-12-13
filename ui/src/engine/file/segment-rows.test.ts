@@ -1,14 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { FixedQueries } from '../memory/fixed.ts';
-import { handleOf } from '../ports/files.ts';
 import type { Cell, Rows, SqlValue } from '../ports/queries.ts';
-import { MaskKey } from './mask.ts';
 import { ShapeError } from './reads.ts';
 import { SEGMENT_ROWS_SQL, decodeSegmentRows, displayText, readSegmentRows } from './segment-rows.ts';
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-const HANDLE = handleOf('fixed-1.x12');
-const SHOWN = { kind: 'shown' } as const;
 
 // The segments a 30,000-piece file would hold in [first, first + limit), built only when asked.
 const thirtyThousand = (params: readonly SqlValue[]): Rows => {
@@ -60,26 +56,23 @@ describe('decodeSegmentRows', () => {
 });
 
 describe('readSegmentRows', () => {
-  test('binds the handle, a mask key, the first segment and the limit, and asks no raw when masked', async () => {
-    const key = MaskKey.random();
+  test("reads the segments table in the temp catalog, binding the first segment and the limit, whatever the mask", async () => {
     const bound: (readonly SqlValue[])[] = [];
-    const queries = new FixedQueries({
-      [SEGMENT_ROWS_SQL.masked]: (params) => (bound.push(params), { columns: ['segment', 'id'], rows: [[5n, 'CLP']] }),
-    });
-    const rows = await readSegmentRows(queries, HANDLE, { kind: 'masked', key }, { first: 5, limit: 1 });
-    expect([rows, bound]).toEqual([[{ segment: 5, id: { kind: 'named', id: 'CLP' }, text: { kind: 'hidden' } }], [[HANDLE, key.sqlValue(), 5, 1]]]);
-    expect(SEGMENT_ROWS_SQL.masked).not.toContain('raw');
+    const queries = new FixedQueries({ [SEGMENT_ROWS_SQL]: (params) => (bound.push(params), { columns: ['segment', 'id'], rows: [[5n, 'CLP']] }) });
+    const rows = await readSegmentRows(queries, 'masked', { first: 5, limit: 1 });
+    expect([rows, bound]).toEqual([[{ segment: 5, id: { kind: 'named', id: 'CLP' }, text: { kind: 'hidden' } }], [[5, 1]]]);
+    expect(SEGMENT_ROWS_SQL).toBe('SELECT * FROM temp.oxedi_segments WHERE segment >= ? ORDER BY segment LIMIT ?');
   });
 
   test('reads any range of 30,000 segments, and none past the end', async () => {
-    const queries = new FixedQueries({ [SEGMENT_ROWS_SQL.shown]: thirtyThousand });
-    const last = await readSegmentRows(queries, HANDLE, SHOWN, { first: 29_990, limit: 50 });
+    const queries = new FixedQueries({ [SEGMENT_ROWS_SQL]: thirtyThousand });
+    const last = await readSegmentRows(queries, 'shown', { first: 29_990, limit: 50 });
     expect([last.length, last[0]?.segment, last.at(-1)?.text]).toEqual([10, 29_990, { kind: 'shown', text: 'LX*29999~' }]);
-    expect(await readSegmentRows(queries, HANDLE, SHOWN, { first: 30_000, limit: 50 })).toEqual([]);
+    expect(await readSegmentRows(queries, 'shown', { first: 30_000, limit: 50 })).toEqual([]);
   });
 
   test('refuses a range that is not two whole numbers from 0', async () => {
-    await expect(readSegmentRows(new FixedQueries({}), HANDLE, SHOWN, { first: -1, limit: 10 })).rejects.toThrow(
+    await expect(readSegmentRows(new FixedQueries({}), 'shown', { first: -1, limit: 10 })).rejects.toThrow(
       'segment rows: the range from -1, 10 long, is not two whole numbers from 0 · ask for a range of whole numbers',
     );
   });

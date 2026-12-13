@@ -1,9 +1,9 @@
-// The file's segments in file order, a range at a time: the SQL for either mask with the handle, the
-// key, the first segment and the limit bound, and a decoder that reads every row or refuses its shape.
-import type { FileHandle } from '../ports/files.ts';
+// The file's segments in file order, a range at a time, from its table: the first segment and the
+// limit bound, and a decoder that reads every row or refuses its shape.
 import type { Queries, Rows } from '../ports/queries.ts';
-import type { Mask, MaskKind } from './mask.ts';
-import { RowReader, paramsOf } from './reads.ts';
+import type { MaskKind } from './mask.ts';
+import { RowReader } from './reads.ts';
+import { tableOf } from './tables.ts';
 
 /** A segment's identifier, or none for a piece without one, such as a line break alone at the end. */
 export type SegmentId = { readonly kind: 'named'; readonly id: string } | { readonly kind: 'unnamed' };
@@ -25,14 +25,8 @@ export interface SegmentRange {
 }
 
 const NAME = 'segment rows';
-const WHERE = 'WHERE segment >= ? ORDER BY segment LIMIT ?';
-const FROM = "FROM read_835(?, table_name := 'segments'";
-
-// Masked, the engine returns no raw column, and the query does not ask for one.
-export const SEGMENT_ROWS_SQL: Readonly<Record<MaskKind, string>> = {
-  shown: `SELECT segment, id, raw ${FROM}) ${WHERE}`,
-  masked: `SELECT segment, id ${FROM}, mask_key := ?) ${WHERE}`,
-};
+// Every column, as a masked table has no raw one: the decoder reads raw only when shown was asked.
+export const SEGMENT_ROWS_SQL = `SELECT * FROM ${tableOf('oxedi_segments')} WHERE segment >= ? ORDER BY segment LIMIT ?`;
 
 const UTF8 = new TextDecoder('utf-8', { fatal: true });
 const hex = (byte: number): string => `\\x${byte.toString(16).padStart(2, '0')}`;
@@ -71,10 +65,9 @@ export function decodeSegmentRows({ columns, rows }: Rows, mask: MaskKind): read
   });
 }
 
-/** The segments of `range` of the file registered as `handle`, read with `mask`; past the end there are none. */
-export async function readSegmentRows(queries: Queries, handle: FileHandle, mask: Mask, { first, limit }: SegmentRange): Promise<readonly SegmentRow[]> {
+/** The segments of `range` of the loaded file, read as `mask`; past the end there are none. */
+export async function readSegmentRows(queries: Queries, mask: MaskKind, { first, limit }: SegmentRange): Promise<readonly SegmentRow[]> {
   const bounds = [first, limit].every((value) => Number.isSafeInteger(value) && value >= 0);
   if (!bounds) throw new RangeError(`${NAME}: the range from ${first}, ${limit} long, is not two whole numbers from 0 · ask for a range of whole numbers`);
-  const rows = await queries.run(SEGMENT_ROWS_SQL[mask.kind], [...paramsOf(handle, mask), first, limit]);
-  return decodeSegmentRows(rows, mask.kind);
+  return decodeSegmentRows(await queries.run(SEGMENT_ROWS_SQL, [first, limit]), mask);
 }

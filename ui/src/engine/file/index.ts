@@ -1,7 +1,9 @@
-// The loaded file: its mask, what is read of it, its state machine and the session that runs it.
+// The loaded file: its mask, the tables it is read into, what is read of them, its state machine and the session that runs it.
 export { MaskKey } from './mask.ts';
 export type { Mask, MaskKind } from './mask.ts';
-export { DIAGNOSTIC_COUNT, FILE_SUMMARY, SEGMENT_COUNT, ShapeError, readFacts, readFile } from './reads.ts';
+export { FILE_SUMMARY, ShapeError, readFile } from './reads.ts';
+export { buildSql, dropSql } from './build.ts';
+export { FILE_TABLES } from './tables.ts';
 export type { Fact, FileFacts, FileQuery, FileSummary } from './reads.ts';
 export { FileSession } from './session.ts';
 export { LARGE_FILE_BYTES } from './states.ts';

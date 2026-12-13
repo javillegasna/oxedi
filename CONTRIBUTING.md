@@ -538,10 +538,13 @@ API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 4
 lowers `light-dark()`.
 
 `ui/src/engine/` runs DuckDB-WASM with the oxedi extension, with no DOM. Views import only
-`index.ts`: the ports and their in-memory adapters for tests and stories. The element's `makePorts`
-seam defaults to `duckDbPorts` (`ui/src/oxedi-viewer/duckdb-ports.ts`), which builds the
-`DuckDbEngine` from `host.ts`; the stories replace it with the in-memory ports. The host page names
-one same-origin folder, `engine-base`, and serves under it, exactly:
+`index.ts`: the contracts, the repository a loaded file is read through and its types, and the
+in-memory adapters for tests and stories; no SQL constant or build function leaves the engine. The
+element's `makePorts` seam gives `{ files, lifecycle, tables }` and defaults to `duckDbPorts`
+(`ui/src/oxedi-viewer/duckdb-ports.ts`), which builds the `DuckDbEngine` and the SQL tables over it
+from `host.ts`; the stories give `FixedTables`, which answers each build with the facts and
+segments they hold. The host page names one same-origin folder, `engine-base`, and serves under
+it, exactly:
 
 | Path under `engine-base` | File |
 |---|---|

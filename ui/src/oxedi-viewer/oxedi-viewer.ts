@@ -3,7 +3,7 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import tokens from '../tokens.css?inline';
 import styles from './oxedi-viewer.css?inline';
 import { oneOf } from '../components/checks.ts';
-import { FileSession, SqlFileTables } from '../engine/host.ts';
+import { FileSession } from '../engine/host.ts';
 import type { EngineUrls } from '../engine/host.ts';
 import { baseOf } from './base.ts';
 import { duckDbPorts } from './duckdb-ports.ts';
@@ -68,7 +68,7 @@ export class OxediViewer extends LitElement {
   makePorts: MakePorts = duckDbPorts;
 
   readonly #engine = new DeferredEngine(() => this.#ports());
-  readonly #session = new FileSession(this.#engine, new SqlFileTables(this.#engine), (error) => this.#engineFailed(error));
+  readonly #session = new FileSession(this.#engine, this.#engine, (error) => this.#engineFailed(error));
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
   readonly #pages = new PageCacheController(this, (range) => this.#repository().segments(range));

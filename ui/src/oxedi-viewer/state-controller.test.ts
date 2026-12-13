@@ -1,6 +1,6 @@
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { expect, test } from 'vitest';
-import { FixedFiles, FixedLifecycle, FixedQueries } from '../engine/index.ts';
+import { FixedFiles, FixedLifecycle, FixedTables } from '../engine/index.ts';
 import type { EngineState } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
 import type { Ports } from './deferred-engine.ts';
@@ -43,7 +43,7 @@ test('a StateController refuses a source that does not call a new listener at on
 test('a DeferredEngine builds its ports on first use, forwards their states, and builds anew after a stop', async () => {
   const built: Ports[] = [];
   const engine = new DeferredEngine(() => {
-    const ports = { queries: new FixedQueries({}), files: new FixedFiles(), lifecycle: new FixedLifecycle() };
+    const ports = { tables: new FixedTables({ kind: 'never' }), files: new FixedFiles(), lifecycle: new FixedLifecycle() };
     built.push(ports);
     return ports;
   });
@@ -59,7 +59,7 @@ test('a DeferredEngine builds its ports on first use, forwards their states, and
 });
 
 test('a DeferredEngine starts the engine for the first registration, and not before', async () => {
-  const engine = new DeferredEngine(() => ({ queries: new FixedQueries({}), files: new FixedFiles(), lifecycle: new FixedLifecycle() }));
+  const engine = new DeferredEngine(() => ({ tables: new FixedTables({ kind: 'never' }), files: new FixedFiles(), lifecycle: new FixedLifecycle() }));
   const seen: EngineState['kind'][] = [];
   engine.subscribe((state) => seen.push(state.kind));
   expect(seen).toEqual(['idle']);

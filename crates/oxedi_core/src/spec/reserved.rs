@@ -12,16 +12,19 @@ pub enum ReservedTable {
     File,
     /// One row per segment of the file.
     Segments,
+    /// One row per piece of each segment's text.
+    Elements,
     /// Every table at once.
     Every,
 }
 
 impl ReservedTable {
     /// Every reserved name, in the order the messages list them.
-    pub const ALL: [ReservedTable; 4] = [
+    pub const ALL: [ReservedTable; 5] = [
         ReservedTable::Diagnostics,
         ReservedTable::File,
         ReservedTable::Segments,
+        ReservedTable::Elements,
         ReservedTable::Every,
     ];
 
@@ -31,6 +34,7 @@ impl ReservedTable {
             ReservedTable::Diagnostics => "diagnostics",
             ReservedTable::File => "file",
             ReservedTable::Segments => "segments",
+            ReservedTable::Elements => "elements",
             ReservedTable::Every => "*",
         }
     }

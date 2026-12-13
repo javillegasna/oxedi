@@ -8,6 +8,10 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_835(…, table_name := 'elements')` reads one row per piece of each segment's text, as the
+  core splits it: the segment identifier, each element and each component of a composite, with its
+  byte range in the file, its value and the name the spec gives the place; with a mask the `start`,
+  `end` and `value` columns are left out.
 - `read_835(…, table_name := '*')` reads one row per file whose one column, `tables`, is a STRUCT
   of every table of the spec as a list of rows: the input `COPY … (FORMAT edi835)` takes.
 - `read_835(…, table_name := 'segments')` reads one row per piece of the file with its index,
@@ -39,9 +43,9 @@ and the extension has its own version.
 ### Changed
 - In DuckDB-WASM, `read_835` refuses a path with a glob pattern, saying that patterns are not
   expanded there and to list the files, instead of reporting that no file matches.
-- **Breaking:** a spec with a table (or a repeating loop) named `diagnostics`, `file`, `segments` or
-  `*` is refused when it loads: the extension gives those names a meaning of its own.
-- `oxedi_schema` also lists the `file` and `segments` tables, after `diagnostics`.
+- **Breaking:** a spec with a table (or a repeating loop) named `diagnostics`, `file`, `segments`,
+  `elements` or `*` is refused when it loads: the extension gives those names a meaning of its own.
+- `oxedi_schema` also lists the `file`, `segments` and `elements` tables, after `diagnostics`.
 - **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the
   file (a table on a segment numbers its rows from 1), and the reference columns (`payment`, `claim`,
   `service`) hold that `row` of the row above; both counted from 0 before. Joins of a reference to

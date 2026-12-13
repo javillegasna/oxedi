@@ -11,7 +11,7 @@ fn each_reserved_name_is_found_and_only_those() {
 }
 
 #[test]
-fn the_names_are_diagnostics_file_segments_and_a_star() {
+fn the_names_are_diagnostics_file_segments_elements_and_a_star() {
     let names = ReservedTable::ALL.map(ReservedTable::name);
-    assert_eq!(names, ["diagnostics", "file", "segments", "*"]);
+    assert_eq!(names, ["diagnostics", "file", "segments", "elements", "*"]);
 }

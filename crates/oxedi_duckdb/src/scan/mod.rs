@@ -16,7 +16,8 @@ use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, DocumentError, Identity, Mask,
     NestedType, ROW_COLUMN, ReadOptions, RowError, Spec, SpecChoice, Table, Tables, UnknownVersion,
-    builtin, check_transaction, every_type, file_table, read, read_tables, segments_table,
+    builtin, check_transaction, elements_table, every_type, file_table, read, read_tables,
+    segments_table,
 };
 
 use crate::builtins::{Builtins, SpecSchema};
@@ -70,6 +71,8 @@ pub enum Source {
     File,
     /// The `segments` table.
     Segments,
+    /// The `elements` table.
+    Elements,
     /// The `*` table, whose one column has this type.
     Every(NestedType),
 }
@@ -239,6 +242,9 @@ fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Rows, ReadError> {
         Source::Segments => opened_table(bound, file, bytes, |chosen, document| {
             segments_table(chosen.spec(), document, bound.mask.as_ref())
         }),
+        Source::Elements => opened_table(bound, file, bytes, |chosen, document| {
+            elements_table(chosen.spec(), document, bound.mask.as_ref())
+        }),
     }?;
     // The vectors take binary buffers: a coded column (the loop names of
     // `edges`) is spelled out once per file.
@@ -318,7 +324,7 @@ fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError>
     )
 }
 
-/// A table about the file itself (`file`, `segments`) made by `build` from
+/// A table about the file itself (`file`, `segments`, `elements`) made by `build` from
 /// the document and the spec it chose. It binds no column of a spec, so the
 /// transaction set is not checked: a file of any set gives its own rows.
 fn opened_table(

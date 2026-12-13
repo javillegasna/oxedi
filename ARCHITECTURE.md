@@ -58,8 +58,10 @@ module may use which.
 
 `api/` is the door a binding uses, and the only core path a binding names. It owns the read, batch
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
-`Identity`), and builds the `file` and `segments` tables (`file_table`, `segments_table`), the two tables
-about the file itself instead of its data. For the `*` table it gives the type of its one column
+`Identity`), and builds the `file`, `segments` and `elements` tables (`file_table`, `segments_table`,
+`elements_table`), the three tables about the file itself instead of its data. `elements_table` splits each
+segment's text with the segment parser's own splitter (`element::Pieces`) and restates only its
+choice between a simple element and a composite, which `tests/elements_table.rs` holds to the parser. For the `*` table it gives the type of its one column
 (`every_type`) and every table of a file, spelled out (`every_tables`). It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture
@@ -590,7 +592,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
 | file table | The one-row table of the spec version, transaction set, size and delimiters of a file read; the core builds it and a binding asks for it by name (`FILE_TABLE`). | `api/file.rs` |
-| reserved table | A table name a binding gives a meaning of its own (`ReservedTable`: `diagnostics`, `file`, `segments` and `*`); a spec that would produce a table of that name, written or derived from a loop, does not load. `FILE_TABLE`, `SEGMENTS_TABLE` and `EVERY_TABLE` come from it. | `spec/reserved.rs`, `spec_load/compile.rs`, `spec_load/derive.rs` |
+| reserved table | A table name a binding gives a meaning of its own (`ReservedTable`: `diagnostics`, `file`, `segments`, `elements` and `*`); a spec that would produce a table of that name, written or derived from a loop, does not load. `FILE_TABLE`, `SEGMENTS_TABLE`, `ELEMENTS_TABLE` and `EVERY_TABLE` come from it. | `spec/reserved.rs`, `spec_load/compile.rs`, `spec_load/derive.rs` |
 | identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
 | given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |
 | trigger | The segment, and the element conditions, that open a loop; a condition is one code or a list of codes any of which opens it (`Trigger::choices`). | `spec/loops.rs` |

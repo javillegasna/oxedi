@@ -10,8 +10,8 @@ use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    ColumnType, EVERY_TABLE, Mask, RAW_COLUMN, ReservedTable, Spec, TABLES_COLUMN, every_type,
-    file_columns, segments_columns,
+    ColumnType, EVERY_TABLE, Mask, RAW_COLUMN, ReservedTable, Spec, TABLES_COLUMN,
+    elements_columns, every_type, file_columns, segments_columns,
 };
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
@@ -151,8 +151,9 @@ pub(crate) struct Shape {
 }
 
 impl Shape {
-    /// The shape of the table `options` names: the diagnostics, the file's, the segments',
-    /// every table at once, or one of `builtin`'s tables.
+    /// The shape of the table `options` names: the diagnostics, the file's,
+    /// the segments', the elements', every table at once, or one of
+    /// `builtin`'s tables.
     fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
         if let Some(table) = ReservedTable::of(name) {
@@ -184,6 +185,9 @@ impl Shape {
             ReservedTable::Segments => {
                 let columns = segments_columns(mask);
                 Shape::typed(name, columns, binary, Source::Segments).map(Shape::with_blob_raw)
+            }
+            ReservedTable::Elements => {
+                Shape::typed(name, elements_columns(mask), binary, Source::Elements)
             }
             ReservedTable::Every => Ok(Shape {
                 table: name.to_owned(),

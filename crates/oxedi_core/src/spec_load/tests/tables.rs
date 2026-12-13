@@ -670,7 +670,7 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             TableDefError::ReservedTableName {
                 table: ReservedTable::File,
             },
-            "the name \"file\" is one a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the table",
+            "the name \"file\" is one a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"elements\", \"*\"); rename the table",
         ),
         (
             TableDefError::ReservedLoopName {
@@ -691,7 +691,7 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
                 loop_name: "segments".into(),
                 clash: LoopNameClash::ReservedTable(ReservedTable::Segments),
             },
-            "loop \"segments\" would name an automatic table and its reference column, and that name is one a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"*\"); rename the loop",
+            "loop \"segments\" would name an automatic table and its reference column, and that name is one a binding gives a meaning of its own (one of \"diagnostics\", \"file\", \"segments\", \"elements\", \"*\"); rename the loop",
         ),
         (
             TableDefError::RefTaken {

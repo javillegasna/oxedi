@@ -7,7 +7,8 @@
 //! reference column points at (NULL for the other columns) and the column's
 //! 1-based position in its table. The spec's tables come first, in the
 //! spec's order, then the tables of the extension itself (`diagnostics`,
-//! `file` and `segments`, the last as a read without a mask returns it).
+//! `file`, `segments` and `elements`, the last two as a read without a mask
+//! returns them).
 //! `version` follows `read_835`: NULL or left out is the default built-in.
 //! `packages` is the stack's files, the last the top and the others its
 //! bases; it cannot be given with `version`. Every callback catches panics,
@@ -106,8 +107,8 @@ fn table_rows(
 }
 
 /// The rows of the tables the extension itself returns (those of
-/// [`ReservedTable::ALL`] but `*`), each in column order. `segments`
-/// is described as an unmasked read returns it.
+/// [`ReservedTable::ALL`] but `*`), each in column order. `segments` and
+/// `elements` are described as an unmasked read returns them.
 fn reserved_rows(spec: &Spec, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = Vec::new();
     let flat = |table: &ReservedTable| *table != ReservedTable::Every;

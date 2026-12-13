@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { DuckDbEngine, FileSession, engineUrls } from './host.ts';
+import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import { displayText } from './file/index.ts';
-import type { FileState, SegmentRow } from './file/index.ts';
+import type { FileState, LoadedFile, SegmentRow } from './file/index.ts';
 
 // Every fixture and payer sample, by its path under the core's tests, as a URL the test server serves.
 const FILES = Object.entries(
@@ -29,14 +29,19 @@ const viewerTables = async (): Promise<number> =>
   Number((await engine.run("SELECT count(*) FROM duckdb_tables() WHERE table_name LIKE 'oxedi_%'", [])).rows[0]?.[0]);
 
 function session() {
-  const file = new FileSession(engine, engine, failed);
+  const file = new FileSession(engine, new SqlFileTables(engine), failed);
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
-  const count = (): number => {
+  const loaded = (): LoadedFile => {
     const last = states.at(-1);
-    return last?.kind === 'loaded' && last.facts.segments.kind === 'read' ? last.facts.segments.value : expect.unreachable(JSON.stringify(last));
+    return last?.kind === 'loaded' ? last.file : expect.unreachable(JSON.stringify(last));
   };
-  return { file, count, last: () => states.at(-1) };
+  const count = (): number => {
+    const { segments } = loaded().facts;
+    return segments.kind === 'read' ? segments.value : expect.unreachable(segments.reason);
+  };
+  const segments = (first: number) => loaded().repository.segments({ first, limit: PAGE });
+  return { file, count, segments, last: () => states.at(-1) };
 }
 
 // The text of segments [first, first + PAGE) from the bytes read_835 itself returns, apart from the viewer's tables.
@@ -55,36 +60,36 @@ test('the fixtures and samples are found', () => {
   expect(FILES.length).toBeGreaterThan(10);
 });
 
-test.each(READ)('%s reads its first and last segments from its tables, masked then shown, and none past the end', async (_, url) => {
+test.each(READ)('%s reads its first and last segments through its repository, masked then shown, and none past the end', async (_, url) => {
   const blob = await blobOf(url);
-  const { file, count } = session();
+  const { file, count, segments } = session();
   await file.open('file', blob);
   const total = count();
   const last = Math.max(total - PAGE, 0);
-  const masked = await file.segments({ first: last, limit: PAGE });
+  const masked = await segments(last);
   expect([numbers(masked), texts(masked)]).toEqual([span(last, total - last), Array(total - last).fill('hidden')]);
   await file.unmask();
-  const first = await file.segments({ first: 0, limit: PAGE });
+  const first = await segments(0);
   expect([numbers(first), first[0]?.id]).toEqual([span(0, Math.min(PAGE, total)), { kind: 'named', id: 'ISA' }]);
-  const end = await file.segments({ first: last, limit: PAGE });
+  const end = await segments(last);
   expect(end.map(({ segment, id }) => ({ segment, id }))).toEqual(masked.map(({ segment, id }) => ({ segment, id })));
   expect(texts(end)).toEqual(await engineText(blob, last));
-  expect(await file.segments({ first: total, limit: PAGE })).toEqual([]);
+  expect(await segments(total)).toEqual([]);
   await file.close();
   expect(await viewerTables()).toBe(0);
 });
 
 test('a second file over a loaded one leaves its own tables, and a mask flip rebuilds them', async () => {
   const [a, b] = READ.map(([, url]) => url);
-  const { file, count, last } = session();
+  const { file, count, segments, last } = session();
   await file.open('a', await blobOf(a ?? expect.unreachable('no file')));
   const second = await blobOf(b ?? expect.unreachable('no second file'));
   await file.open('b', second);
   await file.unmask();
   expect(last()).toMatchObject({ kind: 'loaded', name: 'b', mask: 'shown' });
-  expect(texts(await file.segments({ first: 0, limit: PAGE }))).toEqual(await engineText(second, 0));
+  expect(texts(await segments(0))).toEqual(await engineText(second, 0));
   await file.mask();
-  expect(texts(await file.segments({ first: 0, limit: PAGE }))).toEqual(Array(Math.min(PAGE, count())).fill('hidden'));
+  expect(texts(await segments(0))).toEqual(Array(Math.min(PAGE, count())).fill('hidden'));
   await file.close();
   expect(await viewerTables()).toBe(0);
 });

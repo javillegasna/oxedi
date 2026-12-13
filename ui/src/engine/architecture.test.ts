@@ -3,10 +3,11 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 
-// The engine's modules (a folder, or index and host at its root), the viewer's parts, and the modules
-// each may use; a test or story may also use its row's `tests`. Every other engine root file follows
-// the host row. A part may use the viewer's data files, the generic components and the engine's
-// index; only the frame uses other parts.
+// The engine's modules (a folder, or index and host at its root), the viewer's parts and views, and
+// the modules each may use; a test or story may also use its row's `tests`. Every other engine root
+// file follows the host row. A part or a view may use the viewer's data files, the generic
+// components and the engine's index; a view never uses the host, a part or another view; the views
+// table (`views`) lists the views, and only the frame uses parts and that table.
 const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonly tests: readonly string[] }>> = {
   ports: { uses: [], tests: [] },
   machine: { uses: [], tests: [] },
@@ -15,20 +16,22 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   file: { uses: ['ports', 'machine'], tests: ['memory'] },
   index: { uses: ['ports', 'memory', 'file'], tests: [] },
   host: { uses: ['ports', 'duckdb', 'file'], tests: ['index'] },
-  'part/title-bar': { uses: ['components', 'index'], tests: [] },
+  'part/title-bar': { uses: ['components', 'index', 'viewer-data'], tests: [] },
   'part/side-panel': { uses: ['viewer-data'], tests: [] },
   'part/status-bar': { uses: ['viewer-data'], tests: [] },
-  'part/intake': { uses: ['components', 'index'], tests: [] },
+  'part/intake': { uses: ['components', 'index', 'viewer-data'], tests: [] },
   'part/question': { uses: ['components'], tests: [] },
   'part/drop-veil': { uses: [], tests: [] },
-  'part/text-view': { uses: ['components', 'index', 'viewer-data'], tests: [] },
+  // A view's stories read the story helpers and files of .storybook/ (`other`).
+  'view/text': { uses: ['components', 'index', 'viewer-data'], tests: ['other'] },
+  views: { uses: ['viewer-data', 'view/text'], tests: ['index'] },
   'part/frame': {
-    uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar', 'part/text-view'],
+    uses: ['components', 'index', 'viewer-data', 'part/title-bar', 'part/side-panel', 'part/status-bar', 'views'],
     tests: [],
   },
 };
 // The viewer's data files, which its parts may read; its other root files are the host's (`viewer-host`).
-const VIEWER_DATA = ['view.ts', 'selection.ts', 'frame-data.ts', 'sample.ts', 'page-cache.ts'];
+const VIEWER_DATA = ['view.ts', 'selection.ts', 'frame-data.ts', 'sample.ts', 'mask-switch.ts'];
 // Outside the engine only the host element's folder may import host.ts; every other file imports index.ts.
 const HOST_ELEMENT = 'oxedi-viewer';
 // Only the DuckDB adapter imports the engine library and its Arrow results.
@@ -37,6 +40,7 @@ const ENGINE_PACKAGES = ['@duckdb/duckdb-wasm', 'apache-arrow'];
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = join(SRC, 'engine');
 const PARTS = join(SRC, HOST_ELEMENT, 'components');
+const VIEWS = join(SRC, HOST_ELEMENT, 'views');
 const TEST_FILE = /\.(test|stories)\.ts$/;
 
 interface Import {
@@ -44,7 +48,7 @@ interface Import {
   readonly line: number;
   readonly spec: string;
 }
-/** Where a file sits: in the engine or among the viewer's parts, which the table checks, or elsewhere. */
+/** Where a file sits: in the engine or among the viewer's parts and views, which the table checks, or elsewhere. */
 type Place = { readonly kind: 'engine' | 'part' | 'other'; readonly module: string };
 
 const shown = (path: string): string => `ui/${relative(join(SRC, '..'), path).split(sep).join('/')}`;
@@ -81,6 +85,8 @@ const within = (path: string, folder: string): boolean => path.startsWith(folder
 function placeOf(path: string): Place {
   if (within(path, ENGINE)) return engineModule(path);
   if (within(path, PARTS)) return { kind: 'part', module: `part/${relative(PARTS, path).split(sep)[0] ?? ''}` };
+  if (dirname(path) === VIEWS) return { kind: 'part', module: 'views' };
+  if (within(path, VIEWS)) return { kind: 'part', module: `view/${relative(VIEWS, path).split(sep)[0] ?? ''}` };
   if (within(path, join(SRC, 'components'))) return { kind: 'other', module: 'components' };
   if (dirname(path) !== join(SRC, HOST_ELEMENT)) return { kind: 'other', module: 'other' };
   return { kind: 'other', module: VIEWER_DATA.includes(basename(path)) ? 'viewer-data' : 'viewer-host' };

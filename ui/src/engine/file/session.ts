@@ -8,10 +8,7 @@ import { Machine, releaseErrorOf } from '../machine/machine.ts';
 import { MaskKey } from './mask.ts';
 import type { Mask, MaskKind } from './mask.ts';
 import { reasonOf } from '../ports/queries.ts';
-import type { Queries } from '../ports/queries.ts';
-import { buildTables, dropTables } from './build.ts';
-import { readSegmentRows } from './segment-rows.ts';
-import type { SegmentRange, SegmentRow } from './segment-rows.ts';
+import type { FileTables } from '../ports/tables.ts';
 
 const errorOf = (error: unknown): Error =>
   error instanceof Error ? error : new FileError('the file was not loaded', reasonOf(error), 'reload the page, and report it when it persists');
@@ -31,21 +28,19 @@ const bytesOf = (file: Blob): Promise<Uint8Array> =>
 export class FileSession {
   readonly #key = MaskKey.random();
   readonly #files: FileRegistry;
-  readonly #queries: Queries;
+  readonly #tables: FileTables;
   readonly #releaseFailed: (error: Error) => void;
   readonly #machine: Machine<FilePhase, FileEvent, FileState, FileHandle>;
-  // The tables have fixed names, so their work runs one step at a time, in the order it was asked;
-  // only that work reads and sets whether the engine holds them.
-  #tables: Promise<unknown> = Promise.resolve();
-  #built = false;
+  // The tables have fixed names, so their work runs one step at a time, in the order it was asked.
+  #serialized: Promise<unknown> = Promise.resolve();
 
   /**
    * `releaseFailed` receives, as an Error, what a release or a drop of the file's tables that failed
    * rejected with: the engine may still hold that data. Patient data starts as `mask` says: masked unless the host chooses shown.
    */
-  constructor(files: FileRegistry, queries: Queries, releaseFailed: (error: Error) => void, mask: MaskKind = 'masked') {
+  constructor(files: FileRegistry, tables: FileTables, releaseFailed: (error: Error) => void, mask: MaskKind = 'masked') {
     this.#files = files;
-    this.#queries = queries;
+    this.#tables = tables;
     this.#releaseFailed = releaseFailed;
     const initial: Mask = mask === 'masked' ? { kind: 'masked', key: this.#key } : { kind: 'shown' };
     this.#machine = new Machine<FilePhase, FileEvent, FileState, FileHandle>(
@@ -96,27 +91,21 @@ export class FileSession {
     await dropped;
   }
 
-  /** Segments of the loaded file in `range`, read from its table under its mask; refused while no file is loaded. */
-  async segments(range: SegmentRange): Promise<readonly SegmentRow[]> {
-    const phase = this.#machine.phase;
-    if (phase.kind !== 'loaded') throw new FileError('the segments were not read', `the file is ${phase.kind}`, 'open a file and wait for it to load');
-    return readSegmentRows(this.#queries, phase.mask.kind, range);
-  }
-
   #serial<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.#tables.then(work);
-    this.#tables = run.catch(() => undefined);
+    const run = this.#serialized.then(work);
+    this.#serialized = run.catch(() => undefined);
     return run;
   }
 
-  // Runs after the loads asked before it, and only when one built: the engine may not even run.
-  // A drop that fails ends in the sink.
+  // Runs after the loads asked before it; a drop that fails ends in the sink.
   #drop(): Promise<void> {
-    return this.#serial(async () => {
-      if (!this.#built) return;
-      this.#built = false;
-      await dropTables(this.#queries);
-    }).catch(this.#dropFailed);
+    return this.#serial(() => this.#tables.drop()).catch(this.#dropFailed);
+  }
+
+  // Whether the loaded phase is still the one of the load that holds `lease`.
+  #holds(lease: symbol): boolean {
+    const phase = this.#machine.phase;
+    return phase.kind === 'loaded' && phase.lease === lease;
   }
 
   readonly #dropFailed = (failure: unknown): void => this.#releaseFailed(releaseErrorOf(TABLES, failure));
@@ -135,12 +124,11 @@ export class FileSession {
   async #read(source: Source, mask: Mask): Promise<Reading> {
     const handle = source.kind === 'file' ? await this.#files.register(await bytesOf(source.file)) : source.handle;
     try {
-      const facts = await buildTables(this.#queries, handle, mask);
-      this.#built = true;
-      return { handle, mask: mask.kind, facts };
+      const lease = Symbol('load');
+      const { facts, repository } = await this.#tables.build(handle, mask, () => this.#holds(lease));
+      return { handle, lease, file: Object.freeze({ facts, mask: mask.kind, repository }) };
     } catch (error) {
-      this.#built = false;
-      await dropTables(this.#queries).catch(this.#dropFailed);
+      await this.#tables.drop().catch(this.#dropFailed);
       await this.#files.release(handle).catch((failure: unknown) => this.#releaseFailed(releaseErrorOf(RELEASES, failure)));
       throw error;
     }

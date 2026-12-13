@@ -482,27 +482,43 @@ ancestor forces one.
 A part of the viewer, such as its title bar or its intake, lives in
 `ui/src/oxedi-viewer/components/<part>/` as `<part>.ts` and `<part>.css`: a pure function from data
 and callbacks to a Lit template, with its own styles and no state. It may import the viewer's data
-files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`, `page-cache.ts`),
+files (`view.ts`, `selection.ts`, `frame-data.ts`, `sample.ts`, `mask-switch.ts`),
 `ui/src/components/` and `engine/index.ts`, never the host element, and only `frame` imports other
-parts; the architecture test's table has a row per part. A part that proves generic moves to
-`ui/src/components/ox-name/` as a component.
+parts and the views table. A part that proves generic moves to `ui/src/components/ox-name/` as a
+component.
+
+A view of the loaded file, such as the Text view, is a custom element in
+`ui/src/oxedi-viewer/views/<view>/`, with its styles, its stories and the state it alone needs (the
+Text view's page cache). Its input is the loaded file, one object per load, and the selection; a
+new object is a new file or mask, and the view starts its state again from it. It announces a
+choice as a bubbling `oxedi-select` event, which the host turns into the selection. It may import
+what a part may import, never the host element, a part or another view. The frame renders a tab
+per row of `views/index.ts` and knows the data of no view: a row is the view's id, label, the
+count its tab derives from the facts, whether the side panel shows, and how its element renders
+for the loaded file and the selection; a view not built yet is a row made by `notBuilt` with its
+one sentence. Adding a view is its folder and one row. A view's stories render its element over
+`loadedFileOf` (the in-memory repository) and the canned files of `.storybook/files.ts`; the
+viewer's stories keep the element's own states. The architecture test's table has a row per part
+and per view.
 
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
 
 | Folder | Holds | May use |
 |---|---|---|
-| `ports/` | the `Queries` and `FileRegistry` contracts | nothing |
+| `ports/` | the `Queries`, `FileRegistry` and `FileTables` contracts, and the `FileRepository` a loaded file is read through, with its types | nothing |
 | `machine/` | the generic runner of state machines | nothing |
 | `duckdb/` | the DuckDB-WASM adapter, its boot and lifecycle; the only importer of `@duckdb/duckdb-wasm` and `apache-arrow` | ports, machine |
 | `memory/` | the in-memory adapters for tests and stories | ports |
 | `file/` | the loaded file: mask, its tables, the queries over them, state machine, session | ports, machine (its tests also memory) |
 
 A load reads the file into engine tables once, under the current mask, and every view queries
-those tables. `file/tables.ts` lists them, one row each: the table's fixed name, the `read_835`
-table it is built from, and whether a refusal fails the load or leaves its fact unavailable. They
-are temporary tables of the viewer's connection, read as `temp.<name>`; a changed mask builds them
-again and closing the file drops them. A view that reads another table adds a row there.
+those tables. Each table is one module of `file/tables/`, which owns its fixed name, the
+`read_835` table it is built from, whether a refusal fails the load or leaves its count
+unavailable, and its reads. `file/sql-tables.ts` is the facade that builds them in turn and drops
+the ones it built. They are temporary tables of the viewer's connection, read as `temp.<name>`; a
+changed mask builds them again and closing the file drops them. A new table is a module there and
+a line in the facade.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.
@@ -536,10 +552,14 @@ API (`fetch(`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`) or when it is over 4
 lowers `light-dark()`.
 
 `ui/src/engine/` runs DuckDB-WASM with the oxedi extension, with no DOM. Views import only
-`index.ts`: the ports and their in-memory adapters for tests and stories. The element's `makePorts`
-seam defaults to `duckDbPorts` (`ui/src/oxedi-viewer/duckdb-ports.ts`), which builds the
-`DuckDbEngine` from `host.ts`; the stories replace it with the in-memory ports. The host page names
-one same-origin folder, `engine-base`, and serves under it, exactly:
+`index.ts`: the contracts, the repository a loaded file is read through and its types, and the
+in-memory adapters for tests and stories; no SQL constant or build function leaves the engine. The
+element's `makePorts` seam gives `{ files, lifecycle, tables }` and defaults to `duckDbPorts`
+(`ui/src/oxedi-viewer/duckdb-ports.ts`), which builds the `DuckDbEngine` and the SQL tables over it
+from `host.ts`; the stories give `FixedTables`, which answers each build with the facts and
+segments they hold. Only the host element's root files reach the SQL implementation, through
+`host.ts`; views and parts read a loaded file only through its `FileRepository`. The host page names one same-origin folder, `engine-base`, and serves under
+it, exactly:
 
 | Path under `engine-base` | File |
 |---|---|

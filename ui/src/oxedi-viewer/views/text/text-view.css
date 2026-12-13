@@ -1,5 +1,10 @@
-/* One mono line per segment: the segment's number in a gutter, then its text or a note; the list fills
-   its panel. */
+/* One mono line per segment: the segment's number in a gutter, then its text or a note; the view
+   and its list fill their panel. */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
 [part='text-view'] {
   height: 100%;
   min-height: 0;
@@ -29,4 +34,14 @@
   color: var(--ox-text-muted);
   font-family: var(--ox-font-sans);
   font-style: italic;
+}
+
+.empty {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: var(--ox-space-6);
+  color: var(--ox-text-muted);
 }

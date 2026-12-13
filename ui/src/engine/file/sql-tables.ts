@@ -1,0 +1,62 @@
+// The FileTables port over SQL: the file's repository is a facade over one module per table, each
+// built by one statement; the facade names each table once, so adding one is a module and a line.
+import type { FileHandle } from '../ports/files.ts';
+import { QueryError } from '../ports/queries.ts';
+import type { Queries } from '../ports/queries.ts';
+import { guardOf } from '../ports/repository.ts';
+import type { Fact } from '../ports/repository.ts';
+import type { Built, FileTables, Mask } from '../ports/tables.ts';
+import { oneRow, readFile } from './reads.ts';
+import { DIAGNOSTICS } from './tables/diagnostics.ts';
+import { FILE } from './tables/file.ts';
+import { SEGMENTS } from './tables/segments.ts';
+import { buildSql, dropSql } from './tables/table.ts';
+import type { Guard, Table } from './tables/table.ts';
+
+/** Builds a file's tables with `queries`, and drops the ones it holds. */
+export class SqlFileTables implements FileTables {
+  readonly #queries: Queries;
+  // The tables built and not dropped since, by name.
+  readonly #held = new Set<string>();
+
+  constructor(queries: Queries) {
+    this.#queries = queries;
+  }
+
+  async build(handle: FileHandle, mask: Mask, live: () => boolean): Promise<Built> {
+    const guard = guardOf(live);
+    const summary = await this.#open(FILE, handle, mask, guard);
+    const segments = await this.#open(SEGMENTS, handle, mask, guard);
+    const diagnostics = await this.#open(DIAGNOSTICS, handle, mask, guard);
+    return { facts: { summary, segments: segments.count, diagnostics }, repository: { segments: segments.rows } };
+  }
+
+  async drop(): Promise<void> {
+    for (const name of this.#held) await this.#drop(name);
+  }
+
+  async #open<T>(table: Table<T>, handle: FileHandle, mask: Mask, guard: Guard): Promise<T> {
+    const count = await this.#build(table, handle, mask);
+    return table.open({ count, queries: this.#queries, mask: mask.kind, guard });
+  }
+
+  // A build answers with the rows it wrote, which is the table's count; a refused table is dropped,
+  // so that no table of a file read before is read as this one's.
+  async #build(table: Table<unknown>, handle: FileHandle, mask: Mask): Promise<Fact<number>> {
+    const built = oneRow(`${table.name} build`, buildSql(table, mask.kind), (row) => row.count('Count'));
+    try {
+      const value = await readFile(this.#queries, built, mask.kind === 'masked' ? [handle, mask.key.sqlValue()] : [handle]);
+      this.#held.add(table.name);
+      return { kind: 'read', value };
+    } catch (error) {
+      if (!(error instanceof QueryError && error.failure === 'data-refused' && table.refused === 'unavailable')) throw error;
+      if (this.#held.has(table.name)) await this.#drop(table.name);
+      return { kind: 'unavailable', reason: error.reason };
+    }
+  }
+
+  async #drop(name: string): Promise<void> {
+    await this.#queries.run(dropSql(name), []);
+    this.#held.delete(name);
+  }
+}

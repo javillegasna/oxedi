@@ -1,7 +1,7 @@
 // What the element shows, derived from engine-base, the engine's state and the file's state, and
 // the events a change of it fires.
 import type { EngineUrls } from '../engine/host.ts';
-import type { EngineState, FileFacts, FileState, MaskKind } from '../engine/index.ts';
+import type { EngineState, FileFacts, FileState, LoadedFile, MaskKind } from '../engine/index.ts';
 
 /** `engine-base` read: no attribute, the engine's URLs, or the message of why the value is refused. */
 export type Base =
@@ -28,7 +28,7 @@ export type View =
   | { readonly kind: 'misconfigured'; readonly message: string }
   | { readonly kind: 'empty' }
   | (Named & { readonly kind: 'starting' | 'too-large' | 'loading' })
-  | (Named & { readonly kind: 'loaded'; readonly mask: MaskKind; readonly facts: FileFacts })
+  | (Named & { readonly kind: 'loaded'; readonly mask: MaskKind; readonly file: LoadedFile })
   | { readonly kind: 'failed'; readonly where: 'engine' | 'file'; readonly message: string };
 
 // A load waits for the engine until it is ready, so a load on an engine that is not shows it starting.
@@ -41,7 +41,7 @@ function fileView(file: FileState, ready: boolean): View {
     case 'loading':
       return { kind: ready ? 'loading' : 'starting', name: file.name, size: file.size };
     case 'loaded':
-      return { kind: 'loaded', name: file.name, size: file.size, mask: file.mask, facts: file.facts };
+      return { kind: 'loaded', name: file.name, size: file.size, mask: file.mask, file: file.file };
     case 'failed':
       return { kind: 'failed', where: 'file', message: file.message };
   }
@@ -84,7 +84,7 @@ export function eventsOf(before: View, after: View): readonly ViewerEvent[] {
   const errors = errorsOf(after).filter((detail) => !shown.has(keyOf(detail)));
   const loaded: readonly ViewerEvent[] =
     after.kind === 'loaded' && before.kind !== 'loaded'
-      ? [{ type: 'oxedi-loaded', detail: { name: after.name, size: after.size, facts: after.facts } }]
+      ? [{ type: 'oxedi-loaded', detail: { name: after.name, size: after.size, facts: after.file.facts } }]
       : [];
   return [...loaded, ...errors.map((detail): ViewerEvent => ({ type: 'oxedi-error', detail }))];
 }

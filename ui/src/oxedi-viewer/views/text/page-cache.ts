@@ -1,7 +1,7 @@
 // The segments read so far, by page, as one state machine: a range shown asks for the pages it needs,
-// an answer fills its page, a closed file or a changed mask empties the cache until the file is ready
-// again, and then the range shown last is read again.
-import type { SegmentRange, SegmentRow } from '../engine/index.ts';
+// an answer fills its page, and another loaded file (a new file or mask) empties the cache and reads
+// the range shown last from it.
+import type { SegmentRange, SegmentRow } from '../../../engine/index.ts';
 
 /** Segments in a page; page `n` holds segments from `n * PAGE_SIZE` on. */
 export const PAGE_SIZE = 200;
@@ -17,8 +17,8 @@ export type Page =
 export type Shown = { readonly kind: 'none' } | { readonly kind: 'rows'; readonly first: number; readonly last: number };
 
 /**
- * The pages asked for in this `generation`, the count of files and masks seen so far; nothing is read
- * until the file is `ready`, loaded with the mask its pages would be read under.
+ * The pages asked for in this `generation`, the count of loaded files seen so far; nothing is read
+ * while there is no loaded file (`ready` false).
  */
 export interface PageCache {
   readonly generation: number;
@@ -31,9 +31,7 @@ export type PageEvent =
   | { readonly kind: 'range-shown'; readonly first: number; readonly last: number }
   | { readonly kind: 'page-arrived'; readonly generation: number; readonly page: number; readonly rows: readonly SegmentRow[] }
   | { readonly kind: 'page-failed'; readonly generation: number; readonly page: number; readonly reason: string }
-  | { readonly kind: 'file-ready' }
-  | { readonly kind: 'file-closed' }
-  | { readonly kind: 'mask-changed' };
+  | { readonly kind: 'file-changed'; readonly ready: boolean };
 
 /** The cache after an event, and the pages to read now, each with its segment range. */
 export interface PageMove {
@@ -51,10 +49,8 @@ export const pageOf = (cache: PageCache, page: number): Page => cache.pages.get(
 export const pageIndex = (index: number): number => Math.floor(index / PAGE_SIZE);
 
 const stay = (cache: PageCache): PageMove => ({ cache, load: [] });
-// A new generation reads nothing until the file is ready again, and keeps the range shown.
-const emptied = (cache: PageCache): PageMove => stay({ ...cache, generation: cache.generation + 1, ready: false, pages: new Map() });
 
-// The pages of the range shown that are absent are marked loading and read, once the file is ready.
+// The pages of the range shown that are absent are marked loading and read, when there is a file.
 function loaded(cache: PageCache): PageMove {
   if (!cache.ready || cache.shown.kind === 'none') return stay(cache);
   const { first, last } = cache.shown;
@@ -86,11 +82,9 @@ export function transition(cache: PageCache, event: PageEvent): PageMove {
       return settled(cache, event.generation, event.page, { kind: 'loaded', rows: event.rows });
     case 'page-failed':
       return settled(cache, event.generation, event.page, { kind: 'failed', reason: event.reason });
-    case 'file-ready':
-      return loaded({ ...cache, ready: true });
-    case 'file-closed':
-    case 'mask-changed':
-      return emptied(cache);
+    // A new generation keeps the range shown, and reads it from the new file when there is one.
+    case 'file-changed':
+      return loaded({ ...cache, generation: cache.generation + 1, ready: event.ready, pages: new Map() });
   }
 }
 

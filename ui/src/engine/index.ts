@@ -1,8 +1,9 @@
-// What views import: the ports, their in-memory adapters, what a file reads as and its queries.
-// The host element alone imports host.ts, which boots the engine behind the ports.
-export { FileError, QueryError } from './ports/index.ts';
-export type { BootStage, Cell, EngineLifecycle, EngineState, FileHandle, FileRegistry, Queries, QueryFailure, Rows, SqlValue } from './ports/index.ts';
-export { FILE_SUMMARY, FILE_TABLES, SEGMENT_ROWS_SQL, ShapeError, buildSql, dropSql, readSegmentRows } from './file/index.ts';
-export type { Fact, FileFacts, FileState, FileSummary, MaskKind, SegmentId, SegmentRange, SegmentRow, SegmentText } from './file/index.ts';
-export { FixedFiles, FixedLifecycle, FixedQueries } from './memory/index.ts';
-export type { Answer, BootOutcome } from './memory/index.ts';
+// What views import: the contracts, the repository a loaded file is read through and its types, and
+// the in-memory adapters for tests and stories; no SQL leaves the engine. The host element alone
+// imports host.ts, which builds the engine and the SQL tables behind the ports.
+export { FileError, StaleError } from './ports/index.ts';
+export type { BootStage, Built, EngineLifecycle, EngineState, FileHandle, FileRegistry, FileTables, Mask, MaskSecret } from './ports/index.ts';
+export type { Fact, FileFacts, FileRepository, FileSummary, LoadedFile, MaskKind, SegmentId, SegmentRange, SegmentRow, SegmentText } from './ports/index.ts';
+export type { FileState } from './file/index.ts';
+export { FixedFiles, FixedLifecycle, FixedTables, loadedFileOf } from './memory/index.ts';
+export type { BootOutcome, FixedFile, SegmentsOf } from './memory/index.ts';

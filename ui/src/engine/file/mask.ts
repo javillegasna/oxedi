@@ -3,7 +3,7 @@
 const KEY_BYTES = 32;
 const HIDDEN = '[mask key]';
 
-/** 32 random bytes read_835 hides patient data with; only `random` makes one. */
+/** 32 random bytes read_835 hides patient data with, a MaskSecret; only `random` makes one. */
 export class MaskKey {
   readonly #bytes: Uint8Array;
 
@@ -29,7 +29,5 @@ export class MaskKey {
   }
 }
 
-/** Patient data as the file holds it, or masked with a key. */
-export type Mask = { readonly kind: 'shown' } | { readonly kind: 'masked'; readonly key: MaskKey };
-
-export type MaskKind = Mask['kind'];
+export type { Mask } from '../ports/tables.ts';
+export type { MaskKind } from '../ports/repository.ts';

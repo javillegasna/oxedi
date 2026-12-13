@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest';
+import { FixedQueries } from '../memory/fixed.ts';
+import type { Answer } from '../memory/fixed.ts';
+import { handleOf } from '../ports/files.ts';
+import { QueryError } from '../ports/queries.ts';
+import type { QueryFailure, Rows, SqlValue } from '../ports/queries.ts';
+import { StaleError } from '../ports/repository.ts';
+import { MaskKey } from './mask.ts';
+import type { Mask } from './mask.ts';
+import { SqlFileTables } from './sql-tables.ts';
+import { DIAGNOSTICS } from './tables/diagnostics.ts';
+import { FILE, FILE_SUMMARY } from './tables/file.ts';
+import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
+import { buildSql, dropSql } from './tables/table.ts';
+
+const HANDLE = handleOf('fixed-1.x12');
+const SHOWN: Mask = { kind: 'shown' };
+const TABLES = [FILE, SEGMENTS, DIAGNOSTICS];
+const LIVE = () => true;
+const written = (n: bigint): Rows => ({ columns: ['Count'], rows: [[n]] });
+const SUMMARY: Rows = {
+  columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
+  rows: [['5010', '835', 62n, 1597n, '*', ':', '~', '^']],
+};
+const failing = (failure: QueryFailure) => (): Rows => {
+  throw new QueryError('', failure, 'Invalid Input Error: read_835: not this set');
+};
+
+// Answers a 5010 835 under either mask, `changed` its own way, and keeps every statement run.
+function engine(changed: Readonly<Record<string, Answer>> = {}) {
+  const ran: [string, readonly SqlValue[]][] = [];
+  const counts = [written(1n), written(63n), written(0n)];
+  const fixed = new FixedQueries({
+    ...Object.fromEntries(TABLES.flatMap((table, at) => (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask), counts[at] ?? written(0n)]))),
+    ...Object.fromEntries(TABLES.map(({ name }) => [dropSql(name), { columns: [], rows: [] }])),
+    [FILE_SUMMARY.sql]: SUMMARY,
+    [SEGMENT_ROWS_SQL]: { columns: ['segment', 'id', 'raw'], rows: [[0n, 'ISA', new TextEncoder().encode('ISA*00~')]] },
+    ...changed,
+  });
+  const queries = { run: (sql: string, params: readonly SqlValue[]) => (ran.push([sql, params]), fixed.run(sql, params)) };
+  return { ran, said: () => ran.map(([sql]) => sql), tables: new SqlFileTables(queries) };
+}
+
+test('the build statements read every table from read_835, the masked ones with the key, into fixed temp tables', () => {
+  expect(TABLES.map((table) => buildSql(table, 'masked'))).toEqual([
+    "CREATE OR REPLACE TEMP TABLE oxedi_file AS SELECT * FROM read_835(?, table_name := 'file', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_835(?, table_name := 'segments', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_835(?, table_name := 'diagnostics', mask_key := ?)",
+  ]);
+  expect([buildSql(SEGMENTS, 'shown'), dropSql(SEGMENTS.name)]).toEqual([
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_835(?, table_name := 'segments')",
+    'DROP TABLE IF EXISTS temp.oxedi_segments',
+  ]);
+});
+
+test('a masked build binds the handle and the hex of the key, and its counts are the rows each build wrote', async () => {
+  const key = MaskKey.random();
+  const { ran, tables } = engine();
+  const { facts } = await tables.build(HANDLE, { kind: 'masked', key }, LIVE);
+  expect([facts.summary.bytes, facts.segments, facts.diagnostics]).toEqual([1597, { kind: 'read', value: 63 }, { kind: 'read', value: 0 }]);
+  expect(ran.map(([, params]) => params)).toEqual([[HANDLE, key.sqlValue()], [], [HANDLE, key.sqlValue()], [HANDLE, key.sqlValue()]]);
+});
+
+test("a table the engine refuses is not built, a held one of that name is dropped, and its count keeps the engine's reason", async () => {
+  let refusing = false;
+  const refusal = failing('data-refused');
+  const { said, tables } = engine({ [buildSql(DIAGNOSTICS, 'shown')]: () => (refusing ? refusal() : written(0n)) });
+  await tables.build(HANDLE, SHOWN, LIVE);
+  refusing = true;
+  const { facts } = await tables.build(HANDLE, SHOWN, LIVE);
+  expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
+  expect(said().slice(-2)).toEqual([buildSql(DIAGNOSTICS, 'shown'), dropSql(DIAGNOSTICS.name)]);
+  await tables.drop();
+  expect(said().slice(-2)).toEqual([dropSql(FILE.name), dropSql(SEGMENTS.name)]);
+});
+
+test('a refused file table, a build that fails and a broken result fail the build', async () => {
+  const fails = (changed: Readonly<Record<string, Answer>>) => engine(changed).tables.build(HANDLE, SHOWN, LIVE);
+  await expect(fails({ [buildSql(FILE, 'shown')]: failing('data-refused') })).rejects.toThrow(QueryError);
+  await expect(fails({ [buildSql(SEGMENTS, 'shown')]: failing('query-failed') })).rejects.toThrow(QueryError);
+  await expect(fails({ [FILE_SUMMARY.sql]: written(1n) })).rejects.toThrow('file summary: column "spec_version" is not among');
+  await expect(fails({ [buildSql(SEGMENTS, 'shown')]: { columns: ['count'], rows: [[63n]] } })).rejects.toThrow('oxedi_segments build: column "Count"');
+});
+
+test('dropping drops each table held once, and nothing when none is held', async () => {
+  const { said, tables } = engine({ [buildSql(SEGMENTS, 'shown')]: failing('query-failed') });
+  await tables.drop();
+  await tables.build(HANDLE, SHOWN, LIVE).catch(() => undefined);
+  await tables.drop();
+  await tables.drop();
+  expect(said()).toEqual([buildSql(FILE, 'shown'), FILE_SUMMARY.sql, buildSql(SEGMENTS, 'shown'), dropSql(FILE.name)]);
+});
+
+test('the repository reads its table, and refuses before the query or after the answer once its file is not current', async () => {
+  let live = true;
+  const { said, tables } = engine();
+  const { repository } = await tables.build(HANDLE, SHOWN, () => live);
+  const range = { first: 0, limit: 1 };
+  expect((await repository.segments(range)).map(({ text }) => text)).toEqual([{ kind: 'shown', text: 'ISA*00~' }]);
+  const asked = repository.segments(range);
+  live = false;
+  await expect(asked).rejects.toThrow(StaleError);
+  const before = said().length;
+  await expect(repository.segments(range)).rejects.toThrow(
+    'the segments were not read: the file was closed or its mask changed since this repository was handed out · read from the loaded file the viewer holds now',
+  );
+  expect(said().length).toBe(before);
+});

@@ -4,7 +4,7 @@ import type { FileHandle } from '../ports/files.ts';
 import { isCurrent, to } from '../machine/machine.ts';
 import type { Move } from '../machine/machine.ts';
 import type { Mask, MaskKey, MaskKind } from './mask.ts';
-import type { FileFacts } from './reads.ts';
+import type { LoadedFile } from '../ports/repository.ts';
 
 /** A file larger than this, 20 MiB, waits for the user's confirmation before it loads. */
 export const LARGE_FILE_BYTES = 20 * 1024 * 1024;
@@ -12,11 +12,12 @@ export const LARGE_FILE_BYTES = 20 * 1024 * 1024;
 /** What a load reads: a file it reads and registers, or a file registered already. */
 export type Source = { readonly kind: 'file'; readonly file: Blob } | { readonly kind: 'registered'; readonly handle: FileHandle };
 
-/** What a load lands with: the handle it holds, the mask it read with, and what it read. */
+/** What a load lands with: the handle it holds, the lease its repository checks, and the loaded file. */
 export interface Reading {
   readonly handle: FileHandle;
-  readonly mask: MaskKind;
-  readonly facts: FileFacts;
+  /** Unique to this load: its repository answers while the loaded phase holds this lease. */
+  readonly lease: symbol;
+  readonly file: LoadedFile;
 }
 
 /** Starts a load, which holds its handle until it lands and releases it itself when it fails. */
@@ -33,7 +34,7 @@ export type FilePhase =
   | { readonly kind: 'empty'; readonly mask: Mask }
   | (Named & { readonly kind: 'too-large'; readonly file: Blob })
   | (Named & { readonly kind: 'loading'; readonly work: Promise<Reading> })
-  | (Named & { readonly kind: 'loaded'; readonly handle: FileHandle; readonly facts: FileFacts })
+  | (Named & { readonly kind: 'loaded'; readonly handle: FileHandle; readonly lease: symbol; readonly file: LoadedFile })
   | { readonly kind: 'failed'; readonly mask: Mask; readonly error: Error };
 
 export type FileEvent =
@@ -71,8 +72,9 @@ function masked(phase: FilePhase, mask: Mask, load: Load): FilePhase {
 
 function landed(phase: FilePhase, { work, reading }: { readonly work: Promise<Reading>; readonly reading: Reading }, load: Load): FileMove {
   if (!isCurrent(phase, work)) return { phase, release: [reading.handle] };
-  if (reading.mask !== phase.mask.kind) return to(loading(phase, { kind: 'registered', handle: reading.handle }, load));
-  return to({ kind: 'loaded', name: phase.name, size: phase.size, mask: phase.mask, handle: reading.handle, facts: reading.facts });
+  if (reading.file.mask !== phase.mask.kind) return to(loading(phase, { kind: 'registered', handle: reading.handle }, load));
+  const { handle, lease, file } = reading;
+  return to({ kind: 'loaded', name: phase.name, size: phase.size, mask: phase.mask, handle, lease, file });
 }
 
 /** The one place the file moves: one case per event; `load` starts the loads a move begins. */
@@ -99,11 +101,11 @@ export function transition(phase: FilePhase, event: FileEvent, load: Load): File
   }
 }
 
-/** What observers see of the file: no handle, no key, no file to read. */
+/** What observers see of the file: no handle and no key; a loaded file is the object its load built. */
 export type FileState =
   | { readonly kind: 'empty'; readonly mask: MaskKind }
   | { readonly kind: 'too-large' | 'loading'; readonly name: string; readonly size: number; readonly mask: MaskKind }
-  | { readonly kind: 'loaded'; readonly name: string; readonly size: number; readonly mask: MaskKind; readonly facts: FileFacts }
+  | { readonly kind: 'loaded'; readonly name: string; readonly size: number; readonly mask: MaskKind; readonly file: LoadedFile }
   | { readonly kind: 'failed'; readonly mask: MaskKind; readonly message: string };
 
 export function fileStateOf(phase: FilePhase): FileState {
@@ -115,7 +117,7 @@ export function fileStateOf(phase: FilePhase): FileState {
     case 'loading':
       return { kind: phase.kind, name: phase.name, size: phase.size, mask };
     case 'loaded':
-      return { kind: phase.kind, name: phase.name, size: phase.size, mask, facts: phase.facts };
+      return { kind: phase.kind, name: phase.name, size: phase.size, mask, file: phase.file };
     case 'failed':
       return { kind: phase.kind, mask, message: phase.error.message };
   }

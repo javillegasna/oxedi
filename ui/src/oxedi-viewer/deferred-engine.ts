@@ -1,11 +1,11 @@
 // The element's engine: its ports are built through the seam on first use and dropped on stop, so
 // nothing of the engine is requested before a file is opened, and a new engine-base takes effect.
 import type { EngineUrls } from '../engine/host.ts';
-import type { EngineLifecycle, EngineState, FileHandle, FileRegistry, Queries, Rows, SqlValue } from '../engine/index.ts';
+import type { Built, EngineLifecycle, EngineState, FileHandle, FileRegistry, FileTables, Mask } from '../engine/index.ts';
 
-/** What the element runs on: an engine's queries, its file registry and its lifecycle. */
+/** What the element runs on: an engine's file registry, its lifecycle, and the tables it reads a file into. */
 export interface Ports {
-  readonly queries: Queries;
+  readonly tables: FileTables;
   readonly files: FileRegistry;
   readonly lifecycle: EngineLifecycle;
 }
@@ -13,13 +13,13 @@ export interface Ports {
 /** The seam: ports for the engine at `urls`; `releaseFailed` receives what a release rejected with. */
 export type MakePorts = (urls: EngineUrls, releaseFailed: (error: Error) => void) => Ports;
 
-type Built = { readonly kind: 'none' } | { readonly kind: 'built'; readonly ports: Ports; readonly unsubscribe: () => void };
+type Made = { readonly kind: 'none' } | { readonly kind: 'built'; readonly ports: Ports; readonly unsubscribe: () => void };
 
 /** Builds its ports with `make` when first used and forwards to them; `stop` drops them. */
-export class DeferredEngine implements Queries, FileRegistry, EngineLifecycle {
+export class DeferredEngine implements FileTables, FileRegistry, EngineLifecycle {
   readonly #make: () => Ports;
   readonly #listeners = new Set<(state: EngineState) => void>();
-  #built: Built = { kind: 'none' };
+  #built: Made = { kind: 'none' };
   #state: EngineState = { kind: 'idle' };
 
   /** `make` may throw, as an engine-base the engine cannot use does; the call that built then fails. */
@@ -49,8 +49,13 @@ export class DeferredEngine implements Queries, FileRegistry, EngineLifecycle {
     }
   }
 
-  async run(sql: string, params: readonly SqlValue[]): Promise<Rows> {
-    return this.#ports().queries.run(sql, params);
+  async build(handle: FileHandle, mask: Mask, live: () => boolean): Promise<Built> {
+    return this.#ports().tables.build(handle, mask, live);
+  }
+
+  // The tables of an engine that was stopped went with it: there is nothing left to drop.
+  async drop(): Promise<void> {
+    if (this.#built.kind === 'built') await this.#built.ports.tables.drop();
   }
 
   // Loading a file is the one use that needs a running engine: each registration starts it, or

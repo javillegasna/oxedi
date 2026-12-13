@@ -31,6 +31,16 @@ SELECT count(*) FROM read_835('__TEST_DIR__/released.835', table_name := 'diagno
 ----
 0
 
+# The elements table gives the escaped separator inside one value: the range covers the claim id as
+# written, release character included, and the value is the id without it.
+
+query TIT
+SELECT DISTINCT value, "end" - start, name
+FROM read_835('__TEST_DIR__/released.835', table_name := 'elements', delimiters := {'release': '?'})
+WHERE kind = 'simple' AND element = 1 AND value = 'A*B';
+----
+A*B	4	claim_submitter_identifier
+
 # The full struct binds too.
 
 query T

@@ -191,6 +191,10 @@ LIMIT 2;
 └───────────────────┴────────────────┘
 ```
 
+The tables about the file itself hold no masked value: with a mask, `segments` has no `raw` column
+and `elements` has no `start`, `end` or `value` column (see
+[Reading with SQL](../duckdb/reading.md#read-the-elements)).
+
 !!! warning "A literal key stays in the query history"
     A key written in the SQL text can appear in `EXPLAIN ANALYZE` output, in the `LINE 1:`
     excerpt of an error message and in your client's query history. `SET VARIABLE` with a

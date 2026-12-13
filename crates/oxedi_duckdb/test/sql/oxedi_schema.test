@@ -211,7 +211,7 @@ SELECT count(*) FROM (
 ----
 0
 
-# ---- the tables in spec order, then diagnostics, file and segments ----
+# ---- the tables in spec order, then diagnostics, file, segments and elements ----
 
 query T
 SELECT table_name FROM oxedi_schema() WHERE position = 1;
@@ -225,6 +225,7 @@ edges
 diagnostics
 file
 segments
+elements
 
 query TI rowsort
 SELECT table_name, count(*) FROM oxedi_schema() GROUP BY table_name;
@@ -233,6 +234,7 @@ adjustments	9
 claims	28
 diagnostics	10
 edges	5
+elements	8
 file	8
 payments	29
 provider_adjustments	8

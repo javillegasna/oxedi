@@ -125,7 +125,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments` or `*` (every table at once, [below](#read-every-table-at-once)) |
+| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments`, `elements` or `*` (every table at once, [below](#read-every-table-at-once)) |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
@@ -173,7 +173,7 @@ FROM oxedi_schema(version := '5010', binary := false);
 
 | Column | Type | Meaning |
 |---|---|---|
-| `table_name` | `VARCHAR` | The table, as `table_name :=` names it. `diagnostics`, `file` and `segments` come last. |
+| `table_name` | `VARCHAR` | The table, as `table_name :=` names it. `diagnostics`, `file`, `segments` and `elements` come last. |
 | `column_name` | `VARCHAR` | The column. |
 | `column_type` | `VARCHAR` | The type `read_835` gives it, as `DESCRIBE` writes it. |
 | `parent` | `VARCHAR` | For a reference column (`payment`, `claim`, `service`), the table whose `row` it holds; `NULL` otherwise. |
@@ -205,7 +205,7 @@ ORDER BY table_name, position;
 └──────────────────────┴─────────────┴──────────┘
 ```
 
-`diagnostics`, `file` and `segments` are listed because `read_835` returns them; `COPY` does not take them. `segments` is described as an unmasked read returns it; a masked read has no `raw` column. `*` is not listed: its one column holds the tables listed here.
+`diagnostics`, `file`, `segments` and `elements` are listed because `read_835` returns them; `COPY` does not take them. `segments` and `elements` are described as an unmasked read returns them; a masked read has no `raw` column in `segments` and no `start`, `end` or `value` column in `elements`. `*` is not listed: its one column holds the tables listed here.
 
 `packages` describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
@@ -252,6 +252,57 @@ gap. The `file` table counts only the pieces that have an identifier, so it can 
 this table. The table checks no transaction set: `loop` and `loop_ordinal` come from the spec the
 file was read with. With `mask_key` the `raw` column is not in the result; `id` is the piece's
 first element, so a malformed piece can still show data there, as `diagnostics` can.
+
+## Read the elements
+
+`table_name := 'elements'` returns one row for each part of each segment's text, in file order, as
+oxedi splits it: the segment identifier, then each element, and after a composite element one row
+for each of its components.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `segment` | `BIGINT` | the 0-based index of the segment, the `segment` of [`segments`](#read-the-segments) |
+| `kind` | `VARCHAR` | `id` (the segment identifier), `simple` (an element with one value), `composite` (an element with components) or `component` (one value of a composite) |
+| `element` | `BIGINT` | the element's position, from 1: `2` for `CLP02`; NULL for the `id` row |
+| `component` | `BIGINT` | the component's position in its composite, from 1; NULL for the other kinds |
+| `start`, `end` | `BIGINT` | the byte range of the part in the file, from 0, as `segments` counts; `end` is one past the last byte, and the delimiters around the part are outside the range |
+| `value` | `VARCHAR` | the part's value; empty for an empty element, NULL for a `composite` row, whose values are in its `component` rows |
+| `name` | `VARCHAR` | the name the spec gives the element or the component; NULL when it defines none, and for the `id` row |
+
+```sql
+SELECT kind, element, component, start, "end", value, name
+FROM read_835('remittance.835', table_name := 'elements')
+WHERE segment = 24;
+```
+
+```text
+┌───────────┬─────────┬───────────┬───────┬───────┬─────────┬─────────────────────────────────────────────────┐
+│   kind    │ element │ component │ start │  end  │  value  │                      name                       │
+│  varchar  │  int64  │   int64   │ int64 │ int64 │ varchar │                     varchar                     │
+├───────────┼─────────┼───────────┼───────┼───────┼─────────┼─────────────────────────────────────────────────┤
+│ id        │    NULL │      NULL │   725 │   728 │ SVC     │ NULL                                            │
+│ composite │       1 │      NULL │   729 │   737 │ NULL    │ composite_medical_procedure                     │
+│ component │       1 │         1 │   729 │   731 │ HC      │ product_or_service_id_qualifier                 │
+│ component │       1 │         2 │   732 │   737 │ 99213   │ procedure_code                                  │
+│ simple    │       2 │      NULL │   738 │   741 │ 200     │ line_item_charge_amount                         │
+│ simple    │       3 │      NULL │   742 │   745 │ 150     │ line_item_provider_payment_amount               │
+│ simple    │       4 │      NULL │   746 │   746 │         │ national_uniform_billing_committee_revenue_code │
+│ simple    │       5 │      NULL │   747 │   748 │ 1       │ units_of_service_paid_count                     │
+└───────────┴─────────┴───────────┴───────┴───────┴─────────┴─────────────────────────────────────────────────┘
+```
+
+A segment without text, such as a line break alone at the end of the file, has no row here. An
+element is split only on the component delimiter, never on the repetition delimiter, and every
+segment is split the same way: the last element of the `ISA`, which holds the component delimiter
+itself, is a `composite` of two empty components. With a release character (`delimiters`), `start`
+and `end` cover the part as written and `value` is the part without its release characters. The
+names come from the spec the file was read with, so a place a 4010 file's spec does not define has
+no name. Like `segments`, the table checks no transaction set. With `binary := true` the text
+columns are `BLOB`.
+
+With `mask_key` the `start`, `end` and `value` columns are not in the result: the rows say which
+elements and components each segment has and what they are called, not what they hold or how long
+it is.
 
 ## Read every table at once
 

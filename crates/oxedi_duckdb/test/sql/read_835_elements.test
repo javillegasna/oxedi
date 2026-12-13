@@ -1,0 +1,123 @@
+# name: test/sql/read_835_elements.test
+# description: the elements table, one row per piece of each segment's text with its range, value and name
+# group: [oxedi]
+
+require oxedi
+
+query TT
+SELECT column_name, column_type
+FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+                                      table_name := 'elements'));
+----
+segment	BIGINT
+kind	VARCHAR
+element	BIGINT
+component	BIGINT
+start	BIGINT
+end	BIGINT
+value	VARCHAR
+name	VARCHAR
+
+query TT
+SELECT column_name, column_type
+FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt',
+                                      table_name := 'elements', binary := true))
+WHERE column_type = 'BLOB';
+----
+kind	BLOB
+value	BLOB
+name	BLOB
+
+# A segment's identifier, then its elements; a composite comes before its components and has no
+# value of its own; an empty element is an empty value at an empty range.
+
+query TIIIITT
+SELECT kind, element, component, start, "end", value, name
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements')
+WHERE segment = 24;
+----
+id	NULL	NULL	725	728	SVC	NULL
+composite	1	NULL	729	737	NULL	composite_medical_procedure
+component	1	1	729	731	HC	product_or_service_id_qualifier
+component	1	2	732	737	99213	procedure_code
+simple	2	NULL	738	741	200	line_item_charge_amount
+simple	3	NULL	742	745	150	line_item_provider_payment_amount
+simple	4	NULL	746	746	(empty)	national_uniform_billing_committee_revenue_code
+simple	5	NULL	747	748	1	units_of_service_paid_count
+
+# The header is split like any segment: its repetition byte stays whole, and its last element, the
+# component delimiter itself, is a composite of two empty components.
+
+query TIIIITT
+SELECT kind, element, component, start, "end", value, name
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements')
+WHERE segment = 0 AND element IN (11, 16);
+----
+simple	11	NULL	82	83	^	isa11
+composite	16	NULL	104	105	NULL	component_element_separator
+component	16	1	104	104	(empty)	NULL
+component	16	2	105	105	(empty)	NULL
+
+# Every value is the file's bytes at its range, and the last piece of a segment ends one byte
+# (the terminator) before the segment does; the line break alone at the end has no row.
+
+query IIII
+SELECT count(*), count(DISTINCT e.segment),
+       count(*) FILTER (e.value <> substr(decode(s.raw), e.start - s.start + 1, e."end" - e.start)),
+       count(*) FILTER (e."end" > s."end" - 1)
+FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements') e
+JOIN read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'segments') s USING (segment);
+----
+361	62	0	0
+
+# With a mask the range and the value are not there; the structure and the names are as unmasked.
+
+query ITIIT
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements',
+                       mask_key := 'oxedi-test-key-0')
+WHERE segment = 24 AND element IS DISTINCT FROM 1 AND element IS DISTINCT FROM 4;
+----
+24	id	NULL	NULL	NULL
+24	simple	2	NULL	line_item_charge_amount
+24	simple	3	NULL	line_item_provider_payment_amount
+24	simple	5	NULL	units_of_service_paid_count
+
+query I
+SELECT count(*) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements',
+                              mask_key := 'oxedi-test-key-0');
+----
+361
+
+# The table checks no transaction set: an 837P gives its own pieces, named by its own spec.
+
+query TITT
+SELECT kind, element, value, name
+FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'elements')
+WHERE segment = 24 AND (kind = 'id' OR element <= 2);
+----
+id	NULL	CLM	NULL
+simple	1	CLAIM0902A	claim_submitter_s_identifier
+simple	2	100	monetary_amount
+
+# The names are the ones of the spec the file is read with: 4010 does not define ST03.
+
+query TT
+SELECT value, name
+FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'elements')
+WHERE segment = 2 AND element = 3;
+----
+005010X222A1	implementation_convention_reference
+
+query TT
+SELECT value, name
+FROM read_835('../oxedi_core/tests/fixtures/837p/patient_claims.837', table_name := 'elements', version := '4010')
+WHERE segment = 2 AND element = 3;
+----
+005010X222A1	NULL
+
+# A file that is not an interchange gives no rows with ignore_errors.
+
+query I
+SELECT count(*) FROM read_835('test/data/not_an_interchange.835', table_name := 'elements', ignore_errors := true);
+----
+0

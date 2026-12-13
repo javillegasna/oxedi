@@ -9,11 +9,11 @@ use crate::delimiters::Delimiters;
 use crate::document::Document;
 use crate::element::{Pieces, Value, unescape};
 use crate::mask::Mask;
-use crate::spec::{ElementDef, SegmentDef, Spec};
+use crate::spec::{ElementDef, ReservedTable, SegmentDef, Spec};
 use crate::value::ColumnType;
 
 /// The name of the table.
-pub const ELEMENTS_TABLE: &str = "elements";
+pub const ELEMENTS_TABLE: &str = ReservedTable::Elements.name();
 
 /// The table's columns, in order. Text is the bytes of a kind's word, of a
 /// value or of a name.

@@ -63,6 +63,54 @@ export interface LoopRow {
   readonly last: number;
 }
 
+/** What an element is called: by a source of names, or not given, which is all the engine gives today. */
+export type ElementName = { readonly kind: 'named'; readonly name: string } | { readonly kind: 'not-given' };
+
+/** One value of an element: its 1-based position, its text, and where it sits in the segment's line. */
+export interface ComponentDetail {
+  readonly position: number;
+  readonly value: string;
+  /** 0-based offsets into the segment's `line`, `end` one past the last character. */
+  readonly start: number;
+  readonly end: number;
+}
+
+/** One element of a segment: a simple one holds one component, a composite two or more, as the core splits them. */
+export interface ElementDetail {
+  /** 1-based, as X12 numbers them: position 1 is `XX01`. */
+  readonly position: number;
+  readonly name: ElementName;
+  readonly components: readonly ComponentDetail[];
+  /** 0-based offsets into the segment's `line`, `end` one past the last character. */
+  readonly start: number;
+  readonly end: number;
+}
+
+/** The characters a segment's line is written with. */
+export interface LineDelimiters {
+  readonly element: string;
+  readonly component: string;
+  readonly terminator: string;
+}
+
+/**
+ * One segment as the detail shows it: decoded into its elements, hidden while masked (its number
+ * and identifier only), or unavailable with the reason.
+ */
+export type SegmentDetail =
+  | {
+      readonly kind: 'shown';
+      /** 0-based, the file's order. */
+      readonly segment: number;
+      readonly id: SegmentId;
+      /** The segment's text without leading trivia and terminator. */
+      readonly line: string;
+      readonly delimiters: LineDelimiters;
+      readonly elements: readonly ElementDetail[];
+    }
+  | { readonly kind: 'hidden'; readonly segment: number; readonly id: SegmentId }
+  | { readonly kind: 'unavailable'; readonly segment: number; readonly reason: string };
+
 /**
  * What the views read of the loaded file, already under its mask. Once the file closes or its mask
  * changes, every call is refused with the reason, never answered from the tables built since.
@@ -72,6 +120,8 @@ export interface FileRepository {
   segments(range: SegmentRange): Promise<readonly SegmentRow[]>;
   /** Every loop instance in file order, or unavailable with the engine's reason. */
   loops(): Promise<Fact<readonly LoopRow[]>>;
+  /** Segment `segment` (0-based) decoded into its elements, or hidden or unavailable. */
+  segmentDetail(segment: number): Promise<SegmentDetail>;
 }
 
 /** A call on the repository of a file that closed or whose mask changed since: what was not read. */

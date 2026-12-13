@@ -4,4 +4,4 @@ export type { Answer } from './fixed.ts';
 export { FixedLifecycle } from './lifecycle.ts';
 export type { BootOutcome } from './lifecycle.ts';
 export { FixedTables, loadedFileOf } from './tables.ts';
-export type { FixedFile, LoopsOf, SegmentsOf } from './tables.ts';
+export type { DetailsOf, FixedFile, LoopsOf, SegmentsOf } from './tables.ts';

@@ -1,6 +1,6 @@
 // The files the viewer's stories and its views' stories read, as the in-memory tables answer them:
 // what the engine reports for the fixture balanced_5010_sample.txt, and made-up files at size.
-import type { Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
+import type { DetailsOf, ElementDetail, Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
 import fixture from '../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
 
 /** A file a build answers with its facts and segments. */
@@ -42,6 +42,29 @@ const segmentRows =
       const segment = first + at;
       return { segment, id: idOf(piece(segment)), text: { kind: 'shown', text: piece(segment).replace(/^\n+/, '') } };
     });
+
+// A piece decoded as the core splits it with the story files' `*`, `:` and `~`: no leading trivia and
+// no terminator, then elements, then components; no repetition split, so ISA16 (`:`) is two empty components.
+const decoded =
+  (piece: (index: number) => string, total: number): DetailsOf =>
+  (segment) => {
+    if (segment < 0 || segment >= total) return { kind: 'unavailable', segment, reason: `the file has no segment ${segment}` };
+    const line = piece(segment).replace(/^[ \t\r\n]+/, '').replace(/~$/, '');
+    const [id = '', ...values] = line.split('*');
+    let at = id.length;
+    const elements = values.map((value, index): ElementDetail => {
+      const start = at + 1;
+      at = start + value.length;
+      let offset = start;
+      const components = value.split(':').map((text, part) => {
+        const component = { position: part + 1, value: text, start: offset, end: offset + text.length };
+        offset = component.end + 1;
+        return component;
+      });
+      return { position: index + 1, name: { kind: 'not-given' }, components, start, end: at };
+    });
+    return { kind: 'shown', segment, id: idOf(piece(segment)), line, delimiters: { element: '*', component: ':', terminator: '~' }, elements };
+  };
 
 // The loops the engine reads in balanced_5010_sample.txt, each widened to the loops it holds.
 const loop = (name: string, ordinal: number, depth: number, parent: number | 'root', first: number, last: number): LoopRow => ({
@@ -89,6 +112,7 @@ export const AN_835: StoryFile = {
   kind: 'file',
   facts: factsOf('835', 62, 1597, 63, read(0)),
   segments: segmentRows(fromFixture, 63),
+  details: decoded(fromFixture, 63),
   loops: () => ({ kind: 'read', value: FIXTURE_LOOPS }),
 };
 
@@ -97,6 +121,7 @@ export const THIRTY_THOUSAND: StoryFile = {
   kind: 'file',
   facts: factsOf('835', 30_000, 300_000, 30_000, read(0)),
   segments: segmentRows(synthetic, 30_000),
+  details: decoded(synthetic, 30_000),
   loops: () => ({ kind: 'read', value: madeUpLoops(30_000, 10, 4) }),
 };
 
@@ -105,5 +130,6 @@ export const DEEP: StoryFile = {
   kind: 'file',
   facts: factsOf('835', 46, 460, 46, read(0)),
   segments: segmentRows(synthetic, 46),
+  details: decoded(synthetic, 46),
   loops: () => ({ kind: 'read', value: madeUpLoops(46, 20, 10) }),
 };

@@ -1,7 +1,7 @@
 // The `segments` table: every piece of the file in file order, read a range at a time with the first
 // segment and the limit bound, and a decoder that reads every row or refuses its shape.
 import type { Queries, Rows } from '../../ports/queries.ts';
-import type { Fact, MaskKind, SegmentId, SegmentRange, SegmentRow, SegmentText } from '../../ports/repository.ts';
+import type { Fact, MaskKind, SegmentDetail, SegmentId, SegmentRange, SegmentRow, SegmentText } from '../../ports/repository.ts';
 import { RowReader } from '../reads.ts';
 import { tableOf } from './table.ts';
 import type { Table } from './table.ts';
@@ -55,11 +55,15 @@ export async function readSegmentRows(queries: Queries, mask: MaskKind, { first,
   return decodeSegmentRows(await queries.run(SEGMENT_ROWS_SQL, [first, limit]), mask);
 }
 
-/** What the segments table gives the repository: its count, and its rows a range at a time. */
+/** What the segments table gives the repository: its count, its rows a range at a time, and one segment's detail. */
 export interface SegmentsTable {
   readonly count: Fact<number>;
   readonly rows: (range: SegmentRange) => Promise<readonly SegmentRow[]>;
+  readonly detail: (segment: number) => Promise<SegmentDetail>;
 }
+
+// The engine gives no segment split into its elements, and the viewer does not split text itself.
+const NOT_SPLIT = 'the engine does not give a segment split into its elements yet';
 
 // The guard runs before the query and after its answer, so rows of a table built since are never returned.
 export const SEGMENTS: Table<SegmentsTable> = {
@@ -73,6 +77,10 @@ export const SEGMENTS: Table<SegmentsTable> = {
       const rows = await readSegmentRows(queries, mask, range);
       guard('the segments were not read');
       return rows;
+    },
+    detail: async (segment) => {
+      guard('the segment was not read');
+      return { kind: 'unavailable', segment, reason: NOT_SPLIT };
     },
   }),
 };

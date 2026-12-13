@@ -64,13 +64,10 @@ ox-path-bar {
   border-bottom: 1px solid var(--ox-line);
 }
 [part='detail'] {
-  display: grid;
   flex: 1 1 auto;
-  place-items: center;
   min-height: 0;
 }
-.note,
-.empty {
+.note {
   margin: 0;
   padding: var(--ox-space-4);
   color: var(--ox-text-muted);

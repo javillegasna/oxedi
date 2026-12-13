@@ -17,6 +17,7 @@ import { PageCacheController } from '../../segment-pages/page-cache-controller.t
 import { belowTransactions, move, reveal, rowOf, treeOf, typeAhead, visibleRows } from './tree.ts';
 import type { Tree, TreeRow } from './tree.ts';
 import { nameOf, rowStyles, rowView, treeItemOf } from './rows.ts';
+import { defineSegmentDetail } from './segment-detail.ts';
 import styles from './loops-view.css?inline';
 
 /** A file over this many segments opens with its loops below the transactions collapsed: past it an open tree is too long to read. */
@@ -47,9 +48,9 @@ function chainOf(tree: Tree, rows: readonly TreeRow[], at: number): readonly num
  * of the selected segment; a new file object, a new file or mask, reads its loops again.
  *
  * @slot - The file's facts, placed at the top of the left column.
- * @fires oxedi-select - The user chose a segment; `detail.selection` names it.
+ * @fires oxedi-select - The user chose a segment, or an element or component in its detail; `detail.selection` names it.
  * @csspart tree - The tree of loops and segments.
- * @csspart detail - The place of the selected segment's detail.
+ * @csspart detail - The selected segment's detail.
  */
 export class OxediLoopsView extends LitElement {
   static override properties = { file: { attribute: false }, selection: { attribute: false }, loops: { state: true } };
@@ -89,7 +90,7 @@ export class OxediLoopsView extends LitElement {
       </div>
       <div class="right">
         <ox-path-bar .steps=${this.#path()} @oxedi-path-step=${this.#stepped}></ox-path-bar>
-        <div part="detail"><p class="empty">The decoded segment and its elements are not shown here yet.</p></div>
+        <oxedi-segment-detail part="detail" .file=${file} .selection=${this.selection} @oxedi-select=${this.#passOn}></oxedi-segment-detail>
       </div>`;
   }
 
@@ -235,6 +236,12 @@ export class OxediLoopsView extends LitElement {
     return [...steps, { level: levelOf(steps.length), label: `segment ${selection.segment}` }];
   }
 
+  // The detail's choice stops at this view's shadow root; the view announces it as its own.
+  readonly #passOn = (event: CustomEvent<{ readonly selection: Selection }>): void => {
+    event.stopPropagation();
+    this.dispatchEvent(selectEvent(event.detail.selection));
+  };
+
   readonly #stepped = (event: CustomEvent<{ readonly index: number }>): void => {
     const { loops, selection } = this;
     if (loops.kind !== 'loaded' || selection.kind === 'none') return;
@@ -246,6 +253,7 @@ export class OxediLoopsView extends LitElement {
 
 /** Defines `<oxedi-loops-view>` on first use, so a build that never renders it leaves it out. */
 export function defineLoopsView(): void {
+  defineSegmentDetail();
   if (!customElements.get('oxedi-loops-view')) customElements.define('oxedi-loops-view', OxediLoopsView);
 }
 

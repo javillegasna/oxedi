@@ -1,0 +1,50 @@
+/* The design's elements table: positions in mono, names muted, values in mono; the pointed row
+   takes the selected tint, a component sits indented under its element. */
+.els {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ox-text-control);
+}
+.els th {
+  padding: 0 var(--ox-space-2) var(--ox-space-1-5) 0;
+  border-bottom: 1px solid var(--ox-line);
+  color: var(--ox-text-muted);
+  font-size: var(--ox-text-sm);
+  font-weight: var(--ox-weight-medium);
+  text-align: left;
+}
+.els td {
+  padding: var(--ox-space-1-5) var(--ox-space-2) var(--ox-space-1-5) 0;
+  border-bottom: 1px solid var(--ox-line);
+  vertical-align: top;
+}
+.els .pos {
+  padding: 0 var(--ox-space-1);
+  border: 0;
+  border-radius: var(--ox-radius-sm);
+  background: none;
+  color: var(--ox-text-muted);
+  font: inherit;
+  font-family: var(--ox-font-mono);
+  cursor: pointer;
+}
+.els .pos:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: 1px;
+}
+.els .component .pos {
+  margin-left: var(--ox-space-3);
+}
+.els .val {
+  font-family: var(--ox-font-mono);
+  white-space: pre;
+}
+.els .na {
+  color: var(--ox-text-faint);
+}
+.els tr.hl td {
+  background: var(--ox-adjusted-bg);
+}
+.els tr.hl .pos {
+  color: var(--ox-accent);
+}

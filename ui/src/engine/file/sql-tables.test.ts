@@ -120,3 +120,11 @@ test('the loops are read once from the edges and segments tables, and are unavai
   expect(await built.repository.loops()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
   expect(refused.said()).not.toContain(LOOPS_SQL);
 });
+
+test('a segment detail is unavailable with the reason, and no statement splits its text', async () => {
+  const { said, tables } = engine();
+  const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
+  const before = said().length;
+  expect(await repository.segmentDetail(4)).toEqual({ kind: 'unavailable', segment: 4, reason: 'the engine does not give a segment split into its elements yet' });
+  expect(said().length).toBe(before);
+});

@@ -2,7 +2,7 @@
 // data it was given, and its repository reads that data, refusing once its file is not current.
 import type { FileHandle } from '../ports/files.ts';
 import { guardOf } from '../ports/repository.ts';
-import type { Fact, FileFacts, FileRepository, LoadedFile, LoopRow, MaskKind, SegmentDetail, SegmentRange, SegmentRow } from '../ports/repository.ts';
+import type { DiagnosticRow, Fact, FileFacts, FileRepository, LoadedFile, LoopRow, MaskKind, SegmentDetail, SegmentRange, SegmentRow } from '../ports/repository.ts';
 import type { Built, FileTables, Mask } from '../ports/tables.ts';
 
 /** The segments of a range as the file holds them, shown; a masked repository hides their text. */
@@ -14,9 +14,19 @@ export type LoopsOf = () => Fact<readonly LoopRow[]>;
 /** A segment's detail as the file holds it, shown or unavailable; a masked repository hides a shown one. */
 export type DetailsOf = (segment: number) => Exclude<SegmentDetail, { readonly kind: 'hidden' }>;
 
-/** What a build answers: a file's facts, segments, loops and segment details, a refusal with its reason, or never. */
+/** The file's diagnostics as the engine reports them under the mask, or unavailable; one that throws is a read that failed. */
+export type DiagnosticsOf = () => Fact<readonly DiagnosticRow[]>;
+
+/** What a build answers: a file's facts, segments, loops, segment details and diagnostics, a refusal with its reason, or never. */
 export type FixedFile =
-  | { readonly kind: 'file'; readonly facts: FileFacts; readonly segments: SegmentsOf; readonly loops: LoopsOf; readonly details: DetailsOf }
+  | {
+      readonly kind: 'file';
+      readonly facts: FileFacts;
+      readonly segments: SegmentsOf;
+      readonly loops: LoopsOf;
+      readonly details: DetailsOf;
+      readonly diagnostics: DiagnosticsOf;
+    }
   | { readonly kind: 'refused'; readonly reason: string }
   | { readonly kind: 'never' };
 
@@ -24,7 +34,7 @@ const hidden = (row: SegmentRow): SegmentRow => ({ ...row, text: { kind: 'hidden
 
 type FileData = Extract<FixedFile, { readonly kind: 'file' }>;
 
-function repositoryOf({ segments, loops, details }: FileData, mask: MaskKind, live: () => boolean): FileRepository {
+function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask: MaskKind, live: () => boolean): FileRepository {
   const guard = guardOf(live);
   return {
     // The answer arrives a task later, as an engine's would, and is checked again when it does.
@@ -48,6 +58,13 @@ function repositoryOf({ segments, loops, details }: FileData, mask: MaskKind, li
       await Promise.resolve();
       guard('the segment was not read');
       return mask === 'masked' && detail.kind === 'shown' ? { kind: 'hidden', segment, id: detail.id } : detail;
+    },
+    diagnostics: async () => {
+      guard('the diagnostics were not read');
+      const answer = diagnostics();
+      await Promise.resolve();
+      guard('the diagnostics were not read');
+      return answer;
     },
   };
 }

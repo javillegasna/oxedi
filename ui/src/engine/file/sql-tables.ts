@@ -30,7 +30,10 @@ export class SqlFileTables implements FileTables {
     const segments = await this.#open(SEGMENTS, handle, mask, guard);
     const diagnostics = await this.#open(DIAGNOSTICS, handle, mask, guard);
     const edges = await this.#open(EDGES, handle, mask, guard);
-    return { facts: { summary, segments: segments.count, diagnostics }, repository: { segments: segments.rows, loops: edges.loops, segmentDetail: segments.detail } };
+    return {
+      facts: { summary, segments: segments.count, diagnostics: diagnostics.count },
+      repository: { segments: segments.rows, loops: edges.loops, segmentDetail: segments.detail, diagnostics: diagnostics.rows },
+    };
   }
 
   async drop(): Promise<void> {

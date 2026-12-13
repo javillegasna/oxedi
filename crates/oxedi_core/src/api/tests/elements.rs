@@ -94,6 +94,30 @@ fn a_piece_without_text_gives_no_rows_and_an_unknown_place_has_no_name() {
 }
 
 #[test]
+fn a_name_is_the_one_of_the_spec_the_file_is_read_with() {
+    let input = format!("{ISA}N4*A*B*C*D*E*F*G~");
+    let document = Document::parse(input.as_bytes()).unwrap();
+    let table = elements_table(&Spec::builtin_835_4010(), &document, None).unwrap();
+    assert_eq!(lines(&table, 1)[7], "simple | 7 | ∅ | 121 | 122 | G | ∅");
+}
+
+#[test]
+fn a_release_byte_keeps_the_range_as_written_and_the_value_without_it() {
+    let input = format!("{ISA}REF*A?*B*C?:D:E~");
+    let document = Document::parse_with_release(input.as_bytes(), Some(b'?')).unwrap();
+    let table = elements_table(&Spec::builtin_835(), &document, None).unwrap();
+    assert_eq!(
+        lines(&table, 1)[1..],
+        [
+            "simple | 1 | ∅ | 110 | 114 | A*B | reference_identification_qualifier",
+            "composite | 2 | ∅ | 115 | 121 | ∅ | reference_identification",
+            "component | 2 | 1 | 115 | 119 | C:D | ∅",
+            "component | 2 | 2 | 120 | 121 | E | ∅",
+        ]
+    );
+}
+
+#[test]
 fn a_masked_read_keeps_the_structure_and_the_names_only() {
     let masked = table_of(SAMPLE, Some(&mask()));
     assert_eq!(masked.len(), table_of(SAMPLE, None).len());

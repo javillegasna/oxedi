@@ -65,6 +65,7 @@ the ISA-less fragment and every sample.
 | `document_props` | The document yields what the tokenizer yields; its spans partition the input, and the spans derived from its compact index equal the ones recorded from framing. | Random bytes and all files |
 | `samples_fixtures` | The samples are lossless, identical through document and tokenizer. | Samples |
 | `fixtures_837p` | The 837P fixtures are lossless; the engine captures each segment once with nothing unmatched or implicit; the loop tree gives the file back in order; no diagnostic in the clean ones; the hierarchy faults of `hierarchy_faults.837` read as their diagnostics, in full; a claim under a patient sits under the patient. | The 837P fixtures |
+| `elements_table` | The `elements` table holds the pieces the segment parser gives, kind and value, and their byte ranges tile each segment's text, with and without a release byte. | All files |
 | `byte_order_mark` | A leading UTF-8 mark is trivia of segment 0 and changes nothing else but one informational diagnostic. | All files and random input |
 
 ### Structure: segments become a loop tree

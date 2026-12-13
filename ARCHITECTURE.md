@@ -61,7 +61,7 @@ and lookup options with their defaults as typed values (`SpecChoice`, `Delimiter
 `Identity`), and builds the `file`, `segments` and `elements` tables (`file_table`, `segments_table`,
 `elements_table`), the three tables about the file itself instead of its data. `elements_table` splits each
 segment's text with the segment parser's own splitter (`element::Pieces`) and restates only its
-choice between a simple element and a composite. For the `*` table it gives the type of its one column
+choice between a simple element and a composite, which `tests/elements_table.rs` holds to the parser. For the `*` table it gives the type of its one column
 (`every_type`) and every table of a file, spelled out (`every_tables`). It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture

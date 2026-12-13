@@ -1,0 +1,50 @@
+/* The design's raw context: mono lines with their numbers, the segment's own line tinted with an
+   accent edge, a dashed rule where lines are left out. */
+.ctx {
+  margin: 0;
+  padding: var(--ox-space-1-5) 0;
+  overflow: hidden;
+  border: 1px solid var(--ox-line);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-sm);
+  list-style: none;
+}
+.ctx li {
+  display: flex;
+  min-width: 0;
+  padding: 1px var(--ox-space-2) 1px 0;
+  white-space: nowrap;
+}
+.ctx .num {
+  flex: none;
+  min-width: 56px;
+  padding-right: var(--ox-space-3);
+  color: var(--ox-text-faint);
+  text-align: right;
+}
+.ctx .txt {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ctx .cur {
+  background: var(--ox-adjusted-bg);
+  box-shadow: inset 2px 0 var(--ox-accent);
+}
+.ctx .cur .num {
+  color: var(--ox-accent);
+}
+.ctx .gap {
+  height: 9px;
+  margin: 0 var(--ox-space-3) 0 56px;
+  padding: 0;
+  border-top: 1px dashed var(--ox-line);
+  transform: translateY(4px);
+}
+.ctx .note {
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-sans);
+  font-style: italic;
+}

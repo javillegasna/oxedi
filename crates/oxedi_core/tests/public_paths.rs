@@ -293,6 +293,7 @@ mod api_door {
     use oxedi_core::api::Difference;
     use oxedi_core::api::Document;
     use oxedi_core::api::DocumentError;
+    use oxedi_core::api::ELEMENTS_TABLE;
     use oxedi_core::api::EVERY_TABLE;
     use oxedi_core::api::Element;
     use oxedi_core::api::Envelope;
@@ -358,6 +359,8 @@ mod api_door {
     use oxedi_core::api::date_from_midnight;
     use oxedi_core::api::date_from_millis;
     use oxedi_core::api::decimal_display;
+    use oxedi_core::api::elements_columns;
+    use oxedi_core::api::elements_table;
     use oxedi_core::api::every_tables;
     use oxedi_core::api::every_type;
     use oxedi_core::api::file_columns;

@@ -58,8 +58,10 @@ module may use which.
 
 `api/` is the door a binding uses, and the only core path a binding names. It owns the read, batch
 and lookup options with their defaults as typed values (`SpecChoice`, `DelimiterChoice`, `BatchBy`,
-`Identity`), and builds the `file` and `segments` tables (`file_table`, `segments_table`), the two tables
-about the file itself instead of its data. For the `*` table it gives the type of its one column
+`Identity`), and builds the `file`, `segments` and `elements` tables (`file_table`, `segments_table`,
+`elements_table`), the three tables about the file itself instead of its data. `elements_table` splits each
+segment's text with the segment parser's own splitter (`element::Pieces`) and restates only its
+choice between a simple element and a composite. For the `*` table it gives the type of its one column
 (`every_type`) and every table of a file, spelled out (`every_tables`). It re-exports the types a binding takes and gives.
 
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture

@@ -1,6 +1,6 @@
 // The files the viewer's stories and its views' stories read, as the in-memory tables answer them:
 // what the engine reports for the fixture balanced_5010_sample.txt, and made-up files at size.
-import type { Fact, FileFacts, FixedFile, SegmentId, SegmentsOf } from '../src/engine/index.ts';
+import type { Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
 import fixture from '../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
 
 /** A file a build answers with its facts and segments. */
@@ -43,11 +43,67 @@ const segmentRows =
       return { segment, id: idOf(piece(segment)), text: { kind: 'shown', text: piece(segment).replace(/^\n+/, '') } };
     });
 
-export const AN_835: StoryFile = { kind: 'file', facts: factsOf('835', 62, 1597, 63, read(0)), segments: segmentRows(fromFixture, 63) };
+// The loops the engine reads in balanced_5010_sample.txt, each widened to the loops it holds.
+const loop = (name: string, ordinal: number, depth: number, parent: number | 'root', first: number, last: number): LoopRow => ({
+  name,
+  ordinal,
+  depth,
+  parent: parent === 'root' ? { kind: 'root' } : { kind: 'loop', index: parent },
+  first,
+  last,
+});
+const FIXTURE_LOOPS: readonly LoopRow[] = [
+  loop('interchange', 1, 0, 'root', 0, 61),
+  loop('group', 1, 1, 0, 1, 60),
+  loop('transaction', 1, 2, 1, 2, 59),
+  loop('1000A', 1, 3, 2, 7, 11),
+  loop('1000B', 1, 3, 2, 12, 15),
+  loop('2000', 1, 3, 2, 16, 45),
+  loop('2100', 1, 4, 5, 17, 35),
+  loop('2110', 1, 5, 6, 24, 29),
+  loop('2110', 2, 5, 6, 30, 35),
+  loop('2100', 2, 4, 5, 36, 45),
+  loop('2110', 3, 5, 9, 41, 45),
+  loop('2000', 2, 3, 2, 46, 57),
+  loop('2100', 3, 4, 11, 47, 53),
+  loop('2110', 4, 5, 12, 52, 53),
+  loop('2100', 4, 4, 11, 54, 57),
+];
+
+// The envelope of a made-up file of `total` segments, then `inner` loops between ST and SE, each
+// `width` segments: two of its own, then the rest in loops of the next depth, down to `depth`.
+function madeUpLoops(total: number, width: number, depth: number): readonly LoopRow[] {
+  const loops: LoopRow[] = [loop('interchange', 1, 0, 'root', 0, total - 1), loop('group', 1, 1, 0, 1, total - 2), loop('transaction', 1, 2, 1, 2, total - 3)];
+  const ordinals = new Map<number, number>();
+  const nest = (first: number, last: number, level: number, parent: number): void => {
+    const ordinal = (ordinals.get(level) ?? 0) + 1;
+    ordinals.set(level, ordinal);
+    loops.push(loop(`L${level - 2}`, ordinal, level, parent, first, last));
+    if (level < depth && last - first >= 2) nest(first + 2, last, level + 1, loops.length - 1);
+  };
+  for (let first = 3; first + width - 1 <= total - 4; first += width) nest(first, first + width - 1, 3, 2);
+  return loops;
+}
+
+export const AN_835: StoryFile = {
+  kind: 'file',
+  facts: factsOf('835', 62, 1597, 63, read(0)),
+  segments: segmentRows(fromFixture, 63),
+  loops: () => ({ kind: 'read', value: FIXTURE_LOOPS }),
+};
 
 // A made-up file of 30,000 segments, for the Text view at size.
 export const THIRTY_THOUSAND: StoryFile = {
   kind: 'file',
   facts: factsOf('835', 30_000, 300_000, 30_000, read(0)),
   segments: segmentRows(synthetic, 30_000),
+  loops: () => ({ kind: 'read', value: madeUpLoops(30_000, 10, 4) }),
+};
+
+// A made-up file nesting ten levels, deeper than the level marks tell apart.
+export const DEEP: StoryFile = {
+  kind: 'file',
+  facts: factsOf('835', 46, 460, 46, read(0)),
+  segments: segmentRows(synthetic, 46),
+  loops: () => ({ kind: 'read', value: madeUpLoops(46, 20, 10) }),
 };

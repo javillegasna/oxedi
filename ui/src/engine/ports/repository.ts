@@ -46,6 +46,23 @@ export interface SegmentRange {
   readonly limit: number;
 }
 
+/** The loop that holds a loop: none for a root (an interchange), or the index of its loop in the list. */
+export type LoopParent = { readonly kind: 'root' } | { readonly kind: 'loop'; readonly index: number };
+
+/** One loop instance of the file, as the loops come in file order. */
+export interface LoopRow {
+  readonly name: string;
+  /** 1-based, counted per loop name across the file, as the engine's paths and diagnostics show it. */
+  readonly ordinal: number;
+  /** 0 for an interchange, one more per loop that holds it. */
+  readonly depth: number;
+  /** A 0-based index into the same list, always of an earlier loop. */
+  readonly parent: LoopParent;
+  /** 0-based, the first and last segment of the loop and the loops it holds, both included. */
+  readonly first: number;
+  readonly last: number;
+}
+
 /**
  * What the views read of the loaded file, already under its mask. Once the file closes or its mask
  * changes, every call is refused with the reason, never answered from the tables built since.
@@ -53,6 +70,8 @@ export interface SegmentRange {
 export interface FileRepository {
   /** The segments of `range` in file order; past the end there are none. */
   segments(range: SegmentRange): Promise<readonly SegmentRow[]>;
+  /** Every loop instance in file order, or unavailable with the engine's reason. */
+  loops(): Promise<Fact<readonly LoopRow[]>>;
 }
 
 /** A call on the repository of a file that closed or whose mask changed since: what was not read. */

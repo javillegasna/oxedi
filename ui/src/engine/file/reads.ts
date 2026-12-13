@@ -50,6 +50,12 @@ export class RowReader {
     return isBytes(cell) ? cell : this.#refuse(column, cell, 'bytes');
   }
 
+  /** A count, or `null` where the column's SQL NULL means there is none. */
+  countOrNull(column: string): number | null {
+    const cell = this.#cell(column, `${COUNT} or NULL`);
+    return cell === null ? null : isCount(cell) ? Number(cell) : this.#refuse(column, cell, `${COUNT} or NULL`);
+  }
+
   count(column: string): number {
     const cell = this.#cell(column, COUNT);
     return isCount(cell) ? Number(cell) : this.#refuse(column, cell, COUNT);

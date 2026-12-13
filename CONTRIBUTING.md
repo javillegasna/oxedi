@@ -518,7 +518,8 @@ those tables. Each table is one module of `file/tables/`, which owns its fixed n
 unavailable, and its reads. `file/sql-tables.ts` is the facade that builds them in turn and drops
 the ones it built. They are temporary tables of the viewer's connection, read as `temp.<name>`; a
 changed mask builds them again and closing the file drops them. A new table is a module there and
-a line in the facade.
+a line in the facade; a new read of it is a method on the `FileRepository` port, its answer in the
+in-memory `FixedTables`, and the data of the stories' files in `.storybook/files.ts`.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.

@@ -88,6 +88,7 @@ async function check(page, failures) {
   }
   await writeRows(call, `masked/${GOLDEN.masked_file}`, GOLDEN.masked_file, true, GOLDEN.masked, failures);
   compare(`COPY of ${GOLDEN.copy_file} (bytes, md5)`, await call("copy", GOLDEN.copy_file), GOLDEN.copy, failures);
+  compare("a range of segments bound to a prepared statement", await call("ranged"), GOLDEN.ranged, failures);
   compare("a pattern", await call("pattern"), `Binder Error: ${PATTERN_REFUSAL}`, failures);
   return call("info");
 }

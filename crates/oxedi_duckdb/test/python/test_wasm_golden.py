@@ -3,7 +3,8 @@
 Each fixture and sample of crates/oxedi_core/tests/common/mod.rs is read, every table oxedi_schema
 lists and *, with the queries of test/wasm/queries.json the browser test runs: per table the row count
 and the md5 of its rows (scalar casts only, so every DuckDB version gives the same text); then a
-masked read and a COPY ... (FORMAT edi835). OXEDI_ROWS_DIR writes each table's rows there, to diff
+masked read, a COPY ... (FORMAT edi835) and a range of segments whose numbers a prepared statement
+binds. OXEDI_ROWS_DIR writes each table's rows there, to diff
 with the browser test's. Regenerate with ``UPDATE_GOLDEN=1 make duckdb-oracle``, then read the diff.
 """
 
@@ -81,6 +82,17 @@ def copy(con: duckdb.DuckDBPyConnection, file: str) -> list[object]:
         return first_row(con, fill(QUERIES["copied"], target=target))
 
 
+def ranged(con: duckdb.DuckDBPyConnection) -> dict[str, list[object]]:
+    """The rows of a range of segments, the file, the table and the range bound as values."""
+    path = str(CORE_TESTS / QUERIES["range_file"])
+    read = {}
+    for table in QUERIES["range_tables"]:
+        row = con.execute(QUERIES["ranged"], [path, table, *QUERIES["range"]]).fetchone()
+        assert row is not None, table
+        read[table] = list(row)
+    return read
+
+
 def test_the_native_rows_are_the_golden(con: duckdb.DuckDBPyConnection) -> None:  # noqa: F811
     native = {
         "files": {file: read(con, file, "") for file in FILES},
@@ -88,6 +100,7 @@ def test_the_native_rows_are_the_golden(con: duckdb.DuckDBPyConnection) -> None:
         "masked": read(con, QUERIES["masked_file"], QUERIES["mask"]),
         "copy_file": QUERIES["copy_file"],
         "copy": copy(con, QUERIES["copy_file"]),
+        "ranged": ranged(con),
     }
     if os.environ.get("UPDATE_GOLDEN") == "1":
         GOLDEN.write_text(json.dumps(native, indent=1) + "\n")

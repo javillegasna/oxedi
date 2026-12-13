@@ -56,6 +56,18 @@ window.oxediTest = {
     await conn.query(fill(queries.copy, { tables: list, target }));
     return (await rows(fill(queries.copied, { target })))[0];
   },
+  async ranged() {
+    // The file, the table and the range are bound, as a page that takes them from a user must;
+    // the engine binds a JS number as a DOUBLE, which the query casts.
+    const read = {};
+    const statement = await conn.prepare(queries.ranged);
+    for (const table of queries.range_tables) {
+      const result = await statement.query(queries.range_file, table, ...queries.range);
+      read[table] = result.toArray().flatMap((row) => [Number(row.rows), row.digest]);
+    }
+    await statement.close();
+    return read;
+  },
   async pattern() {
     // The first line: the engine adds the statement and a caret under the call after it.
     return conn.query(queries.pattern).then(() => "the pattern was expanded", (e) => e.message.split("\n")[0]);

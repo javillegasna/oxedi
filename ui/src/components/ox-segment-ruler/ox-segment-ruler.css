@@ -1,0 +1,72 @@
+/* One mono line on its own surface: each element a cell, its value over its position, delimiters
+   between them in the delimiter colour; a marked piece takes the selected tint. */
+:host {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  padding: var(--ox-space-3) var(--ox-space-4) var(--ox-space-3) 0;
+  border: 1px solid var(--ox-line);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface);
+  font-family: var(--ox-font-mono);
+}
+.gutter {
+  flex: none;
+  min-width: 54px;
+  margin-right: var(--ox-space-3);
+  padding: 5px var(--ox-space-3) 0 var(--ox-space-2);
+  border-right: 1px solid var(--ox-line);
+  color: var(--ox-text-faint);
+  font-size: var(--ox-text-sm);
+  text-align: right;
+}
+[part='line'] {
+  display: flex;
+  align-items: flex-start;
+  padding-left: var(--ox-space-3);
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 1px;
+  border-radius: var(--ox-radius-md);
+}
+.cell:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: 1px;
+}
+.v {
+  padding: 0 3px;
+  border-radius: var(--ox-radius-md);
+  color: var(--ox-syn-text);
+  font-size: 19px;
+  line-height: 30px;
+  white-space: pre;
+}
+.id .v {
+  color: var(--ox-syn-seg);
+  font-weight: var(--ox-weight-strong);
+}
+.p {
+  margin-top: 7px;
+  padding: 0 3px;
+  color: var(--ox-text-faint);
+  font-size: var(--ox-text-xs);
+}
+.d,
+.sub {
+  color: var(--ox-syn-delim);
+  font-size: 19px;
+  line-height: 30px;
+}
+.empty .v {
+  color: var(--ox-text-faint);
+}
+.cell.hl > .v,
+.value.hl {
+  background: var(--ox-adjusted-bg);
+}
+.cell.hl > .p {
+  color: var(--ox-accent);
+}

@@ -1,0 +1,55 @@
+/* The design's detail pane: a headline, the decoded line, then the elements beside the lines
+   around it, scrolling as one when the region is short. */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pane {
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: var(--ox-space-4) var(--ox-space-6) var(--ox-space-6);
+  overflow: auto;
+}
+.pane:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: -2px;
+}
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ox-space-3);
+  margin: 0 0 var(--ox-space-3);
+  color: var(--ox-syn-seg);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-lg);
+}
+.where {
+  color: var(--ox-text-muted);
+  font-size: var(--ox-text-sm);
+  font-weight: var(--ox-weight-regular);
+}
+ox-segment-ruler {
+  margin-bottom: var(--ox-space-4);
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--ox-space-6);
+  align-items: start;
+}
+h3 {
+  margin: 0 0 var(--ox-space-2);
+  font-size: var(--ox-text-control);
+  font-weight: var(--ox-weight-strong);
+}
+.aside {
+  margin-left: var(--ox-space-1-5);
+  color: var(--ox-text-faint);
+  font-weight: var(--ox-weight-regular);
+}
+.note {
+  margin: 0 0 var(--ox-space-3);
+  color: var(--ox-text-muted);
+}

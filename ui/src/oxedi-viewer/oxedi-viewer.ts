@@ -7,8 +7,13 @@ import '../components/ox-alert/ox-alert.ts';
 import '../components/ox-button/ox-button.ts';
 import { DuckDbEngine, EngineBaseError, FileSession, engineUrls } from '../engine/host.ts';
 import type { EngineUrls } from '../engine/host.ts';
-import type { Fact, FileSummary, MaskKind } from '../engine/index.ts';
+import type { MaskKind } from '../engine/index.ts';
 import { DeferredEngine } from './deferred-engine.ts';
+import { FIRST_TAB, tabIdOf } from './frame-data.ts';
+import type { TabId } from './frame-data.ts';
+import { frame, frameStyles } from './frame.ts';
+import { NOTHING, transition } from './selection.ts';
+import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
 import { StateController } from './state-controller.ts';
 import { baseProblem, eventsOf, viewOf } from './view.ts';
@@ -39,9 +44,6 @@ const stopErrorOf = (error: unknown): Error =>
   error instanceof Error ? error : new Error(`the engine was not stopped: ${String(error)} · reload the page`);
 
 const megabytes = (size: number): string => `${(size / (1024 * 1024)).toFixed(1)} MB`;
-const factText = (fact: Fact<number>): string => (fact.kind === 'read' ? String(fact.value) : `unavailable: ${fact.reason}`);
-const delimiters = (s: FileSummary): string =>
-  `element ${s.elementDelimiter} · component ${s.componentDelimiter} · segment ${s.segmentTerminator} · repetition ${s.repetitionDelimiter ?? 'none'}`;
 
 /**
  * Opens one X12 file in DuckDB-WASM, served from `engine-base`, and shows what the engine read of it.
@@ -52,7 +54,10 @@ const delimiters = (s: FileSummary): string =>
  * @csspart intake - The way to choose or drop a file.
  * @csspart status - The line that says what runs.
  * @csspart question - The question before a large file is read.
- * @csspart readout - What was read of the loaded file.
+ * @csspart frame - The frame around a loaded file: its title bar, views and status bar.
+ * @csspart title-bar - The open file with its size and Close, and the mask's switch.
+ * @csspart side-panel - The file's facts beside the Loops view.
+ * @csspart status-bar - The facts in short, the mask's state and the selected place.
  */
 export class OxediViewer extends LitElement {
   static override properties = {
@@ -64,7 +69,7 @@ export class OxediViewer extends LitElement {
     return [...super.observedAttributes, 'engine-base'];
   }
 
-  static override styles = [unsafeCSS(tokens), unsafeCSS(styles)];
+  static override styles = [unsafeCSS(tokens), ...frameStyles, unsafeCSS(styles)];
 
   /** `'masked'` hides patient data, `'shown'` shows it; any other value becomes `'masked'`. */
   declare mask: MaskKind;
@@ -76,6 +81,8 @@ export class OxediViewer extends LitElement {
   readonly #engineState = new StateController(this, this.#engine);
   readonly #fileState = new StateController(this, this.#session);
   #announced: View = { kind: 'empty' };
+  #tab: TabId = FIRST_TAB;
+  #selection: Selection = NOTHING;
   #tearing: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -89,6 +96,7 @@ export class OxediViewer extends LitElement {
   async open(file: Blob, name = file instanceof File ? file.name : 'file'): Promise<void> {
     this.#urls();
     await this.#tearing;
+    this.#select({ kind: 'file-closed' });
     await this.#session.open(name, file);
   }
 
@@ -102,6 +110,7 @@ export class OxediViewer extends LitElement {
   }
 
   close(): Promise<void> {
+    this.#select({ kind: 'file-closed' });
     return this.#session.close();
   }
 
@@ -123,7 +132,9 @@ export class OxediViewer extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     this.mask = oneOf(this.mask, MASKS, 'masked');
-    if (changed.has('mask')) void (this.mask === 'masked' ? this.#session.mask() : this.#session.unmask());
+    if (!changed.has('mask')) return;
+    this.#selection = transition(this.#selection, { kind: 'mask-changed' });
+    void (this.mask === 'masked' ? this.#session.mask() : this.#session.unmask());
   }
 
   protected override updated(): void {
@@ -146,7 +157,14 @@ export class OxediViewer extends LitElement {
       case 'loading':
         return this.#status(`Reading ${view.name}…`);
       case 'loaded':
-        return this.#readout(view);
+        return frame({
+          ...view,
+          tab: this.#tab,
+          selection: this.#selection,
+          onMask: (mask) => void (this.mask = mask),
+          onClose: () => void this.close(),
+          onTab: (name) => this.#chooseTab(name),
+        });
       case 'failed':
         return html`${this.#problem(FAILED[view.where], view.message)}${this.#intake()}`;
     }
@@ -176,6 +194,16 @@ export class OxediViewer extends LitElement {
       })
       .catch((error: unknown) => this.#engineFailed(stopErrorOf(error)));
     return this.#tearing;
+  }
+
+  #select(event: SelectionEvent): void {
+    this.#selection = transition(this.#selection, event);
+    this.requestUpdate();
+  }
+
+  #chooseTab(name: string): void {
+    this.#tab = tabIdOf(name, this.#tab);
+    this.#select({ kind: 'tab-changed' });
   }
 
   #engineFailed(error: Error): void {
@@ -224,22 +252,6 @@ export class OxediViewer extends LitElement {
       <p>${name} is ${megabytes(size)}. Reading a file this large can take a while and use a lot of memory.</p>
       <ox-button variant="primary" @click=${() => void this.confirm()}>Read it</ox-button>
       <ox-button @click=${() => void this.cancel()}>Cancel</ox-button>
-    </div>`;
-  }
-
-  #readout({ name, size, facts }: Extract<View, { kind: 'loaded' }>): TemplateResult {
-    const { summary } = facts;
-    return html`<div part="readout" role="group" aria-label=${name}>
-      <dl>
-        <dt>File</dt><dd>${name}</dd>
-        <dt>Size</dt><dd>${size} bytes</dd>
-        <dt>Specification</dt><dd>${summary.transactionSet} ${summary.specVersion}</dd>
-        <dt>Segments</dt><dd>${summary.segments}</dd>
-        <dt>Delimiters</dt><dd>${delimiters(summary)}</dd>
-        <dt>Pieces</dt><dd>${factText(facts.segments)}</dd>
-        <dt>Diagnostics</dt><dd>${factText(facts.diagnostics)}</dd>
-      </dl>
-      <div part="actions">${this.#maskSwitch()}<ox-button @click=${() => void this.close()}>Close</ox-button></div>
     </div>`;
   }
 }

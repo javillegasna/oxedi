@@ -1,0 +1,38 @@
+/* A sunken bar: the open file as a tab on the left, the switches on the right. */
+[part='title-bar'] {
+  display: flex;
+  align-items: center;
+  gap: var(--ox-space-3);
+  min-width: 0;
+  height: 46px;
+  padding: 0 var(--ox-space-3);
+  border-bottom: 1px solid var(--ox-line);
+  background: var(--ox-surface-sunk);
+}
+[part='title-bar'] .file {
+  display: flex;
+  align-items: center;
+  gap: var(--ox-space-1-5);
+  min-width: 0;
+  height: var(--ox-control-h-md);
+  box-sizing: border-box;
+  padding: 0 var(--ox-space-1-5) 0 var(--ox-space-2);
+  border: 1px solid var(--ox-line-strong);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface-1);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-sm);
+}
+[part='title-bar'] .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[part='title-bar'] .size {
+  flex: none;
+  color: var(--ox-text-faint);
+}
+[part='title-bar'] .spacer {
+  flex: 1;
+}

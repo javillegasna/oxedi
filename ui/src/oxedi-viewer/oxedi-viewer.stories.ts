@@ -224,7 +224,9 @@ export const Loaded: StoryObj = {
     const seen = recorded(all[0]);
     for (const each of all) each.makePorts = new MemoryEngine('an 835').make;
     await Promise.all(all.map((each) => each.open(AN_835.file, AN_835.name)));
-    await showing(all[0], 'File balanced_5010_sample.txt Size 1597 bytes Specification 835 5010 Segments 62');
+    await showing(all[0], 'balanced_5010_sample.txt 1.6 KB Mask patient data Loops Diagnostics Text SQL');
+    await expect(shown(all[0])).toContain('File Transaction set 835 Version 5010 Segments 62 Bytes 1597 Delimiters * : ~ ^');
+    await expect(shown(all[0])).toContain('835 5010 62 segments 0 diagnostics masked no segment selected');
     await expect(shown(all[0])).toContain('Pieces 63 Diagnostics 0');
     await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([[AN_835.name, 1597]]);
   },
@@ -234,7 +236,7 @@ export const DiagnosticsRefusedForAnotherTransactionSet: StoryObj = {
   render: () => viewer(),
   play: async ({ canvasElement }) => {
     const [first] = await openInEach(canvasElement, 'an 837P');
-    await showing(first, 'File patient_claims.837 Size 1174 bytes Specification 837 5010 Segments 46');
+    await showing(first, 'Transaction set 837 Version 5010 Segments 46 Bytes 1174');
     await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_835: "fixed-1.x12"${NOT_THIS_SET}`);
   },
 };
@@ -245,7 +247,7 @@ export const MaskAndClose: StoryObj = {
     const [first] = await viewers(canvasElement);
     first.makePorts = new MemoryEngine().make;
     await first.open(AN_835.file, AN_835.name);
-    await userEvent.click(first.shadowRoot?.querySelector('ox-button[toggle]') ?? first);
+    await userEvent.click(first.shadowRoot?.querySelector('ox-switch') ?? first);
     await waitFor(() => expect(first.getAttribute('mask')).toBe('shown'));
     await showing(first, 'Segments 62');
     await userEvent.click([...(first.shadowRoot?.querySelectorAll('ox-button') ?? [])].at(-1) ?? first);

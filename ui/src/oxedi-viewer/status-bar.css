@@ -1,0 +1,21 @@
+/* One mono line at the foot of the frame, each item padded and the last pushed to the end. */
+[part='status-bar'] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 26px;
+  padding: 0 var(--ox-space-1-5);
+  border-top: 1px solid var(--ox-line);
+  background: var(--ox-surface-sunk);
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+}
+[part='status-bar'] > span {
+  padding: 0 var(--ox-space-2);
+}
+[part='status-bar'] > span:last-child {
+  margin-left: auto;
+}

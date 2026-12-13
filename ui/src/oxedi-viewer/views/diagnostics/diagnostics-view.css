@@ -1,0 +1,41 @@
+/* The design's sunken page: a head with the count and the filter, then the cards, one column. */
+:host {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: var(--ox-space-4) var(--ox-space-6) var(--ox-space-6);
+  overflow: auto;
+  background: var(--ox-surface);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ox-space-2) var(--ox-space-3);
+  margin-bottom: var(--ox-space-4);
+}
+h2 {
+  margin: 0;
+  font-size: var(--ox-text-lg);
+  font-weight: var(--ox-weight-strong);
+}
+.head p {
+  margin: 0;
+  color: var(--ox-text-muted);
+}
+.head ox-choice-group {
+  margin-left: auto;
+}
+.cards {
+  display: grid;
+  gap: var(--ox-space-3);
+  max-width: 1040px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note {
+  margin: var(--ox-space-3) 0 0;
+  color: var(--ox-text-muted);
+}

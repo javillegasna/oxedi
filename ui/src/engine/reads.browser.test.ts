@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
-import type { FileState, LoadedFile, LoopRow } from './index.ts';
+import type { DiagnosticRow, FileState, LoadedFile, LoopRow } from './index.ts';
 
 // Every fixture and payer sample but the one with no interchange, by its path under the core's tests.
 const FILES = Object.entries(
@@ -12,7 +12,7 @@ const FILES = Object.entries(
 )
   .map(([path, url]): [string, string] => [path.slice(path.indexOf('tests/') + 'tests/'.length), url])
   .filter(([path]) => path !== 'fixtures/blue_cross_nc_sample.txt');
-// read_835 reads the structure of an 835 only; an 837's loops are refused with its reason.
+// read_835 reads the structure of an 835 only; an 837's loops and diagnostics are refused with its reason.
 const isClaim = (path: string): boolean => path.endsWith('.837');
 
 const failed = (error: unknown) => expect.unreachable(String(error));
@@ -63,4 +63,34 @@ test.each(FILES)('%s gives its loops nested in file order, the same masked and s
   }
   const loops = shown.kind === 'read' ? shown.value : expect.unreachable(shown.reason);
   expect([nested(loops), loops[0]?.depth, loops.length, masked]).toEqual([[], 0, await instances(blob), shown]);
+});
+
+// The diagnostics read_835 reports apart from the viewer's tables: each one's path and datum, in order.
+async function reported(blob: Blob): Promise<readonly string[]> {
+  const handle = await engine.register(new Uint8Array(await blob.arrayBuffer()));
+  try {
+    const { rows } = await engine.run("SELECT path || ' ' || datum FROM read_835(?, table_name := 'diagnostics')", [handle]);
+    return rows.map(([cell]) => String(cell));
+  } finally {
+    await engine.release(handle);
+  }
+}
+
+const said = (row: DiagnosticRow): string => `${row.path.map(({ name, ordinal }) => `${name}#${ordinal}`).join('/')} ${row.datum}`;
+
+test.each(FILES)('%s gives its diagnostics with their paths as the engine writes them, at the same places masked, or an 837 its refusal', async (path, url) => {
+  const blob = await (await fetch(url)).blob();
+  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  await file.open(path, blob);
+  const masked = await (await loaded(file)).repository.diagnostics();
+  await file.unmask();
+  const shown = await (await loaded(file)).repository.diagnostics();
+  await file.close();
+  if (isClaim(path)) {
+    expect(shown).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_835: .*ST01 holds "837"/) });
+    return;
+  }
+  const rows = shown.kind === 'read' ? shown.value : expect.unreachable(shown.reason);
+  const places = (fact: typeof shown) => (fact.kind === 'read' ? fact.value.map(({ level, kind, place }) => ({ level, kind, place })) : fact.reason);
+  expect([rows.map(said), places(masked)]).toEqual([await reported(blob), places(shown)]);
 });

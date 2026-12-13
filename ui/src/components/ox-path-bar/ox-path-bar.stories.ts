@@ -77,3 +77,15 @@ export const NothingSelected: StoryObj = {
     await expect(host.shadowRoot?.textContent?.trim()).toBe('No place selected');
   },
 };
+
+// Static, as a card shows where it points: the same steps and marks as text, no button and no Copy path.
+export const Static: StoryObj = {
+  parameters: { themes: 'both' },
+  render: () => html`<ox-path-bar mode="static" .steps=${STEPS}></ox-path-bar>`,
+  play: async ({ canvasElement }) => {
+    await expectThemes(canvasElement, ['light', 'dark']);
+    const host = await rendered(canvasElement, 'ox-path-bar');
+    await expect([steps(host).length, host.shadowRoot?.querySelectorAll('button, ox-button').length]).toEqual([STEPS.length - 1, 0]);
+    await expect(host.shadowRoot?.querySelectorAll('ox-level-mark').length).toBe(STEPS.length);
+  },
+};

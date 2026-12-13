@@ -1,0 +1,12 @@
+/* The card's place line and path sit on one wrapping row; a card whose place is selected is
+   outlined in the accent. */
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--ox-space-3);
+}
+ox-alert[aria-current='true']::part(alert) {
+  outline: 2px solid var(--ox-accent);
+  outline-offset: -1px;
+}

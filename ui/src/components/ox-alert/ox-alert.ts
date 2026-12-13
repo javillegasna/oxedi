@@ -6,13 +6,13 @@ import type { Tone } from '../tone.ts';
 import { MissingInput, oneOf, visuallyHidden } from '../checks.ts';
 import '../ox-status-pill/ox-status-pill.ts';
 
-const SEVERITIES = ['error', 'warn'] as const satisfies readonly Tone[];
+const SEVERITIES = ['error', 'warn', 'neutral'] as const satisfies readonly Tone[];
 const VARIANTS = ['card', 'tinted'] as const;
 export type AlertTone = (typeof SEVERITIES)[number];
 export type AlertVariant = (typeof VARIANTS)[number];
 
 // The word and the shape say the severity without colour: an octagon for an error, a triangle
-// for a warning, each with its exclamation mark.
+// for a warning, each with its exclamation mark; neutral states none, a ring with a dot.
 const SEVERITY: Record<AlertTone, { word: string; shape: SVGTemplateResult }> = {
   error: {
     word: 'Error',
@@ -22,6 +22,10 @@ const SEVERITY: Record<AlertTone, { word: string; shape: SVGTemplateResult }> = 
     word: 'Warning',
     shape: svg`<path d="M8 1.8L15 14H1z" /><path d="M8 6v3.6M8 11.6v.3" />`,
   },
+  neutral: {
+    word: 'Note',
+    shape: svg`<circle cx="8" cy="8" r="6.5" /><path d="M8 8v.3" />`,
+  },
 };
 
 /**
@@ -29,6 +33,7 @@ const SEVERITY: Record<AlertTone, { word: string; shape: SVGTemplateResult }> = 
  *
  * @slot - The message: what failed and what to do.
  * @slot title - One line naming the problem; required.
+ * @slot word - The pill's word, in place of the tone's own (Error, Warning, Note).
  * @slot action - A control at the top right, such as an `ox-button` that shows the problem elsewhere.
  * @slot where - Where it happened (the rule, the element, a path), drawn small and muted.
  * @slot raw - The raw segment in a sunken box; its underline can use `--ox-alert-severity`.
@@ -46,7 +51,7 @@ export class OxAlert extends LitElement {
 
   static override styles = [toneStyles, visuallyHidden, unsafeCSS(styles)];
 
-  /** Any value other than these becomes `'error'`. */
+  /** `'neutral'` states no severity, as a diagnostic that has only a level; any other value becomes `'error'`. */
   declare tone: AlertTone;
   /** `'card'` on a panel, `'tinted'` in the severity's background; any other value becomes `'card'`. */
   declare variant: AlertVariant;
@@ -85,7 +90,7 @@ export class OxAlert extends LitElement {
     return html`<div part="alert">
       <svg part="mark" viewBox="0 0 16 16" aria-hidden="true">${shape}</svg>
       <div part="heading">
-        <ox-status-pill part="severity" tone=${this.tone}>${word}<span class="visually-hidden">: </span></ox-status-pill
+        <ox-status-pill part="severity" tone=${this.tone}><slot name="word">${word}</slot><span class="visually-hidden">: </span></ox-status-pill
         ><slot name="title" @slotchange=${() => this.requestUpdate()}></slot>
       </div>
       <slot name="action"></slot>

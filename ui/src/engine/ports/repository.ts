@@ -111,6 +111,42 @@ export type SegmentDetail =
   | { readonly kind: 'hidden'; readonly segment: number; readonly id: SegmentId }
   | { readonly kind: 'unavailable'; readonly segment: number; readonly reason: string };
 
+/** The SNIP level of the rule a diagnostic reports, as the engine numbers it. */
+export type SnipLevel = 1 | 2 | 3;
+
+/** Where a diagnostic points: nowhere in a segment, or a segment, an element or a component (positions as in `Selection`). */
+export type DiagnosticPlace =
+  | { readonly kind: 'file' }
+  | { readonly kind: 'segment'; readonly segment: number }
+  | { readonly kind: 'element'; readonly segment: number; readonly element: number }
+  | { readonly kind: 'component'; readonly segment: number; readonly element: number; readonly component: number };
+
+/** One loop open at a diagnostic's place, named as the engine's paths and `edges` name it. */
+export interface PathStep {
+  readonly name: string;
+  /** 1-based, counted per loop name across the file. */
+  readonly ordinal: number;
+}
+
+/** Who else reported a diagnostic in its own words: no code, or that reporter's code. */
+export type ReporterCode = { readonly kind: 'none' } | { readonly kind: 'code'; readonly code: string };
+
+/** One diagnostic of the file, in the order the engine reported them. */
+export interface DiagnosticRow {
+  readonly level: SnipLevel;
+  /** The rule's name, such as `CodeNotInList`. */
+  readonly kind: string;
+  /** The rule as a sentence with its values. */
+  readonly rule: string;
+  readonly place: DiagnosticPlace;
+  /** The loops open at the place, outermost first; none at the root. */
+  readonly path: readonly PathStep[];
+  /** The offending value, masked by the engine under the mask. */
+  readonly datum: string;
+  readonly origin: string;
+  readonly code: ReporterCode;
+}
+
 /**
  * What the views read of the loaded file, already under its mask. Once the file closes or its mask
  * changes, every call is refused with the reason, never answered from the tables built since.
@@ -122,6 +158,8 @@ export interface FileRepository {
   loops(): Promise<Fact<readonly LoopRow[]>>;
   /** Segment `segment` (0-based) decoded into its elements, or hidden or unavailable. */
   segmentDetail(segment: number): Promise<SegmentDetail>;
+  /** Every diagnostic in the order reported, or unavailable with the engine's reason. */
+  diagnostics(): Promise<Fact<readonly DiagnosticRow[]>>;
 }
 
 /** A call on the repository of a file that closed or whose mask changed since: what was not read. */

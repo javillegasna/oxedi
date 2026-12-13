@@ -5,7 +5,7 @@ import './ox-alert.ts';
 import type { AlertTone, AlertVariant, OxAlert } from './ox-alert.ts';
 import '../ox-button/ox-button.ts';
 import { expectThemes } from '../../../.storybook/themes.ts';
-import { part as shadowPart, withErrors } from '../../../.storybook/stories.ts';
+import { part as shadowPart, rendered, withErrors } from '../../../.storybook/stories.ts';
 
 const meta: Meta = {
   title: 'ox-alert',
@@ -202,4 +202,16 @@ export const MissingTitle: StoryObj = {
       await host.updateComplete;
       await expect(errors).toHaveBeenCalledTimes(1);
     }),
+};
+
+// Neutral states no severity: its ring has no exclamation, and the pill says the author's word.
+export const NeutralWithItsWord: StoryObj = {
+  parameters: { themes: 'both' },
+  render: () => html`<ox-alert role="article" tone="neutral"><span slot="word">SNIP 2</span><span slot="title">TypeMismatch</span>element DTM02 (date) is not a valid DT</ox-alert>`,
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-alert');
+    await expect([host.tone, host.getAttribute('role')]).toEqual(['neutral', 'article']);
+    await expect(host.shadowRoot?.querySelector('[part="severity"]')?.getAttribute('tone')).toBe('neutral');
+    await expect(host.querySelector('[slot="word"]')?.textContent).toBe('SNIP 2');
+  },
 };

@@ -1,0 +1,37 @@
+/* The design's segmented control: choices in one bordered box, the chosen one raised. */
+:host {
+  display: inline-block;
+}
+[part='group'] {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ox-line-strong);
+  border-radius: var(--ox-radius-lg);
+  background: var(--ox-surface-1);
+}
+[part='choice'] {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--ox-space-2);
+  border: 0;
+  border-radius: var(--ox-radius-md);
+  background: none;
+  color: var(--ox-text-muted);
+  font: inherit;
+  font-size: var(--ox-text-sm);
+  cursor: pointer;
+}
+[part='choice']:hover {
+  color: var(--ox-text);
+}
+[part='choice'][aria-checked='true'] {
+  background: var(--ox-surface-2);
+  color: var(--ox-text);
+  font-weight: var(--ox-weight-strong);
+}
+[part='choice']:focus-visible {
+  outline: 2px solid var(--ox-focus-ring);
+  outline-offset: 1px;
+}

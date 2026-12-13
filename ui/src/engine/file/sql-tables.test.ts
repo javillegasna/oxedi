@@ -8,7 +8,7 @@ import { StaleError } from '../ports/repository.ts';
 import { MaskKey } from './mask.ts';
 import type { Mask } from './mask.ts';
 import { SqlFileTables } from './sql-tables.ts';
-import { DIAGNOSTICS } from './tables/diagnostics.ts';
+import { DIAGNOSTICS, DIAGNOSTICS_SQL } from './tables/diagnostics.ts';
 import { EDGES, LOOPS_SQL } from './tables/edges.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
@@ -127,4 +127,16 @@ test('a segment detail is unavailable with the reason, and no statement splits i
   const before = said().length;
   expect(await repository.segmentDetail(4)).toEqual({ kind: 'unavailable', segment: 4, reason: 'the engine does not give a segment split into its elements yet' });
   expect(said().length).toBe(before);
+});
+
+test('the diagnostics are read once from their built table, and are unavailable with the reason when it was refused', async () => {
+  const rows = { columns: ['level', 'kind', 'rule', 'segment', 'element', 'component', 'path', 'datum', 'origin', 'code'], rows: [[1n, 'ByteOrderMark', 'a mark', 0n, null, null, 'interchange#1', '', 'oxedi', null]] };
+  const { said, tables } = engine({ [DIAGNOSTICS_SQL]: rows });
+  const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
+  expect(await repository.diagnostics()).toMatchObject({ kind: 'read', value: [{ level: 1, kind: 'ByteOrderMark', place: { kind: 'segment', segment: 0 } }] });
+  expect(said().at(-1)).toBe(DIAGNOSTICS_SQL);
+  const refused = engine({ [buildSql(DIAGNOSTICS, 'shown')]: failing('data-refused') });
+  const built = await refused.tables.build(HANDLE, SHOWN, LIVE);
+  expect(await built.repository.diagnostics()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
+  expect(refused.said()).not.toContain(DIAGNOSTICS_SQL);
 });

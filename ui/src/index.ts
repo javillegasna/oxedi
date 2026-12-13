@@ -10,3 +10,4 @@ export * from './components/ox-virtual-list/ox-virtual-list.ts';
 export * from './components/ox-level-mark/ox-level-mark.ts';
 export * from './components/ox-path-bar/ox-path-bar.ts';
 export * from './components/ox-segment-ruler/ox-segment-ruler.ts';
+export * from './components/ox-choice-group/ox-choice-group.ts';

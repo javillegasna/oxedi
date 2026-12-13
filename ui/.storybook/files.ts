@@ -1,6 +1,6 @@
 // The files the viewer's stories and its views' stories read, as the in-memory tables answer them:
 // what the engine reports for the fixture balanced_5010_sample.txt, and made-up files at size.
-import type { DetailsOf, ElementDetail, Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
+import type { DetailsOf, DiagnosticRow, ElementDetail, Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
 import fixture from '../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
 
 /** A file a build answers with its facts and segments. */
@@ -108,12 +108,16 @@ function madeUpLoops(total: number, width: number, depth: number): readonly Loop
   return loops;
 }
 
+// No diagnostic, as the engine reports for the fixtures these files stand for.
+const CLEAN = (): Fact<readonly DiagnosticRow[]> => ({ kind: 'read', value: [] });
+
 export const AN_835: StoryFile = {
   kind: 'file',
   facts: factsOf('835', 62, 1597, 63, read(0)),
   segments: segmentRows(fromFixture, 63),
   details: decoded(fromFixture, 63),
   loops: () => ({ kind: 'read', value: FIXTURE_LOOPS }),
+  diagnostics: CLEAN,
 };
 
 // A made-up file of 30,000 segments, for the Text view at size.
@@ -123,6 +127,7 @@ export const THIRTY_THOUSAND: StoryFile = {
   segments: segmentRows(synthetic, 30_000),
   details: decoded(synthetic, 30_000),
   loops: () => ({ kind: 'read', value: madeUpLoops(30_000, 10, 4) }),
+  diagnostics: CLEAN,
 };
 
 // A made-up file nesting ten levels, deeper than the level marks tell apart.
@@ -132,4 +137,48 @@ export const DEEP: StoryFile = {
   segments: segmentRows(synthetic, 46),
   details: decoded(synthetic, 46),
   loops: () => ({ kind: 'read', value: madeUpLoops(46, 20, 10) }),
+  diagnostics: CLEAN,
+};
+
+// The three diagnostics of the docs' edited example, as the engine words them, at their places.
+const path = (...steps: readonly [string, number][]) => steps.map(([name, ordinal]) => ({ name, ordinal }));
+const ENVELOPE: readonly [string, number][] = [['interchange', 1], ['group', 1], ['transaction', 1]];
+export const SOME_DIAGNOSTICS: readonly DiagnosticRow[] = [
+  {
+    level: 2,
+    kind: 'TypeMismatch',
+    rule: 'element DTM02 (date) is not a valid DT (date CCYYMMDD or YYMMDD)',
+    place: { kind: 'element', segment: 53, element: 2 },
+    path: path(...ENVELOPE, ['2000', 2], ['2100', 3], ['2110', 4]),
+    datum: '2024017',
+    origin: 'oxedi',
+    code: { kind: 'none' },
+  },
+  {
+    level: 3,
+    kind: 'BalanceMismatch',
+    rule: 'balancing rule "service_balance" fails in loop "2110" opened at segment #41: the amounts are off by -5.00',
+    place: { kind: 'element', segment: 41, element: 2 },
+    path: path(...ENVELOPE, ['2000', 1], ['2100', 2], ['2110', 3]),
+    datum: '700',
+    origin: 'oxedi',
+    code: { kind: 'none' },
+  },
+  {
+    level: 1,
+    kind: 'ByteOrderMark',
+    rule: 'the file starts with a UTF-8 byte order mark',
+    place: { kind: 'segment', segment: 0 },
+    path: path(['interchange', 1]),
+    datum: '',
+    origin: 'oxedi',
+    code: { kind: 'none' },
+  },
+];
+
+/** The 835 with the diagnostics above. */
+export const DIAGNOSED: StoryFile = {
+  ...AN_835,
+  facts: { ...AN_835.facts, diagnostics: read(SOME_DIAGNOSTICS.length) },
+  diagnostics: () => ({ kind: 'read', value: SOME_DIAGNOSTICS }),
 };

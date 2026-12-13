@@ -1,7 +1,7 @@
 // The frame's side panel: the file's facts as rows, a fact the engine refused with its reason.
 import { html, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
-import type { MetaRow, Shown } from './frame-data.ts';
+import type { MetaRow, Shown } from '../../frame-data.ts';
 import styles from './side-panel.css?inline';
 
 export const sidePanelStyles = unsafeCSS(styles);

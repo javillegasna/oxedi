@@ -1,9 +1,9 @@
 // The frame's title bar: the open file's tab with its size and Close, and the mask's switch.
 import { html, svg, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
-import '../components/ox-button/ox-button.ts';
-import '../components/ox-switch/ox-switch.ts';
-import type { MaskKind } from '../engine/index.ts';
+import '../../../components/ox-button/ox-button.ts';
+import '../../../components/ox-switch/ox-switch.ts';
+import type { MaskKind } from '../../../engine/index.ts';
 import styles from './title-bar.css?inline';
 
 export const titleBarStyles = unsafeCSS(styles);

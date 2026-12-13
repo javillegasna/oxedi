@@ -479,6 +479,13 @@ toolbar's Theme control renders any story in light, dark or side by side. An emb
 follows the `color-scheme` of its page, and `data-theme="light"` or `"dark"` on it or on an
 ancestor forces one.
 
+A part of the viewer, such as its title bar or its intake, lives in
+`ui/src/oxedi-viewer/components/<part>/` as `<part>.ts` and `<part>.css`: a pure function from data
+and callbacks to a Lit template, with its own styles and no state. It imports data types from
+`ui/src/oxedi-viewer/` and components from `ui/src/components/`, never the host element, and only
+`frame` composes other parts; a part that proves generic moves to `ui/src/components/ox-name/` as a
+component.
+
 The engine the viewer queries lives in `ui/src/engine/`, one folder per role, each with an
 `index.ts` that re-exports it and tests beside their files:
 

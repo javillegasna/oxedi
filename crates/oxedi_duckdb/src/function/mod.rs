@@ -19,7 +19,7 @@ use crate::diagnostics;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
 use crate::options::{NAMED, Options, TableChoice};
-use crate::scan::{Bound, Scan, Source};
+use crate::scan::{Bound, FileTable, Scan, Source};
 use crate::types::{self, LogicalType, SqlType};
 
 /// The name of the output column that holds each row's file.
@@ -181,13 +181,17 @@ impl Shape {
                 types: diagnostics::types(binary)?,
                 source: Source::Diagnostics,
             }),
-            ReservedTable::File => Shape::typed(name, file_columns(), binary, Source::File),
+            ReservedTable::File => {
+                Shape::typed(name, file_columns(), binary, Source::About(FileTable::File))
+            }
             ReservedTable::Segments => {
                 let columns = segments_columns(mask);
-                Shape::typed(name, columns, binary, Source::Segments).map(Shape::with_blob_raw)
+                let source = Source::About(FileTable::Segments);
+                Shape::typed(name, columns, binary, source).map(Shape::with_blob_raw)
             }
             ReservedTable::Elements => {
-                Shape::typed(name, elements_columns(mask), binary, Source::Elements)
+                let source = Source::About(FileTable::Elements);
+                Shape::typed(name, elements_columns(mask), binary, source)
             }
             ReservedTable::Every => Ok(Shape {
                 table: name.to_owned(),

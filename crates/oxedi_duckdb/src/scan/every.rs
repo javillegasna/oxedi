@@ -5,8 +5,9 @@
 use libduckdb_sys as ffi;
 use oxedi_core::api::{EVERY_TABLE, NestedType, ROW_COLUMN, Table, Tables, every_tables};
 
+use super::load::{Opened, checked};
 use super::write::{Place, Vector, internal};
-use super::{Bound, Opened, Rows, checked};
+use super::{Bound, Rows};
 use crate::error::ReadError;
 use crate::types::SqlType;
 

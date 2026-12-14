@@ -175,7 +175,7 @@ export const SQL_VIEW: ViewRow = {
   id: VIEW_ID,
   label: 'SQL',
   count: () => NO_COUNT,
-  render: (file, _selection, _facts, memory) => {
+  render: ({ file, memory }) => {
     defineSqlView();
     return html`<oxedi-sql-view .file=${file} .memory=${memory}></oxedi-sql-view>`;
   },

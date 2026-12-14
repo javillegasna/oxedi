@@ -3,6 +3,7 @@
 import { html } from 'lit';
 import type { TemplateResult } from 'lit';
 import type { Fact, FileFacts, FileSummary, LoadedFile, MaskKind } from '../engine/index.ts';
+import type { Arrival } from './navigation.ts';
 import { selectionText } from './selection.ts';
 import type { Selection } from './selection.ts';
 
@@ -56,15 +57,24 @@ export class ViewMemory {
 }
 
 /**
- * One view of the loaded file, as data: its tab's id and label, its count from the facts, and its
- * body for the loaded file and the selection. Every view is handed the file's facts, the side
- * panel's template, which it places or leaves out.
+ * What a view's row renders from: the loaded file, the selection, the file's facts (the side panel's
+ * template, which the view places or leaves out), the text the views keep for the file, and whether
+ * a show intent just opened this view.
  */
+export interface ViewInput {
+  readonly file: LoadedFile;
+  readonly selection: Selection;
+  readonly facts: TemplateResult;
+  readonly memory: ViewMemory;
+  readonly arrival: Arrival;
+}
+
+/** One view of the loaded file, as data: its tab's id and label, its count from the facts, and its body. */
 export interface ViewRow {
   readonly id: string;
   readonly label: string;
   readonly count: (facts: FileFacts) => TabCount;
-  readonly render: (file: LoadedFile, selection: Selection, facts: TemplateResult, memory: ViewMemory) => TemplateResult;
+  readonly render: (input: ViewInput) => TemplateResult;
 }
 
 /** A view that is not built yet: its panel says so in one sentence. */

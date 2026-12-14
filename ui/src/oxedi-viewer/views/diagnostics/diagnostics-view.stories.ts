@@ -6,7 +6,9 @@ import type { DiagnosticRow, MaskKind } from '../../../engine/index.ts';
 import { AN_835, DIAGNOSED, SOME_DIAGNOSTICS, read, refused } from '../../../../.storybook/files.ts';
 import type { StoryFile } from '../../../../.storybook/files.ts';
 import { rendered } from '../../../../.storybook/stories.ts';
-import type { SelectDetail } from '../../selection.ts';
+import type { ShowDetail } from '../../navigation.ts';
+import { NOTHING } from '../../selection.ts';
+import type { Selection } from '../../selection.ts';
 import './diagnostics-view.ts';
 import { MAX_CARDS } from './diagnostics-view.ts';
 import type { OxediDiagnosticsView } from './diagnostics-view.ts';
@@ -97,19 +99,73 @@ export const FilterByKeyboard: StoryObj = {
   },
 };
 
-// Select announces the place; the card the selection names is marked.
-export const Select: StoryObj = {
+// Show in Loops asks for the place in the Loops view; the card a selection names is marked.
+export const ShowInLoops: StoryObj = {
   render: () => of(DIAGNOSED),
   play: async ({ canvasElement }) => {
     const view = await rendered(canvasElement, 'oxedi-diagnostics-view');
-    const chosen: SelectDetail[] = [];
-    view.addEventListener('oxedi-select', (event) => {
-      chosen.push(event.detail);
+    const asked: ShowDetail[] = [];
+    view.addEventListener('oxedi-show', (event) => {
+      asked.push(event.detail);
       view.selection = event.detail.selection;
     });
     await waitFor(() => expect(cards(view).length).toBe(3));
-    await userEvent.click(cards(view)[1]?.querySelector('ox-button') ?? view);
-    await expect(chosen).toEqual([{ selection: { kind: 'element', segment: 41, element: 2 } }]);
+    const action = cards(view)[1]?.querySelector('ox-button');
+    await expect(action?.getAttribute('label')).toBe('Show in Loops, segment 41');
+    await userEvent.click(action ?? view);
+    await expect(asked).toEqual([{ view: 'loops', selection: { kind: 'element', segment: 41, element: 2 } }]);
     await waitFor(() => expect(cards(view).map((card) => card.getAttribute('aria-current'))).toEqual([null, 'true', null]));
+  },
+};
+
+// A short view of 25 cards, the last one at segment 24; a card is in view when it lies within the view's box.
+const short = (selection: Selection) =>
+  html`<oxedi-diagnostics-view style="height: 12rem" .selection=${selection} .file=${loadedFileOf(withRows(many(25)), 'shown')}></oxedi-diagnostics-view>`;
+const inView = (view: OxediDiagnosticsView, card: Element | undefined): boolean => {
+  if (card === undefined) return false;
+  const [box, own] = [view.getBoundingClientRect(), card.getBoundingClientRect()];
+  return own.top >= box.top - 1 && own.bottom <= box.bottom + 1;
+};
+const LAST: Selection = { kind: 'segment', segment: 24 };
+// One panel: a reveal scrolls the heading out of the view's box, where the contrast check cannot tell
+// what it sits on; both themes' cards are checked by the other stories.
+const ONE_PANEL = { themes: 'os' };
+
+// A selection made elsewhere after the cards are drawn scrolls its card into view.
+export const RevealFromOutside: StoryObj = {
+  parameters: ONE_PANEL,
+  render: () => short(NOTHING),
+  play: async ({ canvasElement }) => {
+    const view = await rendered(canvasElement, 'oxedi-diagnostics-view');
+    await waitFor(() => expect(cards(view).length).toBe(25));
+    view.selection = LAST;
+    await waitFor(() => expect(cards(view).at(-1)?.getAttribute('aria-current')).toBe('true'));
+    await waitFor(() => expect(inView(view, cards(view).at(-1))).toBe(true));
+  },
+};
+
+// A selection given before the cards are read reveals its card once they are drawn and laid out.
+export const RevealBeforeTheCards: StoryObj = {
+  parameters: ONE_PANEL,
+  render: () => short(LAST),
+  play: async ({ canvasElement }) => {
+    const view = await rendered(canvasElement, 'oxedi-diagnostics-view');
+    await waitFor(() => expect(cards(view).at(-1)?.getAttribute('aria-current')).toBe('true'));
+    await waitFor(() => expect(inView(view, cards(view).at(-1))).toBe(true));
+  },
+};
+
+// A selection made while the view is hidden reveals its card once the view is shown.
+export const RevealOnceShown: StoryObj = {
+  parameters: ONE_PANEL,
+  render: () => short(NOTHING),
+  play: async ({ canvasElement }) => {
+    const view = await rendered(canvasElement, 'oxedi-diagnostics-view');
+    await waitFor(() => expect(cards(view).length).toBe(25));
+    view.hidden = true;
+    view.selection = LAST;
+    await view.updateComplete;
+    view.hidden = false;
+    await waitFor(() => expect(inView(view, cards(view).at(-1))).toBe(true));
   },
 };

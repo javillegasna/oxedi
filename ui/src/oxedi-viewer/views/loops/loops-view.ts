@@ -11,6 +11,8 @@ import type { ListSelection, OxVirtualList, TreeItem } from '../../../components
 import type { LoadedFile, LoopRow } from '../../../engine/index.ts';
 import { NO_COUNT, NO_FILE, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
+import { LOOPS_ID, NOT_ARRIVED, showEvent } from '../../navigation.ts';
+import type { Arrival, ShowDetail } from '../../navigation.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from '../../segment-pages/page-cache.ts';
@@ -50,11 +52,12 @@ function chainOf(tree: Tree, rows: readonly TreeRow[], at: number): readonly num
  *
  * @slot - The file's facts, placed at the top of the left column.
  * @fires oxedi-select - The user chose a segment, or an element or component in its detail; `detail.selection` names it.
+ * @fires oxedi-show - The user asked, in the detail, to read the segment in another view; `detail` names the view and the segment.
  * @csspart tree - The tree of loops and segments.
  * @csspart detail - The selected segment's detail.
  */
 export class OxediLoopsView extends LitElement {
-  static override properties = { file: { attribute: false }, selection: { attribute: false }, loops: { state: true } };
+  static override properties = { file: { attribute: false }, selection: { attribute: false }, arrival: { attribute: false }, loops: { state: true } };
 
   // A getter, not a field: the element's module then has no work at load, so a build can leave it out.
   static override get styles() {
@@ -63,14 +66,19 @@ export class OxediLoopsView extends LitElement {
 
   declare file: ViewedFile;
   declare selection: Selection;
+  /** Set when a show intent opened this view: the focus then moves to the selected segment's row. */
+  declare arrival: Arrival;
   private declare loops: Loops;
   readonly #pages = new PageCacheController(this);
   #typed = { text: '', at: 0 };
+  // The arrival whose row took the focus already.
+  #focusedTurn = 0;
 
   constructor() {
     super();
     this.file = NO_FILE;
     this.selection = NOTHING;
+    this.arrival = NOT_ARRIVED;
     this.loops = { kind: 'loading' };
   }
 
@@ -78,6 +86,15 @@ export class OxediLoopsView extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('file')) this.#read(this.file);
     if (changed.has('selection') || changed.has('loops')) this.#revealSelection();
+  }
+
+  // An arrival before the loops are read waits for them: the row exists only once they are.
+  protected override updated(changed: PropertyValues): void {
+    const { loops, selection, arrival } = this;
+    if (!(changed.has('arrival') || changed.has('loops')) || arrival.kind === 'none' || loops.kind !== 'loaded' || selection.kind === 'none') return;
+    if (this.#focusedTurn === arrival.turn) return;
+    this.#focusedTurn = arrival.turn;
+    this.#listElement()?.focusRow(rowOf(loops.tree, loops.rows, selection.segment));
   }
 
   override render(): TemplateResult {
@@ -91,7 +108,7 @@ export class OxediLoopsView extends LitElement {
       </div>
       <div class="right">
         <ox-path-bar .steps=${this.#path()} @oxedi-path-step=${this.#stepped}></ox-path-bar>
-        <oxedi-segment-detail part="detail" .file=${file} .selection=${this.selection} @oxedi-select=${this.#passOn}></oxedi-segment-detail>
+        <oxedi-segment-detail part="detail" .file=${file} .selection=${this.selection} @oxedi-select=${this.#passOn} @oxedi-show=${this.#passOnShow}></oxedi-segment-detail>
       </div>`;
   }
 
@@ -243,6 +260,11 @@ export class OxediLoopsView extends LitElement {
     this.dispatchEvent(selectEvent(event.detail.selection));
   };
 
+  readonly #passOnShow = (event: CustomEvent<ShowDetail>): void => {
+    event.stopPropagation();
+    this.dispatchEvent(showEvent(event.detail.view, event.detail.selection));
+  };
+
   readonly #stepped = (event: CustomEvent<{ readonly index: number }>): void => {
     const { loops, selection } = this;
     if (loops.kind !== 'loaded' || selection.kind === 'none') return;
@@ -260,12 +282,12 @@ export function defineLoopsView(): void {
 
 /** The Loops view's row in the views table: the facts it is handed go to the top of its left column. */
 export const LOOPS_VIEW: ViewRow = {
-  id: 'loops',
+  id: LOOPS_ID,
   label: 'Loops',
   count: () => NO_COUNT,
-  render: (file, selection, facts) => {
+  render: ({ file, selection, facts, arrival }) => {
     defineLoopsView();
-    return html`<oxedi-loops-view .file=${file} .selection=${selection}>${facts}</oxedi-loops-view>`;
+    return html`<oxedi-loops-view .file=${file} .selection=${selection} .arrival=${arrival}>${facts}</oxedi-loops-view>`;
   },
 };
 

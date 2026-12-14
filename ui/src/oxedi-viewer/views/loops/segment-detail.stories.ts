@@ -5,6 +5,7 @@ import { loadedFileOf } from '../../../engine/index.ts';
 import type { LoadedFile, MaskKind } from '../../../engine/index.ts';
 import { AN_835 } from '../../../../.storybook/files.ts';
 import { rendered } from '../../../../.storybook/stories.ts';
+import type { ShowDetail } from '../../navigation.ts';
 import type { Selection, SelectDetail } from '../../selection.ts';
 import { defineSegmentDetail } from './segment-detail.ts';
 import type { OxediSegmentDetail } from './segment-detail.ts';
@@ -68,6 +69,20 @@ export const PointBothWays: StoryObj = {
     await waitFor(() => expect(shadow(view)?.querySelector('.els tr.hl .pos')?.textContent).toBe('03'));
     await userEvent.click(rows(view)[0]?.querySelector('button') ?? view);
     await expect(chosen).toEqual([{ selection: { kind: 'element', segment: 17, element: 1 } }]);
+  },
+};
+
+// Show in Text, beside the lines around the segment, asks for the Text view at its line.
+export const ShowInText: StoryObj = {
+  render: () => of(17),
+  play: async ({ canvasElement }) => {
+    const view = await rendered(canvasElement, 'oxedi-segment-detail');
+    const asked: ShowDetail[] = [];
+    view.addEventListener('oxedi-show', (event) => asked.push(event.detail));
+    const link = shadow(view)?.querySelector('h3 ox-button');
+    await expect(link?.getAttribute('label')).toBe('Show in Text, segment 17');
+    await userEvent.click(link ?? view);
+    await expect(asked).toEqual([{ view: 'text', selection: { kind: 'segment', segment: 17 } }]);
   },
 };
 

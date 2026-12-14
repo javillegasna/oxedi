@@ -82,6 +82,8 @@ export class OxVirtualList extends LitElement {
   private declare focused: number;
 
   private shown: Range = { kind: 'empty' };
+  // A hidden list has no viewport: a reveal or a focus asked meanwhile waits until it is shown.
+  private waiting: { reveal: number | 'none'; focus: boolean } = { reveal: 'none', focus: false };
   private readonly resizes = new ResizeObserver(([entry]) => {
     this.viewport = entry?.contentRect.height ?? 0;
   });
@@ -112,11 +114,20 @@ export class OxVirtualList extends LitElement {
     if (this.selected.kind === 'row') this.reveal(this.selected.index, false);
   }
 
-  protected override willUpdate(changed: PropertyValues<this>): void {
+  // Untyped keys: `viewport` is private state, and its change from 0 resumes a waiting reveal or focus.
+  protected override willUpdate(changed: PropertyValues): void {
     if (!(Number.isSafeInteger(this.count) && this.count >= 0)) this.count = 0;
     this.semantics = oneOf(this.semantics, SEMANTICS, 'listbox');
     this.focused = Math.min(this.focused, Math.max(this.count - 1, 0));
     if (changed.has('selected') && this.selected.kind === 'row') this.reveal(this.selected.index, false);
+    if (changed.has('viewport') && this.viewport > 0) this.resume();
+  }
+
+  private resume(): void {
+    const { reveal, focus } = this.waiting;
+    this.waiting = { reveal: 'none', focus: false };
+    if (reveal !== 'none') this.reveal(reveal, false);
+    if (focus) this.focusLater();
   }
 
   protected override updated(): void {
@@ -154,6 +165,10 @@ export class OxVirtualList extends LitElement {
   }
 
   private focusLater(): void {
+    if (this.viewport === 0) {
+      this.waiting = { ...this.waiting, focus: true };
+      return;
+    }
     void this.updateComplete.then(() => this.querySelector<HTMLElement>(`:scope > [data-index="${this.focused}"]`)?.focus());
   }
 
@@ -191,7 +206,8 @@ export class OxVirtualList extends LitElement {
   private reveal(index: number, chosen: boolean): void {
     const box = this.box();
     if (!chosen) this.focused = index;
-    if (box === undefined) return;
+    if (this.viewport === 0) this.waiting = { ...this.waiting, reveal: index };
+    if (box === undefined || this.viewport === 0) return;
     box.scrollTop = revealOffset(index, this.rowHeight, box.scrollTop, this.viewport);
     this.offset = box.scrollTop;
   }

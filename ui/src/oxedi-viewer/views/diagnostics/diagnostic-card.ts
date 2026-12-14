@@ -1,5 +1,5 @@
 // One diagnostic as a card: its level on the pill, the rule's name and sentence, where it points
-// with the loops open there, and the segment's line; "Select" selects its place.
+// with the loops open there, and the segment's line; "Show in Loops" asks for its place there.
 import { html, nothing, unsafeCSS } from 'lit';
 import type { TemplateResult } from 'lit';
 import '../../../components/ox-alert/ox-alert.ts';
@@ -25,7 +25,8 @@ export interface DiagnosticCard {
   readonly line: CardLine;
   /** Whether the selection names this diagnostic's place. */
   readonly selected: boolean;
-  readonly onSelect: (selection: Selection) => void;
+  /** Called with the card's place, to show it in the Loops view. */
+  readonly onShow: (selection: Selection) => void;
 }
 
 /** Where a diagnostic points, in words: its element and component positions and its segment number. */
@@ -82,12 +83,12 @@ function raw(line: CardLine, place: DiagnosticPlace): TemplateResult | typeof no
 const stepsOf = (row: DiagnosticRow): readonly PathStep[] =>
   row.path.map(({ name, ordinal }, depth) => ({ level: levelOf(depth), label: `${name}#${ordinal}` }));
 
-export function diagnosticCard({ row, line, selected, onSelect }: DiagnosticCard): TemplateResult {
+export function diagnosticCard({ row, line, selected, onShow }: DiagnosticCard): TemplateResult {
   const { place } = row;
   return html`<ox-alert role="article" tone="neutral" aria-current=${selected ? 'true' : nothing}>
     <span slot="word">SNIP ${row.level}</span>
     <span slot="title">${row.kind}</span>
-    ${place.kind === 'file' ? nothing : html`<ox-button slot="action" size="sm" @click=${() => onSelect(place)}>Select</ox-button>`}
+    ${place.kind === 'file' ? nothing : html`<ox-button slot="action" size="sm" label="Show in Loops, segment ${place.segment}" @click=${() => onShow(place)}>Show in Loops</ox-button>`}
     ${row.rule}
     <div slot="where" class="where">
       <span>${placeText(place)}</span>

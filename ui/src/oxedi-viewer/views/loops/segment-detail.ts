@@ -2,6 +2,7 @@
 // around it, read through the repository once per segment and file.
 import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
+import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-segment-ruler/ox-segment-ruler.ts';
 import type { SegmentDetail, SegmentId } from '../../../engine/index.ts';
 import { NO_FILE, isLoaded } from '../../frame-data.ts';
@@ -13,6 +14,7 @@ import { NOT_POINTED, componentKey, elementKey, piecesOf, rowsOf } from './detai
 import type { HiddenDetail, Pointed, ShownDetail } from './detail-data.ts';
 import { elementsTable, elementsTableStyles } from './elements-table.ts';
 import { aroundOf, linesAround, linesAroundStyles } from './lines-around.ts';
+import { TEXT_ID, showEvent } from '../../navigation.ts';
 import styles from './segment-detail.css?inline';
 
 /** What the detail shows: nothing selected, being read, decoded, hidden by the mask, or failed with the reason. */
@@ -50,6 +52,7 @@ const selectedKey = (selection: Selection): Pointed =>
  * number and identifier only.
  *
  * @fires oxedi-select - The user chose an element or a component; `detail.selection` names it.
+ * @fires oxedi-show - The user asked to read the segment in the Text view; `detail` names the view and the segment.
  */
 export class OxediSegmentDetail extends LitElement {
   static override properties = { file: { attribute: false }, selection: { attribute: false }, detail: { state: true }, pointed: { state: true } };
@@ -152,12 +155,17 @@ export class OxediSegmentDetail extends LitElement {
           onChoose: (choice) => this.dispatchEvent(selectEvent(choice)),
         })}
       </div>
-      <div><h3>Around it in the file</h3>${linesAround(this.#pages.cache, detail.segment, this.#total())}</div>
+      <div>${this.#around(detail.segment)}</div>
     </div>`;
   }
 
+  // The lines around it link to the Text view at its line, the whole file read on from there.
   #around(segment: number): TemplateResult {
-    return html`<h3>Around it in the file</h3>${linesAround(this.#pages.cache, segment, this.#total())}`;
+    return html`<h3>
+        Around it in the file
+        <ox-button variant="inline" label="Show in Text, segment ${segment}" @click=${() => this.dispatchEvent(showEvent(TEXT_ID, { kind: 'segment', segment }))}>Show in Text</ox-button>
+      </h3>
+      ${linesAround(this.#pages.cache, segment, this.#total())}`;
   }
 }
 

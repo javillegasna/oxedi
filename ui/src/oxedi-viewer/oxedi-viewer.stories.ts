@@ -4,7 +4,7 @@ import { expect, userEvent, waitFor } from 'storybook/test';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
 import { FixedFiles, FixedLifecycle, FixedTables, NO_TABLES } from '../engine/index.ts';
 import type { BootOutcome, EngineState, FixedFile, MaskKind } from '../engine/index.ts';
-import { AN_835 as AN_835_FILE, THIRTY_THOUSAND, factsOf, failing, refused } from '../../.storybook/files.ts';
+import { AN_835 as AN_835_FILE, DIAGNOSED, THIRTY_THOUSAND, factsOf, failing, refused } from '../../.storybook/files.ts';
 import { OxediViewer } from './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail, MakePorts } from './oxedi-viewer.ts';
 import { MISSING_BASE } from './view.ts';
@@ -46,6 +46,7 @@ const CANNED = {
   'not X12': { name: 'notes.txt', file: new Blob(['hello, this is not an X12 file']), built: { kind: 'refused', reason: refused(NOT_X12) } },
   'thirty thousand': { name: 'thirty-thousand.txt', file: new Blob([new Uint8Array(300_000)]), built: THIRTY_THOUSAND },
   slow: { name: 'balanced_5010_sample.txt', file: new Blob([new Uint8Array(1597)]), built: { kind: 'never' } },
+  diagnosed: { name: 'balanced_5010_sample.txt', file: new Blob([new Uint8Array(1597)]), built: DIAGNOSED },
   // A file whose loops table a statement dropped: its read fails as the engine says.
   broken: {
     name: 'balanced_5010_sample.txt',
@@ -313,6 +314,41 @@ export const TextOfASmallFile: StoryObj = {
     await userEvent.click(textRows(first)[3] ?? first);
     await showing(first, 'segment 3');
     await waitFor(() => expect(textRows(first)[3]?.getAttribute('aria-selected')).toBe('true'));
+  },
+};
+
+// Show in Loops on a diagnostic's card opens the Loops view at its segment, whose row takes the focus.
+export const ShowADiagnosticInLoops: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await openInEach(canvasElement, 'diagnosed');
+    await userEvent.click(tabsOf(first)[1] ?? first);
+    const diagnostics = () => first.shadowRoot?.querySelector('oxedi-diagnostics-view')?.shadowRoot;
+    await waitFor(() => expect(diagnostics()?.querySelectorAll('ox-alert').length).toBe(3));
+    await userEvent.click(diagnostics()?.querySelectorAll('ox-alert')[1]?.querySelector('ox-button') ?? first);
+    await waitFor(() => expect(selectedTab(first)).toBe('Loops'));
+    const focused = () => first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot?.activeElement;
+    await waitFor(() => expect(focused()?.getAttribute('aria-selected')).toBe('true'));
+    await expect(focused()?.textContent).toContain('41');
+    await showing(first, 'segment 41, element 2');
+  },
+};
+
+// Show in Text in a segment's detail opens the Text view at that line, which takes the focus.
+export const ShowASegmentInText: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await openInEach(canvasElement, 'an 835');
+    const loops = () => first.shadowRoot?.querySelector('oxedi-loops-view');
+    await waitFor(() => expect(loops()?.shadowRoot?.querySelector('[part="tree"] [role="treeitem"]')).toBeTruthy());
+    first.shadowRoot?.querySelector('[part="frame"]')?.dispatchEvent(new CustomEvent('oxedi-select', { detail: { selection: { kind: 'segment', segment: 17 } }, bubbles: true }));
+    const detail = () => loops()?.shadowRoot?.querySelector('oxedi-segment-detail')?.shadowRoot;
+    await waitFor(() => expect(detail()?.querySelector('h3 ox-button')?.getAttribute('label')).toBe('Show in Text, segment 17'));
+    await userEvent.click(detail()?.querySelector('h3 ox-button') ?? first);
+    await waitFor(() => expect(selectedTab(first)).toBe('Text'));
+    const focused = () => first.shadowRoot?.querySelector('oxedi-text-view')?.shadowRoot?.activeElement?.getAttribute('data-index');
+    await waitFor(() => expect(focused()).toBe('17'));
+    await expect(textList(first)?.querySelector(':scope > [aria-selected="true"]')?.getAttribute('data-index')).toBe('17');
   },
 };
 

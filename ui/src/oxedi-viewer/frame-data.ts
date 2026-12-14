@@ -35,6 +35,26 @@ export const NO_COUNT: TabCount = { kind: 'none' };
 export const counted = (fact: Fact<number>, unit: string): TabCount =>
   byFact<TabCount>(fact, (count) => ({ kind: 'count', count, unit }), () => NO_COUNT);
 
+/** What a view kept of a file: nothing yet, or its text. */
+export type Kept = { readonly kind: 'none' } | { readonly kind: 'kept'; readonly text: string };
+
+/**
+ * The text each view keeps for the open file, by view id, held by the host: a mask change rebuilds the
+ * views but keeps it, and a closed or newly opened file starts a new one. It knows no view's data.
+ */
+export class ViewMemory {
+  readonly #texts = new Map<string, string>();
+
+  text(view: string): Kept {
+    const text = this.#texts.get(view);
+    return text === undefined ? { kind: 'none' } : { kind: 'kept', text };
+  }
+
+  keep(view: string, text: string): void {
+    this.#texts.set(view, text);
+  }
+}
+
 /**
  * One view of the loaded file, as data: its tab's id and label, its count from the facts, and its
  * body for the loaded file and the selection. Every view is handed the file's facts, the side
@@ -44,7 +64,7 @@ export interface ViewRow {
   readonly id: string;
   readonly label: string;
   readonly count: (facts: FileFacts) => TabCount;
-  readonly render: (file: LoadedFile, selection: Selection, facts: TemplateResult) => TemplateResult;
+  readonly render: (file: LoadedFile, selection: Selection, facts: TemplateResult, memory: ViewMemory) => TemplateResult;
 }
 
 /** A view that is not built yet: its panel says so in one sentence. */

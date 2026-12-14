@@ -6,7 +6,7 @@ import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-data-grid/ox-data-grid.ts';
 import '../../../components/ox-sql-editor/ox-sql-editor.ts';
 import type { QueryAnswer, RunningQuery, Schema } from '../../../engine/index.ts';
-import { NO_COUNT, NO_FILE, isLoaded, readFailed } from '../../frame-data.ts';
+import { NO_COUNT, NO_FILE, ViewMemory, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { EXAMPLES } from './examples.ts';
 import { csvOf, gridColumnOf, refusalsOf, rowsLine, textAt } from './result.ts';
@@ -23,6 +23,8 @@ type Run =
   | { readonly kind: 'failed'; readonly reason: string };
 
 const IDLE: Run = { kind: 'idle' };
+const VIEW_ID = 'sql';
+const FIRST_STATEMENT = EXAMPLES[0]?.statement ?? '';
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function saveCsv(rows: Rows): void {
@@ -35,7 +37,7 @@ function saveCsv(rows: Rows): void {
 
 /** The SQL view of a loaded file: an editor, the tables a statement reads, examples, and the result. */
 export class OxediSqlView extends LitElement {
-  static override properties = { file: { attribute: false }, statement: { state: true }, tables: { state: true }, run: { state: true } };
+  static override properties = { file: { attribute: false }, memory: { attribute: false }, statement: { state: true }, tables: { state: true }, run: { state: true } };
 
   // A getter, so that loading the module runs nothing: the view is defined on first use.
   static override get styles() {
@@ -43,7 +45,8 @@ export class OxediSqlView extends LitElement {
   }
 
   declare file: ViewedFile;
-  // Kept for the element's life: a mask change is a new file object and keeps the person's text.
+  /** Where the person's text is kept for the open file, so a mask change, which rebuilds the view, keeps it. */
+  declare memory: ViewMemory;
   private declare statement: string;
   private declare tables: Tables;
   private declare run: Run;
@@ -51,12 +54,18 @@ export class OxediSqlView extends LitElement {
   constructor() {
     super();
     this.file = NO_FILE;
-    this.statement = EXAMPLES[0]?.statement ?? '';
+    this.memory = new ViewMemory();
+    this.statement = FIRST_STATEMENT;
     this.tables = { kind: 'loading' };
     this.run = IDLE;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('memory')) {
+      const kept = this.memory.text(VIEW_ID);
+      this.statement = kept.kind === 'kept' ? kept.text : FIRST_STATEMENT;
+    }
+    if (changed.has('statement')) this.memory.keep(VIEW_ID, this.statement);
     if (!changed.has('file')) return;
     if (this.run.kind === 'running') this.run.running.cancel();
     this.run = IDLE;
@@ -157,18 +166,18 @@ export class OxediSqlView extends LitElement {
   }
 }
 
-/** Defines the view's element; the row calls it on first use, so a build with the view's flag off leaves the element out. */
+/** Defines the view's element; the row calls it when it first renders, and the stories call it before theirs. */
 export function defineSqlView(): void {
   if (!customElements.get('oxedi-sql-view')) customElements.define('oxedi-sql-view', OxediSqlView);
 }
 
 export const SQL_VIEW: ViewRow = {
-  id: 'sql',
+  id: VIEW_ID,
   label: 'SQL',
   count: () => NO_COUNT,
-  render: (file) => {
+  render: (file, _selection, _facts, memory) => {
     defineSqlView();
-    return html`<oxedi-sql-view .file=${file}></oxedi-sql-view>`;
+    return html`<oxedi-sql-view .file=${file} .memory=${memory}></oxedi-sql-view>`;
   },
 };
 

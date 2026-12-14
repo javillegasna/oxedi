@@ -5,6 +5,7 @@ import { ROW_CAP, loadedFileOf } from '../../../engine/index.ts';
 import type { FixedAnswer, LoadedFile, MaskKind, Schema } from '../../../engine/index.ts';
 import { AN_835 } from '../../../../.storybook/files.ts';
 import { rendered } from '../../../../.storybook/stories.ts';
+import { ViewMemory } from '../../frame-data.ts';
 import { defineSqlView } from './sql-view.ts';
 import type { OxediSqlView } from './sql-view.ts';
 
@@ -21,8 +22,8 @@ export default meta;
 
 const SCHEMA: Schema = {
   tables: [
-    { name: 'claims', rows: 2, columns: [{ name: 'claim_id', type: 'VARCHAR' }, { name: 'payment_amount', type: 'DECIMAL(38,2)' }] },
-    { name: 'segments', rows: 63, columns: [{ name: 'segment', type: 'BIGINT' }, { name: 'id', type: 'VARCHAR' }] },
+    { name: 'claims', rows: { kind: 'none' }, columns: [{ name: 'claim_id', type: 'VARCHAR' }, { name: 'payment_amount', type: 'DECIMAL(38,2)' }] },
+    { name: 'mine', rows: { kind: 'count', rows: 63 }, columns: [{ name: 'segment', type: 'BIGINT' }, { name: 'id', type: 'VARCHAR' }] },
   ],
   unavailable: [{ name: 'provider_adjustments', reason: 'Invalid Input Error: read_835: the file holds no PLB' }],
 };
@@ -70,8 +71,8 @@ export const Answered: StoryObj = {
   play: async ({ canvasElement }) => {
     const element = await rendered(canvasElement, 'oxedi-sql-view');
     const items = () => [...shadow(element).querySelectorAll('.tables summary, .columns li')].map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
-    await waitFor(() => expect(items()).toEqual(['claims 2', 'claim_id VARCHAR', 'payment_amount DECIMAL(38,2)', 'segments 63', 'segment BIGINT', 'id VARCHAR']));
-    await expect(text(element, '.side > .note')).toBe('provider_adjustments is not built for this file: Invalid Input Error: read_835: the file holds no PLB');
+    await waitFor(() => expect(items()).toEqual(['claims', 'claim_id VARCHAR', 'payment_amount DECIMAL(38,2)', 'mine 63', 'segment BIGINT', 'id VARCHAR']));
+    await expect(text(element, '.side > .note')).toBe('provider_adjustments cannot be read for this file: Invalid Input Error: read_835: the file holds no PLB');
     await expect(text(element, '.result')).toBe('Write a statement over the tables beside it, then run it with Run or Control+Enter.');
     await runIn(element, 'SELECT * FROM claims');
     await waitFor(() => expect(text(element, '.result .note')).toMatch(/^2 rows in \d+ ms$/));
@@ -128,15 +129,28 @@ export const CutAndExported: StoryObj = {
   },
 };
 
-// A mask change is a new file object: the answer goes and the tables are read again, and the person's text stays.
+// A mask change rebuilds the view over a new file object: the answer goes, and the person's text comes
+// back from the memory the host keeps for the file; a new memory, a new file, starts from the first example.
 export const TextSurvivesAMaskChange: StoryObj = {
-  render: () => view(fileOf('shown')),
+  render: () => html`<div class="holder"></div>`,
   play: async ({ canvasElement }) => {
-    const element = await rendered(canvasElement, 'oxedi-sql-view');
-    await runIn(element, 'SELECT * FROM claims');
-    await waitFor(() => expect(text(element, '.result .note')).toMatch(/^2 rows/));
-    element.file = fileOf('masked');
-    await waitFor(() => expect(text(element, '.result')).toBe('Write a statement over the tables beside it, then run it with Run or Control+Enter.'));
-    await expect(shadow(element).querySelector('ox-sql-editor')?.value).toBe('SELECT * FROM claims');
+    const memory = new ViewMemory();
+    const mount = async (mask: MaskKind, kept: ViewMemory): Promise<OxediSqlView> => {
+      const element = Object.assign(document.createElement('oxedi-sql-view'), { file: fileOf(mask), memory: kept });
+      element.style.height = '30rem';
+      must(canvasElement.querySelector('.holder'), 'no holder').replaceChildren(element);
+      await element.updateComplete;
+      return element;
+    };
+    const shown = await mount('shown', memory);
+    await runIn(shown, 'SELECT * FROM claims');
+    await waitFor(() => expect(text(shown, '.result .note')).toMatch(/^2 rows/));
+    const masked = await mount('masked', memory);
+    await expect([text(masked, '.result'), shadow(masked).querySelector('ox-sql-editor')?.value]).toEqual([
+      'Write a statement over the tables beside it, then run it with Run or Control+Enter.',
+      'SELECT * FROM claims',
+    ]);
+    const another = await mount('shown', new ViewMemory());
+    await expect(shadow(another).querySelector('ox-sql-editor')?.value).toMatch(/^SELECT claim_id, claim_status/);
   },
 };

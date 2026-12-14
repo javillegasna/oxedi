@@ -6,7 +6,7 @@ import '../../../components/ox-badge/ox-badge.ts';
 import '../../../components/ox-tabs/ox-tabs.ts';
 import type { LoadedFile } from '../../../engine/index.ts';
 import { metadataOf, statusOf } from '../../frame-data.ts';
-import type { TabCount, ViewRow } from '../../frame-data.ts';
+import type { TabCount, ViewMemory, ViewRow } from '../../frame-data.ts';
 import type { Selection } from '../../selection.ts';
 import { sidePanel, sidePanelStyles } from '../side-panel/side-panel.ts';
 import { statusBar, statusBarStyles } from '../status-bar/status-bar.ts';
@@ -24,6 +24,8 @@ export interface Frame extends TitleBar {
   /** The id of the view whose tab is selected. */
   readonly tab: string;
   readonly selection: Selection;
+  /** The text the views keep for the open file. */
+  readonly memory: ViewMemory;
   /** Called with the name of the tab the user chose. */
   readonly onTab: (name: string) => void;
   /** Called with the place a view's user chose, from the view's `oxedi-select`. */
@@ -40,9 +42,9 @@ function badge(count: TabCount): TemplateResult | typeof nothing {
 }
 
 // Every view is handed the file's facts as the side panel; the view places it or leaves it out.
-function panel(view: ViewRow, { file, selection }: Frame): TemplateResult {
+function panel(view: ViewRow, { file, selection, memory }: Frame): TemplateResult {
   return html`<ox-tab-panel name=${view.id}>
-    <div class="view">${view.render(file, selection, sidePanel(metadataOf(file.facts)))}</div>
+    <div class="view">${view.render(file, selection, sidePanel(metadataOf(file.facts)), memory)}</div>
   </ox-tab-panel>`;
 }
 

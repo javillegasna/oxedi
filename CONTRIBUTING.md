@@ -496,8 +496,9 @@ import and what views share (`ui/src/oxedi-viewer/segment-pages/`, the segments 
 at a time, which uses only the engine's door), never the host element, a part or another view. The frame renders a tab
 per row of `views/index.ts` and knows the data of no view: a row is the view's id, label, the
 count its tab derives from the facts, and how its element renders for the loaded file, the
-selection and the file's facts (the side panel's template, which every view is handed and places
-or leaves out); a view not built yet is a row made by `notBuilt` with its one sentence. Adding a view is its folder and one row. A view's stories render its element over
+selection, the file's facts (the side panel's template, which every view is handed and places
+or leaves out) and the `ViewMemory` the host keeps per open file, where a view keeps text a mask
+change must not lose (the SQL view's statement); a view not built yet is a row made by `notBuilt` with its one sentence. Adding a view is its folder and one row. A view's stories render its element over
 `loadedFileOf` (the in-memory repository) and the canned files of `.storybook/files.ts`; the
 viewer's stories keep the element's own states. The architecture test's table has a row per part
 and per view.
@@ -532,6 +533,11 @@ the ones it built. They are temporary tables of the viewer's connection, read as
 changed mask builds them again and closing the file drops them. A new table is a module there and
 a line in the facade; a new read of it is a method on the `FileRepository` port, its answer in the
 in-memory `FixedTables`, and the data of the stories' files in `.storybook/files.ts`.
+
+A person's own SQL runs on a second connection of the same database and builds nothing: every table
+`read_835` gives for the file is a temporary view there under its plain name (`file/query-views.ts`),
+so each statement reads the file. The views write the handle and the mask's key as checked literals
+(`file/literals.ts`), and a new build or closing the file drops them.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.

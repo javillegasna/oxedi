@@ -1,0 +1,16 @@
+/* The bar across the frame, and the engine's reason over its empty rows when the loops are not given. */
+:host {
+  position: relative;
+  display: block;
+}
+.note {
+  position: absolute;
+  top: 50%;
+  right: var(--ox-space-4);
+  left: 190px;
+  margin: 0;
+  color: var(--ox-text-muted);
+  font-size: var(--ox-text-sm);
+  transform: translateY(-50%);
+  pointer-events: none;
+}

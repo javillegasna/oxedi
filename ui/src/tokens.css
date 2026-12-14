@@ -62,6 +62,14 @@
   --ox-lv-2: light-dark(#b0185e, #ff8cc0);
   --ox-lv-3: light-dark(#4a6e00, #b4d86a);
   --ox-lv-deep: light-dark(#8b4513, #f2a67a);
+  /* Each level's band in the overview bar: its colour as a tint, under body text. */
+  --ox-lv-interchange-band: color-mix(in srgb, var(--ox-lv-interchange) 18%, transparent);
+  --ox-lv-group-band: color-mix(in srgb, var(--ox-lv-group) 18%, transparent);
+  --ox-lv-transaction-band: color-mix(in srgb, var(--ox-lv-transaction) 18%, transparent);
+  --ox-lv-1-band: color-mix(in srgb, var(--ox-lv-1) 18%, transparent);
+  --ox-lv-2-band: color-mix(in srgb, var(--ox-lv-2) 18%, transparent);
+  --ox-lv-3-band: color-mix(in srgb, var(--ox-lv-3) 18%, transparent);
+  --ox-lv-deep-band: color-mix(in srgb, var(--ox-lv-deep) 18%, transparent);
 
   /* Typography: named fonts are used when installed; the package never loads a font (the
      viewer's policy forbids other origins). */

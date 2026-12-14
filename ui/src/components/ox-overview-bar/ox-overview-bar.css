@@ -1,0 +1,101 @@
+/* The design's bar: a fixed 124 px band, the rows' legend at the left and the strip filling the rest. */
+:host {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  height: 124px;
+  border-bottom: 1px solid var(--ox-line);
+  background: var(--ox-surface-1);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-sm);
+}
+[part='legend'] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--ox-space-1) var(--ox-space-2) 0 var(--ox-space-3);
+  border-right: 1px solid var(--ox-line);
+  background: var(--ox-surface);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.zoom {
+  margin-left: auto;
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-xs);
+}
+[part='legend'] ul {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[part='legend'] li {
+  display: flex;
+  align-items: center;
+  gap: var(--ox-space-2);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ox-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[part='strip'] {
+  position: relative;
+  min-width: 0;
+  padding: 0 var(--ox-space-3) 0 var(--ox-space-2);
+  outline: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+[part='strip']:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ox-focus-ring);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 124px;
+}
+[part='tip'] {
+  position: absolute;
+  top: var(--ox-space-6);
+  z-index: 1;
+  width: 208px;
+  padding: var(--ox-space-2);
+  border: 1px solid var(--ox-line);
+  border-radius: var(--ox-radius-md);
+  background: var(--ox-surface-1);
+  color: var(--ox-text);
+  font-size: var(--ox-text-xs);
+  pointer-events: none;
+}
+[part='tip'] .range {
+  margin-bottom: var(--ox-space-1);
+  font-family: var(--ox-font-mono);
+  font-weight: var(--ox-weight-strong);
+}
+[part='tip'] ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[part='tip'] li {
+  display: flex;
+  align-items: center;
+  gap: var(--ox-space-1);
+  color: var(--ox-text-muted);
+}
+[part='tip'] b {
+  color: var(--ox-text);
+  font-family: var(--ox-font-mono);
+}
+[part='tip'] .marks {
+  margin-top: var(--ox-space-1);
+}

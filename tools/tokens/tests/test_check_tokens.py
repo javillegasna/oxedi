@@ -30,6 +30,7 @@ def sheet(overrides: dict[str, str]) -> str:
     tokens.update(overrides)
     lines = [f"--ox-{n}: light-dark({v});" for n, v in tokens.items() if v is not None]
     lines.append("--ox-adjusted-bg: color-mix(in srgb, var(--ox-adjusted) 12%, transparent);")
+    lines += [f"--ox-{name}-band: color-mix(in srgb, var(--ox-{name}) 18%, transparent);" for name in check_tokens.LEVELS]
     return ":root { " + " ".join(lines) + " }"
 
 
@@ -65,6 +66,10 @@ class CheckTokens(unittest.TestCase):
         self.assertIn("dark: --ox-lv-2 on --ox-surface-1 1.84:1 (minimum 4.5:1)", failures)
         self.assertIn("dark: --ox-lv-2 on --ox-adjusted-bg over --ox-surface "
                       "1.35:1 (minimum 3.0:1)", failures)
+
+    def test_a_band_tint_carries_body_text_over_the_panel(self) -> None:
+        _, failures = check_tokens.check(sheet({"text": "#c0c0c0, #f0f0f0"}))
+        self.assertTrue(any(line.startswith("light: --ox-text on --ox-lv-1-band over --ox-surface-1") for line in failures))
 
     def test_a_theme_with_one_value_is_not_a_colour(self) -> None:
         _, failures = check_tokens.check(sheet({"focus-ring": "#1a56c4"}))

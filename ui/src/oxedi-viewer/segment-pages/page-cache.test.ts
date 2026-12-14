@@ -1,6 +1,7 @@
 import type { ReactiveControllerHost } from 'lit';
 import { describe, expect, test } from 'vitest';
-import type { LoadedFile, SegmentRange, SegmentRow } from '../../engine/index.ts';
+import { emptyFileOf, loadedFileOf } from '../../engine/index.ts';
+import type { FileFacts, LoadedFile, SegmentRange, SegmentRow } from '../../engine/index.ts';
 import { EMPTY_CACHE, PAGE_SIZE, pageOf, rowAt, transition } from './page-cache.ts';
 import type { PageCache, PageEvent } from './page-cache.ts';
 import { PageCacheController } from './page-cache-controller.ts';
@@ -44,11 +45,9 @@ describe('the page cache', () => {
   });
 });
 
-const fileOf = (read: (range: SegmentRange) => Promise<readonly SegmentRow[]>): LoadedFile => ({
-  facts: { summary: { specVersion: '5010', transactionSet: '835', segments: 2, bytes: 9, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: null }, segments: { kind: 'read', value: 2 }, diagnostics: { kind: 'read', value: 0 } },
-  mask: 'shown',
-  repository: { segments: read },
-});
+const FACTS: FileFacts = { summary: { specVersion: '5010', transactionSet: '835', segments: 2, bytes: 9, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: null }, segments: { kind: 'read', value: 2 }, diagnostics: { kind: 'read', value: 0 } };
+const EMPTY = loadedFileOf(emptyFileOf(FACTS), 'shown');
+const fileOf = (read: (range: SegmentRange) => Promise<readonly SegmentRow[]>): LoadedFile => ({ ...EMPTY, repository: { ...EMPTY.repository, segments: read } });
 
 function controller() {
   let updates = 0;

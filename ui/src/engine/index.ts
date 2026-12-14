@@ -10,4 +10,4 @@ export type { BootOutcome, DetailsOf, DiagnosticsOf, FixedFile, LoopsOf, Segment
 export { NO_TABLES, freeOver, runningOf } from './memory/index.ts';
 export type { FixedAnswer, FreeOf } from './memory/index.ts';
 export { ROW_CAP } from './ports/index.ts';
-export type { Extent, QueryAnswer, ResultColumn, RunningQuery, Schema, SchemaColumn, SchemaTable, UnavailableTable } from './ports/index.ts';
+export type { Cell, Extent, QueryAnswer, ResultColumn, RunningQuery, Schema, SchemaColumn, SchemaTable, UnavailableTable } from './ports/index.ts';

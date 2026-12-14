@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
-import { expect, userEvent, waitFor } from 'storybook/test';
-import { loadedFileOf } from '../../../engine/index.ts';
+import { expect, spyOn, userEvent, waitFor } from 'storybook/test';
+import { ROW_CAP, loadedFileOf } from '../../../engine/index.ts';
 import type { FixedAnswer, LoadedFile, MaskKind, Schema } from '../../../engine/index.ts';
 import { AN_835 } from '../../../../.storybook/files.ts';
 import { rendered } from '../../../../.storybook/stories.ts';
@@ -35,7 +35,16 @@ const CLAIMS: FixedAnswer = {
     { name: 'payment_amount', type: 'DECIMAL(38,2)', cells: { kind: 'read', value: ['120.00', '80.50'] } },
   ],
 };
-const ANSWERS: Readonly<Record<string, FixedAnswer>> = { 'SELECT * FROM claims': CLAIMS };
+const MANY: FixedAnswer = {
+  kind: 'rows',
+  rowCount: ROW_CAP,
+  extent: { kind: 'cut', cap: ROW_CAP },
+  columns: [
+    { name: 'segment', type: 'BIGINT', cells: { kind: 'read', value: Array.from({ length: ROW_CAP }, (_, at) => BigInt(at)) } },
+    { name: 'span', type: 'Interval', cells: { kind: 'unavailable', reason: 'column or field "span" of Arrow type Interval has no cell type in the engine' } },
+  ],
+};
+const ANSWERS: Readonly<Record<string, FixedAnswer>> = { 'SELECT * FROM claims': CLAIMS, 'SELECT * FROM elements': MANY, 'SELECT slow': { kind: 'never' } };
 const answer = (statement: string): FixedAnswer => ANSWERS[statement] ?? { kind: 'refused', message: `Parser Error: syntax error at or near "${statement}"\n\nLINE 1: ${statement}\n        ^` };
 
 const fileOf = (mask: MaskKind): LoadedFile => loadedFileOf({ ...AN_835, free: { schema: SCHEMA, answer } }, mask);
@@ -81,5 +90,53 @@ export const Refused: StoryObj = {
     await userEvent.click(button(element, /Adjustments by reason/));
     const editor = shadow(element).querySelector('ox-sql-editor');
     await waitFor(() => expect(editor?.value).toMatch(/^SELECT group_code, reason_code/));
+  },
+};
+
+// A running statement offers Cancel, and a cancelled one says so.
+export const RunningThenCancelled: StoryObj = {
+  render: () => view(fileOf('shown')),
+  play: async ({ canvasElement }) => {
+    const element = await rendered(canvasElement, 'oxedi-sql-view');
+    await runIn(element, 'SELECT slow');
+    await waitFor(() => expect(text(element, '.result')).toBe('Running the statement…'));
+    await userEvent.click(button(element, /^Cancel$/));
+    await waitFor(() => expect(text(element, '.result')).toBe('The statement was cancelled.'));
+  },
+};
+
+// A result past the cap says it was cut, a column no cell reads says why, and Export CSV saves the rows held.
+export const CutAndExported: StoryObj = {
+  render: () => view(fileOf('shown')),
+  play: async ({ canvasElement }) => {
+    const element = await rendered(canvasElement, 'oxedi-sql-view');
+    await runIn(element, 'SELECT * FROM elements');
+    await waitFor(() => expect(text(element, '.result .note')).toMatch(/^The first 10,000 rows in \d+ ms; the result has more and was cut there$/));
+    await expect([...shadow(element).querySelectorAll('.result .note')].at(1)?.textContent).toMatch(/^A column is not shown: column or field "span"/);
+    const saved: Blob[] = [];
+    const made = spyOn(URL, 'createObjectURL').mockImplementation((blob) => (blob instanceof Blob && saved.push(blob), 'blob:result'));
+    const clicked = spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    try {
+      await userEvent.click(button(element, /Export CSV/));
+      const csv = await must(saved[0], 'nothing saved').text();
+      await expect([csv.split('\r\n').slice(0, 3), clicked]).toEqual([['segment,span', '0,', '1,'], expect.anything()]);
+      await expect(clicked).toHaveBeenCalledTimes(1);
+    } finally {
+      made.mockRestore();
+      clicked.mockRestore();
+    }
+  },
+};
+
+// A mask change is a new file object: the answer goes and the tables are read again, and the person's text stays.
+export const TextSurvivesAMaskChange: StoryObj = {
+  render: () => view(fileOf('shown')),
+  play: async ({ canvasElement }) => {
+    const element = await rendered(canvasElement, 'oxedi-sql-view');
+    await runIn(element, 'SELECT * FROM claims');
+    await waitFor(() => expect(text(element, '.result .note')).toMatch(/^2 rows/));
+    element.file = fileOf('masked');
+    await waitFor(() => expect(text(element, '.result')).toBe('Write a statement over the tables beside it, then run it with Run or Control+Enter.'));
+    await expect(shadow(element).querySelector('ox-sql-editor')?.value).toBe('SELECT * FROM claims');
   },
 };

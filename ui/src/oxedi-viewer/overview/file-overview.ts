@@ -6,6 +6,8 @@ import '../../components/ox-overview-bar/ox-overview-bar.ts';
 import type { OverviewPoint, OverviewWindow } from '../../components/ox-overview-bar/ox-overview-bar.ts';
 import { NO_FILE, isLoaded } from '../frame-data.ts';
 import type { ViewedFile } from '../frame-data.ts';
+import { NOTHING_SHOWN } from '../navigation.ts';
+import type { ShownRange } from '../navigation.ts';
 import { NOTHING, selectEvent } from '../selection.ts';
 import type { Selection } from '../selection.ts';
 import { rowAt } from '../segment-pages/page-cache.ts';
@@ -30,12 +32,14 @@ const reasonOf = (error: unknown): string => (error instanceof Error ? error.mes
  * @fires oxedi-select - The user picked a segment on the bar; `detail.selection` names it.
  */
 export class OxediFileOverview extends LitElement {
-  static override properties = { file: { attribute: false }, selection: { attribute: false }, overview: { state: true }, window: { state: true } };
+  static override properties = { file: { attribute: false }, selection: { attribute: false }, bracket: { attribute: false }, overview: { state: true }, window: { state: true } };
 
   static override styles = unsafeCSS(styles);
 
   declare file: ViewedFile;
   declare selection: Selection;
+  /** The segments the active view shows, bracketed on the bar. */
+  declare bracket: ShownRange;
   private declare overview: Overview;
   private declare window: OverviewWindow;
   readonly #pages = new PageCacheController(this);
@@ -44,6 +48,7 @@ export class OxediFileOverview extends LitElement {
     super();
     this.file = NO_FILE;
     this.selection = NOTHING;
+    this.bracket = NOTHING_SHOWN;
     this.overview = { kind: 'loading' };
     this.window = { first: 0, count: 1 };
   }
@@ -65,6 +70,7 @@ export class OxediFileOverview extends LitElement {
         .ticks=${data.ticks}
         .window=${this.window}
         .cursor=${cursor}
+        .bracket=${this.bracket}
         .describe=${(segment: number) => describeOf(data, segment, total, this.#idAt(segment))}
         @oxedi-window-change=${(event: CustomEvent<{ readonly window: OverviewWindow }>) => (this.window = event.detail.window)}
         @oxedi-segment-pick=${(event: CustomEvent<{ readonly segment: number }>) => this.dispatchEvent(selectEvent({ kind: 'segment', segment: event.detail.segment }))}

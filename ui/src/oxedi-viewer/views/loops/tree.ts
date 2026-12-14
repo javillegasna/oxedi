@@ -58,6 +58,19 @@ export interface Place {
 /** The first segment a row stands for. */
 export const startOf = (tree: Tree, row: TreeRow): number => (row.kind === 'segment' ? row.segment : (tree.loops[row.loop]?.first ?? 0));
 
+/**
+ * The segments the rows `first` to `last` stand for: from the first row's first segment to the last
+ * row's last; an open loop's segments are its rows below, so as the last row it stands for its first
+ * only. With collapsed loops a few rows can stand for most of the file.
+ */
+export function segmentsOf(tree: Tree, rows: readonly TreeRow[], first: number, last: number): { readonly first: number; readonly last: number } {
+  const [top, bottom] = [rows[first], rows[last]];
+  return { first: top === undefined ? 0 : startOf(tree, top), last: bottom === undefined ? 0 : endOf(tree, bottom) };
+}
+
+// A closed loop stands for all its segments; an open one, whose segments are the rows below it, for its first.
+const endOf = (tree: Tree, row: TreeRow): number => (row.kind === 'loop' && !row.open ? (tree.loops[row.loop]?.last ?? 0) : startOf(tree, row));
+
 /** The visible rows when the loops in `closed` are collapsed: O(visible rows), each expand, collapse or reveal. */
 export function visibleRows(tree: Tree, closed: ReadonlySet<number>): readonly TreeRow[] {
   const rows: TreeRow[] = [];

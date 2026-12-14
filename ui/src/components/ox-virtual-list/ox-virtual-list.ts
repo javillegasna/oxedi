@@ -7,6 +7,8 @@ import { MissingInput, oneOf } from '../checks.ts';
 import { renderedOf, revealOffset, windowOf } from './window.ts';
 import type { Range } from './window.ts';
 
+export type { Range as ListRange } from './window.ts';
+
 /** Which row is selected: none, or the row at a 0-based index. */
 export type ListSelection = { readonly kind: 'none' } | { readonly kind: 'row'; readonly index: number };
 
@@ -15,6 +17,8 @@ export interface OxRangeChangeDetail {
   readonly first: number;
   /** 0-based, included. */
   readonly last: number;
+  /** The rows the viewport shows, without the rows drawn beyond its edges: none while it shows no row. */
+  readonly shown: Range;
 }
 
 /** What the list is to assistive technology: a listbox of options, or a tree of items. */
@@ -44,7 +48,7 @@ const OVERSCAN = 6;
  *
  * @slot - The drawn rows, which the list writes as its own children (each a `role="option"` or `role="treeitem"` element), so the owner's styles reach their content.
  * @csspart viewport - The scrolling box, which the host's height sizes.
- * @fires oxedi-range-change - The rows drawn changed; `detail` holds the first and last index, so the owner can load them.
+ * @fires oxedi-range-change - The rows drawn or shown changed; `detail` holds the first and last index drawn, so the owner can load them, and the rows shown.
  * @fires oxedi-row-select - The user chose a row by pointer or keyboard; `detail.index` is its index.
  */
 export class OxVirtualList extends LitElement {
@@ -82,6 +86,7 @@ export class OxVirtualList extends LitElement {
   private declare focused: number;
 
   private shown: Range = { kind: 'empty' };
+  private visible: Range = { kind: 'empty' };
   // A hidden list has no viewport: a reveal or a focus asked meanwhile waits until it is shown.
   private waiting: { reveal: number | 'none'; focus: boolean } = { reveal: 'none', focus: false };
   private readonly resizes = new ResizeObserver(([entry]) => {
@@ -134,9 +139,11 @@ export class OxVirtualList extends LitElement {
     this.unnamed.check(this.label === '');
     const range = windowOf({ count: this.count, rowHeight: this.rowHeight, offset: this.offset, viewport: this.viewport, overscan: OVERSCAN });
     render(repeat(renderedOf(range, this.focused, this.count), (index) => index, (index) => this.row(index)), this);
-    if (sameRange(range, this.shown)) return;
+    const visible = windowOf({ count: this.count, rowHeight: this.rowHeight, offset: this.offset, viewport: this.viewport, overscan: 0 });
+    if (sameRange(range, this.shown) && sameRange(visible, this.visible)) return;
     this.shown = range;
-    if (range.kind === 'rows') this.announce('oxedi-range-change', { first: range.first, last: range.last });
+    this.visible = visible;
+    if (range.kind === 'rows') this.announce('oxedi-range-change', { first: range.first, last: range.last, shown: visible });
   }
 
   // The rows are the host's children, slotted here, so the owner styles their content.

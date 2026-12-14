@@ -16,8 +16,8 @@ import { intakeCard, intakeStyles, problem, waiting } from './components/intake/
 import { question, questionStyles } from './components/question/question.ts';
 import { SAMPLE_NAME, sampleFile } from './sample.ts';
 import { ViewMemory } from './frame-data.ts';
-import { NOT_ARRIVED } from './navigation.ts';
-import type { Arrival, ShowDetail } from './navigation.ts';
+import { NOTHING_SHOWN, NOT_ARRIVED } from './navigation.ts';
+import type { Arrival, ShowDetail, ShownRange } from './navigation.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
@@ -79,6 +79,8 @@ export class OxediViewer extends LitElement {
   // The view a show intent opened last; each intent takes the next turn, so it is a new arrival.
   #arrival: { readonly view: string; readonly arrival: Arrival } = { view: FIRST_VIEW, arrival: NOT_ARRIVED };
   #turn = 0;
+  // The segments each view last said it shows, by view id; the active view's are the overview's bracket.
+  #shownBy: ReadonlyMap<string, ShownRange> = new Map();
   #tearing: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -162,11 +164,13 @@ export class OxediViewer extends LitElement {
           selection: this.#selection,
           memory: this.#memory,
           arrival: this.#arrival,
+          bracket: this.#shownBy.get(this.#tab) ?? NOTHING_SHOWN,
           onMask: this.#setMask,
           onClose: () => void this.close(),
           onTab: (name) => this.#chooseTab(name),
           onSelect: (selection) => this.#select({ kind: 'select', selection }),
           onShow: (show) => this.#show(show),
+          onShown: (view, range) => this.#rangeShown(view, range),
         });
       case 'failed':
         return html`${problem(FAILED[view.where], view.message)}${this.#intake()}`;
@@ -204,6 +208,7 @@ export class OxediViewer extends LitElement {
   #fileClosed(): void {
     this.#memory = new ViewMemory();
     this.#arrival = { view: FIRST_VIEW, arrival: NOT_ARRIVED };
+    this.#shownBy = new Map();
     this.#select({ kind: 'file-closed' });
   }
 
@@ -225,6 +230,12 @@ export class OxediViewer extends LitElement {
     this.#turn += 1;
     this.#arrival = { view, arrival: { kind: 'arrived', turn: this.#turn } };
     this.#select({ kind: 'select', selection });
+  }
+
+  // A view says what it shows once per change of its rows in view, not per scrolled pixel.
+  #rangeShown(view: string, range: ShownRange): void {
+    this.#shownBy = new Map(this.#shownBy).set(view, range);
+    if (view === this.#tab) this.requestUpdate();
   }
 
   #chooseTab(name: string): void {

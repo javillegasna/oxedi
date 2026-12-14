@@ -1,0 +1,119 @@
+/* A side column of tables and examples beside the editor and its result; under 900 px the side column goes. */
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+.sql {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100%;
+}
+.side {
+  overflow: auto;
+  padding: var(--ox-space-3);
+  font-size: 12.5px;
+  background: var(--ox-surface);
+  border-right: 1px solid var(--ox-line);
+}
+h2 {
+  margin: 0 0 var(--ox-space-1-5);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ox-text-muted);
+}
+.tables,
+.columns {
+  margin: 0 0 var(--ox-space-4);
+  padding: 0;
+  list-style: none;
+  font-family: var(--ox-font-mono);
+  font-size: 12px;
+}
+.columns {
+  margin: 0 0 var(--ox-space-1) var(--ox-space-3);
+}
+summary,
+.columns li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ox-space-2);
+  padding: 3px var(--ox-space-1);
+}
+summary {
+  cursor: pointer;
+}
+.table {
+  font-weight: 700;
+}
+.rows,
+.type {
+  color: var(--ox-text-muted);
+}
+.examples {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--ox-space-1);
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--ox-space-4) var(--ox-space-4) 0;
+  background: var(--ox-surface-1);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ox-space-2);
+  padding: var(--ox-space-2) 0;
+  font-size: 12px;
+  color: var(--ox-text-muted);
+}
+.where {
+  margin-right: auto;
+}
+kbd {
+  font-family: var(--ox-font-mono);
+  font-size: 11px;
+}
+.result {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.result ox-data-grid {
+  flex: 1;
+  margin-bottom: var(--ox-space-4);
+  border: 1px solid var(--ox-line);
+  border-radius: var(--ox-radius-lg);
+}
+.note {
+  margin: var(--ox-space-1) 0;
+  color: var(--ox-text-muted);
+}
+.refusal {
+  margin: var(--ox-space-1) 0;
+  padding: var(--ox-space-2) var(--ox-space-3);
+  overflow: auto;
+  font-family: var(--ox-font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: var(--ox-text);
+  background: var(--ox-error-bg);
+  border-radius: var(--ox-radius-lg);
+}
+@media (max-width: 900px) {
+  .sql {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    display: none;
+  }
+}

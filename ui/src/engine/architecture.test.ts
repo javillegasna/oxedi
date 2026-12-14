@@ -27,12 +27,12 @@ const TABLE: Readonly<Record<string, { readonly uses: readonly string[]; readonl
   'view/diagnostics': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
   'view/loops': { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
   // Its examples' test runs them in the real engine, built as the host builds it.
-  'view/sql': { uses: ['components', 'index'], tests: ['other', 'host'] },
+  'view/sql': { uses: ['components', 'index', 'viewer-data'], tests: ['other', 'host'] },
   // The file's overview across the frame: a file-wide element over the engine's door, not a view.
   overview: { uses: ['components', 'index', 'viewer-data', 'segment-pages'], tests: ['other'] },
   // The segments read so far, a page at a time: what views share, over the engine's door alone.
   'segment-pages': { uses: ['index'], tests: [] },
-  views: { uses: ['viewer-data', 'view/text', 'view/loops', 'view/diagnostics'], tests: ['index'] },
+  views: { uses: ['viewer-data', 'view/text', 'view/loops', 'view/diagnostics', 'view/sql'], tests: ['index'] },
   // The build-time flags' type and their file: a cut point reads only the constants the build defines.
   flags: { uses: [], tests: [] },
   'part/frame': {

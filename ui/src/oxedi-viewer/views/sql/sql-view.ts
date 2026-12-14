@@ -1,0 +1,179 @@
+// The SQL view: a person's own statement over the loaded file's tables, run in this page by the engine,
+// its result in a grid, cut at the row cap, cancellable, and exported as CSV.
+import { LitElement, html, unsafeCSS } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
+import '../../../components/ox-button/ox-button.ts';
+import '../../../components/ox-data-grid/ox-data-grid.ts';
+import '../../../components/ox-sql-editor/ox-sql-editor.ts';
+import type { QueryAnswer, RunningQuery, Schema } from '../../../engine/index.ts';
+import { NO_COUNT, NO_FILE, isLoaded } from '../../frame-data.ts';
+import type { ViewRow, ViewedFile } from '../../frame-data.ts';
+import { EXAMPLES } from './examples.ts';
+import { csvOf, gridColumnOf, refusalsOf, rowsLine, textAt } from './result.ts';
+import type { Rows } from './result.ts';
+import { schemaList } from './schema-list.ts';
+import type { Tables } from './schema-list.ts';
+import styles from './sql-view.css?inline';
+
+/** Where the statement is: none run yet, running since a moment, answered in a time, or failed with the reason. */
+type Run =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'running'; readonly running: RunningQuery }
+  | { readonly kind: 'answered'; readonly answer: QueryAnswer; readonly milliseconds: number }
+  | { readonly kind: 'failed'; readonly reason: string };
+
+const IDLE: Run = { kind: 'idle' };
+const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+function saveCsv(rows: Rows): void {
+  const url = URL.createObjectURL(new Blob([csvOf(rows)], { type: 'text/csv;charset=utf-8' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: 'result.csv' });
+  link.click();
+  // The download has its own reference once it starts; the URL is freed after this task.
+  setTimeout(() => URL.revokeObjectURL(url));
+}
+
+/** The SQL view of a loaded file: an editor, the tables a statement reads, examples, and the result. */
+export class OxediSqlView extends LitElement {
+  static override properties = { file: { attribute: false }, statement: { state: true }, tables: { state: true }, run: { state: true } };
+
+  // A getter, so that loading the module runs nothing: the view is defined on first use.
+  static override get styles() {
+    return unsafeCSS(styles);
+  }
+
+  declare file: ViewedFile;
+  // Kept for the element's life: a mask change is a new file object and keeps the person's text.
+  private declare statement: string;
+  private declare tables: Tables;
+  private declare run: Run;
+
+  constructor() {
+    super();
+    this.file = NO_FILE;
+    this.statement = EXAMPLES[0]?.statement ?? '';
+    this.tables = { kind: 'loading' };
+    this.run = IDLE;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (!changed.has('file')) return;
+    if (this.run.kind === 'running') this.run.running.cancel();
+    this.run = IDLE;
+    this.tables = { kind: 'loading' };
+    this.#readTables();
+  }
+
+  override render(): TemplateResult {
+    return html`<div class="sql">
+      <div class="side">
+        <h2>Tables</h2>
+        ${schemaList(this.tables)}
+        <h2>Examples</h2>
+        <div class="examples">${EXAMPLES.map(({ label, statement }) => html`<ox-button size="sm" @click=${() => (this.statement = statement)}>${label}</ox-button>`)}</div>
+      </div>
+      <div class="main">
+        <ox-sql-editor label="SQL statement" .value=${this.statement}
+          @oxedi-statement-change=${(event: CustomEvent<{ readonly statement: string }>) => (this.statement = event.detail.statement)}
+          @oxedi-run=${() => this.#start()}></ox-sql-editor>
+        ${this.#bar()}
+        <div class="result">${this.#result()}</div>
+      </div>
+    </div>`;
+  }
+
+  #bar(): TemplateResult {
+    const { run } = this;
+    const rows = run.kind === 'answered' && run.answer.kind === 'rows' && run.answer.rowCount > 0 ? run.answer : undefined;
+    return html`<div class="bar">
+      <span class="where">DuckDB, in this page</span>
+      ${rows === undefined ? '' : html`<ox-button size="sm" @click=${() => saveCsv(rows)}>Export CSV</ox-button>`}
+      ${run.kind === 'running'
+        ? html`<ox-button size="sm" @click=${() => run.running.cancel()}>Cancel</ox-button>`
+        : html`<ox-button size="sm" variant="primary" ?disabled=${this.statement.trim() === ''} @click=${() => this.#start()}>Run <kbd>Ctrl Enter</kbd></ox-button>`}
+    </div>`;
+  }
+
+  #result(): TemplateResult {
+    const { run } = this;
+    switch (run.kind) {
+      case 'idle':
+        return html`<p class="note">Write a statement over the tables beside it, then run it with Run or Control+Enter.</p>`;
+      case 'running':
+        return html`<p class="note" role="status">Running the statement…</p>`;
+      case 'failed':
+        return html`<p class="note" role="alert">The statement did not run: ${run.reason}</p>`;
+      case 'answered':
+        return this.#answer(run.answer, run.milliseconds);
+    }
+  }
+
+  #answer(answer: QueryAnswer, milliseconds: number): TemplateResult {
+    switch (answer.kind) {
+      case 'cancelled':
+        return html`<p class="note" role="status">The statement was cancelled.</p>`;
+      case 'refused':
+        return html`<pre class="refusal" role="alert">${answer.message}</pre>`;
+      case 'rows':
+        return html`<p class="note" role="status">${rowsLine(answer, milliseconds)}</p>
+          ${refusalsOf(answer).map((reason) => html`<p class="note">A column is not shown: ${reason}</p>`)}
+          ${answer.columns.length === 0
+            ? ''
+            : html`<ox-data-grid label="Result" .columns=${answer.columns.map(gridColumnOf)} .rowCount=${answer.rowCount}
+                .cell=${(row: number, column: number) => textAt(answer, row, column)}></ox-data-grid>`}`;
+    }
+  }
+
+  #readTables(): void {
+    const { file } = this;
+    if (!isLoaded(file)) return;
+    file.repository.schema().then(
+      (schema: Schema) => {
+        if (this.file === file) this.tables = { kind: 'read', schema };
+      },
+      (error: unknown) => {
+        if (this.file === file) this.tables = { kind: 'failed', reason: reasonOf(error) };
+      },
+    );
+  }
+
+  // One statement at a time; its answer lands only while the same file is shown, and the tables are read again after it.
+  #start(): void {
+    const { file, statement } = this;
+    if (!isLoaded(file) || this.run.kind === 'running' || statement.trim() === '') return;
+    const started = performance.now();
+    const running = file.repository.freeQuery(statement);
+    this.run = { kind: 'running', running };
+    running.answer.then(
+      (answer) => this.#landed(file, { kind: 'answered', answer, milliseconds: performance.now() - started }),
+      (error: unknown) => this.#landed(file, { kind: 'failed', reason: reasonOf(error) }),
+    );
+  }
+
+  #landed(file: ViewedFile, run: Run): void {
+    if (this.file !== file) return;
+    this.run = run;
+    this.#readTables();
+  }
+}
+
+/** Defines the view's element; the row calls it on first use, so a build with the view's flag off leaves the element out. */
+export function defineSqlView(): void {
+  if (!customElements.get('oxedi-sql-view')) customElements.define('oxedi-sql-view', OxediSqlView);
+}
+
+export const SQL_VIEW: ViewRow = {
+  id: 'sql',
+  label: 'SQL',
+  count: () => NO_COUNT,
+  render: (file) => {
+    defineSqlView();
+    return html`<oxedi-sql-view .file=${file}></oxedi-sql-view>`;
+  },
+};
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'oxedi-sql-view': OxediSqlView;
+  }
+}

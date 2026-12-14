@@ -3,7 +3,7 @@
 import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import '../../../components/ox-choice-group/ox-choice-group.ts';
-import type { DiagnosticRow } from '../../../engine/index.ts';
+import type { DiagnosticRow, SegmentDetail } from '../../../engine/index.ts';
 import { NO_FILE, counted, isLoaded } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
@@ -27,6 +27,8 @@ type Diagnostics =
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+type Decoded = Extract<SegmentDetail, { readonly kind: 'shown' }>;
+
 // The selection names a card's place: the same segment, and the same element when it names one.
 function names(selection: Selection, { place }: DiagnosticRow): boolean {
   if (selection.kind === 'none' || place.kind === 'file' || place.segment !== selection.segment) return false;
@@ -39,13 +41,15 @@ function names(selection: Selection, { place }: DiagnosticRow): boolean {
  * @fires oxedi-select - The user selected a diagnostic's place; `detail.selection` names it.
  */
 export class OxediDiagnosticsView extends LitElement {
-  static override properties = { file: { attribute: false }, selection: { attribute: false }, diagnostics: { state: true } };
+  static override properties = { file: { attribute: false }, selection: { attribute: false }, diagnostics: { state: true }, decoded: { state: true } };
 
   static override styles = [diagnosticCardStyles, unsafeCSS(styles)];
 
   declare file: ViewedFile;
   declare selection: Selection;
   private declare diagnostics: Diagnostics;
+  // The drawn cards' segments decoded, by segment; empty until their one read lands, and while masked.
+  private declare decoded: ReadonlyMap<number, Decoded>;
   readonly #pages = new PageCacheController(this);
 
   constructor() {
@@ -53,6 +57,7 @@ export class OxediDiagnosticsView extends LitElement {
     this.file = NO_FILE;
     this.selection = NOTHING;
     this.diagnostics = { kind: 'loading' };
+    this.decoded = new Map();
   }
 
   // Untyped keys: `diagnostics` is private; a change of it asks for the lines of the cards drawn.
@@ -93,14 +98,32 @@ export class OxediDiagnosticsView extends LitElement {
     return diagnostics.kind === 'loaded' ? diagnostics.rows.filter((row) => passes(diagnostics.filter, row)) : [];
   }
 
+  // One statement decodes every drawn card's segment, over the window they span, so the lines can mark
+  // the element at fault; masked there is no line to mark.
   #readLines(): void {
-    for (const { place } of this.#shown().slice(0, MAX_CARDS)) if (place.kind !== 'file') this.#pages.shown(place.segment, place.segment);
+    this.decoded = new Map();
+    const segments = [...new Set(this.#shown().slice(0, MAX_CARDS).flatMap(({ place }) => (place.kind === 'file' ? [] : [place.segment])))];
+    for (const segment of segments) this.#pages.shown(segment, segment);
+    const { file, diagnostics } = this;
+    if (!isLoaded(file) || file.mask === 'masked' || segments.length === 0) return;
+    file.repository.segmentDetails(segments).then(
+      (details) => {
+        if (this.file !== file || this.diagnostics !== diagnostics) return;
+        this.decoded = new Map(details.flatMap((detail): [number, Decoded][] => (detail.kind === 'shown' ? [[detail.segment, detail]] : [])));
+      },
+      // A read that fails leaves each card its plain line, without the mark.
+      () => undefined,
+    );
   }
 
   #loaded(rows: readonly DiagnosticRow[], counts: Counts, filter: Filter): TemplateResult {
     const shown = this.#shown();
     const more = shown.length - MAX_CARDS;
-    const lineOf = (row: DiagnosticRow): CardLine => (row.place.kind === 'file' ? { kind: 'none' } : { kind: 'segment', cached: rowAt(this.#pages.cache, row.place.segment) });
+    const lineOf = ({ place }: DiagnosticRow): CardLine => {
+      if (place.kind === 'file') return { kind: 'none' };
+      const detail = this.decoded.get(place.segment);
+      return detail === undefined ? { kind: 'segment', cached: rowAt(this.#pages.cache, place.segment) } : { kind: 'decoded', detail };
+    };
     return html`<div class="head">
         <h2>Diagnostics</h2>
         <p>${rows.length === 0 ? 'The engine reported no diagnostic for this file.' : `${rows.length} diagnostics, by the SNIP level of their rule.`}</p>

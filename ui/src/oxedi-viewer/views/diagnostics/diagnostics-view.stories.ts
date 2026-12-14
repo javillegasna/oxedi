@@ -32,7 +32,7 @@ export const NoDiagnostic: StoryObj = {
   },
 };
 
-// A few: each card with its level, rule name, sentence, place, path and line.
+// A few: each card with its level, rule name, sentence, place, path, and its line with the element at fault underlined.
 export const AFew: StoryObj = {
   render: () => of(DIAGNOSED),
   play: async ({ canvasElement }) => {
@@ -41,7 +41,7 @@ export const AFew: StoryObj = {
     const first = cards(view)[0];
     await expect([first?.querySelector('[slot="word"]')?.textContent, first?.querySelector('[slot="title"]')?.textContent]).toEqual(['SNIP 2', 'TypeMismatch']);
     await expect(first?.querySelector('[slot="where"] span')?.textContent).toBe('element 2, segment 53');
-    await waitFor(() => expect(first?.querySelector('[slot="raw"]')?.textContent).not.toBe('Reading…'));
+    await waitFor(() => expect(first?.querySelector('[slot="raw"] mark.fault')?.textContent).toBe(first?.querySelector('[slot="raw"]')?.textContent?.split('*')[2]));
   },
 };
 
@@ -70,6 +70,7 @@ export const Masked: StoryObj = {
   play: async ({ canvasElement }) => {
     const view = await rendered(canvasElement, 'oxedi-diagnostics-view');
     await waitFor(() => expect(cards(view)[0]?.querySelector('[slot="raw"]')?.textContent).toBe('text hidden while masked'));
+    await expect(view.shadowRoot?.querySelector('mark.fault')).toBeNull();
   },
 };
 

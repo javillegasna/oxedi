@@ -7,15 +7,18 @@ import '../../../components/ox-button/ox-button.ts';
 import { levelOf } from '../../../components/ox-level-mark/ox-level-mark.ts';
 import '../../../components/ox-path-bar/ox-path-bar.ts';
 import type { PathStep } from '../../../components/ox-path-bar/ox-path-bar.ts';
-import type { DiagnosticPlace, DiagnosticRow } from '../../../engine/index.ts';
+import type { DiagnosticPlace, DiagnosticRow, SegmentDetail } from '../../../engine/index.ts';
 import type { Selection } from '../../selection.ts';
 import type { CachedRow } from '../../segment-pages/page-cache.ts';
 import styles from './diagnostic-card.css?inline';
 
 export const diagnosticCardStyles = unsafeCSS(styles);
 
-/** The line a card shows: none for a diagnostic of no segment, or its segment's row as read so far. */
-export type CardLine = { readonly kind: 'none' } | { readonly kind: 'segment'; readonly cached: CachedRow };
+/** The line a card shows: none for a diagnostic of no segment, its segment's row as read so far, or its segment decoded. */
+export type CardLine =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'segment'; readonly cached: CachedRow }
+  | { readonly kind: 'decoded'; readonly detail: Extract<SegmentDetail, { readonly kind: 'shown' }> };
 
 export interface DiagnosticCard {
   readonly row: DiagnosticRow;
@@ -39,8 +42,31 @@ export function placeText(place: DiagnosticPlace): string {
   }
 }
 
-function raw(line: CardLine): TemplateResult | typeof nothing {
+/** The characters of the decoded line a place covers: its component or its whole element, or none for a segment. */
+export type Fault = { readonly kind: 'none' } | { readonly kind: 'span'; readonly start: number; readonly end: number };
+
+const NO_FAULT: Fault = { kind: 'none' };
+const spanOf = (found: { readonly start: number; readonly end: number } | undefined): Fault =>
+  found === undefined ? NO_FAULT : { kind: 'span', start: found.start, end: found.end };
+
+export function faultOf(detail: Extract<CardLine, { readonly kind: 'decoded' }>['detail'], place: DiagnosticPlace): Fault {
+  if (place.kind !== 'element' && place.kind !== 'component') return NO_FAULT;
+  const element = detail.elements.find((each) => each.position === place.element);
+  if (place.kind === 'element' || element === undefined) return spanOf(element);
+  return spanOf(element.components.find((each) => each.position === place.component));
+}
+
+// The element at fault is underlined in the line; an empty one is a mark of no width.
+function decoded(detail: Extract<CardLine, { readonly kind: 'decoded' }>['detail'], place: DiagnosticPlace): TemplateResult {
+  const fault = faultOf(detail, place);
+  if (fault.kind === 'none') return html`<div slot="raw">${detail.line}</div>`;
+  const { line } = detail;
+  return html`<div slot="raw">${line.slice(0, fault.start)}<mark class="fault">${line.slice(fault.start, fault.end)}</mark>${line.slice(fault.end)}</div>`;
+}
+
+function raw(line: CardLine, place: DiagnosticPlace): TemplateResult | typeof nothing {
   if (line.kind === 'none') return nothing;
+  if (line.kind === 'decoded') return decoded(line.detail, place);
   const { cached } = line;
   const text =
     cached.kind === 'row'
@@ -67,6 +93,6 @@ export function diagnosticCard({ row, line, selected, onSelect }: DiagnosticCard
       <span>${placeText(place)}</span>
       ${row.path.length === 0 ? nothing : html`<ox-path-bar mode="static" label="Loops open there" .steps=${stepsOf(row)}></ox-path-bar>`}
     </div>
-    ${raw(line)}
+    ${raw(line, place)}
   </ox-alert>`;
 }

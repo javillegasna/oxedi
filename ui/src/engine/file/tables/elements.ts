@@ -1,7 +1,7 @@
 // The `elements` read table: one segment's parts as the engine splits it, asked of read_835 for that
 // segment alone at each detail and never built into memory; the line is the segment's bytes cut at the engine's offsets.
 import { QueryError } from '../../ports/queries.ts';
-import type { Rows, SqlValue } from '../../ports/queries.ts';
+import type { Cell, Rows, SqlValue } from '../../ports/queries.ts';
 import type { FileHandle } from '../../ports/files.ts';
 import type { ComponentDetail, ElementDetail, ElementName, HiddenElement, LineDelimiters, SegmentDetail } from '../../ports/repository.ts';
 import type { Mask } from '../../ports/tables.ts';
@@ -14,17 +14,22 @@ const NAME = 'segment detail';
 const KINDS = ['id', 'simple', 'composite', 'component'] as const;
 type PartKind = (typeof KINDS)[number];
 
-// The one statement a detail reads, with its bound values: read_835 builds the rows of that segment
-// alone. A JavaScript number binds as a DOUBLE, which the range refuses, so each is cast.
+// The one statement details read, with its bound values: read_835 builds the rows of the window from
+// the first segment asked to the last alone, and the list keeps the segments asked. A JavaScript
+// number binds as a DOUBLE, which the range refuses, so each is cast.
 const FROM = (masking: string) => `FROM read_835(?, table_name := 'elements'${masking}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
-JOIN ${tableOf(SEGMENTS.name)} s USING (segment) ORDER BY e.element NULLS FIRST, e.component NULLS FIRST`;
-export const SHOWN_DETAIL_SQL = `SELECT e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${FROM('')}`;
-export const MASKED_DETAIL_SQL = `SELECT e.kind, e.element, e.component, e.name, s.id ${FROM(', mask_key := ?')}`;
+JOIN ${tableOf(SEGMENTS.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
+ORDER BY e.segment, e.element NULLS FIRST, e.component NULLS FIRST`;
+export const SHOWN_DETAIL_SQL = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${FROM('')}`;
+export const MASKED_DETAIL_SQL = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${FROM(', mask_key := ?')}`;
 
-export function detailStatement(handle: FileHandle, mask: Mask, segment: number): { readonly sql: string; readonly params: readonly SqlValue[] } {
+/** The statement for `segments` (0-based, at least one): the window they span, and the list of them. */
+export function detailStatement(handle: FileHandle, mask: Mask, segments: readonly number[]): { readonly sql: string; readonly params: readonly SqlValue[] } {
+  const [first, last] = [Math.min(...segments), Math.max(...segments)];
+  const window = [first, last - first + 1, segments.join(',')];
   return mask.kind === 'masked'
-    ? { sql: MASKED_DETAIL_SQL, params: [handle, mask.key.sqlValue(), segment, 1] }
-    : { sql: SHOWN_DETAIL_SQL, params: [handle, segment, 1] };
+    ? { sql: MASKED_DETAIL_SQL, params: [handle, mask.key.sqlValue(), ...window] }
+    : { sql: SHOWN_DETAIL_SQL, params: [handle, ...window] };
 }
 
 /** One row of the statement, its kind checked and its positions read. */
@@ -125,25 +130,43 @@ export function decodeDetail(segment: number, { columns, rows }: Rows, mask: Mas
   return mask === 'masked' ? hidden(segment, parts) : shown(segment, parts, delimiters);
 }
 
-/** What the elements read table gives the repository: one segment's detail. */
+// The rows of each segment, in the statement's order: by segment, then by element and component.
+function bySegment({ columns, rows }: Rows): ReadonlyMap<number, Rows> {
+  const groups = new Map<number, (readonly Cell[])[]>();
+  for (const cells of rows) {
+    const segment = new RowReader(NAME, columns, cells).count('segment');
+    const group = groups.get(segment);
+    if (group === undefined) groups.set(segment, [cells]);
+    else group.push(cells);
+  }
+  return new Map([...groups].map(([segment, cells]) => [segment, { columns, rows: cells }]));
+}
+
+/** What the elements read table gives the repository: the details of several segments, read by one statement, or of one. */
 export interface ElementsTable {
+  readonly details: (segments: readonly number[]) => Promise<readonly SegmentDetail[]>;
   readonly detail: (segment: number) => Promise<SegmentDetail>;
 }
 
 export const ELEMENTS: ReadTable<ElementsTable> = {
   from: 'elements',
-  open: ({ handle, mask, queries, guard, delimiters }) => ({
-    detail: async (segment) => {
-      guard('the segment was not read');
-      const { sql, params } = detailStatement(handle, mask, segment);
+  open: ({ handle, mask, queries, guard, delimiters }) => {
+    const details = async (segments: readonly number[]): Promise<readonly SegmentDetail[]> => {
+      if (segments.length === 0) return [];
+      guard('the segments were not read');
+      const { sql, params } = detailStatement(handle, mask, segments);
       try {
-        const rows = await queries.run(sql, params);
-        guard('the segment was not read');
-        return decodeDetail(segment, rows, mask.kind, delimiters);
+        const groups = bySegment(await queries.run(sql, params));
+        guard('the segments were not read');
+        return segments.map((segment) => decodeDetail(segment, groups.get(segment) ?? { columns: [], rows: [] }, mask.kind, delimiters));
       } catch (error) {
-        if (error instanceof QueryError && error.failure === 'data-refused') return { kind: 'unavailable', segment, reason: error.reason };
-        throw error;
+        if (!(error instanceof QueryError && error.failure === 'data-refused')) throw error;
+        return segments.map((segment) => ({ kind: 'unavailable', segment, reason: error.reason }));
       }
-    },
-  }),
+    };
+    return {
+      details,
+      detail: async (segment) => (await details([segment]))[0] ?? { kind: 'unavailable', segment, reason: `segment ${segment} was not read` },
+    };
+  },
 };

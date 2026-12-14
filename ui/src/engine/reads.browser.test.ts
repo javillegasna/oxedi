@@ -127,5 +127,6 @@ test.each(FILES)('%s decodes its first, middle and last segments with the values
     const structure = decoded.elements.map(({ position, name, components }) => ({ position, name, components: components.map((part) => ({ position: part.position, name: part.name })) }));
     expect([hidden.id, hidden.elements]).toEqual([decoded.id, structure]);
   }
+  expect(await shown.repository.segmentDetails(places)).toEqual(await Promise.all(places.map((segment) => shown.repository.segmentDetail(segment))));
   await file.close();
 });

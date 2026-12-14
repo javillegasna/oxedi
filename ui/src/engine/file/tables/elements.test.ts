@@ -20,12 +20,12 @@ const ROWS = shownRows(
   ['simple', 3n, null, 117n, 117n, null],
 );
 
-test('one statement and its bound values read a segment as a range of one, the key bound only under the mask', () => {
+test('one statement reads the window the segments asked span and keeps those segments, the key bound only under the mask', () => {
   const handle = handleOf('fixed-1.x12');
   const key = { sqlValue: () => 'ab' };
-  expect([detailStatement(handle, { kind: 'shown' }, 7), detailStatement(handle, { kind: 'masked', key }, 7)]).toEqual([
-    { sql: SHOWN_DETAIL_SQL, params: [handle, 7, 1] },
-    { sql: MASKED_DETAIL_SQL, params: [handle, 'ab', 7, 1] },
+  expect([detailStatement(handle, { kind: 'shown' }, [7]), detailStatement(handle, { kind: 'masked', key }, [40, 7, 12])]).toEqual([
+    { sql: SHOWN_DETAIL_SQL, params: [handle, 7, 1, '7'] },
+    { sql: MASKED_DETAIL_SQL, params: [handle, 'ab', 7, 34, '40,7,12'] },
   ]);
   expect(SHOWN_DETAIL_SQL).toContain("FROM read_835(?, table_name := 'elements', segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e\nJOIN temp.oxedi_segments s USING (segment)");
 });

@@ -6,6 +6,20 @@
   align-items: center;
   gap: 2px var(--ox-space-3);
 }
+.fault {
+  background: none;
+  color: inherit;
+  text-decoration: underline wavy var(--ox-alert-severity);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.fault:empty {
+  display: inline-block;
+  width: 0.6ch;
+  height: 1em;
+  vertical-align: text-bottom;
+  border-bottom: 2px solid var(--ox-alert-severity);
+}
 ox-alert[aria-current='true']::part(alert) {
   outline: 2px solid var(--ox-accent);
   outline-offset: -1px;

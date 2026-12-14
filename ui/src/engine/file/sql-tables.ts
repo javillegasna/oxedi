@@ -35,7 +35,7 @@ export class SqlFileTables implements FileTables {
     const elements = ELEMENTS.open({ handle, mask, queries: this.#queries, guard, delimiters });
     return {
       facts: { summary, segments: segments.count, diagnostics: diagnostics.count },
-      repository: { segments: segments.rows, loops: edges.loops, segmentDetail: elements.detail, diagnostics: diagnostics.rows },
+      repository: { segments: segments.rows, loops: edges.loops, segmentDetail: elements.detail, segmentDetails: elements.details, diagnostics: diagnostics.rows },
     };
   }
 

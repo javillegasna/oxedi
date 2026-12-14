@@ -175,6 +175,8 @@ export interface FileRepository {
   loops(): Promise<Fact<readonly LoopRow[]>>;
   /** Segment `segment` (0-based) decoded into its elements, or hidden or unavailable. */
   segmentDetail(segment: number): Promise<SegmentDetail>;
+  /** The details of `segments` (0-based) in the order asked, read together; none when none is asked. */
+  segmentDetails(segments: readonly number[]): Promise<readonly SegmentDetail[]>;
   /** Every diagnostic in the order reported, or unavailable with the engine's reason. */
   diagnostics(): Promise<Fact<readonly DiagnosticRow[]>>;
 }

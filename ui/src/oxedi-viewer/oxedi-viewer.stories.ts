@@ -90,7 +90,7 @@ function shown(viewer: OxediViewer): string {
 const showing = (viewer: OxediViewer, text: string): Promise<void> => waitFor(() => expect(shown(viewer)).toContain(text));
 
 // Each panel's viewer gets its own in-memory engine and opens `file`, without waiting for the load.
-async function openInEach(canvas: HTMLElement, memory: Memory, boot = READY, file = CANNED[memory].file): Promise<OxediViewer[]> {
+async function openInEach(canvas: HTMLElement, memory: Memory, boot = READY, file = CANNED[memory].file): Promise<[OxediViewer, ...OxediViewer[]]> {
   const all = await viewers(canvas);
   for (const each of all) {
     each.makePorts = new MemoryEngine(memory, boot).make;
@@ -251,7 +251,7 @@ export const TabsByMouseAndKeyboard: StoryObj = {
     await waitFor(() => expect(selectedTab(first)).toBe('Diagnostics'));
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(selectedTab(first)).toBe('Text'));
-    const panel = first.shadowRoot?.querySelector('ox-tab-panel[name="sql"]');
+    const panel = [...(first.shadowRoot?.querySelectorAll('ox-tab-panel') ?? [])].find((each) => each.getAttribute('name') === 'sql');
     await expect([panel?.hidden, panel?.textContent?.trim()]).toEqual([true, 'Queries over the file cannot be written here yet.']);
   },
 };

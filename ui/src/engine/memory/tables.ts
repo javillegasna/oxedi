@@ -75,6 +75,16 @@ function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask:
   return repository;
 }
 
+/** A file of `facts` whose every read finds nothing: no segment, loop, segment detail or diagnostic. */
+export const emptyFileOf = (facts: FileFacts): FileData => ({
+  kind: 'file',
+  facts,
+  segments: () => [],
+  loops: () => ({ kind: 'read', value: [] }),
+  details: (segment) => ({ kind: 'unavailable', segment, reason: `segment ${segment} is not in the file` }),
+  diagnostics: () => ({ kind: 'read', value: [] }),
+});
+
 /** A loaded file over `file`'s data under `mask`, for a view's tests and stories; it is always current. */
 export const loadedFileOf = (file: FileData, mask: MaskKind): LoadedFile =>
   Object.freeze({ facts: file.facts, mask, repository: repositoryOf(file, mask, () => true) });

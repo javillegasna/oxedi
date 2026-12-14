@@ -3,6 +3,7 @@ import { LARGE_FILE_BYTES, fileStateOf, transition } from './states.ts';
 import type { FileEvent, FilePhase, Load, Reading } from './states.ts';
 import { handleOf } from '../ports/files.ts';
 import { MaskKey } from './mask.ts';
+import { emptyFileOf, loadedFileOf } from '../memory/tables.ts';
 import type { Mask } from './mask.ts';
 import type { FileFacts, FileRepository, LoadedFile } from '../ports/repository.ts';
 
@@ -14,7 +15,7 @@ const MASKED: Mask = { kind: 'masked', key: KEY };
 const SHOWN: Mask = { kind: 'shown' };
 const [H1, H2] = [handleOf('fixed-1.x12'), handleOf('fixed-2.x12')];
 const FACTS = { segments: { kind: 'read', value: 63 }, diagnostics: { kind: 'read', value: 0 } } as FileFacts;
-const REPOSITORY: FileRepository = { segments: async () => [] };
+const REPOSITORY: FileRepository = loadedFileOf(emptyFileOf(FACTS), 'masked').repository;
 const LEASE = Symbol('load');
 const fileOf = (mask: Mask['kind']): LoadedFile => ({ facts: FACTS, mask, repository: REPOSITORY });
 const SMALL = new Blob(['ISA']);

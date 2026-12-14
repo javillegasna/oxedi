@@ -295,4 +295,8 @@ declare global {
   interface HTMLElementTagNameMap {
     'ox-overview-bar': OxOverviewBar;
   }
+  interface HTMLElementEventMap {
+    'oxedi-window-change': CustomEvent<OxWindowChangeDetail>;
+    'oxedi-segment-pick': CustomEvent<OxSegmentPickDetail>;
+  }
 }

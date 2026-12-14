@@ -23,7 +23,8 @@ ui-install: ui-bun-version ## install ui/ from its lockfile, running no package 
 ui-build: ui-bun-version ## build ui/dist/oxedi-viewer.js, its type declarations and manifest
 	cd ui && bun run build
 
-ui-test: ui-bun-version ## run the package's stories as browser tests in Chromium, and its unit tests
+ui-test: ui-bun-version ## type-check every TypeScript file of ui/, then run its stories in Chromium and its unit tests
+	cd ui && bun run typecheck
 	cd ui && bun run test --project storybook --project units
 
 # The engine's files are served under /engine/ by ui/engine-files.ts, the extension from build/.

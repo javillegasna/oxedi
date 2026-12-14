@@ -177,8 +177,7 @@ export const Form: StoryObj = {
     <ox-button>Help</ox-button>
   </form>`,
   play: async ({ canvasElement }) => {
-    const buttons = await Promise.all([0, 1, 2].map((at) => rendered(canvasElement, at)));
-    const [[submit, inner], [reset], [plain]] = buttons;
+    const [[submit, inner], [reset], [plain]] = await Promise.all([rendered(canvasElement, 0), rendered(canvasElement, 1), rendered(canvasElement, 2)]);
     const input = must(canvasElement.querySelector('input'), '<input>');
     let submits = 0;
     must(canvasElement.querySelector('form'), '<form>').addEventListener('submit', (event) => {

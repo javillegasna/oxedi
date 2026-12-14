@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { EngineState, FileFacts, FileState } from '../engine/index.ts';
+import { emptyFileOf, loadedFileOf } from '../engine/index.ts';
 import { MISSING_BASE, eventsOf, viewOf } from './view.ts';
 import type { Base, View } from './view.ts';
 
@@ -7,7 +8,7 @@ const URLS: Base = { kind: 'urls', urls: { worker: '/w.js', wasm: '/d.wasm', ext
 const REFUSED: Extract<Base, { kind: 'refused' }> = { kind: 'refused', message: 'engine-base "" is empty · write /engine/' };
 const FACTS = { segments: { kind: 'read', value: 63 } } as FileFacts;
 const named = { name: 'a.835', size: 1597, mask: 'masked' } as const;
-const LOADED = { facts: FACTS, mask: 'masked', repository: { segments: async () => [] } } as const;
+const LOADED = loadedFileOf(emptyFileOf(FACTS), 'masked');
 
 const ENGINE: Record<EngineState['kind'], EngineState> = {
   idle: { kind: 'idle' },

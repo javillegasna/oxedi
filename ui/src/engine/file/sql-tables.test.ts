@@ -123,11 +123,14 @@ test('the loops are read once from the edges and segments tables, and are unavai
 });
 
 test('a segment detail reads the elements of read_835 for that segment, with the handle and the segment bound', async () => {
-  const rows = { columns: ['kind', 'element', 'component', 'start', 'end', 'name', 'segment_start', 'raw'], rows: [['id', null, null, 0n, 3n, null, 0n, new TextEncoder().encode('ISA~')]] };
+  const rows = { columns: ['segment', 'kind', 'element', 'component', 'start', 'end', 'name', 'segment_start', 'raw'], rows: [[0n, 'id', null, null, 0n, 3n, null, 0n, new TextEncoder().encode('ISA~')]] };
   const { ran, tables } = engine({ [SHOWN_DETAIL_SQL]: rows });
   const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
   expect(await repository.segmentDetail(0)).toMatchObject({ kind: 'shown', segment: 0, id: { kind: 'named', id: 'ISA' }, line: 'ISA', elements: [] });
-  expect(ran.at(-1)).toEqual([SHOWN_DETAIL_SQL, [HANDLE, 0]]);
+  expect(ran.at(-1)).toEqual([SHOWN_DETAIL_SQL, [HANDLE, 0, 1, '0']]);
+  const details = await repository.segmentDetails([0, 2]);
+  expect([details.map(({ kind }) => kind), ran.at(-1)]).toEqual([['shown', 'unavailable'], [SHOWN_DETAIL_SQL, [HANDLE, 0, 3, '0,2']]]);
+  expect(await repository.segmentDetails([])).toEqual([]);
 });
 
 test('the diagnostics are read once from their built table, and are unavailable with the reason when it was refused', async () => {

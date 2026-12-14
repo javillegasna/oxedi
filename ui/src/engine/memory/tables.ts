@@ -36,7 +36,7 @@ type FileData = Extract<FixedFile, { readonly kind: 'file' }>;
 
 function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask: MaskKind, live: () => boolean): FileRepository {
   const guard = guardOf(live);
-  return {
+  const repository: FileRepository = {
     // The answer arrives a task later, as an engine's would, and is checked again when it does.
     segments: async (range) => {
       guard('the segments were not read');
@@ -52,14 +52,17 @@ function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask:
       guard('the loops were not read');
       return answer;
     },
-    segmentDetail: async (segment) => {
-      guard('the segment was not read');
-      const detail = details(segment);
+    segmentDetail: async (segment) => (await repository.segmentDetails([segment]))[0] ?? { kind: 'unavailable', segment, reason: `segment ${segment} was not read` },
+    segmentDetails: async (segments) => {
+      guard('the segments were not read');
+      const answers = segments.map((segment) => details(segment));
       await Promise.resolve();
-      guard('the segment was not read');
-      if (mask === 'shown' || detail.kind !== 'shown') return detail;
-      const elements = detail.elements.map(({ position, name, components }) => ({ position, name, components: components.map((part) => ({ position: part.position, name: part.name })) }));
-      return { kind: 'hidden', segment, id: detail.id, elements };
+      guard('the segments were not read');
+      return answers.map((detail): SegmentDetail => {
+        if (mask === 'shown' || detail.kind !== 'shown') return detail;
+        const elements = detail.elements.map(({ position, name, components }) => ({ position, name, components: components.map((part) => ({ position: part.position, name: part.name })) }));
+        return { kind: 'hidden', segment: detail.segment, id: detail.id, elements };
+      });
     },
     diagnostics: async () => {
       guard('the diagnostics were not read');
@@ -69,6 +72,7 @@ function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask:
       return answer;
     },
   };
+  return repository;
 }
 
 /** A loaded file over `file`'s data under `mask`, for a view's tests and stories; it is always current. */

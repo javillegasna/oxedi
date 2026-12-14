@@ -1,5 +1,5 @@
-// The `elements` read table: one segment's parts as the engine splits it, asked of read_835 at each
-// detail and never built into memory; the line is the segment's bytes cut at the engine's offsets.
+// The `elements` read table: one segment's parts as the engine splits it, asked of read_835 for that
+// segment alone at each detail and never built into memory; the line is the segment's bytes cut at the engine's offsets.
 import { QueryError } from '../../ports/queries.ts';
 import type { Rows, SqlValue } from '../../ports/queries.ts';
 import type { FileHandle } from '../../ports/files.ts';
@@ -14,15 +14,17 @@ const NAME = 'segment detail';
 const KINDS = ['id', 'simple', 'composite', 'component'] as const;
 type PartKind = (typeof KINDS)[number];
 
-// The one statement a detail reads, with its bound values: read_835 parses the file and its rows are
-// filtered to the segment. The id row first, then each element, a composite before its components.
-const FROM = (masking: string) => `FROM read_835(?, table_name := 'elements'${masking}) e JOIN ${tableOf(SEGMENTS.name)} s USING (segment)
-WHERE e.segment = ? ORDER BY e.element NULLS FIRST, e.component NULLS FIRST`;
+// The one statement a detail reads, with its bound values: read_835 builds the rows of that segment
+// alone. A JavaScript number binds as a DOUBLE, which the range refuses, so each is cast.
+const FROM = (masking: string) => `FROM read_835(?, table_name := 'elements'${masking}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
+JOIN ${tableOf(SEGMENTS.name)} s USING (segment) ORDER BY e.element NULLS FIRST, e.component NULLS FIRST`;
 export const SHOWN_DETAIL_SQL = `SELECT e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${FROM('')}`;
 export const MASKED_DETAIL_SQL = `SELECT e.kind, e.element, e.component, e.name, s.id ${FROM(', mask_key := ?')}`;
 
 export function detailStatement(handle: FileHandle, mask: Mask, segment: number): { readonly sql: string; readonly params: readonly SqlValue[] } {
-  return mask.kind === 'masked' ? { sql: MASKED_DETAIL_SQL, params: [handle, mask.key.sqlValue(), segment] } : { sql: SHOWN_DETAIL_SQL, params: [handle, segment] };
+  return mask.kind === 'masked'
+    ? { sql: MASKED_DETAIL_SQL, params: [handle, mask.key.sqlValue(), segment, 1] }
+    : { sql: SHOWN_DETAIL_SQL, params: [handle, segment, 1] };
 }
 
 /** One row of the statement, its kind checked and its positions read. */

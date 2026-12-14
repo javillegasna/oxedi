@@ -127,7 +127,7 @@ test('a segment detail reads the elements of read_835 for that segment, with the
   const { ran, tables } = engine({ [SHOWN_DETAIL_SQL]: rows });
   const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
   expect(await repository.segmentDetail(0)).toMatchObject({ kind: 'shown', segment: 0, id: { kind: 'named', id: 'ISA' }, line: 'ISA', elements: [] });
-  expect(ran.at(-1)).toEqual([SHOWN_DETAIL_SQL, [HANDLE, 0]]);
+  expect(ran.at(-1)).toEqual([SHOWN_DETAIL_SQL, [HANDLE, 0, 1]]);
 });
 
 test('the diagnostics are read once from their built table, and are unavailable with the reason when it was refused', async () => {

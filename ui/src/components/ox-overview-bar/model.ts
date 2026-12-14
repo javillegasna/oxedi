@@ -35,6 +35,12 @@ export interface OverviewWindow {
   readonly count: number;
 }
 
+/** A segment the bar points at: none, or one (0-based). */
+export type OverviewPoint = { readonly kind: 'none' } | { readonly kind: 'segment'; readonly segment: number };
+
+/** A stretch the bar brackets: none, or segments `first` to `last` (0-based, both included). */
+export type OverviewRange = { readonly kind: 'none' } | { readonly kind: 'range'; readonly first: number; readonly last: number };
+
 /** A row ready to draw: its spans, and the prefix sum of its covered segments (`total + 1` long). */
 export interface PreparedRow {
   readonly row: OverviewRow;

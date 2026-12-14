@@ -1,0 +1,39 @@
+/* The design's bar: a fixed 124 px band, the rows' legend at the left and the strip filling the rest. */
+:host {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  height: 124px;
+  border-bottom: 1px solid var(--ox-line);
+  background: var(--ox-surface-1);
+  font-family: var(--ox-font-sans);
+  font-size: var(--ox-text-sm);
+}
+[part='legend'] {
+  display: grid;
+  align-content: center;
+  margin: 0;
+  padding: 0 var(--ox-space-2) 0 var(--ox-space-4);
+  border-right: 1px solid var(--ox-line);
+  background: var(--ox-surface);
+  list-style: none;
+}
+[part='legend'] li {
+  display: flex;
+  align-items: center;
+  gap: var(--ox-space-2);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ox-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[part='strip'] {
+  position: relative;
+  min-width: 0;
+  padding: 0 var(--ox-space-3) 0 var(--ox-space-2);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 124px;
+}

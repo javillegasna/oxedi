@@ -12,3 +12,4 @@ export * from './components/ox-path-bar/ox-path-bar.ts';
 export * from './components/ox-segment-ruler/ox-segment-ruler.ts';
 export * from './components/ox-choice-group/ox-choice-group.ts';
 export * from './components/ox-overview-bar/ox-overview-bar.ts';
+export * from './components/ox-data-grid/ox-data-grid.ts';

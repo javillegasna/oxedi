@@ -95,6 +95,22 @@ export const SelectedFromOutside: StoryObj = {
   },
 };
 
+// A list selected while hidden scrolls the row into view, and takes the focus asked, once it is shown.
+export const SelectedWhileHidden: StoryObj = {
+  render: () => list(30_000),
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-virtual-list');
+    host.hidden = true;
+    await waitFor(() => expect(part(host, 'viewport', HTMLElement).clientHeight).toBe(0));
+    host.selected = { kind: 'row', index: 20_000 };
+    host.focusRow(20_000);
+    await host.updateComplete;
+    host.hidden = false;
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-index')).toBe('20000'));
+    await expect(rows(host).find((each) => each.getAttribute('aria-selected') === 'true')?.getAttribute('data-index')).toBe('20000');
+  },
+};
+
 // A list without a label names nothing to a screen reader: the component says so once.
 export const MissingLabel: StoryObj = {
   render: () => html``,

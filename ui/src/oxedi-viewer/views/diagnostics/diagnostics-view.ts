@@ -7,7 +7,8 @@ import '../../../components/ox-choice-group/ox-choice-group.ts';
 import type { DiagnosticRow, SegmentDetail } from '../../../engine/index.ts';
 import { NO_FILE, counted, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
-import { NOTHING, selectEvent } from '../../selection.ts';
+import { LOOPS_ID, showEvent } from '../../navigation.ts';
+import { NOTHING } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from '../../segment-pages/page-cache.ts';
 import { PageCacheController } from '../../segment-pages/page-cache-controller.ts';
@@ -16,6 +17,9 @@ import type { CardLine } from './diagnostic-card.ts';
 import { ALL, choicesOf, countsOf, filterOf, passes, valueOf } from './filter.ts';
 import type { Counts, Filter } from './filter.ts';
 import styles from './diagnostics-view.css?inline';
+
+// What the person does to move the view themselves, which ends an owed reveal.
+const MOVES = ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const;
 
 /** The most cards drawn at once: each is a full alert, and a file broken in thousands of places must not stall the page. */
 export const MAX_CARDS = 200;
@@ -39,7 +43,7 @@ function names(selection: Selection, { place }: DiagnosticRow): boolean {
 /**
  * The Diagnostics view of a loaded file: its diagnostics as cards, filtered by SNIP level.
  *
- * @fires oxedi-select - The user selected a diagnostic's place; `detail.selection` names it.
+ * @fires oxedi-show - The user asked to show a diagnostic's place in the Loops view; `detail` names the view and the place.
  */
 export class OxediDiagnosticsView extends LitElement {
   static override properties = { file: { attribute: false }, selection: { attribute: false }, diagnostics: { state: true }, decoded: { state: true } };
@@ -52,6 +56,14 @@ export class OxediDiagnosticsView extends LitElement {
   // The drawn cards' segments decoded, by segment; empty until their one read lands, and while masked.
   private declare decoded: ReadonlyMap<number, Decoded>;
   readonly #pages = new PageCacheController(this);
+  // A selection's card is owed a reveal until the person moves the view themselves: the cards are
+  // elements that lay out after this one, and the view may be hidden, so each resize of the cards'
+  // list (drawn, laid out, shown) reveals the card again while it is owed.
+  #owed = false;
+  readonly #resizes = new ResizeObserver(() => this.#reveal());
+  readonly #moved = (): void => {
+    this.#owed = false;
+  };
 
   constructor() {
     super();
@@ -59,6 +71,29 @@ export class OxediDiagnosticsView extends LitElement {
     this.selection = NOTHING;
     this.diagnostics = { kind: 'loading' };
     this.decoded = new Map();
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    for (const type of MOVES) this.addEventListener(type, this.#moved, { passive: true });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#resizes.disconnect();
+    for (const type of MOVES) this.removeEventListener(type, this.#moved);
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    const list = this.shadowRoot?.querySelector('.cards');
+    if (list instanceof Element) this.#resizes.observe(list);
+    if (changed.has('selection')) this.#owed = this.selection.kind !== 'none';
+    if (changed.has('selection') || changed.has('diagnostics')) this.#reveal();
+  }
+
+  // The card the selection names, among at most MAX_CARDS drawn, is scrolled into view.
+  #reveal(): void {
+    if (this.#owed && this.checkVisibility()) this.shadowRoot?.querySelector('ox-alert[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
   }
 
   // Untyped keys: `diagnostics` is private; a change of it asks for the lines of the cards drawn.
@@ -132,7 +167,7 @@ export class OxediDiagnosticsView extends LitElement {
       </div>
       <ul class="cards">
         ${shown.slice(0, MAX_CARDS).map(
-          (row) => html`<li>${diagnosticCard({ row, line: lineOf(row), selected: names(this.selection, row), onSelect: (selection) => this.dispatchEvent(selectEvent(selection)) })}</li>`,
+          (row) => html`<li>${diagnosticCard({ row, line: lineOf(row), selected: names(this.selection, row), onShow: (selection) => this.dispatchEvent(showEvent(LOOPS_ID, selection)) })}</li>`,
         )}
       </ul>
       ${more > 0 ? html`<p class="note">${more} more diagnostics are not drawn: the view draws the first ${MAX_CARDS}.</p>` : nothing}`;
@@ -152,7 +187,7 @@ export const DIAGNOSTICS_VIEW: ViewRow = {
   id: 'diagnostics',
   label: 'Diagnostics',
   count: (facts) => counted(facts.diagnostics, 'diagnostics'),
-  render: (file, selection) => html`<oxedi-diagnostics-view .file=${file} .selection=${selection}></oxedi-diagnostics-view>`,
+  render: ({ file, selection }) => html`<oxedi-diagnostics-view .file=${file} .selection=${selection}></oxedi-diagnostics-view>`,
 };
 
 declare global {

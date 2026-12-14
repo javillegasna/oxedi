@@ -16,6 +16,8 @@ import { intakeCard, intakeStyles, problem, waiting } from './components/intake/
 import { question, questionStyles } from './components/question/question.ts';
 import { SAMPLE_NAME, sampleFile } from './sample.ts';
 import { ViewMemory } from './frame-data.ts';
+import { NOT_ARRIVED } from './navigation.ts';
+import type { Arrival, ShowDetail } from './navigation.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
@@ -74,6 +76,9 @@ export class OxediViewer extends LitElement {
   #veil: 'hidden' | 'shown' = 'hidden';
   #selection: Selection = NOTHING;
   #memory = new ViewMemory();
+  // The view a show intent opened last; each intent takes the next turn, so it is a new arrival.
+  #arrival: { readonly view: string; readonly arrival: Arrival } = { view: FIRST_VIEW, arrival: NOT_ARRIVED };
+  #turn = 0;
   #tearing: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -156,10 +161,12 @@ export class OxediViewer extends LitElement {
           tab: this.#tab,
           selection: this.#selection,
           memory: this.#memory,
+          arrival: this.#arrival,
           onMask: this.#setMask,
           onClose: () => void this.close(),
           onTab: (name) => this.#chooseTab(name),
           onSelect: (selection) => this.#select({ kind: 'select', selection }),
+          onShow: (show) => this.#show(show),
         });
       case 'failed':
         return html`${problem(FAILED[view.where], view.message)}${this.#intake()}`;
@@ -196,6 +203,7 @@ export class OxediViewer extends LitElement {
   // A closed or newly opened file clears the selection.
   #fileClosed(): void {
     this.#memory = new ViewMemory();
+    this.#arrival = { view: FIRST_VIEW, arrival: NOT_ARRIVED };
     this.#select({ kind: 'file-closed' });
   }
 
@@ -208,6 +216,15 @@ export class OxediViewer extends LitElement {
   #select(event: SelectionEvent): void {
     this.#selection = transition(this.#selection, event);
     this.requestUpdate();
+  }
+
+  // A view named by no row of the views table changes nothing.
+  #show({ view, selection }: ShowDetail): void {
+    if (viewIdOf(view, '') !== view) return;
+    this.#tab = view;
+    this.#turn += 1;
+    this.#arrival = { view, arrival: { kind: 'arrived', turn: this.#turn } };
+    this.#select({ kind: 'select', selection });
   }
 
   #chooseTab(name: string): void {

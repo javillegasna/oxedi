@@ -7,6 +7,8 @@ import type { ListSelection } from '../../../components/ox-virtual-list/ox-virtu
 import type { SegmentId } from '../../../engine/index.ts';
 import { NO_COUNT, NO_FILE, byFact, isLoaded } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
+import { NOT_ARRIVED, TEXT_ID } from '../../navigation.ts';
+import type { Arrival } from '../../navigation.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from '../../segment-pages/page-cache.ts';
@@ -53,22 +55,30 @@ const selectedOf = (selection: Selection): ListSelection =>
  * @csspart text-view - The list of the file's segments.
  */
 export class OxediTextView extends LitElement {
-  static override properties = { file: { attribute: false }, selection: { attribute: false } };
+  static override properties = { file: { attribute: false }, selection: { attribute: false }, arrival: { attribute: false } };
 
   static override styles = unsafeCSS(styles);
 
   declare file: ViewedFile;
   declare selection: Selection;
+  /** Set when a show intent opened this view: the focus then moves to the selected line. */
+  declare arrival: Arrival;
   readonly #pages = new PageCacheController(this);
 
   constructor() {
     super();
     this.file = NO_FILE;
     this.selection = NOTHING;
+    this.arrival = NOT_ARRIVED;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('file')) this.#pages.fileChanged(this.file);
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (!changed.has('arrival') || this.arrival.kind === 'none' || this.selection.kind === 'none') return;
+    this.shadowRoot?.querySelector('ox-virtual-list')?.focusRow(this.selection.segment);
   }
 
   override render(): TemplateResult | typeof nothing {
@@ -96,10 +106,10 @@ export class OxediTextView extends LitElement {
 
 /** The Text view's row in the views table. */
 export const TEXT_VIEW: ViewRow = {
-  id: 'text',
+  id: TEXT_ID,
   label: 'Text',
   count: () => NO_COUNT,
-  render: (file, selection) => html`<oxedi-text-view .file=${file} .selection=${selection}></oxedi-text-view>`,
+  render: ({ file, selection, arrival }) => html`<oxedi-text-view .file=${file} .selection=${selection} .arrival=${arrival}></oxedi-text-view>`,
 };
 
 if (!customElements.get('oxedi-text-view')) {

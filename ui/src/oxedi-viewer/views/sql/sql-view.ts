@@ -6,7 +6,7 @@ import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-data-grid/ox-data-grid.ts';
 import '../../../components/ox-sql-editor/ox-sql-editor.ts';
 import type { QueryAnswer, RunningQuery, Schema } from '../../../engine/index.ts';
-import { NO_COUNT, NO_FILE, isLoaded } from '../../frame-data.ts';
+import { NO_COUNT, NO_FILE, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { EXAMPLES } from './examples.ts';
 import { csvOf, gridColumnOf, refusalsOf, rowsLine, textAt } from './result.ts';
@@ -102,7 +102,7 @@ export class OxediSqlView extends LitElement {
       case 'running':
         return html`<p class="note" role="status">Running the statement…</p>`;
       case 'failed':
-        return html`<p class="note" role="alert">The statement did not run: ${run.reason}</p>`;
+        return readFailed(`The statement did not run: ${run.reason}`);
       case 'answered':
         return this.#answer(run.answer, run.milliseconds);
     }

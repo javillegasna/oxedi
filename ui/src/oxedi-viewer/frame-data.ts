@@ -101,3 +101,22 @@ export function statusOf({ summary, diagnostics }: FileFacts, mask: MaskKind, se
     { text: selectionText(selection), title: 'The selected place in the file' },
   ];
 }
+
+/**
+ * The event a failed read's button closes the file with. It crosses the view's shadow root, and the
+ * frame stops it and closes the file as its title bar's Close does, so it never leaves the viewer.
+ */
+export const closeFileEvent = (): Event => new Event('oxedi-close-file', { bubbles: true, composed: true });
+
+/** A read that failed: what was not read with the reason, and a button that closes the file, back to the intake. */
+export const readFailed = (sentence: string): TemplateResult =>
+  html`<div class="read-failed" role="alert">
+    <p class="note">${sentence}</p>
+    <ox-button size="sm" @click=${(event: Event) => event.target?.dispatchEvent(closeFileEvent())}>Close the file</ox-button>
+  </div>`;
+
+declare global {
+  interface HTMLElementEventMap {
+    'oxedi-close-file': Event;
+  }
+}

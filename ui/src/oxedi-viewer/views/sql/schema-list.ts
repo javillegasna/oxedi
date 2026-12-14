@@ -3,6 +3,7 @@
 import { html } from 'lit';
 import type { TemplateResult } from 'lit';
 import type { Schema } from '../../../engine/index.ts';
+import { readFailed } from '../../frame-data.ts';
 
 /** The tables as the view holds them: being built, read, or failed with the reason. */
 export type Tables = { readonly kind: 'loading' } | { readonly kind: 'read'; readonly schema: Schema } | { readonly kind: 'failed'; readonly reason: string };
@@ -15,7 +16,7 @@ export function schemaList(tables: Tables): TemplateResult {
     case 'loading':
       return html`<p class="note" role="status">Building the file's tables…</p>`;
     case 'failed':
-      return html`<p class="note" role="alert">The tables were not built: ${tables.reason}</p>`;
+      return readFailed(`The tables were not built: ${tables.reason}`);
     case 'read':
       return html`<ul class="tables">
           ${tables.schema.tables.map(

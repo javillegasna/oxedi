@@ -47,9 +47,13 @@ function panel(view: ViewRow, { file, selection }: Frame): TemplateResult {
 }
 
 export function frame(given: Frame): TemplateResult {
-  const { file, tab, selection, mask, onTab, onSelect } = given;
+  const { file, tab, selection, mask, onTab, onSelect, onClose } = given;
   const { facts } = file;
-  return html`<div part="frame" @oxedi-select=${(event: CustomEvent<{ readonly selection: Selection }>) => onSelect(event.detail.selection)}>
+  const closed = (event: Event): void => {
+    event.stopPropagation();
+    onClose();
+  };
+  return html`<div part="frame" @oxedi-select=${(event: CustomEvent<{ readonly selection: Selection }>) => onSelect(event.detail.selection)} @oxedi-close-file=${closed}>
     ${titleBar(given)}
     <oxedi-file-overview .file=${file} .selection=${selection}></oxedi-file-overview>
     <ox-tabs selected=${tab} @oxedi-tab-change=${(event: CustomEvent<{ readonly tab: string }>) => onTab(event.detail.tab)}>

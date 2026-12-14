@@ -46,6 +46,17 @@ const CANNED = {
   'not X12': { name: 'notes.txt', file: new Blob(['hello, this is not an X12 file']), built: { kind: 'refused', reason: refused(NOT_X12) } },
   'thirty thousand': { name: 'thirty-thousand.txt', file: new Blob([new Uint8Array(300_000)]), built: THIRTY_THOUSAND },
   slow: { name: 'balanced_5010_sample.txt', file: new Blob([new Uint8Array(1597)]), built: { kind: 'never' } },
+  // A file whose loops table a statement dropped: its read fails as the engine says.
+  broken: {
+    name: 'balanced_5010_sample.txt',
+    file: new Blob([new Uint8Array(1597)]),
+    built: {
+      ...AN_835_FILE,
+      loops: () => {
+        throw new Error('Catalog Error: Table with name oxedi_edges does not exist!');
+      },
+    },
+  },
 } satisfies Record<string, Canned>;
 type Memory = keyof typeof CANNED;
 const AN_835 = CANNED['an 835'];
@@ -233,6 +244,26 @@ export const MaskAndClose: StoryObj = {
     await expect(seen.loaded).toHaveLength(2);
     await userEvent.click(first.shadowRoot?.querySelector('ox-button') ?? first);
     await showing(first, 'Choose a file Try the sample');
+  },
+};
+
+// A view whose read failed says so with a button that closes the file, back to the intake; the event stays inside the viewer.
+export const ClosedAfterAFailedRead: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await openInEach(canvasElement, 'broken');
+    const leaked: Event[] = [];
+    const leak = (event: Event): number => leaked.push(event);
+    document.addEventListener('oxedi-close-file', leak);
+    try {
+      const loops = () => first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot;
+      await waitFor(() => expect(loops()?.querySelector('.read-failed')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('The loops of the file were not read: Catalog Error: Table with name oxedi_edges does not exist! Close the file'));
+      await userEvent.click(loops()?.querySelector('.read-failed ox-button') ?? first);
+      await showing(first, 'Choose a file Try the sample');
+      await expect(leaked).toEqual([]);
+    } finally {
+      document.removeEventListener('oxedi-close-file', leak);
+    }
   },
 };
 

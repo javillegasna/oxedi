@@ -2,9 +2,10 @@
 // level, read once per file object; at most MAX_CARDS cards are drawn.
 import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
+import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-choice-group/ox-choice-group.ts';
 import type { DiagnosticRow, SegmentDetail } from '../../../engine/index.ts';
-import { NO_FILE, counted, isLoaded } from '../../frame-data.ts';
+import { NO_FILE, counted, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
@@ -74,7 +75,7 @@ export class OxediDiagnosticsView extends LitElement {
       case 'unavailable':
         return html`<p class="note">The engine does not give the diagnostics of this file: ${diagnostics.reason}</p>`;
       case 'failed':
-        return html`<p class="note">The diagnostics of the file were not read: ${diagnostics.reason}</p>`;
+        return readFailed(`The diagnostics of the file were not read: ${diagnostics.reason}`);
       case 'loaded':
         return this.#loaded(diagnostics.rows, diagnostics.counts, diagnostics.filter);
     }

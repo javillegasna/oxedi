@@ -1,9 +1,10 @@
 import unittest
 
 from errors import SandboxError
-from settings import GB, Daemon, Limits, Tools, command, limits
+from settings import GB, Daemon, DaemonId, Limits, Tools, command, limits
 
-DAEMON = Daemon(cpus=16, memory_bytes=20 * GB)
+IDENTITY = DaemonId(id="daemon-a", host="")
+DAEMON = Daemon(cpus=16, memory_bytes=20 * GB, identity=IDENTITY)
 
 
 class LimitsTest(unittest.TestCase):
@@ -26,8 +27,14 @@ class LimitsTest(unittest.TestCase):
             limits({"SANDBOX_MEMORY": "21"}, DAEMON)
 
     def test_a_small_daemon_still_gets_one_cpu_and_one_gb(self):
-        self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB)).cpus, 1)
-        self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB)).memory_gb, 1)
+        self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB, identity=IDENTITY)).cpus, 1)
+        self.assertEqual(limits({}, Daemon(cpus=1, memory_bytes=GB, identity=IDENTITY)).memory_gb, 1)
+
+
+class DaemonIdTest(unittest.TestCase):
+    def test_a_daemon_is_said_with_its_id_and_how_docker_host_reached_it(self):
+        self.assertEqual(IDENTITY.said(), "daemon-a (DOCKER_HOST unset)")
+        self.assertEqual(DaemonId(id="b", host="unix:///s").said(), "b (DOCKER_HOST=unix:///s)")
 
 
 class InputsTest(unittest.TestCase):

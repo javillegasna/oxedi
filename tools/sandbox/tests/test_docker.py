@@ -5,7 +5,7 @@ from unittest import mock
 import docker
 from docker import Container, Mount
 from errors import SandboxError
-from settings import Daemon, Limits
+from settings import Daemon, DaemonId, Limits
 from tests.fake import FakeDockerTest
 
 LIMITS = Limits(cpus=2, memory_gb=3, timeout_s=5, prune_days=7)
@@ -18,8 +18,10 @@ def container(network: bool) -> Container:
 
 
 class DockerTest(FakeDockerTest):
-    def test_the_daemon_size_comes_from_docker_info(self):
-        self.assertEqual(docker.daemon(), Daemon(cpus=4, memory_bytes=10_000_000_000))
+    def test_the_daemon_size_and_identity_come_from_docker_info_and_docker_host(self):
+        os.environ["DOCKER_HOST"] = "unix:///run/user/1000/docker.sock"
+        identity = DaemonId(id="daemon-a", host="unix:///run/user/1000/docker.sock")
+        self.assertEqual(docker.daemon(), Daemon(cpus=4, memory_bytes=10_000_000_000, identity=identity))
 
     def test_the_run_is_hardened_and_has_no_network(self):
         self.assertEqual(docker.run(container(network=False)), 0)

@@ -3,6 +3,7 @@ import os
 from contextlib import redirect_stderr, redirect_stdout
 
 import sandbox
+from settings import DaemonId
 from tests.fake import FakeDockerTest
 from tests.test_checkout import repo
 
@@ -16,12 +17,17 @@ class SandboxTest(FakeDockerTest):
     def run_main(self, *args: str) -> int:
         return sandbox.main(["run", "--root", str(self.checkout), *args])
 
-    def reported(self) -> tuple[int, str]:
-        """Runs `make gates` with a ready shell environment; the status and what the run said."""
-        os.environ["SANDBOX_CMD"] = "make gates"
+    def ready_env(self, first_line: str = sandbox.recorded(DaemonId(id="daemon-a", host=""))):
+        """The default shell's environment file, as the fake daemon would have built it."""
         envs = self.temp / "cache" / "oxedi-sandbox" / "shared" / "env"
         envs.mkdir(parents=True, exist_ok=True)
-        (envs / f"default-{sandbox.flake_key(self.checkout)}.sh").write_text("")
+        path = envs / f"default-{sandbox.flake_key(self.checkout)}.sh"
+        path.write_text(first_line)
+        return path
+
+    def reported(self) -> tuple[int, str]:
+        """Runs `make gates`; the status and what the run said."""
+        os.environ["SANDBOX_CMD"] = "make gates"
         said = io.StringIO()
         with redirect_stderr(said):
             status = self.run_main()
@@ -31,6 +37,7 @@ class SandboxTest(FakeDockerTest):
         return sandbox.Store.at(sandbox.store_root(os.environ)).checkout(self.checkout.resolve())
 
     def test_a_run_that_wrote_no_record_says_nothing_came_back(self):
+        self.ready_env()
         os.environ["FAKE_DOCKER_STATUS"] = "124"
         status, said = self.reported()
         self.assertEqual(status, 124)
@@ -39,6 +46,7 @@ class SandboxTest(FakeDockerTest):
 
     def test_each_patch_is_kept_under_its_own_name_and_named_by_the_next_run(self):
         os.environ["FAKE_DOCKER_PATCH"] = "diff --git a/x b/x\n"
+        self.ready_env()
         first = self.reported()[1]
         second = self.reported()[1]
         patches = self.own().patches()
@@ -54,14 +62,32 @@ class SandboxTest(FakeDockerTest):
 
     def test_a_run_fetches_then_runs_and_lists_the_files_it_copies(self):
         os.environ["SANDBOX_CMD"] = "make gates"
-        env_file = self.temp / "cache" / "oxedi-sandbox" / "shared" / "env"
-        env_file.mkdir(parents=True)
-        (env_file / f"default-{sandbox.flake_key(self.checkout)}.sh").write_text("")
+        self.ready_env()
         self.assertEqual(self.run_main(), 0)
         commands = [call[-1] for call in self.calls() if call[0] == "run"]
         self.assertEqual(commands, ["default", "/sandbox/inside.sh"])
         own = sandbox.Store.at(sandbox.store_root(os.environ)).checkout(self.checkout.resolve())
         self.assertIn(b"tracked", own.files.read_bytes().split(b"\0"))
+
+    def test_a_failed_fetch_says_the_causes_of_the_command_that_failed(self):
+        self.ready_env()
+        os.environ.update(FAKE_FETCH_STEP="bun", FAKE_FETCH_STATUS="1")
+        status, said = self.reported()
+        self.assertEqual(status, 1)
+        self.assertIn("the fetch exited 1: bun install --frozen-lockfile failed", said)
+        self.assertNotIn("inside.sh", str(self.calls()))
+
+    def test_an_environment_another_daemon_built_stops_the_run_before_the_fetch(self):
+        path = self.ready_env(sandbox.recorded(DaemonId(id="daemon-b", host="unix:///var/run/docker.sock")))
+        os.environ["FAKE_DOCKER_ID"] = "daemon-a"
+        os.environ.pop("DOCKER_HOST", None)
+        status, said = self.reported()
+        self.assertEqual(status, 2)
+        self.assertIn("built under the Docker daemon daemon-b (DOCKER_HOST=unix:///var/run/docker.sock), whose Nix "
+                      "volume holds its tools, not under this one, daemon-a (DOCKER_HOST unset)", said)
+        self.assertIn(f"run under the daemon that built it, with DOCKER_HOST=unix:///var/run/docker.sock, or delete "
+                      f"{path} so that this daemon builds its own", said)
+        self.assertEqual([call[0] for call in self.calls()], ["info"])
 
     def test_an_unknown_shell_is_refused(self):
         os.environ["SANDBOX_CMD"] = "true"

@@ -4,7 +4,7 @@
       shared/cargo, shared/uv, shared/bun   download caches every checkout shares
       shared/env/<tools>-<key>.sh           a dev shell's environment, keyed by the flake's files
       checkouts/<name>-<hash>/              one checkout: its worktree path, lock, file list, patch,
-                                            and target, venvs, node_modules and build kept between runs
+                                            the fetch's current command, and target, venvs, node_modules and build kept between runs
       prs/<number>/                         the clone `make sandbox-pr` tests
 """
 
@@ -27,7 +27,8 @@ def store_root(env: Mapping[str, str]) -> Path:
 class CheckoutStore:
     """The storage of one checkout. `record` holds the checkout's path, and its age is the
     checkout's last run; `files` lists the files a run copies, NUL-separated; `patch` is where the
-    run writes its changes, which the host then keeps under a name of its own (`kept_patch`)."""
+    run writes its changes, which the host then keeps under a name of its own (`kept_patch`); `fetch`
+holds the name of the fetch's current command (`fetch_step`)."""
 
     root: Path
     record: Path
@@ -35,11 +36,17 @@ class CheckoutStore:
     files: Path
     out: Path
     patch: Path
+    fetch: Path
 
     @staticmethod
     def at(root: Path) -> "CheckoutStore":
         return CheckoutStore(root, root / "worktree", root / "lock", root / "files", root / "out",
-                             root / "out" / "change.patch")
+                             root / "out" / "change.patch", root / "fetch")
+
+    @property
+    def fetch_step(self) -> Path:
+        """Where the fetch writes the name of the command it is running."""
+        return self.fetch / "step"
 
     def kept_patch(self, stamp: str) -> Path:
         return self.out / f"change-{stamp}.patch"
@@ -53,7 +60,7 @@ class CheckoutStore:
         return self.root / name
 
     def prepare(self, checkout: Path, kept: tuple[str, ...]) -> None:
-        for directory in (self.out, *(self.kept(name) for name in kept)):
+        for directory in (self.out, self.fetch, *(self.kept(name) for name in kept)):
             directory.mkdir(parents=True, exist_ok=True)
         self.record.write_text(str(checkout))
 

@@ -1,10 +1,10 @@
 """Where everything sits inside the containers of the two phases.
 
 Both see the checkout read-only at /src, the dev shell's environment at /sandbox/env.sh and the
-directories kept between runs at their places (`KEPT`). The fetch has the network, the shared
-download caches writable and runs fetch.sh; the run has no network, the cargo registry read-only
-and runs inside.sh, which copies the listed files to /work, runs the command there and writes what
-changed to /out/change.patch.
+directories kept between runs at their places (`KEPT`). The fetch has the network and the shared
+download caches writable, and runs fetch.sh, which names each command it runs in /sandbox/fetch/step;
+the run has no network, the cargo registry read-only and runs inside.sh, which copies the listed
+files to /work, runs the command there and writes what changed to /out/change.patch.
 """
 
 from dataclasses import dataclass
@@ -64,7 +64,8 @@ def fetch(request: Request, store: Store, env_file: Path, limits: Limits) -> Con
     return Container(
         name=f"oxedi-sandbox-fetch-{container_key(own)}",
         command=("bash", "/sandbox/fetch.sh", request.tools.value),
-        mounts=(*common(request, env_file, "fetch.sh"), *caches, *kept_mounts(own, request.tools)),
+        mounts=(*common(request, env_file, "fetch.sh"), *caches, Mount(own.fetch, "/sandbox/fetch", True),
+                *kept_mounts(own, request.tools)),
         env=(("HOME", HOME), ("CARGO_HOME", CARGO_HOME), ("UV_CACHE_DIR", "/sandbox/uv"), ("UV_LINK_MODE", "copy"),
              ("UV_NO_CONFIG", "1"), ("BUN_INSTALL_CACHE_DIR", "/sandbox/bun")),
         network=True,

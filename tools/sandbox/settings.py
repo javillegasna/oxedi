@@ -26,11 +26,27 @@ class Tools(Enum):
 
 
 @dataclass(frozen=True)
+class DaemonId:
+    """Which Docker daemon answers: its engine ID, and the DOCKER_HOST that reached it."""
+
+    id: str
+    host: str
+
+    def reached(self) -> str:
+        """How the caller reached it, as the variable is set: `DOCKER_HOST=...`, or unset."""
+        return "DOCKER_HOST unset" if self.host == "" else f"DOCKER_HOST={self.host}"
+
+    def said(self) -> str:
+        return f"{self.id} ({self.reached()})"
+
+
+@dataclass(frozen=True)
 class Daemon:
-    """What the Docker daemon offers."""
+    """What the Docker daemon offers, and which one it is."""
 
     cpus: int
     memory_bytes: int
+    identity: DaemonId
 
 
 @dataclass(frozen=True)

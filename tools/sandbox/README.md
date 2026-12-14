@@ -25,7 +25,10 @@ gets the same shell with `nix develop`.
 
 Nix runs only in the `nixos/nix` image, with its store in the Docker volume `oxedi-sandbox-nix`.
 It writes the shell's environment (`nix print-dev-env`) to the storage, once per content of
-`flake.nix`, `flake.lock` and `rust-toolchain.toml`. Both phases run in a plain Ubuntu image with
+`flake.nix`, `flake.lock` and `rust-toolchain.toml`. The environment is shared by every daemon but
+its tools are in one daemon's volume, so its first line records the daemon that built it, and a run
+under another daemon stops before the fetch, naming both: run under the daemon that built it, or
+delete the file so that this daemon builds its own. Both phases run in a plain Ubuntu image with
 that volume read-only at `/nix` and the environment sourced. Both images are pinned by digest in
 `docker.py`.
 
@@ -38,6 +41,7 @@ that volume read-only at `/nix` and the environment sourced. Both images are pin
 2. **Fetch**, with the network and the checkout read-only at `/src`, running no code of the
    checkout (`fetch.sh`): `cargo fetch --locked`, the venvs from wheels only with uv, and for
    `TOOLS=viewer` the docs venv and `ui/` with `bun install --frozen-lockfile --ignore-scripts`.
+   It names each command before running it, so a failure says that command's causes.
 3. **Run**, with `--network none`, the host's uid, no capabilities, no new privileges, a read-only
    root, tmpfs `/tmp` and `/work`, and limits on processes, memory and CPUs (`inside.sh`): it copies
    the tracked files (those of checked-out submodules included) and untracked non-ignored files
@@ -81,5 +85,6 @@ are this checkout's, never the pull request's.
 `sandbox.py` is the entry point and the flow; `settings.py` reads what the run is asked for and
 its limits; `store.py` knows the storage's paths; `prune.py` removes storage; `lock.py` holds one
 run per checkout; `checkout.py` asks the host's git for the files and makes the clone; `plan.py`
-places everything in the containers; `docker.py` is the only module that calls Docker; `errors.py`
-holds the one error. `tests/run.sh` runs their tests with a fake `docker`.
+places everything in the containers; `docker.py` is the only module that calls Docker; `shellenv.py`
+checks which daemon built a shell's environment; `failure.py` holds what a failed fetch command
+means; `errors.py` holds the one error. `tests/run.sh` runs their tests with a fake `docker`.

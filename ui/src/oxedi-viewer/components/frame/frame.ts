@@ -10,6 +10,7 @@ import type { TabCount, ViewRow } from '../../frame-data.ts';
 import type { Selection } from '../../selection.ts';
 import { sidePanel, sidePanelStyles } from '../side-panel/side-panel.ts';
 import { statusBar, statusBarStyles } from '../status-bar/status-bar.ts';
+import '../../overview/file-overview.ts';
 import { VIEWS } from '../../views/index.ts';
 import { titleBar, titleBarStyles } from '../title-bar/title-bar.ts';
 import type { TitleBar } from '../title-bar/title-bar.ts';
@@ -50,6 +51,7 @@ export function frame(given: Frame): TemplateResult {
   const { facts } = file;
   return html`<div part="frame" @oxedi-select=${(event: CustomEvent<{ readonly selection: Selection }>) => onSelect(event.detail.selection)}>
     ${titleBar(given)}
+    <oxedi-file-overview .file=${file} .selection=${selection}></oxedi-file-overview>
     <ox-tabs selected=${tab} @oxedi-tab-change=${(event: CustomEvent<{ readonly tab: string }>) => onTab(event.detail.tab)}>
       ${VIEWS.map((each) => html`<ox-tab slot="tab" name=${each.id}>${each.label}${badge(each.count(facts))}</ox-tab>`)}
       ${VIEWS.map((each) => panel(each, given))}

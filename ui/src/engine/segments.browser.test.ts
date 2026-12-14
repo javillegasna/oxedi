@@ -29,7 +29,7 @@ const viewerTables = async (): Promise<number> =>
   Number((await engine.run("SELECT count(*) FROM duckdb_tables() WHERE table_name LIKE 'oxedi_%'", [])).rows[0]?.[0]);
 
 function session() {
-  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
   const loaded = (): LoadedFile => {

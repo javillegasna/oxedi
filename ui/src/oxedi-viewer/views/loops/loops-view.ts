@@ -3,12 +3,13 @@
 import { LitElement, html, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import { levelOf } from '../../../components/ox-level-mark/ox-level-mark.ts';
+import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-path-bar/ox-path-bar.ts';
 import type { PathStep } from '../../../components/ox-path-bar/ox-path-bar.ts';
 import '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { ListSelection, OxVirtualList, TreeItem } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { LoadedFile, LoopRow } from '../../../engine/index.ts';
-import { NO_COUNT, NO_FILE, isLoaded } from '../../frame-data.ts';
+import { NO_COUNT, NO_FILE, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
@@ -133,7 +134,7 @@ export class OxediLoopsView extends LitElement {
       case 'unavailable':
         return html`<p class="note">The engine does not read the loops of this file: ${loops.reason}</p>`;
       case 'failed':
-        return html`<p class="note">The loops of the file were not read: ${loops.reason}</p>`;
+        return readFailed(`The loops of the file were not read: ${loops.reason}`);
       case 'loaded':
         return this.#list(loops.tree, loops.rows);
     }

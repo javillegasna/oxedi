@@ -47,7 +47,7 @@ test('the samples folder holds payer samples', () => {
 
 test.each(SAMPLES)('%s loads, with the facts the engine reports for it', async (name, url) => {
   const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
   await file.open(name, blob);

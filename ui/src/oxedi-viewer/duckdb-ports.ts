@@ -6,5 +6,5 @@ import type { MakePorts } from './deferred-engine.ts';
 /** The production seam: DuckDB-WASM with the oxedi extension behind every port, its tables built by SQL. */
 export const duckDbPorts: MakePorts = (urls, releaseFailed) => {
   const engine = new DuckDbEngine(urls, releaseFailed);
-  return { tables: new SqlFileTables(engine), files: engine, lifecycle: engine };
+  return { tables: new SqlFileTables(engine, engine), files: engine, lifecycle: engine };
 };

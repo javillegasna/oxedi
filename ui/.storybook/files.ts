@@ -1,5 +1,6 @@
 // The files the viewer's stories and its views' stories read, as the in-memory tables answer them:
 // what the engine reports for the fixture balanced_5010_sample.txt, and made-up files at size.
+import { NO_TABLES } from '../src/engine/index.ts';
 import type { DetailsOf, DiagnosticRow, ElementDetail, Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
 import fixture from '../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
 
@@ -120,6 +121,7 @@ export const AN_835: StoryFile = {
   details: decoded(fromFixture, 63),
   loops: () => ({ kind: 'read', value: FIXTURE_LOOPS }),
   diagnostics: CLEAN,
+  free: NO_TABLES,
 };
 
 // A made-up file of 30,000 segments, for the Text view at size.
@@ -130,6 +132,7 @@ export const THIRTY_THOUSAND: StoryFile = {
   details: decoded(synthetic, 30_000),
   loops: () => ({ kind: 'read', value: madeUpLoops(30_000, 10, 4) }),
   diagnostics: CLEAN,
+  free: NO_TABLES,
 };
 
 // A made-up file nesting ten levels, deeper than the level marks tell apart.
@@ -140,6 +143,7 @@ export const DEEP: StoryFile = {
   details: decoded(synthetic, 46),
   loops: () => ({ kind: 'read', value: madeUpLoops(46, 20, 10) }),
   diagnostics: CLEAN,
+  free: NO_TABLES,
 };
 
 // The three diagnostics of the docs' edited example, as the engine words them, at their places.

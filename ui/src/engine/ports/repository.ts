@@ -1,5 +1,6 @@
 // The loaded file as the views read it: one object per load, its facts and its repository, with the
 // types they hold. No SQL, no handle and no key appear here.
+import type { RunningQuery, Schema } from './free-queries.ts';
 
 /** Patient data as the file holds it, or masked. */
 export type MaskKind = 'shown' | 'masked';
@@ -179,6 +180,10 @@ export interface FileRepository {
   segmentDetails(segments: readonly number[]): Promise<readonly SegmentDetail[]>;
   /** Every diagnostic in the order reported, or unavailable with the engine's reason. */
   diagnostics(): Promise<Fact<readonly DiagnosticRow[]>>;
+  /** Runs a person's own `statement` over the file's tables under the mask, cancellable; at most ROW_CAP rows come back. */
+  freeQuery(statement: string): RunningQuery;
+  /** The tables a person's own statement can read, with their columns, and the file's tables the engine refused. */
+  schema(): Promise<Schema>;
 }
 
 /** A call on the repository of a file that closed or whose mask changed since: what was not read. */

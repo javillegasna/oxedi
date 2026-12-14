@@ -4,17 +4,20 @@ import type { Cell, Rows } from '../ports/queries.ts';
 
 // The part of an Arrow table the reading uses; Arrow's builders run `new Function`, so the cells are
 // read one by one through `get`.
-interface ArrowType {
+export interface ArrowType {
   readonly typeId: number;
   readonly children: readonly ArrowField[] | null;
   readonly scale?: number;
+  readonly precision?: number;
+  readonly bitWidth?: number;
+  readonly isSigned?: boolean;
   readonly dictionary?: ArrowType;
 }
-interface ArrowField {
+export interface ArrowField {
   readonly name: string;
   readonly type: ArrowType;
 }
-interface ArrowTable {
+export interface ArrowTable {
   readonly numRows: number;
   readonly schema: { readonly fields: readonly ArrowField[] };
   getChildAt(index: number): { get(index: number): unknown } | null;
@@ -99,7 +102,7 @@ const READERS = new Map<number, (value: unknown, field: ArrowField) => Cell>([
   [Type.Dictionary, dictionaryCell],
 ]);
 
-function cellOf(value: unknown, field: ArrowField): Cell {
+export function cellOf(value: unknown, field: ArrowField): Cell {
   if (value === null || value === undefined) return null;
   const read = READERS.get(field.type.typeId);
   if (read === undefined) throw new CellError(field.name, field.type, 'has no cell type in the engine');

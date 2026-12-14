@@ -51,7 +51,7 @@ function nested(loops: readonly LoopRow[]): string[] {
 
 test.each(FILES)('%s gives its loops nested in file order, the same masked and shown, or an 837 its refusal', async (path, url) => {
   const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
   await file.open(path, blob);
   const masked = await (await loaded(file)).repository.loops();
   await file.unmask();
@@ -80,7 +80,7 @@ const said = (row: DiagnosticRow): string => `${row.path.map(({ name, ordinal })
 
 test.each(FILES)('%s gives its diagnostics with their paths as the engine writes them, at the same places masked, or an 837 its refusal', async (path, url) => {
   const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
   await file.open(path, blob);
   const masked = await (await loaded(file)).repository.diagnostics();
   await file.unmask();
@@ -108,7 +108,7 @@ async function values(blob: Blob, segment: number): Promise<readonly string[]> {
 
 test.each(FILES)('%s decodes its first, middle and last segments with the values the engine gives, and the same structure masked', async (path, url) => {
   const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
   await file.open(path, blob);
   const masked = await loaded(file);
   const total = masked.facts.segments.kind === 'read' ? masked.facts.segments.value : 0;

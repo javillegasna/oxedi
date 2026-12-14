@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { handleOf } from '../ports/files.ts';
 import { StaleError } from '../ports/repository.ts';
 import type { FileFacts, SegmentRow } from '../ports/repository.ts';
+import { NO_TABLES } from './free.ts';
 import { FixedTables } from './tables.ts';
 
 const HANDLE = handleOf('fixed-1.x12');
@@ -20,7 +21,7 @@ const DETAIL = {
 const range = { first: 0, limit: 1 };
 
 test('a build answers the facts given, its repository hides the text when masked, and every build and drop is kept', async () => {
-  const tables = new FixedTables({ kind: 'file', facts: FACTS, segments: () => [ROW], loops: () => LOOPS, details: () => DETAIL, diagnostics: () => LOOPS });
+  const tables = new FixedTables({ kind: 'file', facts: FACTS, segments: () => [ROW], loops: () => LOOPS, details: () => DETAIL, diagnostics: () => LOOPS, free: NO_TABLES });
   const shown = await tables.build(HANDLE, { kind: 'shown' }, () => true);
   const masked = await tables.build(HANDLE, { kind: 'masked', key: SECRET }, () => true);
   await tables.drop();
@@ -41,7 +42,7 @@ test('a refusal fails the build with its reason, and the reply is read again at 
 
 test('the repository refuses before reading and after its answer once its file is not current', async () => {
   let live = true;
-  const { repository } = await new FixedTables({ kind: 'file', facts: FACTS, segments: () => [ROW], loops: () => LOOPS, details: () => DETAIL, diagnostics: () => LOOPS }).build(HANDLE, { kind: 'shown' }, () => live);
+  const { repository } = await new FixedTables({ kind: 'file', facts: FACTS, segments: () => [ROW], loops: () => LOOPS, details: () => DETAIL, diagnostics: () => LOOPS, free: NO_TABLES }).build(HANDLE, { kind: 'shown' }, () => live);
   const asked = repository.segments(range);
   live = false;
   await expect(asked).rejects.toThrow(StaleError);

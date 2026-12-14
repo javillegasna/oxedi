@@ -3,9 +3,11 @@
 import type { FileHandle } from '../ports/files.ts';
 import { QueryError } from '../ports/queries.ts';
 import type { Queries } from '../ports/queries.ts';
+import type { FreeQueries } from '../ports/free-queries.ts';
 import { guardOf } from '../ports/repository.ts';
 import type { Fact } from '../ports/repository.ts';
 import type { Built, FileTables, Mask } from '../ports/tables.ts';
+import { QueryTables } from './query-tables.ts';
 import { oneRow, readFile } from './reads.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { EDGES } from './tables/edges.ts';
@@ -18,11 +20,15 @@ import type { Guard, Table } from './tables/table.ts';
 /** Builds a file's tables with `queries`, and drops the ones it holds. */
 export class SqlFileTables implements FileTables {
   readonly #queries: Queries;
+  readonly #free: FreeQueries;
   // The tables built and not dropped since, by name.
   readonly #held = new Set<string>();
+  // The tables a person's own SQL reads, of the file built last.
+  #queryTables: readonly QueryTables[] = [];
 
-  constructor(queries: Queries) {
+  constructor(queries: Queries, free: FreeQueries) {
     this.#queries = queries;
+    this.#free = free;
   }
 
   async build(handle: FileHandle, mask: Mask, live: () => boolean): Promise<Built> {
@@ -33,14 +39,26 @@ export class SqlFileTables implements FileTables {
     const edges = await this.#open(EDGES, handle, mask, guard);
     const delimiters = { element: summary.elementDelimiter, component: summary.componentDelimiter, terminator: summary.segmentTerminator };
     const elements = ELEMENTS.open({ handle, mask, queries: this.#queries, guard, delimiters });
+    const free = new QueryTables(this.#free, handle, mask, summary.specVersion, guard);
+    this.#queryTables = [...this.#queryTables, free];
     return {
       facts: { summary, segments: segments.count, diagnostics: diagnostics.count },
-      repository: { segments: segments.rows, loops: edges.loops, segmentDetail: elements.detail, segmentDetails: elements.details, diagnostics: diagnostics.rows },
+      repository: {
+        segments: segments.rows,
+        loops: edges.loops,
+        segmentDetail: elements.detail,
+        segmentDetails: elements.details,
+        diagnostics: diagnostics.rows,
+        freeQuery: (statement) => free.freeQuery(statement),
+        schema: () => free.schema(),
+      },
     };
   }
 
   async drop(): Promise<void> {
     for (const name of this.#held) await this.#drop(name);
+    for (const free of this.#queryTables) await free.drop();
+    this.#queryTables = [];
   }
 
   async #open<T>(table: Table<T>, handle: FileHandle, mask: Mask, guard: Guard): Promise<T> {

@@ -38,20 +38,23 @@ export interface SchemaColumn {
   readonly type: string;
 }
 
-/** A table a query can read: its name, its row count and its columns. */
+/** How many rows a name holds: a table's count, or none for a view, which holds no rows of its own. */
+export type RowCount = { readonly kind: 'count'; readonly rows: number } | { readonly kind: 'none' };
+
+/** A table or view a query can read: its name, its row count when it has one, and its columns. */
 export interface SchemaTable {
   readonly name: string;
-  readonly rows: number;
+  readonly rows: RowCount;
   readonly columns: readonly SchemaColumn[];
 }
 
-/** A table of the file the engine would not build, with its reason. */
+/** A table of the file the engine refuses for it, with its reason. */
 export interface UnavailableTable {
   readonly name: string;
   readonly reason: string;
 }
 
-/** What a query can read: the tables there are, and the file's tables the engine refused. */
+/** What a query can read: the tables and views there are, and the file's tables the engine refuses. */
 export interface Schema {
   readonly tables: readonly SchemaTable[];
   readonly unavailable: readonly UnavailableTable[];

@@ -4,6 +4,7 @@ import { ROW_CAP } from './index.ts';
 import type { FileState, LoadedFile, QueryAnswer } from './index.ts';
 import united from '../../../crates/oxedi_core/tests/samples/edi835_test_united.rmt?url';
 import fixture from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
+import claim from '../../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?url';
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);
@@ -25,19 +26,19 @@ const cellsOf = (answer: QueryAnswer, column: number) => {
   return cells?.kind === 'read' ? cells.value : expect.unreachable(JSON.stringify(cells));
 };
 
-test("the file's tables are read under their plain names, and the schema lists them with their columns", async () => {
+test("the file's tables are views under their plain names, listed with their columns and no row count", async () => {
   const { file, session } = await loaded(fixture, false);
   const schema = await file.repository.schema();
   expect(schema.tables.map(({ name }) => name)).toEqual(expect.arrayContaining(['claims', 'diagnostics', 'elements', 'file', 'payments', 'segments', 'services']));
   const segments = schema.tables.find(({ name }) => name === 'segments');
-  expect(segments?.rows).toBe(file.facts.segments.kind === 'read' ? file.facts.segments.value : -1);
+  expect([segments?.rows, schema.unavailable]).toEqual([{ kind: 'none' }, []]);
   expect(segments?.columns.map(({ name }) => name)).toContain('raw');
   const answer = await file.repository.freeQuery('SELECT count(*) AS n, min(id) AS first FROM segments').answer;
   expect(rows(answer).columns.map(({ name, type }) => `${name} ${type}`)).toEqual(['n BIGINT', 'first VARCHAR']);
   await session.close();
 });
 
-test('masked, the tables hold no raw text and the values the mask hides', async () => {
+test('masked, the views hold no raw text and the values the mask hides', async () => {
   const { file, session } = await loaded(fixture, true);
   const columns = (await file.repository.schema()).tables.find(({ name }) => name === 'segments')?.columns.map(({ name }) => name);
   expect(columns).not.toContain('raw');
@@ -50,7 +51,7 @@ test('a result past the cap is cut there and says so, and a refusal keeps the en
   const { file, session } = await loaded(united, false);
   const building = performance.now();
   await file.repository.schema();
-  console.info(`building the tables of the united sample took ${(performance.now() - building).toFixed(0)} ms`);
+  console.info(`the first schema read of the united sample took ${(performance.now() - building).toFixed(0)} ms`);
   const started = performance.now();
   const answer = await file.repository.freeQuery('SELECT * FROM elements').answer;
   const took = performance.now() - started;
@@ -71,5 +72,16 @@ test('a cancelled statement answers cancelled, and the next statement runs', asy
   running.cancel();
   expect(await running.answer).toEqual({ kind: 'cancelled' });
   expect(cellsOf(await file.repository.freeQuery('SELECT 2 AS two').answer, 0)).toEqual([2]);
+  await session.close();
+});
+
+test("an 837's tables of the 835 spec are listed with the engine's reason, read once for all, and its own pieces stay readable", async () => {
+  const { file, session } = await loaded(claim, false);
+  const { tables, unavailable } = await file.repository.schema();
+  expect(unavailable.map(({ name }) => name)).toEqual(expect.arrayContaining(['claims', 'payments', 'diagnostics']));
+  expect(unavailable.map(({ name }) => name)).not.toContain('segments');
+  expect(unavailable[0]?.reason).toMatch(/^Invalid Input Error: read_835: .*ST01 holds "837"/);
+  expect(tables.map(({ name }) => name)).toContain('segments');
+  expect(rows(await file.repository.freeQuery('SELECT count(*) FROM segments').answer).rowCount).toBe(1);
   await session.close();
 });

@@ -7,7 +7,7 @@ import type { FreeQueries } from '../ports/free-queries.ts';
 import { guardOf } from '../ports/repository.ts';
 import type { Fact } from '../ports/repository.ts';
 import type { Built, FileTables, Mask } from '../ports/tables.ts';
-import { QueryTables } from './query-tables.ts';
+import { QueryViews } from './query-views.ts';
 import { oneRow, readFile } from './reads.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { EDGES } from './tables/edges.ts';
@@ -23,8 +23,8 @@ export class SqlFileTables implements FileTables {
   readonly #free: FreeQueries;
   // The tables built and not dropped since, by name.
   readonly #held = new Set<string>();
-  // The tables a person's own SQL reads, of the file built last.
-  #queryTables: readonly QueryTables[] = [];
+  // The views a person's own SQL reads, of the file built last.
+  #views: readonly QueryViews[] = [];
 
   constructor(queries: Queries, free: FreeQueries) {
     this.#queries = queries;
@@ -39,8 +39,10 @@ export class SqlFileTables implements FileTables {
     const edges = await this.#open(EDGES, handle, mask, guard);
     const delimiters = { element: summary.elementDelimiter, component: summary.componentDelimiter, terminator: summary.segmentTerminator };
     const elements = ELEMENTS.open({ handle, mask, queries: this.#queries, guard, delimiters });
-    const free = new QueryTables(this.#free, handle, mask, summary.specVersion, guard);
-    this.#queryTables = [...this.#queryTables, free];
+    // A new build (another file, or the mask changed) drops the views of the one before.
+    await this.#dropViews();
+    const free = new QueryViews(this.#free, handle, mask, summary.specVersion, guard);
+    this.#views = [free];
     return {
       facts: { summary, segments: segments.count, diagnostics: diagnostics.count },
       repository: {
@@ -57,8 +59,12 @@ export class SqlFileTables implements FileTables {
 
   async drop(): Promise<void> {
     for (const name of this.#held) await this.#drop(name);
-    for (const free of this.#queryTables) await free.drop();
-    this.#queryTables = [];
+    await this.#dropViews();
+  }
+
+  async #dropViews(): Promise<void> {
+    for (const views of this.#views) await views.drop();
+    this.#views = [];
   }
 
   async #open<T>(table: Table<T>, handle: FileHandle, mask: Mask, guard: Guard): Promise<T> {

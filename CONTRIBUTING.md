@@ -533,6 +533,11 @@ changed mask builds them again and closing the file drops them. A new table is a
 a line in the facade; a new read of it is a method on the `FileRepository` port, its answer in the
 in-memory `FixedTables`, and the data of the stories' files in `.storybook/files.ts`.
 
+A person's own SQL runs on a second connection of the same database and builds nothing: every table
+`read_835` gives for the file is a temporary view there under its plain name (`file/query-views.ts`),
+so each statement reads the file. The views write the handle and the mask's key as checked literals
+(`file/literals.ts`), and a new build or closing the file drops them.
+
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,
 `ui/src/oxedi-viewer/`, may also import `engine/host.ts`, and its parts may not.
 `ui/src/engine/architecture.test.ts` holds this table, and the parts' rows, as data and fails, with

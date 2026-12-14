@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { FixedQueries } from '../memory/fixed.ts';
 import type { Answer } from '../memory/fixed.ts';
+import { freeOver } from '../memory/free.ts';
 import { handleOf } from '../ports/files.ts';
 import { QueryError } from '../ports/queries.ts';
 import type { QueryFailure, Rows, SqlValue } from '../ports/queries.ts';
@@ -40,7 +41,7 @@ function engine(changed: Readonly<Record<string, Answer>> = {}) {
     ...changed,
   });
   const queries = { run: (sql: string, params: readonly SqlValue[]) => (ran.push([sql, params]), fixed.run(sql, params)) };
-  return { ran, said: () => ran.map(([sql]) => sql), tables: new SqlFileTables(queries) };
+  return { ran, said: () => ran.map(([sql]) => sql), tables: new SqlFileTables(queries, freeOver(queries)) };
 }
 
 test('the build statements read every table from read_835, the masked ones with the key, into fixed temp tables', () => {

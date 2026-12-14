@@ -28,7 +28,7 @@ function session() {
     },
     release: (handle) => engine.release(handle),
   };
-  const file = new FileSession(files, new SqlFileTables(engine), failed);
+  const file = new FileSession(files, new SqlFileTables(engine, engine), failed);
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
   return { file, made, last: () => states.at(-1) };

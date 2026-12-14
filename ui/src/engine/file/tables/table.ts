@@ -50,7 +50,7 @@ export interface ReadTable<T> {
 export const tableOf = (name: string): string => `temp.${name}`;
 
 /** The statement that builds `table` under `mask`: the handle binds the first `?` and a mask's key the second. */
-export function buildSql({ name, from }: Table<unknown>, mask: MaskKind): string {
+export function buildSql({ name, from }: Pick<Table<unknown>, 'name' | 'from'>, mask: MaskKind): string {
   const masking = mask === 'masked' ? ', mask_key := ?' : '';
   return `CREATE OR REPLACE TEMP TABLE ${name} AS SELECT * FROM read_835(?, table_name := '${from}'${masking})`;
 }

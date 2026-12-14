@@ -4,6 +4,8 @@ import type { FileHandle } from '../ports/files.ts';
 import { guardOf } from '../ports/repository.ts';
 import type { DiagnosticRow, Fact, FileFacts, FileRepository, LoadedFile, LoopRow, MaskKind, SegmentDetail, SegmentRange, SegmentRow } from '../ports/repository.ts';
 import type { Built, FileTables, Mask } from '../ports/tables.ts';
+import { NO_TABLES, runningOf } from './free.ts';
+import type { FreeOf } from './free.ts';
 
 /** The segments of a range as the file holds them, shown; a masked repository hides their text. */
 export type SegmentsOf = (range: SegmentRange) => readonly SegmentRow[];
@@ -26,6 +28,7 @@ export type FixedFile =
       readonly loops: LoopsOf;
       readonly details: DetailsOf;
       readonly diagnostics: DiagnosticsOf;
+      readonly free: FreeOf;
     }
   | { readonly kind: 'refused'; readonly reason: string }
   | { readonly kind: 'never' };
@@ -34,7 +37,7 @@ const hidden = (row: SegmentRow): SegmentRow => ({ ...row, text: { kind: 'hidden
 
 type FileData = Extract<FixedFile, { readonly kind: 'file' }>;
 
-function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask: MaskKind, live: () => boolean): FileRepository {
+function repositoryOf({ segments, loops, details, diagnostics, free }: FileData, mask: MaskKind, live: () => boolean): FileRepository {
   const guard = guardOf(live);
   const repository: FileRepository = {
     // The answer arrives a task later, as an engine's would, and is checked again when it does.
@@ -71,6 +74,15 @@ function repositoryOf({ segments, loops, details, diagnostics }: FileData, mask:
       guard('the diagnostics were not read');
       return answer;
     },
+    freeQuery: (statement) => {
+      guard('the statement was not run');
+      return runningOf(free.answer(statement));
+    },
+    schema: async () => {
+      guard('the tables were not listed');
+      await Promise.resolve();
+      return free.schema;
+    },
   };
   return repository;
 }
@@ -83,6 +95,7 @@ export const emptyFileOf = (facts: FileFacts): FileData => ({
   loops: () => ({ kind: 'read', value: [] }),
   details: (segment) => ({ kind: 'unavailable', segment, reason: `segment ${segment} is not in the file` }),
   diagnostics: () => ({ kind: 'read', value: [] }),
+  free: NO_TABLES,
 });
 
 /** A loaded file over `file`'s data under `mask`, for a view's tests and stories; it is always current. */

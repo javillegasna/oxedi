@@ -4,6 +4,7 @@ import type { FileState } from './states.ts';
 import { FileError } from '../ports/files.ts';
 import type { FileHandle } from '../ports/files.ts';
 import { FixedFiles, FixedQueries } from '../memory/fixed.ts';
+import { freeOver } from '../memory/free.ts';
 import type { Rows, SqlValue } from '../ports/queries.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { EDGES } from './tables/edges.ts';
@@ -46,7 +47,7 @@ function session(files = new FixedFiles(), built = true, dropped = true) {
   const fixed = new FixedQueries(answers);
   const queries = { run: (sql: string, params: readonly SqlValue[]) => (ran.push(said(sql, params)), fixed.run(sql, params)) };
   const failures: Error[] = [];
-  const file = new FileSession(files, new SqlFileTables(queries), (error) => failures.push(error));
+  const file = new FileSession(files, new SqlFileTables(queries, freeOver(queries)), (error) => failures.push(error));
   const states: FileState[] = [];
   file.subscribe((state) => states.push(state));
   const loaded = (): LoadedFile => {

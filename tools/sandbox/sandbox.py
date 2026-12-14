@@ -25,8 +25,10 @@ import plan  # noqa: E402
 import settings  # noqa: E402
 from checkout import FLAKE_FILES, clone_pull_request, flake_key, listed_files  # noqa: E402
 from errors import SandboxError  # noqa: E402
+from failure import fetch_hint  # noqa: E402
 from lock import held  # noqa: E402
 from prune import clean_all, clean_checkout, prune, remove  # noqa: E402
+from shellenv import check_builder, recorded  # noqa: E402
 from store import CheckoutStore, Store, store_root  # noqa: E402
 
 # Installed by every fetch from nothing, so the fetch never runs what a run left there.
@@ -39,12 +41,15 @@ def say(line: str) -> None:
     print(f"sandbox: {line}", file=sys.stderr, flush=True)
 
 
-def ensure_env(store: Store, tools: settings.Tools, flake_root: Path) -> Path:
-    """The dev shell's environment file, written by Nix when the flake's files are new."""
+def ensure_env(store: Store, tools: settings.Tools, flake_root: Path, daemon: settings.DaemonId) -> Path:
+    """The dev shell's environment file, written by Nix when the flake's files are new; one that
+    another daemon built is refused, since its tools are in that daemon's Nix volume."""
     path = store.env_file(tools, flake_key(flake_root))
-    if not path.is_file():
+    if path.is_file():
+        check_builder(path, tools.value, daemon)
+    else:
         say(f"building the {tools.value} shell's environment with Nix")
-        text = docker.nix_env(tools.value, flake_root, FLAKE_FILES)
+        text = recorded(daemon) + docker.nix_env(tools.value, flake_root, FLAKE_FILES)
         path.parent.mkdir(parents=True, exist_ok=True)
         partial = path.with_suffix(".partial")
         partial.write_text(text)
@@ -88,10 +93,10 @@ def phases(request: plan.Request, store: Store, env_file: Path, limits: settings
         for entry in own.kept(name).glob("*") if own.kept(name).is_dir() else ():
             remove(entry)
     report_earlier(own)
+    own.fetch_step.unlink(missing_ok=True)
     status = docker.run(plan.fetch(request, store, env_file, limits))
     if status != 0:
-        say(f"the fetch exited {status}: read its output above (125: Docker refused the container; "
-            "otherwise no network, or a lockfile out of date)")
+        say(f"the fetch exited {status}: {fetch_hint(status, own.fetch_step)}")
         return status
     own.files.write_bytes(b"\0".join(os.fsencode(name) for name in listed_files(request.checkout)))
     status = docker.run(plan.run(request, store, env_file, limits))
@@ -101,7 +106,8 @@ def phases(request: plan.Request, store: Store, env_file: Path, limits: settings
 
 
 def execute(request: plan.Request, flake_root: Path) -> int:
-    limits = settings.limits(os.environ, docker.daemon())
+    daemon = docker.daemon()
+    limits = settings.limits(os.environ, daemon)
     store = Store.at(store_root(os.environ))
     own = store.checkout(request.checkout)
     with held(own.lock, request.checkout):
@@ -110,7 +116,7 @@ def execute(request: plan.Request, flake_root: Path) -> int:
         own.prepare(request.checkout, plan.KEPT_BY_TOOLS[request.tools])
         say(f"{request.tools.value} shell, {limits.cpus} CPUs, {limits.memory_gb} GB, {limits.timeout_s} s, "
             f"storage {own.root}")
-        return phases(request, store, ensure_env(store, request.tools, flake_root), limits)
+        return phases(request, store, ensure_env(store, request.tools, flake_root, daemon.identity), limits)
 
 
 def run_action(args: argparse.Namespace) -> int:

@@ -676,8 +676,8 @@ make profile-py SCRIPT=crates/oxedi_py/scripts/profile_parse.py ARGS='FILE 300'
 so a build script, a test or a dependency cannot read your home directory, reach the network or
 change what you run afterwards. The checkout is mounted read-only (files git ignores included, so
 keep secrets out of it); the command works on a copy, and what it changed comes back as a patch
-you apply with `git apply`. Its tools come from `flake.nix`
-through Nix, which runs only in a container: nothing is installed on your machine.
+you apply with `git apply`. Its tools come from `flake.nix` through Nix, which runs only in a
+container: nothing is installed on your machine.
 
 ```bash
 make sandbox CMD="make gates"                      # any command; it runs with bash -c in the copy

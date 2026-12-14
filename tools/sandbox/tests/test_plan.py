@@ -43,4 +43,5 @@ class PlanTest(unittest.TestCase):
         self.assertTrue(fetch.network)
         mounts = targets(fetch)
         self.assertEqual((mounts["/src"], mounts[plan.CARGO_HOME], mounts["/sandbox/node_modules"]), (False, True, True))
+        self.assertTrue(mounts["/sandbox/fetch"])
         self.assertEqual(fetch.command, ("bash", "/sandbox/fetch.sh", "viewer"))

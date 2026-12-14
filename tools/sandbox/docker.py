@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from errors import SandboxError
-from settings import Daemon, Limits
+from settings import Daemon, DaemonId, Limits
 
 # Both images are pinned by digest. Nix runs only in the first, with the store in a named volume;
 # the phases run in the second, with that volume read-only at /nix.
@@ -62,7 +62,8 @@ def daemon() -> Daemon:
                            f"DOCKER_HOST={os.environ.get('DOCKER_HOST', 'unset')}",
                            "start the daemon or point DOCKER_HOST at one that runs")
     info = json.loads(result.stdout)
-    return Daemon(cpus=int(info["NCPU"]), memory_bytes=int(info["MemTotal"]))
+    identity = DaemonId(id=str(info["ID"]), host=os.environ.get("DOCKER_HOST", ""))
+    return Daemon(cpus=int(info["NCPU"]), memory_bytes=int(info["MemTotal"]), identity=identity)
 
 
 def nix_env(shell: str, flake_root: Path, files: tuple[str, ...]) -> str:

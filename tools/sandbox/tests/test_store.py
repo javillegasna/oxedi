@@ -17,6 +17,7 @@ class StoreTest(unittest.TestCase):
         self.assertNotEqual(one.root, two.root)
         self.assertTrue(one.root.name.startswith("oxedi-"))
         self.assertEqual(one.patch, one.root / "out" / "change.patch")
+        self.assertEqual(one.fetch_step, one.root / "fetch" / "step")
         self.assertEqual(store.env_file(Tools.VIEWER, "k"), Path("/s/shared/env/viewer-k.sh"))
 
     def test_prepare_makes_the_kept_folders_and_records_the_checkout(self):
@@ -25,3 +26,4 @@ class StoreTest(unittest.TestCase):
             own.prepare(Path("/a/oxedi"), ("target", "venv"))
             self.assertEqual(own.record.read_text(), "/a/oxedi")
             self.assertTrue(own.kept("target").is_dir() and own.kept("venv").is_dir() and own.out.is_dir())
+            self.assertTrue(own.fetch.is_dir())

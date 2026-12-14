@@ -15,6 +15,7 @@ import { frame, frameStyles } from './components/frame/frame.ts';
 import { intakeCard, intakeStyles, problem, waiting } from './components/intake/intake.ts';
 import { question, questionStyles } from './components/question/question.ts';
 import { SAMPLE_NAME, sampleFile } from './sample.ts';
+import { ViewMemory } from './frame-data.ts';
 import { NOTHING, transition } from './selection.ts';
 import type { Selection, SelectionEvent } from './selection.ts';
 import type { MakePorts, Ports } from './deferred-engine.ts';
@@ -72,6 +73,7 @@ export class OxediViewer extends LitElement {
   #tab = FIRST_VIEW;
   #veil: 'hidden' | 'shown' = 'hidden';
   #selection: Selection = NOTHING;
+  #memory = new ViewMemory();
   #tearing: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -153,6 +155,7 @@ export class OxediViewer extends LitElement {
           ...view,
           tab: this.#tab,
           selection: this.#selection,
+          memory: this.#memory,
           onMask: this.#setMask,
           onClose: () => void this.close(),
           onTab: (name) => this.#chooseTab(name),
@@ -192,6 +195,7 @@ export class OxediViewer extends LitElement {
 
   // A closed or newly opened file clears the selection.
   #fileClosed(): void {
+    this.#memory = new ViewMemory();
     this.#select({ kind: 'file-closed' });
   }
 

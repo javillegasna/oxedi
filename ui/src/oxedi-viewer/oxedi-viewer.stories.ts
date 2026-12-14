@@ -283,7 +283,7 @@ export const TabsByMouseAndKeyboard: StoryObj = {
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(selectedTab(first)).toBe('Text'));
     const panel = [...(first.shadowRoot?.querySelectorAll('ox-tab-panel') ?? [])].find((each) => each.getAttribute('name') === 'sql');
-    await expect([panel?.hidden, panel?.textContent?.trim()]).toEqual([true, 'Queries over the file cannot be written here yet.']);
+    await expect([panel?.hidden, panel?.querySelector('oxedi-sql-view') instanceof HTMLElement]).toEqual([true, true]);
   },
 };
 

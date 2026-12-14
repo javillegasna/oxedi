@@ -3,11 +3,11 @@
 import { LitElement, html, nothing, unsafeCSS } from 'lit';
 import type { PropertyValues, TemplateResult } from 'lit';
 import '../../../components/ox-virtual-list/ox-virtual-list.ts';
-import type { ListSelection } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
+import type { ListSelection, OxRangeChangeDetail } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { SegmentId } from '../../../engine/index.ts';
 import { NO_COUNT, NO_FILE, byFact, isLoaded } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
-import { NOT_ARRIVED, TEXT_ID } from '../../navigation.ts';
+import { NOTHING_SHOWN, NOT_ARRIVED, TEXT_ID, shownEvent } from '../../navigation.ts';
 import type { Arrival } from '../../navigation.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
@@ -52,6 +52,7 @@ const selectedOf = (selection: Selection): ListSelection =>
  * object, a new file or mask, starts its pages again.
  *
  * @fires oxedi-select - The user chose a segment; `detail.selection` names it.
+ * @fires oxedi-shown-range - The lines in view changed; `detail.range` holds their segments.
  * @csspart text-view - The list of the file's segments.
  */
 export class OxediTextView extends LitElement {
@@ -88,6 +89,12 @@ export class OxediTextView extends LitElement {
     return byFact(file.facts.segments, (count) => this.#list(count), refused);
   }
 
+  // A line is a segment, so the lines shown are the segments shown.
+  #ranged({ first, last, shown }: OxRangeChangeDetail): void {
+    this.#pages.shown(first, last);
+    this.dispatchEvent(shownEvent(shown.kind === 'rows' ? { kind: 'range', first: shown.first, last: shown.last } : NOTHING_SHOWN));
+  }
+
   #list(count: number): TemplateResult {
     const pages = this.#pages.cache;
     const row = (index: number): TemplateResult => html`<span class="num">${index}</span>${body(lineOf(rowAt(pages, index)))}`;
@@ -98,7 +105,7 @@ export class OxediTextView extends LitElement {
       .count=${count}
       .selected=${selectedOf(this.selection)}
       .renderRow=${row}
-      @oxedi-range-change=${(event: CustomEvent<{ readonly first: number; readonly last: number }>) => this.#pages.shown(event.detail.first, event.detail.last)}
+      @oxedi-range-change=${(event: CustomEvent<OxRangeChangeDetail>) => this.#ranged(event.detail)}
       @oxedi-row-select=${(event: CustomEvent<{ readonly index: number }>) => this.dispatchEvent(selectEvent({ kind: 'segment', segment: event.detail.index }))}
     ></ox-virtual-list>`;
   }

@@ -8,7 +8,7 @@ import type { LoadedFile } from '../../../engine/index.ts';
 import { metadataOf, statusOf } from '../../frame-data.ts';
 import type { TabCount, ViewMemory, ViewRow } from '../../frame-data.ts';
 import { NOT_ARRIVED } from '../../navigation.ts';
-import type { Arrival, ShowDetail } from '../../navigation.ts';
+import type { Arrival, ShowDetail, ShownDetail, ShownRange } from '../../navigation.ts';
 import type { Selection } from '../../selection.ts';
 import { sidePanel, sidePanelStyles } from '../side-panel/side-panel.ts';
 import { statusBar, statusBarStyles } from '../status-bar/status-bar.ts';
@@ -36,6 +36,10 @@ export interface Frame extends TitleBar {
   readonly onSelect: (selection: Selection) => void;
   /** Called with a view's intent to show a place in another view, from its `oxedi-show`. */
   readonly onShow: (show: ShowDetail) => void;
+  /** The segments the active view shows, which the overview brackets. */
+  readonly bracket: ShownRange;
+  /** Called with a view's id and the segments it shows, from its `oxedi-shown-range`. */
+  readonly onShown: (view: string, range: ShownRange) => void;
 }
 
 function badge(count: TabCount): TemplateResult | typeof nothing {
@@ -48,15 +52,15 @@ function badge(count: TabCount): TemplateResult | typeof nothing {
 }
 
 // Every view is handed the file's facts as the side panel; the view places it or leaves it out.
-function panel(view: ViewRow, { file, selection, memory, arrival }: Frame): TemplateResult {
+function panel(view: ViewRow, { file, selection, memory, arrival, onShown }: Frame): TemplateResult {
   const input = { file, selection, facts: sidePanel(metadataOf(file.facts)), memory, arrival: arrival.view === view.id ? arrival.arrival : NOT_ARRIVED };
-  return html`<ox-tab-panel name=${view.id}>
+  return html`<ox-tab-panel name=${view.id} @oxedi-shown-range=${(event: CustomEvent<ShownDetail>) => onShown(view.id, event.detail.range)}>
     <div class="view">${view.render(input)}</div>
   </ox-tab-panel>`;
 }
 
 export function frame(given: Frame): TemplateResult {
-  const { file, tab, selection, mask, onTab, onSelect, onShow, onClose } = given;
+  const { file, tab, selection, mask, bracket, onTab, onSelect, onShow, onClose } = given;
   const { facts } = file;
   const closed = (event: Event): void => {
     event.stopPropagation();
@@ -65,7 +69,7 @@ export function frame(given: Frame): TemplateResult {
   return html`<div part="frame" @oxedi-select=${(event: CustomEvent<{ readonly selection: Selection }>) => onSelect(event.detail.selection)} @oxedi-close-file=${closed}
     @oxedi-show=${(event: CustomEvent<ShowDetail>) => onShow(event.detail)}>
     ${titleBar(given)}
-    <oxedi-file-overview .file=${file} .selection=${selection}></oxedi-file-overview>
+    <oxedi-file-overview .file=${file} .selection=${selection} .bracket=${bracket}></oxedi-file-overview>
     <ox-tabs selected=${tab} @oxedi-tab-change=${(event: CustomEvent<{ readonly tab: string }>) => onTab(event.detail.tab)}>
       ${VIEWS.map((each) => html`<ox-tab slot="tab" name=${each.id}>${each.label}${badge(each.count(facts))}</ox-tab>`)}
       ${VIEWS.map((each) => panel(each, given))}

@@ -317,6 +317,27 @@ export const TextOfASmallFile: StoryObj = {
   },
 };
 
+// The overview brackets the segments the active view shows: the Text view's lines, following its
+// scroll; the tree's rows; nothing for the Diagnostics view.
+export const OverviewBracketsTheShownView: StoryObj = {
+  render: () => viewer(),
+  play: async ({ canvasElement }) => {
+    const [first] = await openInEach(canvasElement, 'thirty thousand');
+    const bar = () => first.shadowRoot?.querySelector('oxedi-file-overview')?.shadowRoot?.querySelector('ox-overview-bar');
+    await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 0 }));
+    await userEvent.click(tabsOf(first)[2] ?? first);
+    await waitFor(() => expect(selectedTab(first)).toBe('Text'));
+    const viewport = textList(first)?.shadowRoot?.querySelector('[part="viewport"]');
+    await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 0 }));
+    if (!(viewport instanceof HTMLElement)) throw new Error('no text viewport');
+    viewport.scrollTop = 21 * 15_000;
+    viewport.dispatchEvent(new Event('scroll'));
+    await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 15_000 }));
+    await userEvent.click(tabsOf(first)[1] ?? first);
+    await waitFor(() => expect(bar()?.bracket).toEqual({ kind: 'none' }));
+  },
+};
+
 // Show in Loops on a diagnostic's card opens the Loops view at its segment, whose row takes the focus.
 export const ShowADiagnosticInLoops: StoryObj = {
   render: () => viewer(),

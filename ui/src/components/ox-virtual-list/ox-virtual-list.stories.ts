@@ -51,7 +51,7 @@ export const ThirtyThousandRows: StoryObj = {
     viewport.scrollTop = 21 * 15_000;
     viewport.dispatchEvent(new Event('scroll'));
     await waitFor(() => expect(indexes(host)).toContain(15_005));
-    await expect(ranges.at(-1)).toEqual({ first: 14_994, last: 15_015 });
+    await expect(ranges.at(-1)).toEqual({ first: 14_994, last: 15_015, shown: { kind: 'rows', first: 15_000, last: 15_009 } });
   },
 };
 

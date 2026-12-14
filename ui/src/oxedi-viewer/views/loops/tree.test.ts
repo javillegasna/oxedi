@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LoopRow } from '../../../engine/index.ts';
-import { belowTransactions, move, reveal, rowOf, treeOf, typeAhead, visibleRows } from './tree.ts';
+import { belowTransactions, move, reveal, rowOf, segmentsOf, treeOf, typeAhead, visibleRows } from './tree.ts';
 import type { TreeRow } from './tree.ts';
 
 const loop = (name: string, depth: number, parent: number | 'root', first: number, last: number): LoopRow => ({
@@ -48,6 +48,16 @@ describe('the tree', () => {
     const rows = visibleRows(TREE, closed);
     expect([rowOf(TREE, rows, 5), rowOf(TREE, rows, 8), rowOf(TREE, rows, 10)]).toEqual([6, 8, 10]);
   });
+});
+
+test('rows in view stand for the segments from the first row to the last, a closed loop for all of its own', () => {
+  const closed = belowTransactions(TREE);
+  const rows = visibleRows(TREE, closed);
+  expect([segmentsOf(TREE, rows, 0, 3), segmentsOf(TREE, rows, 4, 6), segmentsOf(TREE, rows, 6, 10)]).toEqual([
+    { first: 0, last: 1 },
+    { first: 2, last: 6 },
+    { first: 3, last: 10 },
+  ]);
 });
 
 describe('the keys', () => {

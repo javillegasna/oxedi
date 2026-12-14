@@ -7,17 +7,17 @@ import '../../../components/ox-button/ox-button.ts';
 import '../../../components/ox-path-bar/ox-path-bar.ts';
 import type { PathStep } from '../../../components/ox-path-bar/ox-path-bar.ts';
 import '../../../components/ox-virtual-list/ox-virtual-list.ts';
-import type { ListSelection, OxVirtualList, TreeItem } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
+import type { ListSelection, OxRangeChangeDetail, OxVirtualList, TreeItem } from '../../../components/ox-virtual-list/ox-virtual-list.ts';
 import type { LoadedFile, LoopRow } from '../../../engine/index.ts';
 import { NO_COUNT, NO_FILE, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
-import { LOOPS_ID, NOT_ARRIVED, showEvent } from '../../navigation.ts';
+import { LOOPS_ID, NOTHING_SHOWN, NOT_ARRIVED, showEvent, shownEvent } from '../../navigation.ts';
 import type { Arrival, ShowDetail } from '../../navigation.ts';
 import { NOTHING, selectEvent } from '../../selection.ts';
 import type { Selection } from '../../selection.ts';
 import { rowAt } from '../../segment-pages/page-cache.ts';
 import { PageCacheController } from '../../segment-pages/page-cache-controller.ts';
-import { belowTransactions, move, reveal, rowOf, treeOf, typeAhead, visibleRows } from './tree.ts';
+import { belowTransactions, move, reveal, rowOf, segmentsOf, treeOf, typeAhead, visibleRows } from './tree.ts';
 import type { Tree, TreeRow } from './tree.ts';
 import { nameOf, rowStyles, rowView, treeItemOf } from './rows.ts';
 import { defineSegmentDetail } from './segment-detail.ts';
@@ -52,6 +52,7 @@ function chainOf(tree: Tree, rows: readonly TreeRow[], at: number): readonly num
  *
  * @slot - The file's facts, placed at the top of the left column.
  * @fires oxedi-select - The user chose a segment, or an element or component in its detail; `detail.selection` names it.
+ * @fires oxedi-shown-range - The rows in view changed; `detail.range` holds the segments they stand for.
  * @fires oxedi-show - The user asked, in the detail, to read the segment in another view; `detail` names the view and the segment.
  * @csspart tree - The tree of loops and segments.
  * @csspart detail - The selected segment's detail.
@@ -167,7 +168,7 @@ export class OxediLoopsView extends LitElement {
       .selected=${this.#selectedRow(tree, rows)}
       .treeItem=${(index: number) => this.#item(rows, index)}
       .renderRow=${(index: number) => this.#row(tree, rows, index)}
-      @oxedi-range-change=${(event: CustomEvent<{ readonly first: number; readonly last: number }>) => this.#shown(rows, event.detail.first, event.detail.last)}
+      @oxedi-range-change=${(event: CustomEvent<OxRangeChangeDetail>) => this.#ranged(tree, rows, event.detail)}
       @oxedi-row-select=${(event: CustomEvent<{ readonly index: number }>) => this.#chosen(rows, event.detail.index)}
       @keydown=${(event: KeyboardEvent) => this.#keyed(tree, rows, event)}
       @click=${(event: MouseEvent) => this.#clicked(rows, event)}
@@ -190,6 +191,11 @@ export class OxediLoopsView extends LitElement {
   #row(tree: Tree, rows: readonly TreeRow[], index: number): TemplateResult {
     const row = rows[index];
     return row === undefined ? html`` : rowView(tree, row, (segment) => rowAt(this.#pages.cache, segment));
+  }
+
+  #ranged(tree: Tree, rows: readonly TreeRow[], { first, last, shown }: OxRangeChangeDetail): void {
+    this.#shown(rows, first, last);
+    this.dispatchEvent(shownEvent(shown.kind === 'rows' ? { kind: 'range', ...segmentsOf(tree, rows, shown.first, shown.last) } : NOTHING_SHOWN));
   }
 
   // The pages of each run of segment rows in view, so a collapsed loop between runs reads nothing.

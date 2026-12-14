@@ -24,6 +24,8 @@ SURFACES = ("surface", "surface-1", "surface-2", "surface-sunk")
 SEMANTIC = ("ok", "info", "warn", "error", "adjusted", "neutral")
 SYNTAX = tuple(f"syn-{n}" for n in ("seg", "delim", "code", "num", "date", "text"))
 LEVELS = tuple(f"lv-{n}" for n in ("interchange", "group", "transaction", "1", "2", "3", "deep"))
+# A level's band: its colour as a tint over the panel, under the band's label.
+BANDS = tuple(f"{name}-band" for name in LEVELS)
 TEXT = ("text", "text-muted", "text-faint", "accent", *SYNTAX)
 # The selected row: the accent tint over a panel and over the page.
 SELECTED = (("adjusted-bg", "surface-1"), ("adjusted-bg", "surface"))
@@ -53,6 +55,7 @@ def required_pairs() -> list[Pair]:
     pairs += on(("line-strong", "accent", "focus-ring"), surfaces, NON_TEXT)
     # A level colour is text on the page and panel, and a marker on the selected row.
     pairs += on(LEVELS, surfaces[:2], TEXT_AA) + on(LEVELS, list(SELECTED), NON_TEXT)
+    pairs += on(("text",), [(band, "surface-1") for band in BANDS], TEXT_AA)
     for name in SEMANTIC:
         # A translucent tint is measured over each surface it can sit on.
         overs = SURFACES if name == "adjusted" else SURFACES[:1]

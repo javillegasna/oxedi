@@ -6,6 +6,8 @@ import '../ox-level-mark/ox-level-mark.ts';
 import type { Level } from '../ox-level-mark/ox-level-mark.ts';
 import { HEIGHT, LANES, drawFrame } from './draw.ts';
 import { keyAction } from './keys.ts';
+import { tipOf } from './tip.ts';
+import type { Tip } from './tip.ts';
 import type { Drawn, Palette } from './draw.ts';
 import { clampWindow, pan, prepare, segmentAt, wholeOf, zoom } from './model.ts';
 import type { OverviewMark, OverviewPoint, OverviewRange, OverviewRow, OverviewTick, OverviewWindow, Prepared } from './model.ts';
@@ -16,14 +18,14 @@ export type { OverviewMark, OverviewPoint, OverviewRange, OverviewRow, OverviewS
 export const DEEPEST = 14;
 
 // Each level's colour token, read through `colour` into this theme's colour.
-const levelColours = (colour: (token: string) => string): Record<Level, string> => ({
-  interchange: colour('--ox-lv-interchange'),
-  group: colour('--ox-lv-group'),
-  transaction: colour('--ox-lv-transaction'),
-  'loop-1': colour('--ox-lv-1'),
-  'loop-2': colour('--ox-lv-2'),
-  'loop-3': colour('--ox-lv-3'),
-  deeper: colour('--ox-lv-deep'),
+const levelColours = (colour: (token: string) => string, suffix = ''): Record<Level, string> => ({
+  interchange: colour(`--ox-lv-interchange${suffix}`),
+  group: colour(`--ox-lv-group${suffix}`),
+  transaction: colour(`--ox-lv-transaction${suffix}`),
+  'loop-1': colour(`--ox-lv-1${suffix}`),
+  'loop-2': colour(`--ox-lv-2${suffix}`),
+  'loop-3': colour(`--ox-lv-3${suffix}`),
+  deeper: colour(`--ox-lv-deep${suffix}`),
 });
 const NONE: OverviewPoint = { kind: 'none' };
 const ZOOM_STEP = 2;
@@ -48,6 +50,7 @@ export interface OxSegmentPickDetail {
  *
  * @csspart legend - The zoom buttons and the rows' marks and labels beside the strip.
  * @csspart strip - The canvas, a slider over the file's segments whose value is the cursor.
+ * @csspart tip - The pointer's tooltip: the segments under it, each row's spans there, the marks of its pin.
  * @fires oxedi-window-change - The user zoomed or moved the window; `detail.window` is the new one, already shown.
  * @fires oxedi-segment-pick - The user picked a segment by pointer or keyboard; `detail.segment` is it.
  */
@@ -62,6 +65,7 @@ export class OxOverviewBar extends LitElement {
     bracket: { attribute: false },
     describe: { attribute: false },
     width: { state: true },
+    hover: { state: true },
   };
 
   static override styles = unsafeCSS(styles);
@@ -79,11 +83,13 @@ export class OxOverviewBar extends LitElement {
   /** The slider's spoken value for a segment (0-based); the owner may say more of it than its number. */
   declare describe: (segment: number) => string;
   private declare width: number;
+  // The tooltip under the pointer: none, or its text at a pixel of the strip.
+  private declare hover: { readonly kind: 'none' } | { readonly kind: 'tip'; readonly x: number; readonly tip: Tip };
   #dragging = false;
 
   #prepared: Prepared = prepare(0, [], [], []);
   #bins = new Float32Array(0);
-  #drawn: Drawn = { window: wholeOf(0), modes: [] };
+  #drawn: Drawn = { window: wholeOf(0), modes: [], pins: [] };
   readonly #resizes = new ResizeObserver(([entry]) => {
     this.width = Math.floor(entry?.contentRect.width ?? 0);
   });
@@ -101,6 +107,7 @@ export class OxOverviewBar extends LitElement {
     this.bracket = { kind: 'none' };
     this.describe = (segment) => `Segment ${segment + 1} of ${this.total}`;
     this.width = 0;
+    this.hover = { kind: 'none' };
   }
 
   /** What the last frame drew: its window and each row's mode, bands or density. */
@@ -164,10 +171,23 @@ export class OxOverviewBar extends LitElement {
         @pointerdown=${this.#pressed}
         @pointermove=${this.#moved}
         @pointerup=${this.#released}
+        @pointerleave=${() => (this.hover = { kind: 'none' })}
         @wheel=${this.#wheeled}
       >
-        <canvas aria-hidden="true"></canvas><span class="probe" hidden></span>
+        <canvas aria-hidden="true"></canvas><span class="probe" hidden></span>${this.#tip()}
       </div>`;
+  }
+
+  // Pointer-only: the slider's spoken value and the views carry what the tooltip says.
+  #tip(): TemplateResult {
+    const { hover } = this;
+    if (hover.kind === 'none') return html``;
+    const { first, last, rows, marks } = hover.tip;
+    return html`<div part="tip" aria-hidden="true" style="left: ${Math.min(Math.max(hover.x + 12, 0), Math.max(this.width - 220, 0))}px">
+      <div class="range">Segments ${first + 1}${last > first ? `–${last + 1}` : ''}</div>
+      <ul>${rows.map(({ level, label, text }) => html`<li><ox-level-mark level=${level}></ox-level-mark><b>${label}</b> ${text}</li>`)}</ul>
+      ${marks.length === 0 ? '' : html`<ul class="marks">${marks.map((mark) => html`<li>${mark}</li>`)}</ul>`}
+    </div>`;
   }
 
   protected override updated(): void {
@@ -227,7 +247,9 @@ export class OxOverviewBar extends LitElement {
   };
 
   readonly #moved = (event: PointerEvent): void => {
-    if (this.#dragging) this.#centre(this.#at(event).x);
+    const { x } = this.#at(event);
+    if (this.#dragging) this.#centre(x);
+    else if (this.width > 0) this.hover = { kind: 'tip', x, tip: tipOf(this.#prepared, this.window, this.width, Math.min(Math.max(Math.floor(x), 0), this.width - 1)) };
   };
 
   readonly #released = (): void => {
@@ -250,7 +272,18 @@ export class OxOverviewBar extends LitElement {
       probe.style.color = `var(${token})`;
       return getComputedStyle(probe).color;
     };
-    return { surface: colour('--ox-surface-1'), text: colour('--ox-text'), faint: colour('--ox-text-faint'), line: colour('--ox-line'), accent: colour('--ox-accent'), levels: levelColours(colour) };
+    return {
+      surface: colour('--ox-surface-1'),
+      text: colour('--ox-text'),
+      faint: colour('--ox-text-faint'),
+      line: colour('--ox-line'),
+      accent: colour('--ox-accent'),
+      muted: colour('--ox-text-muted'),
+      strong: colour('--ox-line-strong'),
+      neutral: colour('--ox-neutral'),
+      levels: levelColours(colour),
+      bands: levelColours(colour, '-band'),
+    };
   }
 }
 

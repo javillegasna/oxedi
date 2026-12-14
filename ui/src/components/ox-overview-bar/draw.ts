@@ -1,7 +1,7 @@
 // Drawing the overview bar on a canvas from the prepared data: the axis, each row as bands or
 // density, and the cursor. Colours come resolved from the element's tokens; nothing here is per segment.
 import type { Level } from '../ox-level-mark/ox-level-mark.ts';
-import { fillBins, modeOf, spansIn, xOf } from './model.ts';
+import { fillBins, modeOf, pinsOf, spansIn, xOf } from './model.ts';
 import type { OverviewPoint, OverviewWindow, Prepared, PreparedRow } from './model.ts';
 
 /** The colours a frame uses, resolved from the tokens of the element's theme. */
@@ -11,19 +11,26 @@ export interface Palette {
   readonly faint: string;
   readonly line: string;
   readonly accent: string;
+  readonly muted: string;
+  readonly strong: string;
+  readonly neutral: string;
   readonly levels: Readonly<Record<Level, string>>;
+  /** Each level's band: its colour as a tint, under body text. */
+  readonly bands: Readonly<Record<Level, string>>;
 }
 
 /** Where the lanes sit, in CSS pixels: the axis, the pins, the rows and the boundaries. */
 export const LANES = { axis: 13, pins: 16, rows: 78, ticks: 15 } as const;
 export const HEIGHT = LANES.axis + LANES.pins + LANES.rows + LANES.ticks;
 const ROWS_TOP = LANES.axis + LANES.pins;
-const BAND_TINT = 0.18;
+/** The width of a pin: marks closer than it share one. */
+export const PIN_WIDTH = 14;
 
-/** What a frame drew, for tests and the accessible text: each row's mode. */
+/** What a frame drew, for tests: its window, each row's mode, and how many marks each pin holds. */
 export interface Drawn {
   readonly window: OverviewWindow;
   readonly modes: readonly ('bands' | 'density')[];
+  readonly pins: readonly number[];
 }
 
 // Round steps of 1, 2 or 5 times a power of ten, about every 90 pixels.
@@ -51,10 +58,9 @@ function bands(context: CanvasRenderingContext2D, prepared: PreparedRow, window:
     const span = prepared.row.spans[at];
     if (span === undefined) continue;
     const [left, right] = [Math.max(xOf(span.first, window, width), 0), Math.min(xOf(span.last + 1, window, width), width)];
-    context.fillStyle = colour;
-    context.globalAlpha = BAND_TINT;
+    context.fillStyle = palette.bands[prepared.row.level];
     context.fillRect(left, y + 1, Math.max(right - left, 1), height - 2);
-    context.globalAlpha = 1;
+    context.fillStyle = colour;
     context.fillRect(left, y + 1, 2, height - 2);
     if (right - left > context.measureText(span.label).width + 8) {
       context.fillStyle = palette.text;
@@ -85,6 +91,41 @@ function miniature(context: CanvasRenderingContext2D, total: number, window: Ove
   context.strokeRect(left + 0.75, 1.75, Math.max(xOf(window.first + window.count, whole, width) - left, 3) - 1.5, LANES.axis - 3.5);
 }
 
+// A pin per mark or group of marks: a dot, with the count beside it when it holds more than one.
+function pins(context: CanvasRenderingContext2D, prepared: Prepared, window: OverviewWindow, width: number, palette: Palette): readonly number[] {
+  const y = LANES.axis + LANES.pins / 2;
+  context.font = '10px ui-monospace, monospace';
+  return pinsOf(prepared.marks, window, width, PIN_WIDTH).map((pin) => {
+    context.fillStyle = palette.neutral;
+    context.beginPath();
+    context.arc(pin.x, y, 4, 0, 2 * Math.PI);
+    context.fill();
+    if (pin.marks.length > 1) {
+      context.fillStyle = palette.muted;
+      context.fillText(String(pin.marks.length), pin.x + 6, y);
+    }
+    return pin.marks.length;
+  });
+}
+
+// The boundaries: a major one as a 2 px line, a minor one as a 1 px tick, each labelled where it fits.
+function ticks(context: CanvasRenderingContext2D, prepared: Prepared, window: OverviewWindow, width: number, palette: Palette): void {
+  const top = HEIGHT - LANES.ticks;
+  let free = 0;
+  for (const tick of prepared.ticks) {
+    if (tick.segment < window.first || tick.segment >= window.first + window.count) continue;
+    const x = xOf(tick.segment, window, width);
+    const major = tick.kind === 'major';
+    context.fillStyle = major ? palette.muted : palette.strong;
+    context.fillRect(x, major ? top : top + 4, major ? 2 : 1, major ? LANES.ticks : LANES.ticks - 8);
+    const room = context.measureText(tick.label).width + 8;
+    if (x >= free && x + room < width) {
+      context.fillText(tick.label, x + 4, top + LANES.ticks / 2);
+      free = x + room;
+    }
+  }
+}
+
 /** One frame: the background, the axis (or the miniature when zoomed), every row, and the cursor when there is one. */
 export function drawFrame(
   context: CanvasRenderingContext2D,
@@ -109,9 +150,11 @@ export function drawFrame(
   });
   context.fillStyle = palette.line;
   context.fillRect(0, ROWS_TOP + LANES.rows, width, 1);
+  ticks(context, prepared, window, width, palette);
+  const marks = pins(context, prepared, window, width, palette);
   if (cursor.kind === 'segment' && cursor.segment >= window.first && cursor.segment < window.first + window.count) {
     context.fillStyle = palette.accent;
     context.fillRect(Math.round(xOf(cursor.segment + 0.5, window, width)) - 1, 0, 2, HEIGHT);
   }
-  return { window, modes };
+  return { window, modes, pins: marks };
 }

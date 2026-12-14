@@ -25,8 +25,10 @@ function rowsOf(total: number, width: number): readonly OverviewRow[] {
   }));
   return [...envelope, ...loops];
 }
+const marksOf = (total: number) => Array.from({ length: 40 }, (_, at) => ({ segment: Math.floor((at * at * total) / 1600), label: `SNIP ${(at % 3) + 1} · Rule${at}` }));
+const ticksOf = (total: number) => [{ segment: 1, kind: 'major', label: 'group#1' } as const, ...[2, Math.floor(total / 2)].map((segment, at) => ({ segment, kind: 'minor', label: `transaction#${at + 1}` }) as const)];
 const bar = (total: number, width: number, window: OverviewWindow = { first: 0, count: total }) =>
-  html`<ox-overview-bar style="width: 900px" .total=${total} .rows=${rowsOf(total, width)} .window=${window} .cursor=${{ kind: 'segment', segment: Math.floor(total / 3) }}></ox-overview-bar>`;
+  html`<ox-overview-bar style="width: 900px" .total=${total} .rows=${rowsOf(total, width)} .marks=${marksOf(total)} .ticks=${ticksOf(total)} .window=${window} .cursor=${{ kind: 'segment', segment: Math.floor(total / 3) }}></ox-overview-bar>`;
 
 // A small file draws every row as bands, in both themes.
 export const SmallFile: StoryObj = {
@@ -83,5 +85,21 @@ export const SliderAndZoom: StoryObj = {
     await userEvent.click(host.shadowRoot?.querySelector('ox-button[label="Show the whole file"]') ?? host);
     await waitFor(() => expect(host.drawn.window).toEqual({ first: 0, count: 30_000 }));
     await expect(strip(host)?.getAttribute('aria-valuetext')).toBe('Segment 30000 of 30000');
+  },
+};
+
+// Marks close together share a pin with their count; hovering shows the segments, each row there and the pin's marks.
+export const PinsAndTooltip: StoryObj = {
+  parameters: { themes: 'both' },
+  render: () => bar(30_000, 10),
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-overview-bar');
+    await waitFor(() => expect(host.drawn.pins.reduce((sum, count) => sum + count, 0)).toBe(40));
+    await expect(host.drawn.pins.length).toBeLessThan(40);
+    const canvas = host.shadowRoot?.querySelector('canvas');
+    const box = canvas?.getBoundingClientRect();
+    canvas?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: (box?.left ?? 0) + 450, clientY: (box?.top ?? 0) + 60 }));
+    await waitFor(() => expect(host.shadowRoot?.querySelector('[part="tip"] .range')?.textContent).toMatch(/^Segments \d+–\d+$/));
+    await expect(host.shadowRoot?.querySelectorAll('[part="tip"] li').length).toBeGreaterThan(3);
   },
 };

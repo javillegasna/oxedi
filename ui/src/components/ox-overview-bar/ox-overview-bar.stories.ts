@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
-import { expect, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import './ox-overview-bar.ts';
-import type { OverviewRow, OverviewWindow } from './ox-overview-bar.ts';
+import type { OverviewRow, OverviewWindow, OxOverviewBar } from './ox-overview-bar.ts';
 import { LEVELS } from '../ox-level-mark/ox-level-mark.ts';
 import { expectThemes } from '../../../.storybook/themes.ts';
 import { rendered } from '../../../.storybook/stories.ts';
@@ -58,5 +58,30 @@ export const WindowClamped: StoryObj = {
   play: async ({ canvasElement }) => {
     const host = await rendered(canvasElement, 'ox-overview-bar');
     await waitFor(() => expect(host.drawn.window).toEqual({ first: 30_000 - host.least, count: host.least }));
+  },
+};
+
+const strip = (host: OxOverviewBar) => host.shadowRoot?.querySelector<HTMLElement>('[part="strip"]');
+
+// The strip is one slider: the arrows pick segments, Shift moves to the next start, the zoom keys and buttons change the window.
+export const SliderAndZoom: StoryObj = {
+  parameters: { themes: 'both' },
+  render: () => bar(30_000, 10),
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-overview-bar');
+    const picked: number[] = [];
+    host.addEventListener('oxedi-segment-pick', (event) => {
+      picked.push(event.detail.segment);
+      host.cursor = { kind: 'segment', segment: event.detail.segment };
+    });
+    await expect([strip(host)?.getAttribute('role'), strip(host)?.getAttribute('aria-valuetext')]).toEqual(['slider', 'Segment 10001 of 30000']);
+    strip(host)?.focus();
+    await userEvent.keyboard('{ArrowRight}{Shift>}{ArrowRight}{/Shift}{End}');
+    await expect(picked).toEqual([10_001, 10_003, 29_999]);
+    await userEvent.keyboard('+');
+    await waitFor(() => expect(host.drawn.window).toEqual({ first: 15_000, count: 15_000 }));
+    await userEvent.click(host.shadowRoot?.querySelector('ox-button[label="Show the whole file"]') ?? host);
+    await waitFor(() => expect(host.drawn.window).toEqual({ first: 0, count: 30_000 }));
+    await expect(strip(host)?.getAttribute('aria-valuetext')).toBe('Segment 30000 of 30000');
   },
 };

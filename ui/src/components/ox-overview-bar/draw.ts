@@ -74,7 +74,18 @@ function density(context: CanvasRenderingContext2D, prepared: PreparedRow, windo
   context.globalAlpha = 1;
 }
 
-/** One frame: the background, the axis, every row, and the cursor when there is one. */
+// Zoomed, the top lane is the whole file in miniature with the window boxed.
+function miniature(context: CanvasRenderingContext2D, total: number, window: OverviewWindow, width: number, palette: Palette): void {
+  const whole = { first: 0, count: Math.max(total, 1) };
+  context.fillStyle = palette.line;
+  context.fillRect(0, LANES.axis / 2, width, 1);
+  context.strokeStyle = palette.accent;
+  context.lineWidth = 1.5;
+  const left = xOf(window.first, whole, width);
+  context.strokeRect(left + 0.75, 1.75, Math.max(xOf(window.first + window.count, whole, width) - left, 3) - 1.5, LANES.axis - 3.5);
+}
+
+/** One frame: the background, the axis (or the miniature when zoomed), every row, and the cursor when there is one. */
 export function drawFrame(
   context: CanvasRenderingContext2D,
   prepared: Prepared,
@@ -86,7 +97,8 @@ export function drawFrame(
   const width = bins.length;
   context.fillStyle = palette.surface;
   context.fillRect(0, 0, width, HEIGHT);
-  axis(context, window, width, palette);
+  if (window.count < prepared.total) miniature(context, prepared.total, window, width, palette);
+  else axis(context, window, width, palette);
   const height = LANES.rows / Math.max(prepared.rows.length, 1);
   context.textBaseline = 'middle';
   const modes = prepared.rows.map((row, at) => {

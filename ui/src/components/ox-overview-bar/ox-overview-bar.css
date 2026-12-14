@@ -9,12 +9,30 @@
   font-size: var(--ox-text-sm);
 }
 [part='legend'] {
-  display: grid;
-  align-content: center;
-  margin: 0;
-  padding: 0 var(--ox-space-2) 0 var(--ox-space-4);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--ox-space-1) var(--ox-space-2) 0 var(--ox-space-3);
   border-right: 1px solid var(--ox-line);
   background: var(--ox-surface);
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.zoom {
+  margin-left: auto;
+  color: var(--ox-text-muted);
+  font-family: var(--ox-font-mono);
+  font-size: var(--ox-text-xs);
+}
+[part='legend'] ul {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 [part='legend'] li {
@@ -31,6 +49,12 @@
   position: relative;
   min-width: 0;
   padding: 0 var(--ox-space-3) 0 var(--ox-space-2);
+  outline: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+[part='strip']:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ox-focus-ring);
 }
 canvas {
   display: block;

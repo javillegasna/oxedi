@@ -1,6 +1,8 @@
 // The contracts the engine is used through, naming no engine: the Queries, FileRegistry and
 // FileTables ports, and the repository a loaded file is read through.
 export { QueryError } from './queries.ts';
+export { ROW_CAP } from './free-queries.ts';
+export type { Extent, FreeQueries, QueryAnswer, ResultColumn, RunningQuery, Schema, SchemaColumn, SchemaTable, UnavailableTable } from './free-queries.ts';
 export type { Cell, Queries, QueryFailure, Rows, SqlValue } from './queries.ts';
 export type { BootStage, EngineLifecycle, EngineState } from './lifecycle.ts';
 export { FileError } from './files.ts';

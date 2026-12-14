@@ -7,3 +7,7 @@ export type { Fact, FileFacts, FileRepository, FileSummary, LoadedFile, LoopPare
 export type { FileState } from './file/index.ts';
 export { FixedFiles, FixedLifecycle, FixedTables, emptyFileOf, loadedFileOf } from './memory/index.ts';
 export type { BootOutcome, DetailsOf, DiagnosticsOf, FixedFile, LoopsOf, SegmentsOf } from './memory/index.ts';
+export { NO_TABLES, freeOver, runningOf } from './memory/index.ts';
+export type { FixedAnswer, FreeOf } from './memory/index.ts';
+export { ROW_CAP } from './ports/index.ts';
+export type { Extent, QueryAnswer, ResultColumn, RunningQuery, Schema, SchemaColumn, SchemaTable, UnavailableTable } from './ports/index.ts';

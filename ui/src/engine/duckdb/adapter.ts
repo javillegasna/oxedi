@@ -2,10 +2,12 @@
 import { AsyncDuckDB, VoidLogger } from '@duckdb/duckdb-wasm';
 import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm';
 import { readRows } from './cells.ts';
+import { sendCapped } from './send.ts';
 import { FileError, handleOf } from '../ports/files.ts';
 import type { FileHandle, FileRegistry } from '../ports/files.ts';
 import { QueryError, START_FIRST, reasonOf } from '../ports/queries.ts';
 import type { Queries, QueryFailure, Rows, SqlValue } from '../ports/queries.ts';
+import type { FreeQueries, RunningQuery } from '../ports/free-queries.ts';
 import { Lifecycle } from './lifecycle.ts';
 import { EngineBootError, runSteps } from './steps.ts';
 import type { BootStep, EngineUrls } from './steps.ts';
@@ -18,6 +20,8 @@ interface Booting {
 interface Running {
   readonly db: AsyncDuckDB;
   readonly connection: AsyncDuckDBConnection;
+  // A person's own statements run here, so that one running or streaming never holds up the viewer's reads.
+  readonly free: AsyncDuckDBConnection;
   readonly version: string;
 }
 
@@ -53,7 +57,7 @@ const CONNECT: BootStep<Booting, Running> = {
   stage: 'open',
   url: 'extensions',
   failure: 'no connection opened',
-  run: async ({ db }) => ({ db, connection: await db.connect(), version: await db.getVersion() }),
+  run: async ({ db }) => ({ db, connection: await db.connect(), free: await db.connect(), version: await db.getVersion() }),
 };
 
 // AsyncDuckDB only logs a worker that did not load and leaves its requests pending.
@@ -96,7 +100,7 @@ const REPORT = 'reload the page, and report it when it persists';
  * DuckDB-WASM in its worker with the oxedi extension, answering the Queries and FileRegistry ports;
  * `releaseFailed` receives what a stop that did not terminate the worker rejected with.
  */
-export class DuckDbEngine extends Lifecycle<Running> implements Queries, FileRegistry {
+export class DuckDbEngine extends Lifecycle<Running> implements Queries, FreeQueries, FileRegistry {
   constructor(readonly urls: EngineUrls, releaseFailed: (error: Error) => void) {
     super(
       () => boot(urls),
@@ -105,10 +109,23 @@ export class DuckDbEngine extends Lifecycle<Running> implements Queries, FileReg
     );
   }
 
-  async run(sql: string, params: readonly SqlValue[]): Promise<Rows> {
-    const { connection } = await this.running((phase) => new QueryError(sql, 'not-running', `the engine is ${phase}`));
+  run(sql: string, params: readonly SqlValue[]): Promise<Rows> {
+    return this.#run(sql, params, ({ connection }) => connection);
+  }
+
+  runFree(sql: string, params: readonly SqlValue[]): Promise<Rows> {
+    return this.#run(sql, params, ({ free }) => free);
+  }
+
+  send(statement: string, cap: number): RunningQuery {
+    const free = this.running((phase) => new QueryError(statement, 'not-running', `the engine is ${phase}`)).then(({ free }) => free);
+    return sendCapped(free, statement, cap);
+  }
+
+  async #run(sql: string, params: readonly SqlValue[], on: (running: Running) => AsyncDuckDBConnection): Promise<Rows> {
+    const running = await this.running((phase) => new QueryError(sql, 'not-running', `the engine is ${phase}`));
     try {
-      return readRows(await query(connection, sql, params));
+      return readRows(await query(on(running), sql, params));
     } catch (error) {
       throw new QueryError(sql, failureOf(error), reasonOf(error));
     }

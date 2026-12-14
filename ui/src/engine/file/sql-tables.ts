@@ -1,5 +1,5 @@
 // The FileTables port over SQL: the file's repository is a facade over one module per table, each
-// built by one statement; the facade names each table once, so adding one is a module and a line.
+// built by one statement or, for a read table, read again at each call; adding one is a module and a line.
 import type { FileHandle } from '../ports/files.ts';
 import { QueryError } from '../ports/queries.ts';
 import type { Queries } from '../ports/queries.ts';
@@ -9,6 +9,7 @@ import type { Built, FileTables, Mask } from '../ports/tables.ts';
 import { oneRow, readFile } from './reads.ts';
 import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { EDGES } from './tables/edges.ts';
+import { ELEMENTS } from './tables/elements.ts';
 import { FILE } from './tables/file.ts';
 import { SEGMENTS } from './tables/segments.ts';
 import { buildSql, dropSql } from './tables/table.ts';
@@ -30,9 +31,11 @@ export class SqlFileTables implements FileTables {
     const segments = await this.#open(SEGMENTS, handle, mask, guard);
     const diagnostics = await this.#open(DIAGNOSTICS, handle, mask, guard);
     const edges = await this.#open(EDGES, handle, mask, guard);
+    const delimiters = { element: summary.elementDelimiter, component: summary.componentDelimiter, terminator: summary.segmentTerminator };
+    const elements = ELEMENTS.open({ handle, mask, queries: this.#queries, guard, delimiters });
     return {
       facts: { summary, segments: segments.count, diagnostics: diagnostics.count },
-      repository: { segments: segments.rows, loops: edges.loops, segmentDetail: segments.detail, diagnostics: diagnostics.rows },
+      repository: { segments: segments.rows, loops: edges.loops, segmentDetail: elements.detail, diagnostics: diagnostics.rows },
     };
   }
 

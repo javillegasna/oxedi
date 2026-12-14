@@ -71,13 +71,15 @@ export const PointBothWays: StoryObj = {
   },
 };
 
-// Masked, the detail names the segment and says its text is hidden: no line, no elements.
+// Masked, the detail names the segment and says its text is hidden: no line, and elements by name with no value.
 export const HiddenWhileMasked: StoryObj = {
   render: () => of(17, 'masked'),
   play: async ({ canvasElement }) => {
     const view = await rendered(canvasElement, 'oxedi-segment-detail');
     await waitFor(() => expect(shadow(view)?.querySelector('h2')?.textContent).toBe('CLPsegment 17'));
-    await expect([ruler(view), rows(view).length]).toEqual([null, 0]);
+    await expect(ruler(view)).toBe(null);
+    await waitFor(() => expect(rows(view).length).toBeGreaterThan(2));
+    await expect(rows(view).every((row) => row.querySelector('.val')?.textContent?.trim() === 'hidden while masked')).toBe(true);
     await expect(shadow(view)?.textContent).not.toContain('ACMEPAYER');
   },
 };

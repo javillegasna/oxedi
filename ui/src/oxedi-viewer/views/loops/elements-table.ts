@@ -5,7 +5,7 @@ import type { TemplateResult } from 'lit';
 import type { ElementName } from '../../../engine/index.ts';
 import type { Selection } from '../../selection.ts';
 import { isPointed } from './detail-data.ts';
-import type { ElementRow, Pointed } from './detail-data.ts';
+import type { ElementRow, Pointed, RowValue } from './detail-data.ts';
 import styles from './elements-table.css?inline';
 
 export const elementsTableStyles = unsafeCSS(styles);
@@ -21,12 +21,17 @@ export interface ElementsTable {
 const nameOf = (name: ElementName): TemplateResult =>
   name.kind === 'named' ? html`${name.name}` : html`<span class="na">not given</span>`;
 
+function valueCell(value: RowValue): TemplateResult {
+  if (value.kind === 'hidden') return html`<span class="na">hidden while masked</span>`;
+  return value.text === '' ? html`<span class="na">empty</span>` : html`${value.text}`;
+}
+
 function row({ key, label, name, value, level, choice }: ElementRow, { pointed, onPoint, onChoose }: ElementsTable): TemplateResult {
   const point = (): void => onPoint({ kind: 'piece', key });
   return html`<tr class="${level} ${isPointed(pointed, key) ? 'hl' : ''}" @pointerenter=${point}>
     <td><button class="pos" aria-label="Select ${level} ${label}" @focus=${point} @click=${() => onChoose(choice)}>${label}</button></td>
     <td>${nameOf(name)}</td>
-    <td class="val">${value === '' ? html`<span class="na">empty</span>` : value}</td>
+    <td class="val">${valueCell(value)}</td>
   </tr>`;
 }
 

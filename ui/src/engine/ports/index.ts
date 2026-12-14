@@ -5,6 +5,6 @@ export type { Cell, Queries, QueryFailure, Rows, SqlValue } from './queries.ts';
 export type { BootStage, EngineLifecycle, EngineState } from './lifecycle.ts';
 export { FileError } from './files.ts';
 export type { FileHandle, FileRegistry } from './files.ts';
-export type { Fact, FileFacts, FileRepository, FileSummary, LoadedFile, LoopParent, LoopRow, MaskKind, ComponentDetail, ElementDetail, ElementName, LineDelimiters, SegmentDetail, DiagnosticPlace, DiagnosticRow, PathStep, ReporterCode, SnipLevel, SegmentId, SegmentRange, SegmentRow, SegmentText } from './repository.ts';
+export type { Fact, FileFacts, FileRepository, FileSummary, LoadedFile, LoopParent, LoopRow, MaskKind, ComponentDetail, ElementDetail, ElementName, HiddenComponent, HiddenElement, LineDelimiters, SegmentDetail, DiagnosticPlace, DiagnosticRow, PathStep, ReporterCode, SnipLevel, SegmentId, SegmentRange, SegmentRow, SegmentText } from './repository.ts';
 export type { Built, FileTables, Mask, MaskSecret } from './tables.ts';
 export { StaleError, guardOf } from './repository.ts';

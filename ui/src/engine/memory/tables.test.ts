@@ -15,7 +15,7 @@ const DETAIL = {
   id: { kind: 'named', id: 'ISA' },
   line: 'ISA*00',
   delimiters: { element: '*', component: ':', terminator: '~' },
-  elements: [{ position: 1, name: { kind: 'not-given' }, components: [{ position: 1, value: '00', start: 4, end: 6 }], start: 4, end: 6 }],
+  elements: [{ position: 1, name: { kind: 'not-given' }, components: [{ position: 1, name: { kind: 'not-given' }, value: '00', start: 4, end: 6 }], start: 4, end: 6 }],
 } as const;
 const range = { first: 0, limit: 1 };
 
@@ -27,7 +27,7 @@ test('a build answers the facts given, its repository hides the text when masked
   expect([shown.facts, await shown.repository.segments(range), await masked.repository.segments(range)]).toEqual([FACTS, [ROW], [{ ...ROW, text: { kind: 'hidden' } }]]);
   expect(tables.calls).toEqual(['build fixed-1.x12 shown', 'build fixed-1.x12 masked', 'drop']);
   expect([await masked.repository.loops(), await masked.repository.diagnostics()]).toEqual([LOOPS, LOOPS]);
-  expect([await shown.repository.segmentDetail(0), await masked.repository.segmentDetail(0)]).toEqual([DETAIL, { kind: 'hidden', segment: 0, id: DETAIL.id }]);
+  expect([await shown.repository.segmentDetail(0), await masked.repository.segmentDetail(0)]).toEqual([DETAIL, { kind: 'hidden', segment: 0, id: DETAIL.id, elements: [{ position: 1, name: { kind: 'not-given' }, components: [{ position: 1, name: { kind: 'not-given' } }] }] }]);
 });
 
 test('a refusal fails the build with its reason, and the reply is read again at each build', async () => {

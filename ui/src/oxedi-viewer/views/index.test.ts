@@ -33,6 +33,6 @@ describe('the views', () => {
   });
 });
 
-test("the Loops tab holds the view when this build's flag is on, and its not-built row when it is off", () => {
-  expect([VIEWS[0]?.id, VIEWS[0] === LOOPS_VIEW]).toEqual(['loops', __OXEDI_FLAG__.loopsView]);
+test('the Loops tab holds the Loops view', () => {
+  expect(VIEWS[0]).toBe(LOOPS_VIEW);
 });

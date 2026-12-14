@@ -200,7 +200,10 @@ export const Loaded: StoryObj = {
     for (const each of all) each.makePorts = new MemoryEngine('an 835').make;
     await Promise.all(all.map((each) => each.open(AN_835.file, AN_835.name)));
     await showing(all[0], 'balanced_5010_sample.txt 1.6 KB Mask patient data Loops Diagnostics Text SQL');
-    await expect(shown(all[0])).toContain('File Transaction set 835 Version 5010 Segments 62 Bytes 1597 Delimiters * : ~ ^');
+    await expect(shown(all[0])).toContain('Transaction set 835 Version 5010 Segments 62 Bytes 1597 Delimiters * : ~ ^');
+    const loops = all[0].shadowRoot?.querySelector('oxedi-loops-view');
+    await waitFor(() => expect(loops?.shadowRoot?.querySelector('[part="tree"] [role="treeitem"]')?.textContent).toContain('interchange#1'));
+    await expect(loops?.shadowRoot?.querySelector('summary')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('File facts 835 5010');
     await expect(shown(all[0])).toContain('835 5010 62 segments 0 diagnostics masked no segment selected');
     await expect(shown(all[0])).toContain('Pieces 63 Diagnostics 0');
     await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([[AN_835.name, 1597]]);

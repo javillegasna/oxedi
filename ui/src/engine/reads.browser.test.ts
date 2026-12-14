@@ -94,3 +94,38 @@ test.each(FILES)('%s gives its diagnostics with their paths as the engine writes
   const places = (fact: typeof shown) => (fact.kind === 'read' ? fact.value.map(({ level, kind, place }) => ({ level, kind, place })) : fact.reason);
   expect([rows.map(said), places(masked)]).toEqual([await reported(blob), places(shown)]);
 });
+
+// The values read_835 gives the parts of `segment`, apart from the viewer: the component and simple rows, in order.
+async function values(blob: Blob, segment: number): Promise<readonly string[]> {
+  const handle = await engine.register(new Uint8Array(await blob.arrayBuffer()));
+  try {
+    const sql = "SELECT value FROM read_835(?, table_name := 'elements') WHERE segment = ? AND kind IN ('simple', 'component') ORDER BY start";
+    return (await engine.run(sql, [handle, segment])).rows.map(([cell]) => String(cell));
+  } finally {
+    await engine.release(handle);
+  }
+}
+
+test.each(FILES)('%s decodes its first, middle and last segments with the values the engine gives, and the same structure masked', async (path, url) => {
+  const blob = await (await fetch(url)).blob();
+  const file = new FileSession(engine, new SqlFileTables(engine), failed);
+  await file.open(path, blob);
+  const masked = await loaded(file);
+  const total = masked.facts.segments.kind === 'read' ? masked.facts.segments.value : 0;
+  const places = [0, Math.floor(total / 2), total - 1];
+  const hiddens = await Promise.all(places.map((segment) => masked.repository.segmentDetail(segment)));
+  await file.unmask();
+  const shown = await loaded(file);
+  for (const [at, segment] of places.entries()) {
+    const [hidden, decoded] = [hiddens[at] ?? expect.unreachable('no masked detail'), await shown.repository.segmentDetail(segment)];
+    if (decoded.kind === 'unavailable') {
+      expect([hidden.kind, decoded.reason]).toEqual(['unavailable', `segment ${segment} has no text, so the engine gives it no element`]);
+      continue;
+    }
+    if (decoded.kind !== 'shown' || hidden.kind !== 'hidden') return expect.unreachable(`${decoded.kind} and ${hidden.kind}`);
+    expect(decoded.elements.flatMap(({ components }) => components.map(({ value }) => value))).toEqual(await values(blob, segment));
+    const structure = decoded.elements.map(({ position, name, components }) => ({ position, name, components: components.map((part) => ({ position: part.position, name: part.name })) }));
+    expect([hidden.id, hidden.elements]).toEqual([decoded.id, structure]);
+  }
+  await file.close();
+});

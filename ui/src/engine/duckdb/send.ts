@@ -1,5 +1,5 @@
 // A person's statement on the free connection: its result streamed a batch at a time until the cap,
-// the rest cancelled, and a cancel from the person turning whatever lands next into `cancelled`.
+// the rest released, and a cancel from the person turning whatever lands next into `cancelled`.
 import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm';
 import { ResultReader } from './columns.ts';
 import type { ArrowField } from './cells.ts';
@@ -12,6 +12,19 @@ const CANCELLED: QueryAnswer = { kind: 'cancelled' };
 function fieldsOf(schema: unknown): readonly ArrowField[] {
   const fields: unknown = typeof schema === 'object' && schema !== null && 'fields' in schema ? schema.fields : [];
   return Array.isArray(fields) ? fields : [];
+}
+
+/**
+ * Frees the connection of a streamed result left before its end. DuckDB-WASM 1.33 has no call that
+ * closes one: its stream iterator has only `next`, which releases the result when a fetch comes back
+ * empty, so `return` or `cancel` on the Arrow reader never reaches the engine; `cancelSent` cancels only
+ * a statement still pending; `close` disconnects, dropping the connection's temporary tables; and a whole
+ * statement (`query`) is refused while the result is open. Reading the rest to its end would cost the
+ * whole result, so a one-row statement is started instead, which replaces the open result, and read.
+ */
+async function releaseOpenResult(free: AsyncDuckDBConnection): Promise<void> {
+  const reader = await free.send('SELECT 1 AS released', true);
+  await reader.readAll();
 }
 
 async function streamed(free: AsyncDuckDBConnection, statement: string, cap: number, stopped: () => boolean): Promise<QueryAnswer> {
@@ -28,8 +41,8 @@ async function streamed(free: AsyncDuckDBConnection, statement: string, cap: num
     if (stopped()) return CANCELLED;
     return (result === 'none' ? new ResultReader(fieldsOf(reader.schema), cap) : result).answer({ kind: 'whole' });
   } finally {
-    // The connection takes no other statement while a result is open: one not read to its end is cancelled first.
-    if (!depleted) await free.cancelSent().catch(() => false);
+    // Every way out before the end (the cap, a cancel, a thrown error) leaves the result open.
+    if (!depleted) await releaseOpenResult(free);
   }
 }
 

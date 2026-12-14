@@ -1,6 +1,9 @@
 use oxedi_core::api::DateMode;
 
-use super::{SpecOption, VersionOption, constant, macro_parameter, mask_of};
+use oxedi_core::api::SegmentChoice;
+
+use super::{SpecOption, VersionOption, constant, macro_parameter, mask_of, segment_range};
+use crate::copy::{Kind, OptionValue};
 use crate::error::ReadError;
 use crate::packages::PackagesError;
 
@@ -123,4 +126,47 @@ fn packages_with_a_version_is_refused() {
         result,
         Err(PackagesError::WithVersion { ref version }) if version == "4010"
     ));
+}
+
+/// A STRUCT of the fields given, each an integer or, for `None`, a NULL.
+fn fields(fields: &[(&str, Option<i128>)]) -> OptionValue {
+    let value = |kind| OptionValue {
+        kind,
+        shown: String::new(),
+    };
+    let field = |(name, number): &(&str, Option<i128>)| {
+        let kind = number.map_or(Kind::Null, Kind::Integer);
+        ((*name).to_owned(), value(kind))
+    };
+    value(Kind::Struct(fields.iter().map(field).collect()))
+}
+
+#[test]
+fn a_range_is_its_two_whole_numbers_in_any_order_and_anything_else_is_none() {
+    let widest = i128::from(u32::MAX);
+    let range = |first, count| Some(SegmentChoice::Range { first, count });
+    let cases = [
+        (vec![("first", Some(24)), ("count", Some(3))], range(24, 3)),
+        (vec![("count", Some(3)), ("first", Some(24))], range(24, 3)),
+        (
+            vec![("first", Some(widest)), ("count", Some(0))],
+            range(u32::MAX as usize, 0),
+        ),
+        (vec![], None),
+        (vec![("first", Some(24))], None),
+        (vec![("first", Some(24)), ("last", Some(25))], None),
+        (
+            vec![("first", Some(0)), ("count", Some(1)), ("step", Some(1))],
+            None,
+        ),
+        (vec![("first", Some(-1)), ("count", Some(1))], None),
+        (vec![("first", Some(0)), ("count", Some(widest + 1))], None),
+        (vec![("first", Some(0)), ("count", None)], None),
+    ];
+    for (given, expected) in cases {
+        assert_eq!(segment_range::of(&fields(&given)), expected, "{given:?}");
+    }
+    let mut whole = fields(&[]);
+    whole.kind = Kind::Integer(24);
+    assert_eq!(segment_range::of(&whole), None);
 }

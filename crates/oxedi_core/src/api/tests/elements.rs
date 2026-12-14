@@ -1,4 +1,4 @@
-use crate::api::{DateMode, ELEMENTS_TABLE, Mask, elements_columns, elements_table};
+use crate::api::{DateMode, ELEMENTS_TABLE, Mask, SegmentChoice, elements_columns, elements_table};
 use crate::column::Table;
 use crate::document::Document;
 use crate::spec::Spec;
@@ -13,7 +13,7 @@ fn mask() -> Mask {
 
 fn table_of(bytes: &[u8], mask: Option<&Mask>) -> Table {
     let document = Document::parse(bytes).unwrap();
-    elements_table(&Spec::builtin_835(), &document, mask).unwrap()
+    elements_table(&Spec::builtin_835(), &document, SegmentChoice::Every, mask).unwrap()
 }
 
 /// The rows of segment `segment` as lines, NULL as `∅`, without the segment
@@ -97,7 +97,13 @@ fn a_piece_without_text_gives_no_rows_and_an_unknown_place_has_no_name() {
 fn a_name_is_the_one_of_the_spec_the_file_is_read_with() {
     let input = format!("{ISA}N4*A*B*C*D*E*F*G~");
     let document = Document::parse(input.as_bytes()).unwrap();
-    let table = elements_table(&Spec::builtin_835_4010(), &document, None).unwrap();
+    let table = elements_table(
+        &Spec::builtin_835_4010(),
+        &document,
+        SegmentChoice::Every,
+        None,
+    )
+    .unwrap();
     assert_eq!(lines(&table, 1)[7], "simple | 7 | ∅ | 121 | 122 | G | ∅");
 }
 
@@ -105,7 +111,8 @@ fn a_name_is_the_one_of_the_spec_the_file_is_read_with() {
 fn a_release_byte_keeps_the_range_as_written_and_the_value_without_it() {
     let input = format!("{ISA}REF*A?*B*C?:D:E~");
     let document = Document::parse_with_release(input.as_bytes(), Some(b'?')).unwrap();
-    let table = elements_table(&Spec::builtin_835(), &document, None).unwrap();
+    let table =
+        elements_table(&Spec::builtin_835(), &document, SegmentChoice::Every, None).unwrap();
     assert_eq!(
         lines(&table, 1)[1..],
         [

@@ -2,6 +2,11 @@
 //! callbacks. Every callback catches panics, so none unwinds into DuckDB;
 //! errors are reported through the callback's info. The panic guard and the
 //! message conversion are shared with the copy format.
+//!
+//! - `mod.rs`: the registration and the callbacks.
+//! - `shape.rs`: the table a call returns and its columns ([`Shape`]).
+
+mod shape;
 
 use std::any::Any;
 use std::ffi::{CString, c_void};
@@ -9,18 +14,16 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{
-    ColumnType, EVERY_TABLE, Mask, RAW_COLUMN, ReservedTable, Spec, TABLES_COLUMN,
-    elements_columns, every_type, file_columns, segments_columns,
-};
+use oxedi_core::api::{EVERY_TABLE, TABLES_COLUMN};
 
-use crate::builtins::{Builtins, SchemaTable, SpecSchema};
-use crate::diagnostics;
+use crate::builtins::Builtins;
 use crate::error::{FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
-use crate::options::{NAMED, Options, TableChoice};
+use crate::options::{NAMED, Options};
 use crate::scan::{Bound, Scan, Source};
 use crate::types::{self, LogicalType, SqlType};
+
+pub(crate) use shape::Shape;
 
 /// The name of the output column that holds each row's file.
 const FILENAME_COLUMN: &str = "filename";
@@ -138,124 +141,6 @@ unsafe extern "C" fn bind(info: ffi::duckdb_bind_info) {
         let message = c_message(&error);
         // SAFETY: as above; DuckDB copies the message.
         unsafe { ffi::duckdb_bind_set_error(info, message.as_ptr()) };
-    }
-}
-
-/// The table `read_835` returns and its columns, settled by the options.
-pub(crate) struct Shape {
-    pub(crate) table: String,
-    /// The columns of a flat table; none for `*`, typed by its source.
-    pub(crate) columns: Vec<(String, ColumnType)>,
-    pub(crate) types: Vec<SqlType>,
-    source: Source,
-}
-
-impl Shape {
-    /// The shape of the table `options` names: the diagnostics, the file's,
-    /// the segments', the elements', every table at once, or one of
-    /// `builtin`'s tables.
-    fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
-        let name = table_name(builtin, &options.table_name)?;
-        if let Some(table) = ReservedTable::of(name) {
-            let (binary, mask) = (options.binary, options.mask.as_ref());
-            return Shape::reserved(table, builtin.spec(), binary, mask);
-        }
-        let table = table_of(builtin, name)?;
-        let columns = table.columns.clone();
-        Shape::typed(&table.name, columns, options.binary, Source::Spec)
-    }
-
-    /// The shape of the table the extension itself returns under `table`'s
-    /// name, for a read with `spec`.
-    pub(crate) fn reserved(
-        table: ReservedTable,
-        spec: &Spec,
-        binary: bool,
-        mask: Option<&Mask>,
-    ) -> Result<Shape, ReadError> {
-        let name = table.name();
-        match table {
-            ReservedTable::Diagnostics => Ok(Shape {
-                table: name.to_owned(),
-                columns: diagnostics::columns(),
-                types: diagnostics::types(binary)?,
-                source: Source::Diagnostics,
-            }),
-            ReservedTable::File => Shape::typed(name, file_columns(), binary, Source::File),
-            ReservedTable::Segments => {
-                let columns = segments_columns(mask);
-                Shape::typed(name, columns, binary, Source::Segments).map(Shape::with_blob_raw)
-            }
-            ReservedTable::Elements => {
-                Shape::typed(name, elements_columns(mask), binary, Source::Elements)
-            }
-            ReservedTable::Every => Ok(Shape {
-                table: name.to_owned(),
-                columns: Vec::new(),
-                types: Vec::new(),
-                source: Source::Every(every_type(spec)),
-            }),
-        }
-    }
-
-    /// The shape with the `raw` column a `BLOB` whatever `binary` says: the
-    /// bytes of a piece are not text.
-    fn with_blob_raw(mut self) -> Shape {
-        let raw = self.columns.iter().position(|(name, _)| name == RAW_COLUMN);
-        if let Some(slot) = raw.and_then(|at| self.types.get_mut(at)) {
-            *slot = SqlType::Blob;
-        }
-        self
-    }
-
-    /// The shape of the table `table` with `columns`, each given its DuckDB
-    /// type.
-    fn typed(
-        table: &str,
-        columns: Vec<(String, ColumnType)>,
-        binary: bool,
-        source: Source,
-    ) -> Result<Shape, ReadError> {
-        let types = (columns.iter())
-            .map(|(column, kind)| SqlType::of(table, column, *kind, binary))
-            .collect::<Result<_, _>>()?;
-        Ok(Shape {
-            table: table.to_owned(),
-            columns,
-            types,
-            source,
-        })
-    }
-}
-
-/// The schema of the table `name` of `builtin`; the core's error when the
-/// spec defines no such table.
-fn table_of<'a>(builtin: &'a SpecSchema, name: &str) -> Result<&'a SchemaTable, ReadError> {
-    builtin.spec().require_table(name)?;
-    builtin.table(name).ok_or_else(|| ReadError::Internal {
-        message: format!(
-            "the schema of {} lacks table {name:?}; it is built from the spec's tables, \
-             so this is a bug: report it",
-            builtin.origin().describe()
-        ),
-    })
-}
-
-/// The table `table_name` names, or the default table of `builtin`'s spec.
-fn table_name<'a>(builtin: &'a SpecSchema, choice: &'a TableChoice) -> Result<&'a str, ReadError> {
-    match choice {
-        TableChoice::Named(name) => Ok(name),
-        TableChoice::SpecDefault => {
-            builtin
-                .spec()
-                .default_table()
-                .ok_or_else(|| ReadError::Internal {
-                    message: format!(
-                        "the spec of {} declares no default table",
-                        builtin.origin().describe()
-                    ),
-                })
-        }
     }
 }
 

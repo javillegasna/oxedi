@@ -5,8 +5,9 @@ use oxedi_core::api::{
     Builtin, ChosenSpec, Diagnostic, Document, ReadOptions, Spec, SpecChoice, read,
 };
 
+use super::BoundSpec;
+use super::load::{chosen_builtin, of_bound_transaction, project};
 use super::write::{cell_bytes, hugeint};
-use super::{BoundSpec, chosen_builtin, of_bound_transaction, project};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
 use crate::options::VersionOption;

@@ -880,5 +880,15 @@
  "copy": [
   1437,
   "07e22f2ecf90fb57196d8528fc3710b0"
- ]
+ ],
+ "ranged": {
+  "elements": [
+   57,
+   "ccac21592b4480e4e39873a0ca224ff2"
+  ],
+  "segments": [
+   10,
+   "fe1a8420e7fc9ad0f5120cb7cf736886"
+  ]
+ }
 }

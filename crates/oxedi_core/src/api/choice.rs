@@ -1,7 +1,8 @@
-//! Which spec a read uses and where its delimiters come from.
+//! Which spec a read uses, where its delimiters come from and which of the
+//! file's segments a table about the file gives.
 
 use std::borrow::Cow;
-use std::ops::Deref;
+use std::ops::{Deref, Range};
 use std::sync::Arc;
 
 use crate::delimiters::{Delimiters, IsaError};
@@ -95,5 +96,36 @@ impl DelimiterChoice {
             DelimiterChoice::FromHeader => Tokenizer::new(bytes),
             DelimiterChoice::Given(delimiters) => Ok(Tokenizer::with_delimiters(bytes, delimiters)),
         }
+    }
+}
+
+/// Which segments of a file the `segments` and `elements` tables give rows
+/// for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SegmentChoice {
+    /// Every segment of the file.
+    #[default]
+    Every,
+    /// The `count` segments from the 0-based index `first` on; the ones past
+    /// the file's last segment are left out, so a range that starts there
+    /// gives no rows.
+    Range {
+        /// 0-based index of the first segment.
+        first: usize,
+        /// How many segments, the first included.
+        count: usize,
+    },
+}
+
+impl SegmentChoice {
+    /// The 0-based indexes chosen in a file of `len` segments, in order; a
+    /// choice that holds none of them is `0..0`.
+    pub fn indexes(self, len: usize) -> Range<usize> {
+        let chosen = match self {
+            SegmentChoice::Every => 0..len,
+            // Saturating is exact here: the end is cut to `len` anyway.
+            SegmentChoice::Range { first, count } => first..first.saturating_add(count).min(len),
+        };
+        if chosen.is_empty() { 0..0 } else { chosen }
     }
 }

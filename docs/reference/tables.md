@@ -312,7 +312,8 @@ In Python the same fields are on each `oxedi.Diagnostic`. See
 `diagnostics`, `file`, `segments` and `elements` are the tables DuckDB's `read_835` returns on its
 own, besides the spec's: `table_name := 'file'` reads facts about the file, `table_name := 'segments'`
 one row per piece of it and `table_name := 'elements'` one row per element and component of each
-segment. [Reading with SQL](../duckdb/reading.md) describes each. They and `*` are reserved:
+segment; the last two take `segment_range` to build the rows of chosen segments only.
+[Reading with SQL](../duckdb/reading.md) describes each. They and `*` are reserved:
 a spec whose table, written or derived from a loop, has one of those names is refused when it
 loads, in every binding, and the error says to rename it.
 

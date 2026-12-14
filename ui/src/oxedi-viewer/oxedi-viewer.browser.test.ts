@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import unitedUrl from '../../../crates/oxedi_core/tests/samples/edi835_test_united.rmt?url';
+import eyemedUrl from '../../../crates/oxedi_core/tests/samples/edi835_test_eyemed.RMT?url';
 import './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail } from './oxedi-viewer.ts';
 
@@ -86,4 +87,54 @@ test('the SQL view runs an example, exports it, cuts a long result, keeps its te
 
   [...root().querySelectorAll('ox-button')].find((each) => each.getAttribute('label')?.startsWith('Close'))?.click();
   await expect.poll(() => root().textContent?.includes('Choose a file'), { timeout: 30_000 }).toBe(true);
+});
+
+const viewOf = (viewer: HTMLElement, tag: 'oxedi-loops-view' | 'oxedi-text-view' | 'oxedi-diagnostics-view') => viewer.shadowRoot?.querySelector(tag)?.shadowRoot;
+const activeTab = (viewer: HTMLElement) => viewer.shadowRoot?.querySelector('ox-tab[aria-selected="true"]')?.textContent?.trim();
+const clickOn = (element: Element | null | undefined): void => (element instanceof HTMLElement ? element.click() : expect.unreachable('nothing to click'));
+const segmentShown = (viewer: HTMLElement) => viewer.shadowRoot?.querySelector('oxedi-file-overview')?.shadowRoot?.querySelector('ox-overview-bar')?.bracket;
+
+// A diagnostic's card opens Loops at its segment, the detail's link opens Text at that line, and the
+// overview brackets the lines Text shows.
+test('the views connect: a card to Loops, the detail to Text, and the bracket follows the view shown', async () => {
+  const { viewer } = mounted('/engine/');
+  await viewer.open(await (await fetch(eyemedUrl)).blob(), 'eyemed.835');
+  await expect.poll(() => activeTab(viewer), { timeout: 30_000 }).toBe('Loops');
+  viewer.shadowRoot?.querySelectorAll('ox-tab')[1]?.click();
+  await expect.poll(() => viewOf(viewer, 'oxedi-diagnostics-view')?.querySelectorAll('ox-alert ox-button').length ?? 0, { timeout: 30_000 }).toBeGreaterThan(0);
+  const action = viewOf(viewer, 'oxedi-diagnostics-view')?.querySelector('ox-alert ox-button');
+  const segment = Number(action?.getAttribute('label')?.match(/segment (\d+)$/)?.[1]);
+  clickOn(action);
+  await expect.poll(() => activeTab(viewer)).toBe('Loops');
+  await expect.poll(() => viewOf(viewer, 'oxedi-loops-view')?.activeElement?.getAttribute('aria-selected'), { timeout: 10_000 }).toBe('true');
+
+  const link = () => viewOf(viewer, 'oxedi-loops-view')?.querySelector('oxedi-segment-detail')?.shadowRoot?.querySelector('h3 ox-button');
+  await expect.poll(() => link()?.getAttribute('label'), { timeout: 10_000 }).toBe(`Show in Text, segment ${segment}`);
+  clickOn(link());
+  await expect.poll(() => activeTab(viewer)).toBe('Text');
+  await expect.poll(() => viewOf(viewer, 'oxedi-text-view')?.activeElement?.getAttribute('data-index'), { timeout: 10_000 }).toBe(String(segment));
+  await expect.poll(() => {
+    const range = segmentShown(viewer);
+    return range?.kind === 'range' && range.first <= segment && segment <= range.last;
+  }).toBe(true);
+});
+
+// On the big sample, a show intent for a segment near the end reveals it in Loops, from collapsed
+// transactions, and in Text, each with the focus on it; the times are printed.
+test('a show intent reveals a far segment of the big sample in Loops and in Text', async () => {
+  const { viewer, texts } = mounted('/engine/');
+  await viewer.open(await (await fetch(unitedUrl)).blob(), 'united.835');
+  await expect.poll(() => viewOf(viewer, 'oxedi-loops-view')?.querySelector('[part="tree"] [role="treeitem"]'), { timeout: 30_000 }).toBeTruthy();
+  const pieces = Number(texts('dd')[5]);
+  const segment = pieces - 10;
+  const frame = viewer.shadowRoot?.querySelector('[part="frame"]');
+  const timed = async (view: string, focused: () => string | null | undefined, expected: string): Promise<number> => {
+    const started = performance.now();
+    frame?.dispatchEvent(new CustomEvent('oxedi-show', { detail: { view, selection: { kind: 'segment', segment } }, bubbles: true }));
+    await expect.poll(focused, { timeout: 10_000, interval: 5 }).toBe(expected);
+    return Math.round(performance.now() - started);
+  };
+  const loops = await timed('loops', () => viewOf(viewer, 'oxedi-loops-view')?.activeElement?.getAttribute('aria-selected'), 'true');
+  const text = await timed('text', () => viewOf(viewer, 'oxedi-text-view')?.activeElement?.getAttribute('data-index'), String(segment));
+  console.info(`reveal of segment ${segment} of ${pieces}: Loops ${loops} ms, Text ${text} ms`);
 });

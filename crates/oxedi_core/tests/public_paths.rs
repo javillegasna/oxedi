@@ -68,7 +68,6 @@ mod by_module {
     use oxedi_core::problem::FilePosition;
     use oxedi_core::problem::Place;
     use oxedi_core::problem::Problem;
-    use oxedi_core::problem::ProblemRecord;
     use oxedi_core::problem::SpecPlace;
     use oxedi_core::process::Output;
     use oxedi_core::process::Processor;
@@ -312,17 +311,13 @@ mod api_door {
     use oxedi_core::api::LoadedSpec;
     use oxedi_core::api::LoopPath;
     use oxedi_core::api::LoopRef;
-    use oxedi_core::api::LoopTree;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
     use oxedi_core::api::NestedType;
-    use oxedi_core::api::Node;
-    use oxedi_core::api::NodeId;
     use oxedi_core::api::OtherTransaction;
     use oxedi_core::api::Outcome;
     use oxedi_core::api::Place;
     use oxedi_core::api::Problem;
-    use oxedi_core::api::ProblemRecord;
     use oxedi_core::api::RAW_COLUMN;
     use oxedi_core::api::ROW_COLUMN;
     use oxedi_core::api::ReadOptions;
@@ -373,8 +368,6 @@ mod api_door {
     use oxedi_core::api::mask_diagnostics;
     use oxedi_core::api::read;
     use oxedi_core::api::read_tables;
-    use oxedi_core::api::read_tree;
-    use oxedi_core::api::read_tree_with;
     use oxedi_core::api::read_with;
     use oxedi_core::api::require_column;
     use oxedi_core::api::rescale;

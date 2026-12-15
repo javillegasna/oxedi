@@ -2,9 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::api::{
-    BatchBy, Batches, DelimiterChoice, ReadOptions, SpecChoice, read, read_tree_with, read_with,
-};
+use crate::api::{BatchBy, Batches, DelimiterChoice, ReadOptions, SpecChoice, read, read_with};
 use crate::delimiters::Delimiters;
 use crate::document::DocumentError;
 use crate::process::ReadingError;
@@ -23,7 +21,7 @@ fn a_default_reading_derives_nothing_and_every_table_derives_once() {
     let declared = read(SAMPLE, given()).unwrap();
     assert!(spec.every.get().is_none());
     assert_eq!(declared.tables.len(), spec.tables().len());
-    let (every, _) = read_tree_with(SAMPLE, given(), TableSet::All).unwrap();
+    let every = read_with(SAMPLE, given(), TableSet::All).unwrap();
     assert!(spec.every.get().is_some());
     assert_eq!(
         every.tables.len(),
@@ -47,8 +45,6 @@ fn every_table_of_a_spec_that_cannot_derive_them_is_a_typed_error() {
     };
     let error = read_with(&bytes[..], options(), TableSet::All).unwrap_err();
     assert_eq!(error, ReadingError::Automatic(refused.clone()));
-    let tree = read_tree_with(&bytes[..], options(), TableSet::All).map(|_| ());
-    assert_eq!(tree.unwrap_err(), ReadingError::Automatic(refused.clone()));
     let held = &spec;
     let batches = ReadOptions {
         spec: SpecChoice::Given(held),

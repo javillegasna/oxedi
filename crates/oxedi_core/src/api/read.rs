@@ -15,7 +15,6 @@ use crate::process::{Processor, ReadingError};
 use crate::segment::Segment;
 use crate::spec::{DeclaredVersion, NamedTablesError, OtherTransaction, Spec, TableSet};
 use crate::spec_load::derivation;
-use crate::tree::LoopTree;
 
 /// What a read takes besides the bytes.
 #[derive(Debug, Clone)]
@@ -168,67 +167,4 @@ pub fn read_tables(
     mask: Option<&Mask>,
 ) -> Result<Tables, NamedTablesError> {
     Processor::run_tables(spec, document, names, mask, derivation())
-}
-
-/// [`read`], and the loop tree of the file. The tables and diagnostics are
-/// those of [`read`]: it derives nothing; [`read_tree_with`] reads another
-/// set.
-pub fn read_tree<'a, G: Deref<Target = Spec>>(
-    bytes: impl Into<Cow<'a, [u8]>>,
-    options: ReadOptions<'_, G>,
-) -> Result<(Reading<'a, G>, LoopTree), DocumentError> {
-    let document = options.delimiters.document(bytes)?;
-    let spec = options.spec.choose(document.segments());
-    let processor = Processor::new(spec.spec(), document.delimiters());
-    let (tables, diagnostics, tree) = fold_tree(processor.with_mask(options.mask), &document);
-    let reading = Reading {
-        document,
-        spec,
-        tables,
-        diagnostics,
-    };
-    Ok((reading, tree))
-}
-
-/// [`read_with`], and the loop tree of the file. The tables, the diagnostics
-/// and the errors are those of [`read_with`].
-pub fn read_tree_with<'a, G: Deref<Target = Spec>>(
-    bytes: impl Into<Cow<'a, [u8]>>,
-    options: ReadOptions<'_, G>,
-    set: TableSet,
-) -> Result<(Reading<'a, G>, LoopTree), ReadingError> {
-    let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
-    let spec = options.spec.choose(document.segments());
-    let processor = (Processor::with_set(spec.spec(), document.delimiters(), set, derivation()))
-        .map_err(ReadingError::Automatic)?;
-    let (tables, diagnostics, tree) = fold_tree(processor.with_mask(options.mask), &document);
-    let reading = Reading {
-        document,
-        spec,
-        tables,
-        diagnostics,
-    };
-    Ok((reading, tree))
-}
-
-/// One pass: every segment goes to the processor and its events to the tree.
-fn fold_tree(
-    mut processor: Processor<'_>,
-    document: &Document<'_>,
-) -> (Tables, Vec<Diagnostic>, LoopTree) {
-    let mut builder = LoopTree::builder();
-    let mut diagnostics = Vec::new();
-    // One segment buffer for the whole pass, as `Processor::run` keeps.
-    let mut segment = Segment::empty();
-    let mut index = 0;
-    while document.segment_into(index, &mut segment) {
-        let output = processor.feed(&segment);
-        builder.on(output.events());
-        diagnostics.extend_from_slice(output.diagnostics());
-        index += 1;
-    }
-    let output = processor.finish();
-    builder.on(output.events());
-    diagnostics.extend_from_slice(output.diagnostics());
-    (processor.take_tables(), diagnostics, builder.finish())
 }

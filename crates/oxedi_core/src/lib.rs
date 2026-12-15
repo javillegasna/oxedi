@@ -40,7 +40,7 @@
 //!   does not.
 //! - [`problem`] writes the text of every problem the layers raise, which they
 //!   raise as data, and gives each the one shape [`problem::Problem`] (a kind, a
-//!   [`problem::Place`] and a detail), read whole as a [`problem::ProblemRecord`].
+//!   [`problem::Place`] and a detail).
 //!
 //! The structure is data: no code in this crate is specific to the 835 beyond
 //! the built-in spec it loads.

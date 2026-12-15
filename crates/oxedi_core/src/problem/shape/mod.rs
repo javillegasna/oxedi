@@ -1,9 +1,8 @@
 //! The one shape every problem family has: what kind of problem it is,
-//! where it points and what extra a family carries, and a record that holds
-//! all of it with the text.
+//! where it points and what extra a family carries.
 //!
-//! The folder holds: this file (the trait, the place, the detail and the
-//! record), and one file per family that implements the trait.
+//! The folder holds: this file (the trait, the place and the detail), and
+//! one file per family that implements the trait.
 
 use std::fmt;
 
@@ -70,16 +69,6 @@ pub trait Problem: fmt::Display {
     /// What the family carries beside the place.
     fn detail(&self) -> Detail<'_> {
         Detail::Plain
-    }
-
-    /// The kind, place, text and detail together.
-    fn record(&self) -> ProblemRecord<'_> {
-        ProblemRecord {
-            kind: self.kind(),
-            place: self.place(),
-            text: self.to_string(),
-            detail: self.detail(),
-        }
     }
 }
 
@@ -210,17 +199,4 @@ pub enum Detail<'a> {
     },
     /// Nothing more.
     Plain,
-}
-
-/// A problem as data: its kind, place, text and detail.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ProblemRecord<'a> {
-    /// The variant's name.
-    pub kind: &'static str,
-    /// Where it points.
-    pub place: Place<'a>,
-    /// Its text.
-    pub text: String,
-    /// What its family carries.
-    pub detail: Detail<'a>,
 }

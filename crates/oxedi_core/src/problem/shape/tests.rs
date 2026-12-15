@@ -80,26 +80,26 @@ fn table<'a>(name: &'a str, column: Option<&'a str>) -> Place<'a> {
 }
 
 #[test]
-fn a_diagnostic_record_holds_its_rule_and_place() {
+fn a_diagnostic_holds_its_rule_and_place() {
     let d = unknown_segment();
+    assert_eq!(d.kind(), "UnknownSegment");
     assert_eq!(
-        d.record(),
-        ProblemRecord {
-            kind: "UnknownSegment",
-            place: Place::File {
-                at: FilePosition::Segment(3),
-                element: None,
-                component: Some(2),
-                path: &[],
-            },
-            text: d.to_string(),
-            detail: Detail::Diagnostic {
-                level: SnipLevel::L1,
-                rule: &d.rule,
-                datum: b"XX",
-                origin: PARSER_ORIGIN,
-                code: None,
-            },
+        d.place(),
+        Place::File {
+            at: FilePosition::Segment(3),
+            element: None,
+            component: Some(2),
+            path: &[],
+        }
+    );
+    assert_eq!(
+        d.detail(),
+        Detail::Diagnostic {
+            level: SnipLevel::L1,
+            rule: &d.rule,
+            datum: b"XX",
+            origin: PARSER_ORIGIN,
+            code: None,
         }
     );
 }
@@ -802,27 +802,6 @@ fn mask_and_case_places() {
 }
 
 #[test]
-fn every_family_gives_a_record() {
-    fn text_matches(problem: &impl Problem) {
-        assert_eq!(problem.record().text, problem.to_string());
-    }
-    text_matches(&unknown_segment());
-    text_matches(&delimiter(cell()));
-    text_matches(&WriteError::Findings(Vec::new()));
-    text_matches(&DocumentError::Size(SizeError { len: 1 }));
-    text_matches(&KitError::NoCases);
-    text_matches(&MaskError::ShortKey { length: 3 });
-    text_matches(&SpecError::NoLoops {
-        spec_name: "s".into(),
-    });
-    text_matches(&CaseFault::NotText { path: "p".into() });
-    text_matches(&Refusal::SeveralAnchorLoops {
-        table: "t".into(),
-        loops: vec!["a".into(), "b".into()],
-    });
-}
-
-#[test]
 fn small_family_kinds() {
     let kit = [
         KitError::FormatTooNew {
@@ -961,7 +940,6 @@ fn a_checked_value_error_names_no_place() {
     for (problem, kind) in checked {
         assert_eq!(problem.kind(), kind);
         assert_eq!(problem.place(), Place::Nowhere);
-        assert_eq!(problem.record().text, problem.to_string());
     }
 }
 

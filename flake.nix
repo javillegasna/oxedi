@@ -44,8 +44,7 @@
     in {
       devShells.${system} = {
         default = shell "oxedi" [ ] [ ] { };
-        viewer = shell "oxedi-viewer" [ "wasm32-unknown-unknown" ]
-          [ pkgs.nodejs_24 pkgs.bun pkgs.wasm-bindgen-cli_0_2_129 pkgs.binaryen ]
+        viewer = shell "oxedi-viewer" [ ] [ pkgs.nodejs_24 pkgs.bun ]
           {
             PLAYWRIGHT_BROWSERS_PATH = "${browsers}";
             PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";

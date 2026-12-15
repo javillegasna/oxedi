@@ -4,7 +4,7 @@ description: >-
   compile cache. The cache is written only from master; other refs read it.
 inputs:
   targets:
-    description: Comma-separated target triples to add (for example wasm32-unknown-unknown)
+    description: Comma-separated target triples to add (for example wasm32-unknown-emscripten)
     required: false
     default: ""
   components:

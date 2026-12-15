@@ -24,7 +24,7 @@ PYTHON      := $(VENV)/bin/python
 MATURIN     := $(if $(wildcard $(VENV)/bin/maturin),$(VENV)/bin/maturin,maturin)
 PYTEST      := $(if $(wildcard $(VENV)/bin/pytest),$(VENV)/bin/pytest,$(PYTHON) -m pytest)
 WHEELS      := target/wheels
-# The interpreter that runs small scripts outside the venv (DuckDB CI and the viewer build).
+# The interpreter that runs small scripts outside the venv (DuckDB CI and the tools).
 PYTHON_BIN  ?= python3
 
 # The DuckDB extension: its crate and the name it is built under.

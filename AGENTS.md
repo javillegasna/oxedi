@@ -51,7 +51,7 @@ Rules for every change and refactor, checked by implementers and reviewers alike
 
 - Each implementer works in its own worktree of the feature branch, never in the main checkout.
 - Every command that runs project or dependency code runs as `make sandbox CMD="..."`:
-  `make gates`, `make py-test`, `make viewer-test` (with `TOOLS=viewer`) and a single
+  `make gates`, `make py-test`, `make ui-test` (with `TOOLS=viewer`) and a single
   `cargo test` alike. Only the targets `CONTRIBUTING.md` lists under "What stays on the host" run
   on the host, and so does `.github/scripts/lint.sh`, which runs the sandbox's own tests.
 - Docker commands use the rootful daemon for that command only, as

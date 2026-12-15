@@ -98,7 +98,7 @@ AREAS: tuple[Area, ...] = (
          ".github/workflows/docs.yml", ".github/workflows/ci.yml", ".github/workflows/_docs.yml",
          # The deploy dry run runs these.
          ".github/scripts/deploy-docs.sh", ".github/scripts/is-latest-minor.sh",
-         ".github/scripts/publish-viewer.sh", ".github/scripts/pages-folders.sh"),
+         ".github/scripts/publish-pages-folders.sh", ".github/scripts/pages-folders.sh"),
         (Command("make release", Where.HOST), Command("make docs", Where.HOST),
          Command("make docs-test", Where.HOST),
          Command("make duckdb-wasm", Where.SANDBOX_WASM),
@@ -111,11 +111,10 @@ AREAS: tuple[Area, ...] = (
          "docs/llms.txt", "docs/requirements.txt",
          # The UI package, its Bun version file included, is built and tested in this area's job.
          "ui/**", *BUILD, ".github/actions/**",
-         ".github/workflows/ci.yml", ".github/workflows/_viewer.yml",
-         ".github/scripts/publish-viewer.sh", ".github/scripts/pages-folders.sh"),
+         ".github/workflows/ci.yml", ".github/workflows/_viewer.yml"),
         # One make call, so the module the viewer and the UI package share is built once.
         (Command("make ui-tokens-check viewer-test wasm-size-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
-        ("clippy for the wasm32 target and the publish dry run",),
+        ("clippy for the wasm32 target",),
     ),
     Area(
         "workflows",

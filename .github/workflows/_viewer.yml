@@ -63,15 +63,3 @@ jobs:
         run: make ui-build ui-bundle-check
       - name: UI stories in Chromium
         run: make ui-test
-      # The publish script on a temporary worktree of the gh-pages commit it fetches, committing
-      # but never pushing, so a broken viewer deploy shows on the pull request. Only viewer/, which
-      # this job builds; the Docs job's dry run publishes every folder.
-      - name: Viewer publish (dry run, no push)
-        env:
-          PUSH: "false"
-          GITHUB_SHA: ${{ github.sha }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          KIND=release VERSION=0.0 .github/scripts/publish-viewer.sh viewer
-          KIND=dev .github/scripts/publish-viewer.sh viewer

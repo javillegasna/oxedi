@@ -4,7 +4,8 @@
 # commits its version onto the local gh-pages as mike does, the git stub logs what each git
 # command saw and runs the real git.
 # It also checks that a folder of pages-folders.sh that was not built, or that reached gh-pages
-# without a file it must hold, fails the run and is named.
+# without a file it must hold, fails the run and is named; that a folder the table retires is
+# removed from gh-pages and nothing beside it; and that a retired name that is a version is refused.
 # Run: .github/scripts/tests/deploy-docs-token.sh
 set -uo pipefail
 
@@ -113,8 +114,9 @@ rm -f "$GIT_INDEX_FILE"
 S
 chmod +x "$stubs"/* "$PROBE"
 
-# A fresh origin with a gh-pages branch, a clone of it holding the deploy scripts and the
-# folders of pages-folders.sh, and another clone that can push to origin. Sets dir and exports
+# A fresh origin whose gh-pages holds a retired folder (viewer/) and a folder nothing owns
+# (unowned/), a clone of it holding the deploy scripts and the built folders of pages-folders.sh,
+# and another clone that can push to origin. Sets dir and exports
 # the logs.
 setup() {
   dir="$tmp/$1"
@@ -125,13 +127,14 @@ setup() {
   "$REAL_GIT" init -q --bare "$dir/origin.git"
   "$REAL_GIT" clone -q "$dir/origin.git" "$OTHER" 2> /dev/null
   "$REAL_GIT" -C "$OTHER" checkout -q -b gh-pages
-  "$REAL_GIT" -C "$OTHER" commit -q --allow-empty -m "gh-pages start"
+  mkdir -p "$OTHER/viewer/dev" "$OTHER/unowned"
+  touch "$OTHER/viewer/index.html" "$OTHER/viewer/dev/index.html" "$OTHER/unowned/kept.txt" "$OTHER/.nojekyll" "$OTHER/CNAME"
+  "$REAL_GIT" -C "$OTHER" add -A
+  "$REAL_GIT" -C "$OTHER" commit -q -m "gh-pages start"
   "$REAL_GIT" -C "$OTHER" push -q origin gh-pages
   "$REAL_GIT" init -q -b main "$dir/work"
-  mkdir -p "$dir/work/.github" "$dir/work/viewer/pkg" "$dir/work/docs"
+  mkdir -p "$dir/work/.github" "$dir/work/docs"
   cp -R "$scripts" "$dir/work/.github/scripts"
-  echo "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'\">" > "$dir/work/viewer/index.html"
-  echo "export {};" > "$dir/work/viewer/pkg/index.js"
   local built="$dir/work/build/oxedi-viewer"
   mkdir -p "$built/engine/duckdb" "$built/engine/extensions/v0/wasm_eh"
   touch "$built/oxedi-viewer.js" "$built/engine/duckdb/duckdb-browser-base.worker.js" \
@@ -158,7 +161,7 @@ expect "push_carries_the_header: the site and the viewer were pushed" 2 "$(count
 expect "push_carries_the_header: no push went without the header" 0 "$(count -x 'push no' "$GIT_LOG")"
 expect "push_carries_the_header: no other git command saw GIT_CONFIG_COUNT" 0 "$(grep -v '^push ' "$GIT_LOG" | grep -cv ' unset$')"
 expect "push_carries_the_header: origin's gh-pages moved" yes "$(differs "$before" "$(origin_pages)")"
-"$REAL_GIT" -C "$dir/origin.git" cat-file -e gh-pages:viewer/dev/index.html
+"$REAL_GIT" -C "$dir/origin.git" cat-file -e gh-pages:oxedi-viewer/dev/oxedi-viewer.js
 expect "push_carries_the_header: origin's gh-pages holds the viewer" 0 $?
 "$REAL_GIT" -C "$dir/origin.git" cat-file -e gh-pages:dev/index.html
 expect "push_carries_the_header: origin's gh-pages holds the site" 0 $?
@@ -253,10 +256,20 @@ deploy .github/scripts/deploy-docs.sh --no-push dev
 expect "a --no-push run exits 0 without a token" 0 $?
 expect "a --no-push run pushes nothing" 0 "$(count '^push ' "$GIT_LOG")"
 expect "a --no-push run leaves origin's gh-pages alone" "$before" "$(origin_pages)"
-"$REAL_GIT" -C "$dir/work" cat-file -e gh-pages:viewer/dev/index.html
-expect "a --no-push run commits the viewer onto the local gh-pages" 0 $?
 "$REAL_GIT" -C "$dir/work" cat-file -e gh-pages:oxedi-viewer/dev/engine/duckdb/duckdb-base.wasm
-expect "a --no-push run commits the new viewer's folder onto the local gh-pages" 0 $?
+expect "a --no-push run commits the viewer's folder onto the local gh-pages" 0 $?
+expect "the retired folder is removed from gh-pages" "" "$("$REAL_GIT" -C "$dir/work" ls-tree -r --name-only gh-pages -- viewer)"
+expect "nothing else at the root of gh-pages is removed" ".nojekyll CNAME dev oxedi-viewer unowned versions.json" "$("$REAL_GIT" -C "$dir/work" ls-tree --name-only gh-pages | paste -sd' ' -)"
+
+# A retired name that is a version of the site is refused before anything is removed or published.
+setup retired_version
+"$REAL_GIT" -C "$dir/work" fetch -q origin gh-pages:gh-pages
+echo 'PAGES_RETIRED=(dev)' >> "$dir/work/.github/scripts/pages-folders.sh"
+deploy .github/scripts/deploy-docs.sh --no-push dev
+expect "a retired name that is a version fails the run" 2 $?
+expect "the retired name that is a version is named" 1 "$(count -xF "publish-pages-folders: PAGES_RETIRED of pages-folders.sh lists 'dev', which names a version or an alias of the site; nothing was removed or published; take it out of PAGES_RETIRED" "$dir/out")"
+"$REAL_GIT" -C "$dir/work" cat-file -e gh-pages:dev/index.html
+expect "the version a retired name names is still on gh-pages" 0 $?
 
 # A folder of pages-folders.sh published without a file it must hold fails the final check.
 setup lacking
@@ -272,7 +285,7 @@ setup unbuilt
 mv "$dir/work/build" "$dir/work/set-aside"
 deploy .github/scripts/deploy-docs.sh --no-push dev
 expect "a folder not built fails the run" 1 $?
-expect "the folder not built is named" 1 "$(count -xF 'publish-viewer: no build/oxedi-viewer to publish into oxedi-viewer on gh-pages; build it first with: make duckdb-wasm ui-site-build' "$dir/out")"
+expect "the folder not built is named" 1 "$(count -xF 'publish-pages-folders: no build/oxedi-viewer to publish into oxedi-viewer on gh-pages; build it first with: make duckdb-wasm ui-site-build' "$dir/out")"
 
 if [ "$failed" -eq 0 ]; then echo "deploy-docs-token: ok"; else cat "$dir/out"; fi
 exit "$failed"

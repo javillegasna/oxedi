@@ -1,20 +1,21 @@
 name: Docs deploy
 
 # Publishes the site to the gh-pages branch with mike: `dev` from every push to master that
-# changes what the site or the viewers are built from (the paths below), and `X.Y` plus the
+# changes what the site or the viewer is built from (the paths below), and `X.Y` plus the
 # `latest` alias from every final vX.Y.Z tag (the tag patterns below keep pre-releases such as
 # v0.5.0rc1 and the duckdb-v* tags from starting the workflow; path filters do not apply to
 # tags). `latest` moves only when X.Y is the highest version on gh-pages, counting X.Y itself, so
 # a patch of an older minor deploys its own folder and leaves `latest` alone. A manual run with
 # a `version` (X.Y) is a release deploy under the same rule, for a release made before this
 # workflow existed. Pull requests only build the site and dry-run the deploy, in the jobs that
-# ci.yml calls (_docs.yml, _viewer.yml).
+# ci.yml calls (_docs.yml).
 #
-# The browser viewers are published next to the versions, outside the folders mike manages: the
-# folders of .github/scripts/pages-folders.sh (`viewer/`, and `oxedi-viewer/` with the UI package's
-# bundle and its engine), each holding the latest release, so it is refreshed only when `latest`
-# moves, and master in its `dev/`. A release that moves `latest` also refreshes llms.txt at the
-# root of gh-pages from the same script; mike copies docs/llms.txt into each version's folder.
+# The browser viewer is published next to the versions, outside the folders mike manages: the
+# folders of .github/scripts/pages-folders.sh (`oxedi-viewer/`, the UI package's bundle and its
+# engine), each holding the latest release, so it is refreshed only when `latest` moves, and
+# master in its `dev/`. The same script removes the folders that table retires (`viewer/`). A
+# release that moves `latest` also refreshes llms.txt at the root of gh-pages from it; mike
+# copies docs/llms.txt into each version's folder.
 #
 # The deploy itself, the `latest` decision, the viewer and llms.txt and the final check are
 # .github/scripts/deploy-docs.sh, which the pull-request dry run (_docs.yml) also runs, without
@@ -33,7 +34,6 @@ on:
       - "docs/**"
       - "mkdocs.yml"
       - "crates/**"
-      - "viewer/**"
       - "ui/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -81,11 +81,11 @@ jobs:
           # No token in .git/config while project code builds; the deploy step hands it to
           # git push alone.
           persist-credentials: false
-      # The Viewer job's compile cache holds the same builds (the package and the module); this
-      # job reads it and never writes it.
+      # The Viewer job's compile cache holds the package's build; this job reads it and never
+      # writes it.
       - uses: ./.github/actions/setup-rust
         with:
-          targets: wasm32-unknown-unknown,wasm32-unknown-emscripten
+          targets: wasm32-unknown-emscripten
           cache-key: viewer
           save: "false"
       - uses: ./.github/actions/setup-uv
@@ -130,16 +130,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: wasm-bindgen CLI and wasm-opt
-        if: steps.target.outputs.kind != 'skip'
-        uses: ./.github/actions/wasm-tools
-      - name: Build the viewer's module
-        if: steps.target.outputs.kind != 'skip'
-        run: make wasm
       - name: Build the UI package's viewer and its engine
         if: steps.target.outputs.kind != 'skip'
         uses: ./.github/actions/viewer-folder
-      - name: Deploy the site and the viewers, then check gh-pages
+      - name: Deploy the site and the viewer, then check gh-pages
         if: steps.target.outputs.kind != 'skip'
         env:
           KIND: ${{ steps.target.outputs.kind }}

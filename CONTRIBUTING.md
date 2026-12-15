@@ -507,9 +507,8 @@ and every `ui-*` target that runs Bun fails when the `bun` on the PATH differs f
 versions. It is the sandbox's viewer shell's version, so when an update of the shell moves Bun,
 the sandbox run says so and `ui/.bun-version` is edited to match.
 
-The package's `playwright` stays at the version of the `playwright` pin in `docs/requirements.txt`
-and of the Chromium in the sandbox's viewer shell: Dependabot proposes neither pin, and both are
-bumped by hand, together.
+The package's `playwright` stays at the version of the Chromium in the sandbox's viewer shell:
+Dependabot does not propose it, and it is bumped by hand, with the shell.
 
 Everything else runs in the sandbox's viewer shell (see [Sandbox](#sandbox)), where the fetch phase
 has installed `ui/node_modules`; on a machine with the tools, `make ui-install` does that install:

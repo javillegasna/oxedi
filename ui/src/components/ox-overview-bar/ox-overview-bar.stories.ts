@@ -103,3 +103,38 @@ export const PinsAndTooltip: StoryObj = {
     await expect(host.shadowRoot?.querySelectorAll('[part="tip"] li').length).toBeGreaterThan(3);
   },
 };
+
+// The colour of one canvas pixel in the pins' lane, which a bar without marks leaves as its surface.
+function pixelOf(canvas: HTMLCanvasElement | null | undefined): string {
+  const ratio = globalThis.devicePixelRatio || 1;
+  return [...(canvas?.getContext('2d')?.getImageData((canvas.width || 2) - 2, Math.round(20 * ratio), 1, 1).data ?? [])].join(' ');
+}
+
+// What a canvas paints for `colour`, read back as pixelOf reads the bar's.
+function paintedAs(colour: string): string {
+  const context = document.createElement('canvas').getContext('2d');
+  if (context === null) throw new Error('the browser gave no 2d context to paint the expected colour with');
+  context.fillStyle = colour;
+  context.fillRect(0, 0, 1, 1);
+  return [...context.getImageData(0, 0, 1, 1).data].join(' ');
+}
+
+// A drawn bar repaints when its colours change, by data-theme on an ancestor or by the page's color-scheme.
+export const ThemeChangedWhileDrawn: StoryObj = {
+  render: () => html`<div data-theme="light"><ox-overview-bar style="width: 900px" .total=${40} .rows=${rowsOf(40, 12)}></ox-overview-bar></div>`,
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-overview-bar');
+    const page = host.parentElement;
+    if (page === null) throw new Error('the story rendered the bar outside its themed element');
+    const canvas = host.shadowRoot?.querySelector('canvas');
+    const surface = () => paintedAs(getComputedStyle(host).backgroundColor);
+    await waitFor(() => expect(pixelOf(canvas)).toBe(surface()));
+    const light = pixelOf(canvas);
+    page.dataset.theme = 'dark';
+    await waitFor(() => expect(pixelOf(canvas)).toBe(surface()));
+    await expect(pixelOf(canvas)).not.toBe(light);
+    delete page.dataset.theme;
+    page.style.colorScheme = 'light';
+    await waitFor(() => expect(pixelOf(canvas)).toBe(light));
+  },
+};

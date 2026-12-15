@@ -27,6 +27,22 @@ const levelColours = (colour: (token: string) => string, suffix = ''): Record<Le
   'loop-3': colour(`--ox-lv-3${suffix}`),
   deeper: colour(`--ox-lv-deep${suffix}`),
 });
+// The canvas's colours, each token read through `colour` into this theme's colour.
+const paletteOf = (colour: (token: string) => string): Palette => ({
+  surface: colour('--ox-surface-1'),
+  text: colour('--ox-text'),
+  faint: colour('--ox-text-faint'),
+  line: colour('--ox-line'),
+  accent: colour('--ox-accent'),
+  muted: colour('--ox-text-muted'),
+  strong: colour('--ox-line-strong'),
+  neutral: colour('--ox-neutral'),
+  levels: levelColours(colour),
+  bands: levelColours(colour, '-band'),
+});
+// Every token the canvas paints with: the palette read with each token standing for its own colour.
+const { levels: LEVEL_TOKENS, bands: BAND_TOKENS, ...FLAT_TOKENS } = paletteOf((token) => token);
+const TOKENS: readonly string[] = [FLAT_TOKENS, LEVEL_TOKENS, BAND_TOKENS].flatMap((tokens) => Object.values(tokens));
 const NONE: OverviewPoint = { kind: 'none' };
 const ZOOM_STEP = 2;
 const ZOOM_OUT = svg`<path d="M2.5 6h7" />`;
@@ -93,7 +109,6 @@ export class OxOverviewBar extends LitElement {
   readonly #resizes = new ResizeObserver(([entry]) => {
     this.width = Math.floor(entry?.contentRect.width ?? 0);
   });
-  readonly #scheme = globalThis.matchMedia('(prefers-color-scheme: dark)');
   readonly #redraw = (): void => this.requestUpdate();
 
   constructor() {
@@ -120,15 +135,9 @@ export class OxOverviewBar extends LitElement {
     return Math.max(Math.ceil(this.width / DEEPEST), 1);
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.#scheme.addEventListener('change', this.#redraw);
-  }
-
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#resizes.disconnect();
-    this.#scheme.removeEventListener('change', this.#redraw);
   }
 
   protected override firstUpdated(): void {
@@ -175,6 +184,7 @@ export class OxOverviewBar extends LitElement {
         @wheel=${this.#wheeled}
       >
         <canvas aria-hidden="true"></canvas><span class="probe" hidden></span>${this.#tip()}
+        <span class="watch" aria-hidden="true" @transitionrun=${this.#redraw}>${TOKENS.map((token) => html`<i style="color: var(${token})"></i>`)}</span>
       </div>`;
   }
 
@@ -272,18 +282,7 @@ export class OxOverviewBar extends LitElement {
       probe.style.color = `var(${token})`;
       return getComputedStyle(probe).color;
     };
-    return {
-      surface: colour('--ox-surface-1'),
-      text: colour('--ox-text'),
-      faint: colour('--ox-text-faint'),
-      line: colour('--ox-line'),
-      accent: colour('--ox-accent'),
-      muted: colour('--ox-text-muted'),
-      strong: colour('--ox-line-strong'),
-      neutral: colour('--ox-neutral'),
-      levels: levelColours(colour),
-      bands: levelColours(colour, '-band'),
-    };
+    return paletteOf(colour);
   }
 }
 

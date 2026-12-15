@@ -26,7 +26,6 @@ EXPECTED_TREES = {
     "oxedi_core": CORE_TREE,
     "oxedi_py": "oxedi_py v0.6.0 (/r)\n" + "".join(f"{d} v1.0.0\n" for d in deps.ALLOWED_CRATES["oxedi_py"]),
     "oxedi_duckdb": "oxedi_duckdb v0.2.0 (/r)\n" + "".join(f"{d} v1.0.0\n" for d in deps.ALLOWED_CRATES["oxedi_duckdb"]),
-    "oxedi_wasm": "oxedi_wasm v0.6.0 (/r)\n" + "".join(f"{d} v1.0.0\n" for d in deps.ALLOWED_CRATES["oxedi_wasm"]),
 }
 
 

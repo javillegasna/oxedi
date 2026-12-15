@@ -5,13 +5,13 @@ use super::table::Binding;
 use std::collections::BTreeSet;
 
 const PENDING: Binding = Binding {
-    name: "oxedi_wasm",
-    dir: "../oxedi_wasm",
+    name: "oxedi_duckdb",
+    dir: "../oxedi_duckdb",
     pending: &["Spec"],
 };
 
 fn violations_of(source: &str) -> Vec<String> {
-    let file = "crates/oxedi_wasm/src/parse.rs";
+    let file = "crates/oxedi_duckdb/src/parse.rs";
     let (found, _) = file_violations(&PENDING, file, source);
     found.iter().map(ToString::to_string).collect()
 }
@@ -21,7 +21,7 @@ fn a_root_path_outside_the_door_says_where_and_what_to_do() {
     assert_eq!(
         violations_of("\n\n\nuse oxedi_core::Processor;"),
         [
-            "oxedi_wasm reaches the core outside the api door · crates/oxedi_wasm/src/parse.rs:4 · oxedi_core::Processor · import it from oxedi_core::api, or add it to the door when a binding needs it"
+            "oxedi_duckdb reaches the core outside the api door · crates/oxedi_duckdb/src/parse.rs:4 · oxedi_core::Processor · import it from oxedi_core::api, or add it to the door when a binding needs it"
         ]
     );
 }
@@ -31,7 +31,7 @@ fn an_alias_says_where_and_what_to_do() {
     assert_eq!(
         violations_of("use oxedi_core as core;"),
         [
-            "oxedi_wasm aliases the core crate · crates/oxedi_wasm/src/parse.rs:1 · use oxedi_core as core · name oxedi_core::api in each path"
+            "oxedi_duckdb aliases the core crate · crates/oxedi_duckdb/src/parse.rs:1 · use oxedi_core as core · name oxedi_core::api in each path"
         ]
     );
 }
@@ -49,7 +49,7 @@ fn a_renamed_dependency_says_where_and_what_to_do() {
     assert_eq!(
         found.map(|v| v.to_string()).as_deref(),
         Some(
-            "oxedi_wasm renames the core crate in its manifest · crates/oxedi_wasm/Cargo.toml · core = { path = \"../oxedi_core\", package = \"oxedi_core\" } · depend on oxedi_core by its name"
+            "oxedi_duckdb renames the core crate in its manifest · crates/oxedi_duckdb/Cargo.toml · core = { path = \"../oxedi_core\", package = \"oxedi_core\" } · depend on oxedi_core by its name"
         )
     );
 }
@@ -70,7 +70,7 @@ fn a_pending_item_no_file_names_says_to_remove_it() {
     assert_eq!(
         found.iter().map(ToString::to_string).collect::<Vec<_>>(),
         [
-            "oxedi_wasm no longer names oxedi_core::Spec outside the api door · pending list of oxedi_wasm in crates/oxedi_core/tests/architecture/table.rs · remove \"Spec\" from it"
+            "oxedi_duckdb no longer names oxedi_core::Spec outside the api door · pending list of oxedi_duckdb in crates/oxedi_core/tests/architecture/table.rs · remove \"Spec\" from it"
         ]
     );
     assert!(stale_pending(&PENDING, &BTreeSet::from(["Spec".to_owned()])).is_empty());
@@ -87,7 +87,7 @@ fn an_extern_crate_alias_keeps_its_keyword() {
     assert_eq!(
         violations_of("extern crate oxedi_core as x;"),
         [
-            "oxedi_wasm aliases the core crate · crates/oxedi_wasm/src/parse.rs:1 · extern crate oxedi_core as x · name oxedi_core::api in each path"
+            "oxedi_duckdb aliases the core crate · crates/oxedi_duckdb/src/parse.rs:1 · extern crate oxedi_core as x · name oxedi_core::api in each path"
         ]
     );
 }
@@ -101,7 +101,7 @@ fn a_workspace_rename_the_binding_takes_is_found() {
             .map(|v| v.to_string())
             .as_deref(),
         Some(
-            "oxedi_wasm takes the core crate from a renamed entry of [workspace.dependencies] in the root Cargo.toml · foo = { package = \"oxedi_core\", path = \"crates/oxedi_core\" } · name the entry oxedi_core, without package"
+            "oxedi_duckdb takes the core crate from a renamed entry of [workspace.dependencies] in the root Cargo.toml · foo = { package = \"oxedi_core\", path = \"crates/oxedi_core\" } · name the entry oxedi_core, without package"
         )
     );
 }

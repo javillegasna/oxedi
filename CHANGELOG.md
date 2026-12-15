@@ -167,6 +167,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   every level) now loads instead of being refused: it has a reference column for every table above
   any of its anchors, empty on the rows that do not sit under that table.
 
+### Removed
+- The earlier browser viewer, the page served at `/viewer/` beside the documentation, is gone, and
+  the next deploy removes that address: the viewer is the one on
+  [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/).
+
 ## [0.7.0] - 2026-12-04
 
 This release breaks the Python API in a few places and changes the format of a custom spec once;

@@ -11741,7 +11741,7 @@ function S_(e) {
   </div>`;
 }
 // src/components/ox-overview-bar/ox-overview-bar.css?inline
-var C_ = ":host{border-bottom:1px solid var(--ox-line);background:var(--ox-surface-1);height:124px;font-family:var(--ox-font-sans);font-size:var(--ox-text-sm);grid-template-columns:172px minmax(0,1fr);display:grid}[part=legend]{min-width:0;padding:var(--ox-space-1) var(--ox-space-2) 0 var(--ox-space-3);border-right:1px solid var(--ox-line);background:var(--ox-surface);flex-direction:column;display:flex}.tools{align-items:center;gap:1px;display:flex}.zoom{color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-xs);margin-left:auto}[part=legend] ul{flex:1;align-content:center;margin:0;padding:0;list-style:none;display:grid}[part=legend] li{align-items:center;gap:var(--ox-space-2);min-width:0;color:var(--ox-text-muted);white-space:nowrap;text-overflow:ellipsis;display:flex;overflow:hidden}[part=strip]{min-width:0;padding:0 var(--ox-space-3) 0 var(--ox-space-2);cursor:crosshair;touch-action:none;outline:none;position:relative}[part=strip]:focus-visible{box-shadow:inset 0 0 0 2px var(--ox-focus-ring)}canvas{width:100%;height:124px;display:block}[part=tip]{top:var(--ox-space-6);z-index:1;width:208px;padding:var(--ox-space-2);border:1px solid var(--ox-line);border-radius:var(--ox-radius-md);background:var(--ox-surface-1);color:var(--ox-text);font-size:var(--ox-text-xs);pointer-events:none;position:absolute}[part=tip] .range{margin-bottom:var(--ox-space-1);font-family:var(--ox-font-mono);font-weight:var(--ox-weight-strong)}[part=tip] ul{gap:2px;margin:0;padding:0;list-style:none;display:grid}[part=tip] li{align-items:center;gap:var(--ox-space-1);color:var(--ox-text-muted);display:flex}[part=tip] b{color:var(--ox-text);font-family:var(--ox-font-mono)}[part=tip] .marks{margin-top:var(--ox-space-1)}", w_ = (e, t) => Math.min(Math.max(Math.trunc(e), 0), Math.max(t - 1, 0));
+var C_ = ":host{border-bottom:1px solid var(--ox-line);background:var(--ox-surface-1);height:124px;font-family:var(--ox-font-sans);font-size:var(--ox-text-sm);grid-template-columns:172px minmax(0,1fr);display:grid}[part=legend]{min-width:0;padding:var(--ox-space-1) var(--ox-space-2) 0 var(--ox-space-3);border-right:1px solid var(--ox-line);background:var(--ox-surface);flex-direction:column;display:flex}.tools{align-items:center;gap:1px;display:flex}.zoom{color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-xs);margin-left:auto}[part=legend] ul{flex:1;align-content:center;margin:0;padding:0;list-style:none;display:grid}[part=legend] li{align-items:center;gap:var(--ox-space-2);min-width:0;color:var(--ox-text-muted);white-space:nowrap;text-overflow:ellipsis;display:flex;overflow:hidden}[part=strip]{min-width:0;padding:0 var(--ox-space-3) 0 var(--ox-space-2);cursor:crosshair;touch-action:none;outline:none;position:relative}[part=strip]:focus-visible{box-shadow:inset 0 0 0 2px var(--ox-focus-ring)}canvas{width:100%;height:124px;display:block}.watch{visibility:hidden;width:0;height:0;position:absolute;overflow:hidden}.watch i{transition:color 1ms step-start}[part=tip]{top:var(--ox-space-6);z-index:1;width:208px;padding:var(--ox-space-2);border:1px solid var(--ox-line);border-radius:var(--ox-radius-md);background:var(--ox-surface-1);color:var(--ox-text);font-size:var(--ox-text-xs);pointer-events:none;position:absolute}[part=tip] .range{margin-bottom:var(--ox-space-1);font-family:var(--ox-font-mono);font-weight:var(--ox-weight-strong)}[part=tip] ul{gap:2px;margin:0;padding:0;list-style:none;display:grid}[part=tip] li{align-items:center;gap:var(--ox-space-1);color:var(--ox-text-muted);display:flex}[part=tip] b{color:var(--ox-text);font-family:var(--ox-font-mono)}[part=tip] .marks{margin-top:var(--ox-space-1)}", w_ = (e, t) => Math.min(Math.max(Math.trunc(e), 0), Math.max(t - 1, 0));
 function T_(e, t) {
 	let n = new Int32Array(t + 1);
 	for (let { first: r, last: i } of e) {
@@ -11979,7 +11979,22 @@ var e1 = 14, t1 = (e, t = "") => ({
 	"loop-2": e(`--ox-lv-2${t}`),
 	"loop-3": e(`--ox-lv-3${t}`),
 	deeper: e(`--ox-lv-deep${t}`)
-}), n1 = { kind: "none" }, r1 = 2, i1 = Ae`<path d="M2.5 6h7" />`, a1 = Ae`<path d="M2.5 6h7M6 2.5v7" />`, o1 = Ae`<path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8" />`, s1 = (e) => h`<svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${e}</svg>`, c1 = class extends _ {
+}), n1 = (e) => ({
+	surface: e("--ox-surface-1"),
+	text: e("--ox-text"),
+	faint: e("--ox-text-faint"),
+	line: e("--ox-line"),
+	accent: e("--ox-accent"),
+	muted: e("--ox-text-muted"),
+	strong: e("--ox-line-strong"),
+	neutral: e("--ox-neutral"),
+	levels: t1(e),
+	bands: t1(e, "-band")
+}), { levels: r1, bands: i1, ...a1 } = n1((e) => e), o1 = [
+	a1,
+	r1,
+	i1
+].flatMap((e) => Object.values(e)), s1 = { kind: "none" }, c1 = 2, l1 = Ae`<path d="M2.5 6h7" />`, u1 = Ae`<path d="M2.5 6h7M6 2.5v7" />`, d1 = Ae`<path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8" />`, f1 = (e) => h`<svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${e}</svg>`, p1 = class extends _ {
 	static properties = {
 		total: { type: Number },
 		rows: { attribute: !1 },
@@ -12004,10 +12019,9 @@ var e1 = 14, t1 = (e, t = "") => ({
 	#i = new ResizeObserver(([e]) => {
 		this.width = Math.floor(e?.contentRect.width ?? 0);
 	});
-	#a = globalThis.matchMedia("(prefers-color-scheme: dark)");
-	#o = () => this.requestUpdate();
+	#a = () => this.requestUpdate();
 	constructor() {
-		super(), this.total = 0, this.rows = [], this.marks = [], this.ticks = [], this.window = D_(0), this.cursor = n1, this.bracket = { kind: "none" }, this.describe = (e) => `Segment ${e + 1} of ${this.total}`, this.width = 0, this.hover = { kind: "none" };
+		super(), this.total = 0, this.rows = [], this.marks = [], this.ticks = [], this.window = D_(0), this.cursor = s1, this.bracket = { kind: "none" }, this.describe = (e) => `Segment ${e + 1} of ${this.total}`, this.width = 0, this.hover = { kind: "none" };
 	}
 	get drawn() {
 		return this.#r;
@@ -12015,11 +12029,8 @@ var e1 = 14, t1 = (e, t = "") => ({
 	get least() {
 		return Math.max(Math.ceil(this.width / 14), 1);
 	}
-	connectedCallback() {
-		super.connectedCallback(), this.#a.addEventListener("change", this.#o);
-	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.#i.disconnect(), this.#a.removeEventListener("change", this.#o);
+		super.disconnectedCallback(), this.#i.disconnect();
 	}
 	firstUpdated() {
 		let e = this.shadowRoot?.querySelector("[part=\"strip\"]");
@@ -12032,9 +12043,9 @@ var e1 = 14, t1 = (e, t = "") => ({
 		let { cursor: e, total: t } = this, n = e.kind === "segment" ? e.segment : this.window.first;
 		return h`<div part="legend">
         <div class="tools">
-          <ox-button variant="quiet" size="xs" label="Zoom out" @click=${() => this.#u(r1)}>${s1(i1)}</ox-button>
-          <ox-button variant="quiet" size="xs" label="Zoom in" @click=${() => this.#u(1 / r1)}>${s1(a1)}</ox-button>
-          <ox-button variant="quiet" size="xs" label="Show the whole file" @click=${() => this.#c(D_(t))}>${s1(o1)}</ox-button>
+          <ox-button variant="quiet" size="xs" label="Zoom out" @click=${() => this.#l(c1)}>${f1(l1)}</ox-button>
+          <ox-button variant="quiet" size="xs" label="Zoom in" @click=${() => this.#l(1 / c1)}>${f1(u1)}</ox-button>
+          <ox-button variant="quiet" size="xs" label="Show the whole file" @click=${() => this.#s(D_(t))}>${f1(d1)}</ox-button>
           <span class="zoom">${Math.max(Math.round(t / Math.max(this.window.count, 1)), 1)}×</span>
         </div>
         <ul aria-hidden="true">
@@ -12050,17 +12061,18 @@ var e1 = 14, t1 = (e, t = "") => ({
         aria-valuemax=${Math.max(t, 1)}
         aria-valuenow=${n + 1}
         aria-valuetext=${t === 0 ? "No segment" : this.describe(n)}
-        @keydown=${this.#d}
-        @pointerdown=${this.#m}
-        @pointermove=${this.#h}
-        @pointerup=${this.#g}
+        @keydown=${this.#u}
+        @pointerdown=${this.#p}
+        @pointermove=${this.#m}
+        @pointerup=${this.#h}
         @pointerleave=${() => this.hover = { kind: "none" }}
-        @wheel=${this.#_}
+        @wheel=${this.#g}
       >
-        <canvas aria-hidden="true"></canvas><span class="probe" hidden></span>${this.#s()}
+        <canvas aria-hidden="true"></canvas><span class="probe" hidden></span>${this.#o()}
+        <span class="watch" aria-hidden="true" @transitionrun=${this.#a}>${o1.map((e) => h`<i style="color: var(${e})"></i>`)}</span>
       </div>`;
 	}
-	#s() {
+	#o() {
 		let { hover: e } = this;
 		if (e.kind === "none") return h``;
 		let { first: t, last: n, rows: r, marks: i } = e.tip;
@@ -12074,31 +12086,31 @@ var e1 = 14, t1 = (e, t = "") => ({
 		let e = this.shadowRoot?.querySelector("canvas"), t = e?.getContext("2d");
 		if (e == null || t == null || this.width === 0) return;
 		let n = globalThis.devicePixelRatio || 1;
-		e.width = Math.round(this.width * n), e.height = Math.round(z_ * n), t.setTransform(n, 0, 0, n, 0, 0), this.#r = J_(t, this.#t, this.window, this.cursor, this.#n, this.#v());
+		e.width = Math.round(this.width * n), e.height = Math.round(z_ * n), t.setTransform(n, 0, 0, n, 0, 0), this.#r = J_(t, this.#t, this.window, this.cursor, this.#n, this.#_());
 	}
-	#c(e) {
+	#s(e) {
 		this.window = O_(e, this.total, this.least), this.dispatchEvent(new CustomEvent("oxedi-window-change", {
 			detail: { window: this.window },
 			bubbles: !0,
 			composed: !0
 		}));
 	}
-	#l(e) {
+	#c(e) {
 		this.dispatchEvent(new CustomEvent("oxedi-segment-pick", {
 			detail: { segment: e },
 			bubbles: !0,
 			composed: !0
 		}));
 	}
-	#u(e) {
+	#l(e) {
 		let t = this.cursor.kind === "segment" ? this.cursor.segment : this.window.first + this.window.count / 2;
-		this.#c(k_(this.window, e, t, this.total, this.least));
+		this.#s(k_(this.window, e, t, this.total, this.least));
 	}
-	#d = (e) => {
+	#u = (e) => {
 		let t = Q_(e.key, e.shiftKey, this.cursor, this.window, this.#t, this.least);
-		t.kind !== "none" && (e.preventDefault(), t.kind === "pick" ? this.#l(t.segment) : this.#c(t.window));
+		t.kind !== "none" && (e.preventDefault(), t.kind === "pick" ? this.#c(t.segment) : this.#s(t.window));
 	};
-	#f(e) {
+	#d(e) {
 		let t = (this.shadowRoot?.querySelector("canvas"))?.getBoundingClientRect(), n = e.clientX - (t?.left ?? 0);
 		return {
 			segment: j_(n, this.window, this.width),
@@ -12106,68 +12118,57 @@ var e1 = 14, t1 = (e, t = "") => ({
 			x: n
 		};
 	}
-	#p(e) {
+	#f(e) {
 		let t = Math.floor(Math.min(Math.max(e, 0), this.width) * this.total / Math.max(this.width, 1));
-		this.#c({
+		this.#s({
 			first: t - this.window.count / 2,
 			count: this.window.count
 		});
 	}
-	#m = (e) => {
-		let { segment: t, top: n, x: r } = this.#f(e);
-		n && this.window.count < this.total ? (this.#e = !0, e.currentTarget instanceof Element && e.currentTarget.setPointerCapture(e.pointerId), this.#p(r)) : this.#l(t);
+	#p = (e) => {
+		let { segment: t, top: n, x: r } = this.#d(e);
+		n && this.window.count < this.total ? (this.#e = !0, e.currentTarget instanceof Element && e.currentTarget.setPointerCapture(e.pointerId), this.#f(r)) : this.#c(t);
 	};
-	#h = (e) => {
-		let { x: t } = this.#f(e);
-		this.#e ? this.#p(t) : this.width > 0 && (this.hover = {
+	#m = (e) => {
+		let { x: t } = this.#d(e);
+		this.#e ? this.#f(t) : this.width > 0 && (this.hover = {
 			kind: "tip",
 			x: t,
 			tip: $_(this.#t, this.window, this.width, Math.min(Math.max(Math.floor(t), 0), this.width - 1))
 		});
 	};
-	#g = () => {
+	#h = () => {
 		this.#e = !1;
 	};
-	#_ = (e) => {
-		e.preventDefault(), e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? this.#c(A_(this.window, Math.sign(e.deltaX || e.deltaY) * this.window.count / 10, this.total, this.least)) : this.#c(k_(this.window, e.deltaY < 0 ? 1 / r1 : r1, this.#f(e).segment, this.total, this.least));
+	#g = (e) => {
+		e.preventDefault(), e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? this.#s(A_(this.window, Math.sign(e.deltaX || e.deltaY) * this.window.count / 10, this.total, this.least)) : this.#s(k_(this.window, e.deltaY < 0 ? 1 / c1 : c1, this.#d(e).segment, this.total, this.least));
 	};
-	#v() {
-		let e = this.shadowRoot?.querySelector(".probe"), t = (t) => e == null ? "transparent" : (e.style.color = `var(${t})`, getComputedStyle(e).color);
-		return {
-			surface: t("--ox-surface-1"),
-			text: t("--ox-text"),
-			faint: t("--ox-text-faint"),
-			line: t("--ox-line"),
-			accent: t("--ox-accent"),
-			muted: t("--ox-text-muted"),
-			strong: t("--ox-line-strong"),
-			neutral: t("--ox-neutral"),
-			levels: t1(t),
-			bands: t1(t, "-band")
-		};
+	#_() {
+		let e = this.shadowRoot?.querySelector(".probe");
+		return n1((t) => e == null ? "transparent" : (e.style.color = `var(${t})`, getComputedStyle(e).color));
 	}
 };
-customElements.get("ox-overview-bar") || customElements.define("ox-overview-bar", c1);
+customElements.get("ox-overview-bar") || customElements.define("ox-overview-bar", p1);
 // src/oxedi-viewer/overview/overview-data.ts
-var l1 = 6, u1 = (e) => `${e.name}#${e.ordinal}`;
-function d1(e) {
+var m1 = 6, h1 = (e) => `${e.name}#${e.ordinal}`;
+function g1(e) {
 	let t = [...new Set(e.map((e) => e.name))];
 	return `${t.slice(0, 3).join(", ")}${t.length > 3 ? ", …" : ""} · ${e.length} loop${e.length === 1 ? "" : "s"}`;
 }
-function f1(e, t) {
+function _1(e, t) {
 	let n = [], r = [];
-	for (let t of e) (n[t.depth] ??= []).push(t), (r[Math.min(t.depth, l1)] ??= []).push(t);
+	for (let t of e) (n[t.depth] ??= []).push(t), (r[Math.min(t.depth, m1)] ??= []).push(t);
 	return {
 		rows: r.flatMap((e, t) => {
 			if (e === void 0 || e.length === 0) return [];
 			let n = Jp(t), r = e.filter((e) => e.depth === t).map((e) => ({
 				first: e.first,
 				last: e.last,
-				label: u1(e)
+				label: h1(e)
 			}));
 			return [{
 				level: n,
-				label: d1(e),
+				label: g1(e),
 				spans: r
 			}];
 		}),
@@ -12178,12 +12179,12 @@ function f1(e, t) {
 		ticks: e.flatMap((e) => e.depth === 1 || e.depth === 2 ? [{
 			segment: e.first,
 			kind: e.depth === 1 ? "major" : "minor",
-			label: u1(e)
+			label: h1(e)
 		}] : []),
 		byDepth: n.map((e) => e ?? [])
 	};
 }
-function p1(e, t) {
+function v1(e, t) {
 	let [n, r] = [0, e.length];
 	for (; n < r;) {
 		let i = n + r >> 1;
@@ -12195,22 +12196,22 @@ function p1(e, t) {
 		index: n - 1
 	} : void 0;
 }
-function m1({ byDepth: e }, t, n, r) {
-	let i = e.map((e) => p1(e, t)), a = [...i].reverse().find((e) => e !== void 0), o = i[2];
+function y1({ byDepth: e }, t, n, r) {
+	let i = e.map((e) => v1(e, t)), a = [...i].reverse().find((e) => e !== void 0), o = i[2];
 	return [
 		`Segment ${t + 1} of ${n}`,
 		...r === "" ? [] : [r],
-		...a === void 0 ? [] : [`loop ${u1(a.loop)}`],
+		...a === void 0 ? [] : [`loop ${h1(a.loop)}`],
 		...o === void 0 ? [] : [`transaction ${o.index + 1} of ${e[2]?.length ?? 0}`]
 	].join(", ");
 }
 // src/oxedi-viewer/overview/file-overview.css?inline
-var h1 = ":host{display:block;position:relative}.note{top:50%;right:var(--ox-space-4);color:var(--ox-text-muted);font-size:var(--ox-text-sm);pointer-events:none;margin:0;position:absolute;left:190px;transform:translateY(-50%)}", g1 = {
+var b1 = ":host{display:block;position:relative}.note{top:50%;right:var(--ox-space-4);color:var(--ox-text-muted);font-size:var(--ox-text-sm);pointer-events:none;margin:0;position:absolute;left:190px;transform:translateY(-50%)}", x1 = {
 	rows: [],
 	marks: [],
 	ticks: [],
 	byDepth: []
-}, _1 = (e) => e instanceof Error ? e.message : String(e), v1 = class extends _ {
+}, S1 = (e) => e instanceof Error ? e.message : String(e), C1 = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		selection: { attribute: !1 },
@@ -12218,7 +12219,7 @@ var h1 = ":host{display:block;position:relative}.note{top:50%;right:var(--ox-spa
 		overview: { state: !0 },
 		window: { state: !0 }
 	};
-	static styles = a(h1);
+	static styles = a(b1);
 	#e = new Fp(this);
 	constructor() {
 		super(), this.file = ep, this.selection = Jf, this.bracket = yp, this.overview = { kind: "loading" }, this.window = {
@@ -12230,7 +12231,7 @@ var h1 = ":host{display:block;position:relative}.note{top:50%;right:var(--ox-spa
 		e.has("file") && this.#n(this.file), this.selection.kind !== "none" && this.#e.shown(this.selection.segment, this.selection.segment);
 	}
 	render() {
-		let { file: e, overview: t } = this, n = tp(e) && e.facts.segments.kind === "read" ? e.facts.segments.value : 0, r = t.kind === "loaded" ? t.data : g1, i = this.selection.kind === "none" ? { kind: "none" } : {
+		let { file: e, overview: t } = this, n = tp(e) && e.facts.segments.kind === "read" ? e.facts.segments.value : 0, r = t.kind === "loaded" ? t.data : x1, i = this.selection.kind === "none" ? { kind: "none" } : {
 			kind: "segment",
 			segment: this.selection.segment
 		};
@@ -12242,7 +12243,7 @@ var h1 = ":host{display:block;position:relative}.note{top:50%;right:var(--ox-spa
         .window=${this.window}
         .cursor=${i}
         .bracket=${this.bracket}
-        .describe=${(e) => m1(r, e, n, this.#t(e))}
+        .describe=${(e) => y1(r, e, n, this.#t(e))}
         @oxedi-window-change=${(e) => this.window = e.detail.window}
         @oxedi-segment-pick=${(e) => this.dispatchEvent($f({
 			kind: "segment",
@@ -12265,16 +12266,16 @@ var h1 = ":host{display:block;position:relative}.note{top:50%;right:var(--ox-spa
 		};
 		Promise.all([e.repository.loops(), e.repository.diagnostics()]).then(([e, n]) => t(e.kind === "read" ? {
 			kind: "loaded",
-			data: f1(e.value, n.kind === "read" ? n.value : [])
+			data: _1(e.value, n.kind === "read" ? n.value : [])
 		} : e), (e) => t({
 			kind: "unavailable",
-			reason: _1(e)
+			reason: S1(e)
 		}));
 	}
 };
-customElements.get("oxedi-file-overview") || customElements.define("oxedi-file-overview", v1);
+customElements.get("oxedi-file-overview") || customElements.define("oxedi-file-overview", C1);
 // src/components/ox-switch/ox-switch.css?inline
-var y1 = ":host{max-width:100%;display:inline-block}:host([hidden]){display:none}button{align-items:center;gap:var(--ox-space-2);max-width:100%;height:var(--ox-control-h-md);padding:0 var(--ox-space-1);border-radius:var(--ox-radius-md);color:var(--ox-text);font-family:var(--ox-font-sans);font-size:var(--ox-text-control);white-space:nowrap;cursor:pointer;background:0 0;border:0;margin:0;display:inline-flex}button:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:1px}[part=track]{box-sizing:border-box;border:1px solid var(--ox-line-strong);border-radius:var(--ox-radius-full);background:var(--ox-surface-1);flex:none;width:30px;height:18px;position:relative}[part=track]:after{content:\"\";background:var(--ox-line-strong);border-radius:50%;width:12px;height:12px;position:absolute;top:2px;left:2px}:host([checked]) [part=track]{border-color:var(--ox-accent);background:var(--ox-accent)}:host([checked]) [part=track]:after{background:var(--ox-on-accent);transform:translate(12px)}[part=label]{text-overflow:ellipsis;min-width:0;overflow:hidden}@media (prefers-reduced-motion:no-preference){[part=track],[part=track]:after{transition:transform var(--ox-motion-slide) var(--ox-motion-ease), background var(--ox-motion-slide) var(--ox-motion-ease)}}@media (forced-colors:active){[part=track]:after{background:canvastext}:host([checked]) [part=track]{background:highlight}}", b1 = class extends _ {
+var w1 = ":host{max-width:100%;display:inline-block}:host([hidden]){display:none}button{align-items:center;gap:var(--ox-space-2);max-width:100%;height:var(--ox-control-h-md);padding:0 var(--ox-space-1);border-radius:var(--ox-radius-md);color:var(--ox-text);font-family:var(--ox-font-sans);font-size:var(--ox-text-control);white-space:nowrap;cursor:pointer;background:0 0;border:0;margin:0;display:inline-flex}button:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:1px}[part=track]{box-sizing:border-box;border:1px solid var(--ox-line-strong);border-radius:var(--ox-radius-full);background:var(--ox-surface-1);flex:none;width:30px;height:18px;position:relative}[part=track]:after{content:\"\";background:var(--ox-line-strong);border-radius:50%;width:12px;height:12px;position:absolute;top:2px;left:2px}:host([checked]) [part=track]{border-color:var(--ox-accent);background:var(--ox-accent)}:host([checked]) [part=track]:after{background:var(--ox-on-accent);transform:translate(12px)}[part=label]{text-overflow:ellipsis;min-width:0;overflow:hidden}@media (prefers-reduced-motion:no-preference){[part=track],[part=track]:after{transition:transform var(--ox-motion-slide) var(--ox-motion-ease), background var(--ox-motion-slide) var(--ox-motion-ease)}}@media (forced-colors:active){[part=track]:after{background:canvastext}:host([checked]) [part=track]{background:highlight}}", T1 = class extends _ {
 	static properties = { checked: {
 		type: Boolean,
 		reflect: !0
@@ -12283,7 +12284,7 @@ var y1 = ":host{max-width:100%;display:inline-block}:host([hidden]){display:none
 		..._.shadowRootOptions,
 		delegatesFocus: !0
 	};
-	static styles = a(y1);
+	static styles = a(w1);
 	unnamed = new Qe("<ox-switch> has no label: write the setting it turns on, as <ox-switch>Mask patient data</ox-switch>");
 	constructor() {
 		super(), this.checked = !1, this.addEventListener("click", this.flip);
@@ -12306,35 +12307,35 @@ var y1 = ":host{max-width:100%;display:inline-block}:host([hidden]){display:none
 		}));
 	};
 };
-customElements.get("ox-switch") || customElements.define("ox-switch", b1);
+customElements.get("ox-switch") || customElements.define("ox-switch", T1);
 // src/oxedi-viewer/mask-switch.ts
-var x1 = (e) => e.detail.checked ? "masked" : "shown", S1 = a("[part=title-bar]{align-items:center;gap:var(--ox-space-3);min-width:0;height:46px;padding:0 var(--ox-space-3);border-bottom:1px solid var(--ox-line);background:var(--ox-surface-sunk);display:flex}[part=title-bar] .file{align-items:center;gap:var(--ox-space-1-5);min-width:0;height:var(--ox-control-h-md);box-sizing:border-box;padding:0 var(--ox-space-1-5) 0 var(--ox-space-2);border:1px solid var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);display:flex}[part=title-bar] .name{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}[part=title-bar] .size{color:var(--ox-text-faint);flex:none}[part=title-bar] .spacer{flex:1}"), C1 = Ae`<path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />`, w1 = (e) => `${(e / 1024).toFixed(1)} KB`;
-function T1({ name: e, size: t, mask: n, onMask: r, onClose: i }) {
+var E1 = (e) => e.detail.checked ? "masked" : "shown", D1 = a("[part=title-bar]{align-items:center;gap:var(--ox-space-3);min-width:0;height:46px;padding:0 var(--ox-space-3);border-bottom:1px solid var(--ox-line);background:var(--ox-surface-sunk);display:flex}[part=title-bar] .file{align-items:center;gap:var(--ox-space-1-5);min-width:0;height:var(--ox-control-h-md);box-sizing:border-box;padding:0 var(--ox-space-1-5) 0 var(--ox-space-2);border:1px solid var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);display:flex}[part=title-bar] .name{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}[part=title-bar] .size{color:var(--ox-text-faint);flex:none}[part=title-bar] .spacer{flex:1}"), O1 = Ae`<path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />`, k1 = (e) => `${(e / 1024).toFixed(1)} KB`;
+function A1({ name: e, size: t, mask: n, onMask: r, onClose: i }) {
 	return h`<div part="title-bar">
     <div class="file" title=${e}>
-      <span class="name">${e}</span><span class="size">${w1(t)}</span>
+      <span class="name">${e}</span><span class="size">${k1(t)}</span>
       <ox-button variant="quiet" size="xs" label="Close ${e}" @click=${i}
-        ><svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${C1}</svg></ox-button
+        ><svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${O1}</svg></ox-button
       >
     </div>
     <span class="spacer"></span>
-    <ox-switch ?checked=${n === "masked"} @oxedi-switch-change=${(e) => r(x1(e))}>Mask patient data</ox-switch>
+    <ox-switch ?checked=${n === "masked"} @oxedi-switch-change=${(e) => r(E1(e))}>Mask patient data</ox-switch>
   </div>`;
 }
 // src/oxedi-viewer/components/frame/frame.ts
-var E1 = [
-	S1,
+var j1 = [
+	D1,
 	v_,
 	x_,
 	a("[part=frame]{grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;min-height:0;display:grid}[part=frame] ox-tabs{min-height:0}[part=frame] .view{grid-template-columns:minmax(0,1fr);height:100%;min-height:0;display:grid}[part=frame] .empty{padding:var(--ox-space-6);color:var(--ox-text-muted);place-self:center;margin:0}")
 ];
-function D1(e) {
+function M1(e) {
 	switch (e.kind) {
 		case "none": return g;
 		case "count": return h`<ox-badge variant="filled" count=${e.count} unit=${e.unit}></ox-badge>`;
 	}
 }
-function O1(e, { file: t, selection: n, memory: r, arrival: i, onShown: a }) {
+function N1(e, { file: t, selection: n, memory: r, arrival: i, onShown: a }) {
 	let o = {
 		file: t,
 		selection: n,
@@ -12346,34 +12347,34 @@ function O1(e, { file: t, selection: n, memory: r, arrival: i, onShown: a }) {
     <div class="view">${e.render(o)}</div>
   </ox-tab-panel>`;
 }
-function k1(e) {
+function P1(e) {
 	let { file: t, tab: n, selection: r, mask: i, bracket: a, onTab: o, onSelect: s, onShow: c, onClose: l } = e, { facts: u } = t;
 	return h`<div part="frame" @oxedi-select=${(e) => s(e.detail.selection)} @oxedi-close-file=${(e) => {
 		e.stopPropagation(), l();
 	}}
     @oxedi-show=${(e) => c(e.detail)}>
-    ${T1(e)}
+    ${A1(e)}
     <oxedi-file-overview .file=${t} .selection=${r} .bracket=${a}></oxedi-file-overview>
     <ox-tabs selected=${n} @oxedi-tab-change=${(e) => o(e.detail.tab)}>
-      ${Gg.map((e) => h`<ox-tab slot="tab" name=${e.id}>${e.label}${D1(e.count(u))}</ox-tab>`)}
-      ${Gg.map((t) => O1(t, e))}
+      ${Gg.map((e) => h`<ox-tab slot="tab" name=${e.id}>${e.label}${M1(e.count(u))}</ox-tab>`)}
+      ${Gg.map((t) => N1(t, e))}
     </ox-tabs>
     ${S_(fp(u, i, r))}
   </div>`;
 }
 // src/oxedi-viewer/components/intake/intake.ts
-var A1 = a("[part=intake]{box-sizing:border-box;max-width:40rem;margin:var(--ox-space-6) auto;padding:var(--ox-space-6);border:1.5px dashed var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface)}[part=intake] .prompt{color:var(--ox-text-muted);font-family:var(--ox-font-mono);margin:0}[part=intake] .prompt b{color:var(--ox-syn-seg)}[part=intake] h2{margin:var(--ox-space-2) 0 var(--ox-space-1-5);font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong)}[part=intake] p{margin:0 0 var(--ox-space-4);color:var(--ox-text-muted)}[part=intake] .actions{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}"), j1 = (e) => {
+var F1 = a("[part=intake]{box-sizing:border-box;max-width:40rem;margin:var(--ox-space-6) auto;padding:var(--ox-space-6);border:1.5px dashed var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface)}[part=intake] .prompt{color:var(--ox-text-muted);font-family:var(--ox-font-mono);margin:0}[part=intake] .prompt b{color:var(--ox-syn-seg)}[part=intake] h2{margin:var(--ox-space-2) 0 var(--ox-space-1-5);font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong)}[part=intake] p{margin:0 0 var(--ox-space-4);color:var(--ox-text-muted)}[part=intake] .actions{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}"), I1 = (e) => {
 	(e.target instanceof Element ? e.target.closest("[part=\"intake\"]") : null)?.querySelector("input")?.click();
 };
-function M1({ mask: e, onMask: t, onFiles: n, onSample: r }) {
+function L1({ mask: e, onMask: t, onFiles: n, onSample: r }) {
 	return h`<div part="intake">
     <p class="prompt" aria-hidden="true"><b>ISA</b>*00*…*00501*<b>~</b></p>
     <h2>Drop an X12 file anywhere</h2>
     <p>An 835 or an 837 is read right here, in this page. It is never uploaded.</p>
     <div class="actions">
-      <ox-button variant="primary" @click=${j1}>Choose a file</ox-button>
+      <ox-button variant="primary" @click=${I1}>Choose a file</ox-button>
       <ox-button @click=${r}>Try the sample</ox-button>
-      <ox-switch ?checked=${e === "masked"} @oxedi-switch-change=${(e) => t(x1(e))}>Mask patient data</ox-switch>
+      <ox-switch ?checked=${e === "masked"} @oxedi-switch-change=${(e) => t(E1(e))}>Mask patient data</ox-switch>
     </div>
     <input type="file" hidden @change=${(e) => {
 		let t = e.target;
@@ -12381,25 +12382,25 @@ function M1({ mask: e, onMask: t, onFiles: n, onSample: r }) {
 	}} />
   </div>`;
 }
-var N1 = (e, t) => h`<ox-alert><span slot="title">${e}</span> ${t}</ox-alert>`, P1 = (e) => h`<p part="status" role="status">${e}</p>`, F1 = a("[part=question]{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}[part=question]>p{flex-basis:100%;margin:0}"), I1 = (e) => `${(e / 1048576).toFixed(1)} MB`, L1 = ({ name: e, size: t, onConfirm: n, onCancel: r }) => h`<div part="question" role="group" aria-label="Large file">
-    <p>${e} is ${I1(t)}. Reading a file this large can take a while and use a lot of memory.</p>
+var R1 = (e, t) => h`<ox-alert><span slot="title">${e}</span> ${t}</ox-alert>`, z1 = (e) => h`<p part="status" role="status">${e}</p>`, B1 = a("[part=question]{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}[part=question]>p{flex-basis:100%;margin:0}"), V1 = (e) => `${(e / 1048576).toFixed(1)} MB`, H1 = ({ name: e, size: t, onConfirm: n, onCancel: r }) => h`<div part="question" role="group" aria-label="Large file">
+    <p>${e} is ${V1(t)}. Reading a file this large can take a while and use a lot of memory.</p>
     <ox-button variant="primary" @click=${n}>Read it</ox-button>
     <ox-button @click=${r}>Cancel</ox-button>
-  </div>`, R1 = "ISA*00*          *00*          *ZZ*ACMEPAYER      *ZZ*SUNRISECLINIC  *240110*0900*^*00501*000000101*0*T*:~\nGS*HP*ACMEPAYER*SUNRISECLINIC*20240110*0900*101*X*005010X221A1~\nST*835*0001*005010X221A1~\nBPR*I*690*C*CHK************20240112~\nTRN*1*CHK100234*1512345678~\nREF*EV*RECV0001~\nDTM*405*20240110~\nN1*PR*ACME HEALTH PLAN~\nN3*100 MAIN ST~\nN4*SPRINGFIELD*IL*62701~\nPER*CX*CLAIMS DEPT*TE*8005551234~\nPER*BL*EDI SUPPORT*TE*8005559876*EM*edi@example.com~\nN1*PE*SUNRISE CLINIC*XX*1234567893~\nN3*200 OAK AVE~\nN4*SPRINGFIELD*IL*62702~\nREF*TJ*371234567~\nLX*1~\nCLP*CLM1001*1*300*200*60*12*PCN1001*11*1~\nNM1*QC*1*DOE*JANE****MI*MBR0001~\nNM1*82*1*SMITH*JOHN****XX*1234567893~\nREF*1L*GRP77~\nDTM*232*20240105~\nDTM*233*20240105~\nAMT*AU*250~\nSVC*HC:99213*200*150**1~\nDTM*472*20240105~\nCAS*PR*1*30~\nCAS*CO*45*20~\nREF*6R*LINE0001~\nAMT*B6*180~\nSVC*HC:85025*100*50**1~\nDTM*472*20240105~\nCAS*PR*2*20**3*10~\nCAS*CO*45*20~\nREF*6R*LINE0002~\nAMT*B6*80~\nCLP*CLM1002*2*700*400*0*12*PCN1002*11*1~\nCAS*OA*23*50~\nNM1*QC*1*ROE*RICHARD****MI*MBR0002~\nDTM*232*20240106~\nDTM*233*20240108~\nSVC*HC:97110*700*450**4**5~\nDTM*472*20240106~\nCAS*CO*45*100*1*253*10**94*20**97*30**59*40**16*10~\nCAS*CO*96*40~\nREF*6R*LINE0003~\nLX*2~\nCLP*CLM2001*1*150*120*30*12*PCN2001*11*1~\nCAS*PR*2*30~\nNM1*QC*1*POE*ANNA****MI*MBR0003~\nNM1*82*2*SUNRISE CLINIC*****XX*1234567893~\nDTM*232*20240107~\nSVC*HC:99212*150*150**1~\nDTM*472*20240107~\nCLP*CLM2002*4*80*0*0*12*PCN2002*11*1~\nCAS*CO*29*80~\nNM1*QC*1*LOE*MARK****MI*MBR0004~\nDTM*232*20240102~\nPLB*1234567893*20241231*WO:OVERPAY01*25*L6:INTEREST01*-5*FB:BALANCE01*10~\nSE*58*0001~\nGE*1*101~\nIEA*1*000000101~\n", z1 = "balanced_5010_sample.txt", B1 = () => new Blob([R1]);
+  </div>`, U1 = "ISA*00*          *00*          *ZZ*ACMEPAYER      *ZZ*SUNRISECLINIC  *240110*0900*^*00501*000000101*0*T*:~\nGS*HP*ACMEPAYER*SUNRISECLINIC*20240110*0900*101*X*005010X221A1~\nST*835*0001*005010X221A1~\nBPR*I*690*C*CHK************20240112~\nTRN*1*CHK100234*1512345678~\nREF*EV*RECV0001~\nDTM*405*20240110~\nN1*PR*ACME HEALTH PLAN~\nN3*100 MAIN ST~\nN4*SPRINGFIELD*IL*62701~\nPER*CX*CLAIMS DEPT*TE*8005551234~\nPER*BL*EDI SUPPORT*TE*8005559876*EM*edi@example.com~\nN1*PE*SUNRISE CLINIC*XX*1234567893~\nN3*200 OAK AVE~\nN4*SPRINGFIELD*IL*62702~\nREF*TJ*371234567~\nLX*1~\nCLP*CLM1001*1*300*200*60*12*PCN1001*11*1~\nNM1*QC*1*DOE*JANE****MI*MBR0001~\nNM1*82*1*SMITH*JOHN****XX*1234567893~\nREF*1L*GRP77~\nDTM*232*20240105~\nDTM*233*20240105~\nAMT*AU*250~\nSVC*HC:99213*200*150**1~\nDTM*472*20240105~\nCAS*PR*1*30~\nCAS*CO*45*20~\nREF*6R*LINE0001~\nAMT*B6*180~\nSVC*HC:85025*100*50**1~\nDTM*472*20240105~\nCAS*PR*2*20**3*10~\nCAS*CO*45*20~\nREF*6R*LINE0002~\nAMT*B6*80~\nCLP*CLM1002*2*700*400*0*12*PCN1002*11*1~\nCAS*OA*23*50~\nNM1*QC*1*ROE*RICHARD****MI*MBR0002~\nDTM*232*20240106~\nDTM*233*20240108~\nSVC*HC:97110*700*450**4**5~\nDTM*472*20240106~\nCAS*CO*45*100*1*253*10**94*20**97*30**59*40**16*10~\nCAS*CO*96*40~\nREF*6R*LINE0003~\nLX*2~\nCLP*CLM2001*1*150*120*30*12*PCN2001*11*1~\nCAS*PR*2*30~\nNM1*QC*1*POE*ANNA****MI*MBR0003~\nNM1*82*2*SUNRISE CLINIC*****XX*1234567893~\nDTM*232*20240107~\nSVC*HC:99212*150*150**1~\nDTM*472*20240107~\nCLP*CLM2002*4*80*0*0*12*PCN2002*11*1~\nCAS*CO*29*80~\nNM1*QC*1*LOE*MARK****MI*MBR0004~\nDTM*232*20240102~\nPLB*1234567893*20241231*WO:OVERPAY01*25*L6:INTEREST01*-5*FB:BALANCE01*10~\nSE*58*0001~\nGE*1*101~\nIEA*1*000000101~\n", W1 = "balanced_5010_sample.txt", G1 = () => new Blob([U1]);
 // src/oxedi-viewer/state-controller.ts
-function V1(e) {
+function K1(e) {
 	let t = [];
 	e.subscribe((e) => t.push(e))();
 	for (let e of t) return e;
 	throw Error("the source did not call a new listener with its state; subscribe must call it at once");
 }
-var H1 = class {
+var q1 = class {
 	#e;
 	#t;
 	#n;
 	#r = () => void 0;
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#n = V1(t), e.addController(this);
+		this.#e = e, this.#t = t, this.#n = K1(t), e.addController(this);
 	}
 	get state() {
 		return this.#n;
@@ -12412,8 +12413,8 @@ var H1 = class {
 	hostDisconnected() {
 		this.#r();
 	}
-}, U1 = "the element has no engine-base attribute · add one naming the same-origin folder that serves the engine, such as engine-base=\"/engine/\"", W1 = (e) => e.kind === "absent" ? U1 : e.message;
-function G1(e, t) {
+}, J1 = "the element has no engine-base attribute · add one naming the same-origin folder that serves the engine, such as engine-base=\"/engine/\"", Y1 = (e) => e.kind === "absent" ? J1 : e.message;
+function X1(e, t) {
 	switch (e.kind) {
 		case "empty": return { kind: "empty" };
 		case "too-large": return {
@@ -12440,25 +12441,25 @@ function G1(e, t) {
 		};
 	}
 }
-function K1(e, t, n) {
+function Z1(e, t, n) {
 	return e.kind === "urls" ? t.kind === "failed" ? {
 		kind: "failed",
 		where: "engine",
 		message: t.message
-	} : G1(n, t.kind === "ready") : {
+	} : X1(n, t.kind === "ready") : {
 		kind: "misconfigured",
-		message: W1(e)
+		message: Y1(e)
 	};
 }
-var q1 = (e) => e.kind === "misconfigured" ? [{
+var Q1 = (e) => e.kind === "misconfigured" ? [{
 	where: "engine-base",
 	message: e.message
 }] : e.kind === "failed" ? [{
 	where: e.where,
 	message: e.message
-}] : [], J1 = ({ where: e, message: t }) => `${e}\n${t}`;
-function Y1(e, t) {
-	let n = new Set(q1(e).map(J1)), r = q1(t).filter((e) => !n.has(J1(e)));
+}] : [], $1 = ({ where: e, message: t }) => `${e}\n${t}`;
+function e0(e, t) {
+	let n = new Set(Q1(e).map($1)), r = Q1(t).filter((e) => !n.has($1(e)));
 	return [...t.kind === "loaded" && e.kind !== "loaded" ? [{
 		type: "oxedi-loaded",
 		detail: {
@@ -12472,27 +12473,27 @@ function Y1(e, t) {
 	}))];
 }
 // src/oxedi-viewer/oxedi-viewer.ts
-var X1 = ["masked", "shown"], Z1 = {
+var t0 = ["masked", "shown"], n0 = {
 	engine: "The engine did not start",
 	file: "The file was not read"
-}, Q1 = (e) => e instanceof Error ? e : /* @__PURE__ */ Error(`the engine was not stopped: ${String(e)} · reload the page`), $1 = class extends _ {
+}, r0 = (e) => e instanceof Error ? e : /* @__PURE__ */ Error(`the engine was not stopped: ${String(e)} · reload the page`), i0 = class extends _ {
 	static properties = { mask: { reflect: !0 } };
 	static get observedAttributes() {
 		return [...super.observedAttributes, "engine-base"];
 	}
 	static styles = [
 		a(Je),
-		...E1,
-		A1,
+		...j1,
 		F1,
+		B1,
 		Jg,
 		a(Ye)
 	];
 	makePorts = Rf;
 	#e = new zf(() => this.#g());
 	#t = new If(this.#e, this.#e, (e) => this.#w(e));
-	#n = new H1(this, this.#e);
-	#r = new H1(this, this.#t);
+	#n = new q1(this, this.#e);
+	#r = new q1(this, this.#t);
 	#i = { kind: "empty" };
 	#a = Kg;
 	#o = "hidden";
@@ -12529,11 +12530,11 @@ var X1 = ["masked", "shown"], Z1 = {
 		super.attributeChangedCallback(e, t, n), e === "engine-base" && (this.#_(), this.requestUpdate());
 	}
 	willUpdate(e) {
-		this.mask = Ze(this.mask, X1, "masked"), e.has("mask") && this.#y();
+		this.mask = Ze(this.mask, t0, "masked"), e.has("mask") && this.#y();
 	}
 	updated() {
 		let e = this.#m();
-		for (let t of Y1(this.#i, e)) this.#T(t);
+		for (let t of e0(this.#i, e)) this.#T(t);
 		this.#i = e;
 	}
 	render() {
@@ -12545,16 +12546,16 @@ var X1 = ["masked", "shown"], Z1 = {
 	#p() {
 		let e = this.#m();
 		switch (e.kind) {
-			case "misconfigured": return N1("The viewer cannot reach its engine", e.message);
+			case "misconfigured": return R1("The viewer cannot reach its engine", e.message);
 			case "empty": return this.#E();
-			case "starting": return P1(`Starting the engine to read ${e.name}…`);
-			case "too-large": return L1({
+			case "starting": return z1(`Starting the engine to read ${e.name}…`);
+			case "too-large": return H1({
 				...e,
 				onConfirm: () => void this.confirm(),
 				onCancel: () => void this.cancel()
 			});
-			case "loading": return P1(`Reading ${e.name}…`);
-			case "loaded": return k1({
+			case "loading": return z1(`Reading ${e.name}…`);
+			case "loaded": return P1({
 				...e,
 				tab: this.#a,
 				selection: this.#s,
@@ -12571,16 +12572,16 @@ var X1 = ["masked", "shown"], Z1 = {
 				onShow: (e) => this.#x(e),
 				onShown: (e, t) => this.#S(e, t)
 			});
-			case "failed": return h`${N1(Z1[e.where], e.message)}${this.#E()}`;
+			case "failed": return h`${R1(n0[e.where], e.message)}${this.#E()}`;
 		}
 	}
 	#m() {
-		return K1(Lf(this.getAttribute("engine-base"), location.href), this.#n.state, this.#r.state);
+		return Z1(Lf(this.getAttribute("engine-base"), location.href), this.#n.state, this.#r.state);
 	}
 	#h() {
 		let e = Lf(this.getAttribute("engine-base"), location.href);
 		if (e.kind === "urls") return e.urls;
-		throw Error(W1(e));
+		throw Error(Y1(e));
 	}
 	#g() {
 		return this.makePorts(this.#h(), (e) => this.#w(e));
@@ -12588,7 +12589,7 @@ var X1 = ["masked", "shown"], Z1 = {
 	#_() {
 		return this.#f = this.#f.then(async () => {
 			this.#v(), await this.#t.close(), await this.#e.stop();
-		}).catch((e) => this.#w(Q1(e))), this.#f;
+		}).catch((e) => this.#w(r0(e))), this.#f;
 	}
 	#v() {
 		this.#c = new sp(), this.#l = {
@@ -12637,11 +12638,11 @@ var X1 = ["masked", "shown"], Z1 = {
 		}));
 	}
 	#E() {
-		return M1({
+		return L1({
 			mask: this.mask,
 			onMask: this.#D,
 			onFiles: this.#O,
-			onSample: () => void this.open(B1(), z1)
+			onSample: () => void this.open(G1(), W1)
 		});
 	}
 	#D = (e) => {
@@ -12659,5 +12660,5 @@ var X1 = ["masked", "shown"], Z1 = {
 		this.#o = e, this.requestUpdate();
 	}
 };
-customElements.get("oxedi-viewer") || customElements.define("oxedi-viewer", $1);
-export { e1 as DEEPEST, qp as LEVELS, Gp as OxAlert, Qg as OxBadge, Gf as OxButton, qf as OxChoiceGroup, pg as OxDataGrid, Qp as OxLevelMark, c1 as OxOverviewBar, nm as OxPathBar, Th as OxSegmentRuler, hg as OxSqlEditor, Vp as OxStatusPill, b1 as OxSwitch, r_ as OxTab, i_ as OxTabPanel, m_ as OxTabs, Xm as OxVirtualList, $1 as OxediViewer, em as PATH_MODES, qm as SEMANTICS, Rf as duckDbPorts, Zp as levelLabel, Jp as levelOf };
+customElements.get("oxedi-viewer") || customElements.define("oxedi-viewer", i0);
+export { e1 as DEEPEST, qp as LEVELS, Gp as OxAlert, Qg as OxBadge, Gf as OxButton, qf as OxChoiceGroup, pg as OxDataGrid, Qp as OxLevelMark, p1 as OxOverviewBar, nm as OxPathBar, Th as OxSegmentRuler, hg as OxSqlEditor, Vp as OxStatusPill, T1 as OxSwitch, r_ as OxTab, i_ as OxTabPanel, m_ as OxTabs, Xm as OxVirtualList, i0 as OxediViewer, em as PATH_MODES, qm as SEMANTICS, Rf as duckDbPorts, Zp as levelLabel, Jp as levelOf };

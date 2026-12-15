@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
         with:
-          targets: wasm32-unknown-unknown
+          targets: wasm32-unknown-unknown,wasm32-unknown-emscripten
           cache-key: docs
           workspaces: |
             . -> target
@@ -40,17 +40,20 @@ jobs:
       - name: Docs tools on PATH
         # mike runs mkdocs by name, so the venv's bin must be on PATH.
         run: echo "$PWD/.venv-docs/bin" >> "$GITHUB_PATH"
-      # The deploy publishes the viewer next to the site, so the dry run builds its module.
+      # The deploy publishes the viewers next to the site, so the dry run builds the module of
+      # one and the folder of the other.
       - name: wasm-bindgen CLI and wasm-opt
         uses: ./.github/actions/wasm-tools
       - name: Build the viewer's module
         run: make wasm
+      - name: Build the UI package's viewer and its engine
+        uses: ./.github/actions/viewer-folder
       # The deploy script of docs.yml with --no-push, three times on a local gh-pages branch that
       # starts from the fetched gh-pages when that exists (a shallow checkout may have no
       # origin/gh-pages ref, so the branch is taken from FETCH_HEAD): dev, a release above every
       # published version (999.0, which moves latest) and a lower one after it (998.0, which does
       # not). Each run ends with the script's own check of gh-pages; the assertions here pin which
-      # aliases, viewers and llms.txt each run leaves. Nothing here pushes.
+      # aliases, viewers (viewer/ and oxedi-viewer/) and llms.txt each run leaves. Nothing here pushes.
       - name: Deploy (dry run, no push)
         run: |
           set -euo pipefail
@@ -61,22 +64,28 @@ jobs:
           fail() { echo "deploy dry run: $*"; exit 1; }
           # The object id of a path on gh-pages, or "absent".
           blob() { git rev-parse -q --verify "gh-pages:$1" || echo absent; }
-          # The files of the released viewer: viewer/ without viewer/dev/.
-          released_viewer() { git ls-tree -r gh-pages -- viewer 2>/dev/null | grep -v $'\tviewer/dev/' || true; }
+          # The files of a folder's released copy: the folder without its dev/.
+          released() { git ls-tree -r gh-pages -- "$1" 2>/dev/null | grep -v $'\t'"$1/dev/" || true; }
+          released_viewers() { released viewer; released oxedi-viewer; }
           expect_aliases() {
             local actual
             actual=$(git show gh-pages:versions.json | jq -c --arg v "$1" '[.[] | select(.version == $v) | .aliases[]]')
             [ "$actual" = "$2" ] || fail "after the $3 deploy, versions.json gives $1 the aliases $actual, expected $2"
           }
 
-          # Before each run, viewer/index.html and docs/llms.txt get a marker line naming the run,
-          # so what gh-pages already held cannot pass for what the run published; both files are
-          # restored after the run.
+          # Before each run, viewer/index.html and docs/llms.txt get a marker line naming the run
+          # and the built build/oxedi-viewer a marker file, so what gh-pages already held cannot
+          # pass for what the run published; the files are restored and the marker file removed
+          # after the run.
           mark() {
             echo "<!-- deploy dry run: $1 -->" >> viewer/index.html
             echo "# deploy dry run: $1" >> docs/llms.txt
+            echo "# deploy dry run: $1" > build/oxedi-viewer/dry-run.txt
           }
-          unmark() { git checkout -- viewer/index.html docs/llms.txt; }
+          unmark() {
+            git checkout -- viewer/index.html docs/llms.txt
+            rm build/oxedi-viewer/dry-run.txt
+          }
           # Whether the file at a gh-pages path holds the marker line of a run.
           marked() {
             case "$1" in
@@ -85,18 +94,23 @@ jobs:
             esac
           }
 
-          # dev: its own version and viewer/dev/; viewer/ and llms.txt stay as they were.
-          viewer=$(released_viewer); llms=$(blob llms.txt)
+          # dev: its own version and each viewer's dev/; the released viewers and llms.txt stay as
+          # they were.
+          viewer=$(released_viewers); llms=$(blob llms.txt)
           mark dev
           .github/scripts/deploy-docs.sh --no-push dev
           unmark
           expect_aliases dev '[]' dev
           marked viewer/dev/index.html dev || fail "the dev deploy did not publish viewer/dev/index.html (no dev marker)"
+          marked oxedi-viewer/dev/dry-run.txt dev || fail "the dev deploy did not publish build/oxedi-viewer into oxedi-viewer/dev/ (no dev marker)"
+          for file in oxedi-viewer.js engine/duckdb/duckdb-base.wasm; do
+            [ "$(blob "oxedi-viewer/dev/$file")" = "$(git hash-object "build/oxedi-viewer/$file")" ] || fail "oxedi-viewer/dev/$file on gh-pages is not the built build/oxedi-viewer/$file"
+          done
           marked dev/llms.txt dev || fail "the dev deploy did not put docs/llms.txt into dev/ (no dev marker)"
-          [ "$(released_viewer)" = "$viewer" ] || fail "the dev deploy changed viewer/ on gh-pages"
+          [ "$(released_viewers)" = "$viewer" ] || fail "the dev deploy changed viewer/ or oxedi-viewer/ outside their dev/ on gh-pages"
           [ "$(blob llms.txt)" = "$llms" ] || fail "the dev deploy changed llms.txt on gh-pages"
 
-          # 999.0 moves latest: the alias, the default page, viewer/ and llms.txt follow it. The
+          # 999.0 moves latest: the alias, the default page, both viewers and llms.txt follow it. The
           # default is first set to dev, so the redirect to latest/ shows that the run set it.
           mike set-default dev
           git show gh-pages:index.html | grep -q 'dev/' || fail "mike set-default dev did not make gh-pages index.html redirect to dev/"
@@ -109,10 +123,12 @@ jobs:
           marked viewer/index.html 999.0 || fail "the 999.0 deploy did not publish viewer/index.html (no 999.0 marker)"
           marked llms.txt 999.0 || fail "the 999.0 deploy did not publish the root llms.txt (no 999.0 marker)"
           marked viewer/dev/index.html dev || fail "the 999.0 deploy changed viewer/dev/index.html"
+          marked oxedi-viewer/dry-run.txt 999.0 || fail "the 999.0 deploy did not publish build/oxedi-viewer into oxedi-viewer/ (no 999.0 marker)"
+          marked oxedi-viewer/dev/dry-run.txt dev || fail "the 999.0 deploy changed oxedi-viewer/dev/"
 
-          # 998.0 keeps latest on 999.0 and leaves viewer/ and llms.txt alone: its marker reaches
-          # 998.0/llms.txt through mike and nothing outside 998.0/.
-          viewer=$(released_viewer); llms=$(blob llms.txt)
+          # 998.0 keeps latest on 999.0 and leaves both viewers and llms.txt alone: its marker
+          # reaches 998.0/llms.txt through mike and nothing outside 998.0/.
+          viewer=$(released_viewers); llms=$(blob llms.txt)
           mark 998.0
           .github/scripts/deploy-docs.sh --no-push release 998.0 | tee "$log"
           unmark
@@ -120,6 +136,6 @@ jobs:
           expect_aliases 998.0 '[]' 998.0
           expect_aliases 999.0 '["latest"]' 998.0
           marked 998.0/llms.txt 998.0 || fail "the 998.0 deploy did not put docs/llms.txt into 998.0/ (no 998.0 marker)"
-          [ "$(released_viewer)" = "$viewer" ] || fail "the 998.0 deploy changed viewer/ on gh-pages"
+          [ "$(released_viewers)" = "$viewer" ] || fail "the 998.0 deploy changed viewer/ or oxedi-viewer/ on gh-pages"
           [ "$(blob llms.txt)" = "$llms" ] || fail "the 998.0 deploy changed llms.txt on gh-pages"
           echo "deploy dry run: dev, 999.0 (moves latest) and 998.0 (keeps it) left gh-pages as expected"

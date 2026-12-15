@@ -3,6 +3,8 @@
 # repository standing in for origin. mike, mkdocs and git are stubs on PATH: the mike stub
 # commits its version onto the local gh-pages as mike does, the git stub logs what each git
 # command saw and runs the real git.
+# It also checks that a folder of pages-folders.sh that was not built, or that reached gh-pages
+# without a file it must hold, fails the run and is named.
 # Run: .github/scripts/tests/deploy-docs-token.sh
 set -uo pipefail
 
@@ -109,7 +111,8 @@ S
 chmod +x "$stubs"/* "$PROBE"
 
 # A fresh origin with a gh-pages branch, a clone of it holding the deploy scripts and the
-# viewer, and another clone that can push to origin. Sets dir and exports the logs.
+# folders of pages-folders.sh, and another clone that can push to origin. Sets dir and exports
+# the logs.
 setup() {
   dir="$tmp/$1"
   mkdir -p "$dir"
@@ -126,6 +129,10 @@ setup() {
   cp -R "$scripts" "$dir/work/.github/scripts"
   echo "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'\">" > "$dir/work/viewer/index.html"
   echo "export {};" > "$dir/work/viewer/pkg/index.js"
+  local built="$dir/work/build/oxedi-viewer"
+  mkdir -p "$built/engine/duckdb" "$built/engine/extensions/v0/wasm_eh"
+  touch "$built/oxedi-viewer.js" "$built/engine/duckdb/duckdb-browser-base.worker.js" \
+    "$built/engine/duckdb/duckdb-base.wasm" "$built/engine/extensions/v0/wasm_eh/oxedi.duckdb_extension.wasm"
   echo "# llms" > "$dir/work/docs/llms.txt"
   "$REAL_GIT" -C "$dir/work" add -A
   "$REAL_GIT" -C "$dir/work" commit -q -m work
@@ -245,6 +252,24 @@ expect "a --no-push run pushes nothing" 0 "$(count '^push ' "$GIT_LOG")"
 expect "a --no-push run leaves origin's gh-pages alone" "$before" "$(origin_pages)"
 "$REAL_GIT" -C "$dir/work" cat-file -e gh-pages:viewer/dev/index.html
 expect "a --no-push run commits the viewer onto the local gh-pages" 0 $?
+"$REAL_GIT" -C "$dir/work" cat-file -e gh-pages:oxedi-viewer/dev/engine/duckdb/duckdb-base.wasm
+expect "a --no-push run commits the new viewer's folder onto the local gh-pages" 0 $?
+
+# A folder of pages-folders.sh published without a file it must hold fails the final check.
+setup lacking
+"$REAL_GIT" -C "$dir/work" fetch -q origin gh-pages:gh-pages
+rm "$dir/work/build/oxedi-viewer/engine/extensions/v0/wasm_eh/oxedi.duckdb_extension.wasm"
+deploy .github/scripts/deploy-docs.sh --no-push dev
+expect "a folder lacking a file fails the run" 1 $?
+expect "the file a folder lacks is named" 1 "$(count -xF 'gh-pages lacks oxedi-viewer/dev/engine/extensions/*/wasm_eh/oxedi.duckdb_extension.wasm' "$dir/out")"
+
+# A folder whose source was not built stops the publish, naming how to build it.
+setup unbuilt
+"$REAL_GIT" -C "$dir/work" fetch -q origin gh-pages:gh-pages
+mv "$dir/work/build" "$dir/work/set-aside"
+deploy .github/scripts/deploy-docs.sh --no-push dev
+expect "a folder not built fails the run" 1 $?
+expect "the folder not built is named" 1 "$(count -xF 'publish-viewer: no build/oxedi-viewer to publish into oxedi-viewer on gh-pages; build it first with: make duckdb-wasm ui-site-build' "$dir/out")"
 
 if [ "$failed" -eq 0 ]; then echo "deploy-docs-token: ok"; else cat "$dir/out"; fi
 exit "$failed"

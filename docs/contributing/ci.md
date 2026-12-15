@@ -23,6 +23,10 @@ more than the growth the script allows (`ALLOWED_GROWTH_PERCENT`) above the size
 every fixture and sample in DuckDB-WASM in headless Chromium and compares the rows with the native
 build's.
 
+The Docs area builds that extension too, and the UI package's bundle (`make ui-site-build`), with
+the `viewer-folder` composite action: its deploy dry run publishes `build/oxedi-viewer` beside the
+site, as the deploy does, so a change under `ui/` runs the Docs area as well as the Viewer area.
+
 `nightly.yml` runs every area on `master` each night, whatever changed, plus the DuckDB
 pre-release leg (`next`), which reports and does not block. Its `pyx12-next` leg runs the pyx12
 tests against the newest pyx12, also without blocking, and its summary names the installed and

@@ -48,9 +48,10 @@ class ChangedAreasTest(unittest.TestCase):
             "crates/oxedi_duckdb/src/lib.rs": ["rust", "duckdb", "docs", "workflows"],
             "crates/oxedi_core/src/lib.rs": EVERY,
             "docs/index.md": ["docs"],
-            "ui/src/oxedi-viewer.ts": ["viewer"],
-            # CI's Bun comes from it in the DuckDB and Viewer jobs.
-            "ui/.bun-version": ["duckdb", "viewer"],
+            # The docs deploy publishes the UI package's bundle.
+            "ui/src/oxedi-viewer.ts": ["docs", "viewer"],
+            # CI's Bun comes from it in the DuckDB, Docs and Viewer jobs.
+            "ui/.bun-version": ["duckdb", "docs", "viewer"],
             ".github/workflows/_python.yml": ["rust", "python", "workflows"],
             # lint.sh lints it with zizmor.
             ".github/dependabot.yml": ["rust", "workflows"],

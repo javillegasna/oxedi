@@ -2032,6 +2032,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-viewer-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The viewer page
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2093,6 +2104,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#the-viewer-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The viewer page
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2140,15 +2162,34 @@ dbt templating), and when the equivalent runs elsewhere on the page, say so in t
 page outside the navigation.</p>
 <h2 id="deploy">Deploy<a class="headerlink" href="#deploy" title="Permanent link">&para;</a></h2>
 <p><code>.github/workflows/docs.yml</code> publishes with <code>mike</code> to the <code>gh-pages</code> branch. A push to <code>master</code>
-that changes what the site or the viewer is built from (the <code>paths</code> of the workflow) publishes
+that changes what the site or the viewers are built from (the <code>paths</code> of the workflow) publishes
 <code>dev</code> (titled "dev (unreleased)"). A final tag <code>vX.Y.Z</code> publishes version <code>X.Y</code> and moves the <code>latest</code> alias, which
 the site root redirects to. Pre-release tags and <code>duckdb-v*</code> tags publish nothing. Pull requests
 only build the site (the Docs job in <code>ci.yml</code>). To publish a release that was tagged before the workflow existed, run "Docs deploy" manually
 from <code>master</code> with the <code>version</code> input (<code>X.Y</code>, for example <code>0.5</code>); it also moves <code>latest</code>.
-The same workflow publishes the viewer next to the versions: a push to <code>master</code> puts it in
-<code>viewer/dev/</code>, and a final tag (or the manual run) puts it in <code>viewer/</code>, which keeps <code>viewer/dev/</code>.
-It then checks that <code>versions.json</code>, every version directory and the viewer are still on
-<code>gh-pages</code>. Never commit to <code>gh-pages</code> by hand.</p>
+The same workflow publishes two folders next to the versions, once each and outside the folders
+<code>mike</code> manages: <code>viewer/</code>, the page built from <code>viewer/</code>, and <code>oxedi-viewer/</code>, the UI package's
+bundle with its engine under <code>engine/</code> (<code>make duckdb-wasm ui-site-build</code>, about 37 MB, so no
+version holds a copy). A push to <code>master</code> puts each in its <code>dev/</code>, and a final tag (or the manual
+run) that moves <code>latest</code> puts each in the folder itself, which keeps its <code>dev/</code>.
+<code>.github/scripts/pages-folders.sh</code> lists them: the built folder, its folder on <code>gh-pages</code>, what is
+left out and the files a published copy must hold. The deploy then checks that <code>versions.json</code>,
+every version directory and every copy of both folders, with those files, are on <code>gh-pages</code>.
+Never commit to <code>gh-pages</code> by hand.</p>
+<h2 id="the-viewer-page">The viewer page<a class="headerlink" href="#the-viewer-page" title="Permanent link">&para;</a></h2>
+<p><code>docs/start/viewer.md</code> mounts <code>&lt;oxedi-viewer&gt;</code> with the template <code>docs/overrides/viewer.html</code>,
+which loads the bundle and gives the element its <code>engine-base</code>, both from one folder at the site's
+root, above the versions. <code>extra.viewer</code> of <code>mkdocs.yml</code> is the one place that names it: <code>folder</code>
+(<code>oxedi-viewer/</code>) and <code>subfolder</code>, empty for the latest release's copy. The deploy of <code>dev</code> sets
+<code>OXEDI_DOCS_VIEWER_SUBFOLDER=dev/</code>, so the <code>dev</code> pages load master's copy, and it ends by checking
+that the page it published loads a bundle that is on <code>gh-pages</code>.</p>
+<p><code>make docs</code> and <code>make docs-serve</code> build the page without that folder, so the page shows the line
+that says the viewer has not loaded. To see it work, run the browser test, which serves the built
+site and the built folder together as <code>gh-pages</code> lays them out, opens the page in Chromium and
+loads the sample on the real engine:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>sandbox<span class="w"> </span><span class="nv">CMD</span><span class="o">=</span><span class="s2">"make duckdb-wasm"</span><span class="w"> </span><span class="nv">TOOLS</span><span class="o">=</span>wasm<span class="w">                                   </span><span class="c1"># once per worktree</span>
+make<span class="w"> </span>sandbox<span class="w"> </span><span class="nv">CMD</span><span class="o">=</span><span class="s2">"make docs ui-site-build docs-viewer-test"</span><span class="w"> </span><span class="nv">TOOLS</span><span class="o">=</span>viewer
+</code></pre></div>
 
 
 

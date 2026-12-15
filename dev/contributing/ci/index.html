@@ -2069,6 +2069,11 @@ more than the growth the script allows (<code>ALLOWED_GROWTH_PERCENT</code>) abo
 <code>crates/oxedi_duckdb/wasm-size.txt</code>. The same job then runs <code>make duckdb-wasm-test</code>, which reads
 every fixture and sample in DuckDB-WASM in headless Chromium and compares the rows with the native
 build's.</p>
+<p>The Docs area builds that extension too, and the UI package's bundle (<code>make ui-site-build</code>), with
+the <code>viewer-folder</code> composite action: its deploy dry run publishes <code>build/oxedi-viewer</code> beside the
+site, as the deploy does, so a change under <code>ui/</code> runs the Docs area as well as the Viewer area.
+<code>make docs-viewer-test</code> then opens the built site's viewer page in Chromium, with that folder
+beside it, and loads the sample on the real engine.</p>
 <p><code>nightly.yml</code> runs every area on <code>master</code> each night, whatever changed, plus the DuckDB
 pre-release leg (<code>next</code>), which reports and does not block. Its <code>pyx12-next</code> leg runs the pyx12
 tests against the newest pyx12, also without blocking, and its summary names the installed and

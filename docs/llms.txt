@@ -2,14 +2,14 @@
 
 > oxedi is a lossless, fast parser and writer for X12 EDI 835 healthcare remittance files, for Python and DuckDB. Every input byte is kept, and problems come back as diagnostics instead of errors.
 
-Read an 835 into payment, claim, service line and adjustment tables for Polars, pandas, pyarrow or DuckDB, validate it, and write an 835 back from tables. Install with `pip install oxedi`. The browser viewer reads files locally and never uploads them.
+Read an 835 into payment, claim, service line and adjustment tables for Polars, pandas, pyarrow or DuckDB, validate it, and write an 835 back from tables. Install with `pip install oxedi`. The browser viewer reads files in the browser.
 
 ## Get started
 
 - [Get started](https://javillegas.dev/oxedi/latest/start/): What oxedi is and where to begin
 - [Install](https://javillegas.dev/oxedi/latest/start/install/): Install the Python package
 - [The 835 in five minutes](https://javillegas.dev/oxedi/latest/start/the-835/): What an 835 remittance contains and how oxedi models it
-- [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/): Read an 835 in the browser viewer without installing anything
+- [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/): The viewer, on the page itself: drop an 835 to see its loops, diagnostics and text and to query its tables with SQL; the file is read in the browser
 
 ## Python
 
@@ -55,6 +55,5 @@ Read an 835 into payment, claim, service line and adjustment tables for Polars, 
 
 ## Optional
 
-- [Browser viewer](https://javillegas.dev/oxedi/viewer/): Drop an 835 on the page to see payments, tables, problems and loops; nothing is uploaded
 - [Source code](https://github.com/javillegasna/oxedi): Repository, issues and contributing
 - [Changelog](https://github.com/javillegasna/oxedi/blob/master/CHANGELOG.md): Release notes

@@ -48,6 +48,19 @@ jobs:
         run: make wasm
       - name: Build the UI package's viewer and its engine
         uses: ./.github/actions/viewer-folder
+      # The built site's viewer page with that folder, in the Chromium ui/'s Playwright expects.
+      - name: Playwright version
+        id: playwright
+        run: |
+          version=$(node -p 'require("./ui/package.json").devDependencies.playwright')
+          test -n "$version" && test "$version" != undefined || { echo "ui/package.json pins no playwright" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/playwright-browser
+        with:
+          version: ${{ steps.playwright.outputs.version }}
+          playwright: ui/node_modules/.bin/playwright
+      - name: Viewer page on the real engine
+        run: make docs-viewer-test
       # The deploy script of docs.yml with --no-push, three times on a local gh-pages branch that
       # starts from the fetched gh-pages when that exists (a shallow checkout may have no
       # origin/gh-pages ref, so the branch is taken from FETCH_HEAD): dev, a release above every
@@ -106,6 +119,7 @@ jobs:
           for file in oxedi-viewer.js engine/duckdb/duckdb-base.wasm; do
             [ "$(blob "oxedi-viewer/dev/$file")" = "$(git hash-object "build/oxedi-viewer/$file")" ] || fail "oxedi-viewer/dev/$file on gh-pages is not the built build/oxedi-viewer/$file"
           done
+          git show gh-pages:dev/start/viewer/index.html | grep -qF 'src="../../../oxedi-viewer/dev/oxedi-viewer.js"' || fail "the dev version's viewer page does not load its bundle from oxedi-viewer/dev/"
           marked dev/llms.txt dev || fail "the dev deploy did not put docs/llms.txt into dev/ (no dev marker)"
           [ "$(released_viewers)" = "$viewer" ] || fail "the dev deploy changed viewer/ or oxedi-viewer/ outside their dev/ on gh-pages"
           [ "$(blob llms.txt)" = "$llms" ] || fail "the dev deploy changed llms.txt on gh-pages"
@@ -125,6 +139,7 @@ jobs:
           marked viewer/dev/index.html dev || fail "the 999.0 deploy changed viewer/dev/index.html"
           marked oxedi-viewer/dry-run.txt 999.0 || fail "the 999.0 deploy did not publish build/oxedi-viewer into oxedi-viewer/ (no 999.0 marker)"
           marked oxedi-viewer/dev/dry-run.txt dev || fail "the 999.0 deploy changed oxedi-viewer/dev/"
+          git show gh-pages:999.0/start/viewer/index.html | grep -qF 'src="../../../oxedi-viewer/oxedi-viewer.js"' || fail "the 999.0 version's viewer page does not load its bundle from oxedi-viewer/"
 
           # 998.0 keeps latest on 999.0 and leaves both viewers and llms.txt alone: its marker
           # reaches 998.0/llms.txt through mike and nothing outside 998.0/.

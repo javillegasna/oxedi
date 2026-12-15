@@ -1,5 +1,5 @@
 # Documentation site (mkdocs.yml, docs/, docs/tests/). Included by the root Makefile.
-.PHONY: docs-venv docs-dev docs docs-serve docs-test
+.PHONY: docs-venv docs-dev docs docs-serve docs-test docs-viewer-test
 
 ##@ Docs site
 # The docs environment holds the site tools from docs/requirements.txt and the package itself
@@ -22,3 +22,9 @@ docs-serve: docs-dev ## preview the site at http://127.0.0.1:8000
 
 docs-test: docs-dev ## run every python and sql block of the docs and README (SQL needs `make release` first)
 	$(DOCS_PYTHON) -m pytest docs/tests -q
+
+# The built site as one version and the folder the deploy publishes beside the versions, served
+# together as gh-pages lays them out: the page start/viewer/ loads its bundle and engine from it.
+docs-viewer-test: ## open the built site's viewer page in Chromium and load the sample on the real engine (after make docs ui-site-build; run in make sandbox TOOLS=viewer)
+	@test -f $(UI_SITE)/oxedi-viewer.js || { echo "docs-viewer-test: no $(UI_SITE)/oxedi-viewer.js; assemble the folder first with: make ui-site-build"; exit 1; }
+	node ui/tests/docs-page/run.mjs site $(UI_SITE)

@@ -12,6 +12,7 @@ core is written in Rust, and you use it from Python or from DuckDB.
   diagnostic that names the rule, the position and the value.
 
 [Get started](start/index.md){ .md-button .md-button--primary }
+[Try it in your browser](start/viewer.md){ .md-button }
 
 ## Where to go next
 
@@ -24,6 +25,10 @@ core is written in Rust, and you use it from Python or from DuckDB.
 - **[The 835 in five minutes](start/the-835.md)**
 
     What a remittance holds and how it maps to the tables.
+
+- **[Try it in your browser](start/viewer.md)**
+
+    Open an 835 in the viewer on this site: its loops, diagnostics and text, and SQL over its tables.
 
 - **[Python](python/reading.md)**
 

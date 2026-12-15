@@ -95,6 +95,9 @@ fi
 . "$scripts/pages-folders.sh"
 # KIND and VERSION are read by publish-viewer.sh.
 export NO_MKDOCS_2_WARNING=true KIND=$kind VERSION=$version
+# The dev version's viewer page loads the copy master publishes, in dev/ of the folder that
+# extra.viewer of mkdocs.yml names; a release's page loads the folder itself, the default.
+if [ "$kind" = "dev" ]; then export OXEDI_DOCS_VIEWER_SUBFOLDER=dev/; fi
 
 # Brings gh-pages up to date; a no-push run reads the local branch and fetches nothing. A push
 # run reads the commit the fetch returned, not origin/gh-pages, which a single-branch or shallow
@@ -220,6 +223,13 @@ check_copy() {
 }
 each_copy check_copy
 if { [ "$kind" = "release" ] && [ "$moves" = "true" ]; } || [ "$llms_before" = "true" ]; then has llms.txt; fi
+# The viewer page this run published must load a bundle that is on gh-pages; the page writes its
+# address from its own folder, three levels under the site's root.
+page="${version:-dev}/start/viewer/index.html"
+has "$page"
+bundle=$(git show "$pages:$page" | sed -n 's|.*<script type="module" src="\.\./\.\./\.\./\([^"]*oxedi-viewer\.js\)".*|\1|p')
+[ -n "$bundle" ] || { echo "gh-pages $page loads no oxedi-viewer.js from the site's root; docs/overrides/viewer.html writes that script"; exit 1; }
+on_pages "$bundle" || { echo "gh-pages $page loads $bundle, which gh-pages lacks; extra.viewer of mkdocs.yml must name a folder of pages-folders.sh, and a release that does not move latest needs the latest release's copy"; exit 1; }
 for dir in viewer viewer/dev; do
   if on_pages "$dir/pkg/oxedi_bg.wasm"; then echo "gh-pages holds $dir/pkg/oxedi_bg.wasm, which the page never loads"; exit 1; fi
 done

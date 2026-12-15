@@ -10,6 +10,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- The documentation's page [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/)
+  holds the viewer itself: a file opens in the Loops, Diagnostics, Text and SQL views, read by
+  DuckDB-WASM with the oxedi extension in the browser, with patient data masked until you switch
+  the mask off. The home page links to it.
 - Every spec lists an `edges` table, after its declared tables, and `edges` is reserved as a table
   name and as a `ref`.
 - The `edges` table holds one row per loop instance with the instance it sits in: `child_loop`,

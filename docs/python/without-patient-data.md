@@ -252,5 +252,5 @@ print(oxedi.parse(data).diagnostics)
 
 ## In the browser
 
-The [viewer](../start/viewer.md) has a **Hide patient data** switch that applies the same mask
-to the tables, the diagnostics and the CSV export.
+The [viewer](../start/viewer.md) has a **Mask patient data** switch, on when the page opens, that
+reads the file with the same mask; its page says what each view shows while it is on.

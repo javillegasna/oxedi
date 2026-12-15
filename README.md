@@ -12,8 +12,8 @@ core is written in Rust and is available from Python and from DuckDB.
 
 Documentation: **<https://javillegas.dev/oxedi/latest/>**. New here? Start with the
 [five-minute tutorial](https://javillegas.dev/oxedi/latest/start/), or
-**[try it in your browser](https://javillegas.dev/oxedi/viewer/)**: drop a file on the page and
-see its tables and problems. Nothing is uploaded.
+**[try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/)**: drop a file on
+the page and see its loops and problems, and query its tables. The file is read in your browser.
 
 ## Install
 

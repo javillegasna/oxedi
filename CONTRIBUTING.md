@@ -615,7 +615,9 @@ the host too.
 
 `make sandbox CMD="make ui-site-build" TOOLS=viewer` assembles `build/oxedi-viewer`: the bundle and,
 under `engine/`, the engine's files, with no page. `ui/assemble.ts` writes that folder and the trial
-page's, so both hold the same layout.
+page's, so both hold the same layout. The documentation site publishes it and its page
+`docs/start/viewer.md` mounts the element from it; see
+[docs/contributing/docs-site.md](docs/contributing/docs-site.md).
 
 ## Documentation
 

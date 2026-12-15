@@ -61,8 +61,9 @@ jobs:
       # origin/gh-pages ref, so the branch is taken from FETCH_HEAD): dev, a release above every
       # published version (999.0, which moves latest) and a lower one after it (998.0, which does
       # not). Each run ends with the script's own check of gh-pages; the assertions here pin which
-      # aliases, viewer (oxedi-viewer/) and llms.txt each run leaves, that the folder the table
-      # retires (viewer/) is removed, and that a folder nothing owns stays. Nothing here pushes.
+      # aliases, viewer (oxedi-viewer/) and llms.txt each run leaves, that a folder the table
+      # retires is removed (the table retires none, so each run adds once-published/ to it), and
+      # that a folder nothing owns stays. Nothing here pushes.
       - name: Deploy (dry run, no push)
         run: |
           set -euo pipefail
@@ -89,7 +90,7 @@ jobs:
           }
           # What no deploy owns must stay, whatever the run; the retired folder must be gone.
           expect_cleanup() {
-            [ "$(blob viewer)" = absent ] || fail "the $1 deploy left viewer/, which pages-folders.sh retires, on gh-pages"
+            [ "$(blob once-published)" = absent ] || fail "the $1 deploy left once-published/, which pages-folders.sh retired for the run, on gh-pages"
             [ "$(blob unowned/kept.txt)" != absent ] || fail "the $1 deploy removed unowned/kept.txt, which no deploy owns"
           }
           expect_aliases() {
@@ -100,22 +101,24 @@ jobs:
 
           # Before each run, docs/llms.txt gets a marker line naming the run and the built
           # build/oxedi-viewer a marker file, so what gh-pages already held cannot pass for what
-          # the run published; the file is restored and the marker file removed after the run.
+          # the run published, and pages-folders.sh retires once-published/; both files are
+          # restored and the marker file removed after the run.
           mark() {
             echo "# deploy dry run: $1" >> docs/llms.txt
             echo "# deploy dry run: $1" > build/oxedi-viewer/dry-run.txt
+            echo 'PAGES_RETIRED=(once-published)' >> .github/scripts/pages-folders.sh
           }
           unmark() {
-            git checkout -- docs/llms.txt
+            git checkout -- docs/llms.txt .github/scripts/pages-folders.sh
             rm build/oxedi-viewer/dry-run.txt
           }
           # Whether the file at a gh-pages path holds the marker line of a run.
           marked() { git show "gh-pages:$1" | grep -qxF "# deploy dry run: $2"; }
 
-          # gh-pages first gets the retired folder, as the old viewer left it, and a folder nothing
-          # owns. dev: its own version and the viewer's dev/, and the retired folder goes; the
-          # released viewer and llms.txt stay as they were.
-          plant viewer/index.html viewer/dev/index.html unowned/kept.txt
+          # gh-pages first gets the folder the runs retire and a folder nothing owns. dev: its own
+          # version and the viewer's dev/, and the retired folder goes; the released viewer and
+          # llms.txt stay as they were.
+          plant once-published/index.html once-published/dev/index.html unowned/kept.txt
           viewer=$(released oxedi-viewer); llms=$(blob llms.txt)
           mark dev
           .github/scripts/deploy-docs.sh --no-push dev
@@ -135,7 +138,7 @@ jobs:
           # the retired folder, planted again, goes. The default is first set to dev, so the
           # redirect to latest/ shows that the run set it.
           mike set-default dev
-          plant viewer/index.html
+          plant once-published/index.html
           git show gh-pages:index.html | grep -q 'dev/' || fail "mike set-default dev did not make gh-pages index.html redirect to dev/"
           mark 999.0
           .github/scripts/deploy-docs.sh --no-push release 999.0 | tee "$log"

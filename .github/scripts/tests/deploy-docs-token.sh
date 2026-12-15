@@ -114,7 +114,7 @@ rm -f "$GIT_INDEX_FILE"
 S
 chmod +x "$stubs"/* "$PROBE"
 
-# A fresh origin whose gh-pages holds a retired folder (viewer/) and a folder nothing owns
+# A fresh origin whose gh-pages holds a folder a test retires (once/) and a folder nothing owns
 # (unowned/), a clone of it holding the deploy scripts and the built folders of pages-folders.sh,
 # and another clone that can push to origin. Sets dir and exports
 # the logs.
@@ -127,8 +127,8 @@ setup() {
   "$REAL_GIT" init -q --bare "$dir/origin.git"
   "$REAL_GIT" clone -q "$dir/origin.git" "$OTHER" 2> /dev/null
   "$REAL_GIT" -C "$OTHER" checkout -q -b gh-pages
-  mkdir -p "$OTHER/viewer/dev" "$OTHER/unowned"
-  touch "$OTHER/viewer/index.html" "$OTHER/viewer/dev/index.html" "$OTHER/unowned/kept.txt" "$OTHER/.nojekyll" "$OTHER/CNAME"
+  mkdir -p "$OTHER/once/dev" "$OTHER/unowned"
+  touch "$OTHER/once/index.html" "$OTHER/once/dev/index.html" "$OTHER/unowned/kept.txt" "$OTHER/.nojekyll" "$OTHER/CNAME"
   "$REAL_GIT" -C "$OTHER" add -A
   "$REAL_GIT" -C "$OTHER" commit -q -m "gh-pages start"
   "$REAL_GIT" -C "$OTHER" push -q origin gh-pages
@@ -258,7 +258,15 @@ expect "a --no-push run pushes nothing" 0 "$(count '^push ' "$GIT_LOG")"
 expect "a --no-push run leaves origin's gh-pages alone" "$before" "$(origin_pages)"
 "$REAL_GIT" -C "$dir/work" cat-file -e gh-pages:oxedi-viewer/dev/engine/duckdb/duckdb-base.wasm
 expect "a --no-push run commits the viewer's folder onto the local gh-pages" 0 $?
-expect "the retired folder is removed from gh-pages" "" "$("$REAL_GIT" -C "$dir/work" ls-tree -r --name-only gh-pages -- viewer)"
+expect "with no retired name, nothing at the root of gh-pages is removed" ".nojekyll CNAME dev once oxedi-viewer unowned versions.json" "$("$REAL_GIT" -C "$dir/work" ls-tree --name-only gh-pages | paste -sd' ' -)"
+
+# A retired name is removed from gh-pages, whole, and nothing beside it.
+setup retired
+"$REAL_GIT" -C "$dir/work" fetch -q origin gh-pages:gh-pages
+echo 'PAGES_RETIRED=(once)' >> "$dir/work/.github/scripts/pages-folders.sh"
+deploy .github/scripts/deploy-docs.sh --no-push dev
+expect "a run with a retired name exits 0" 0 $?
+expect "the retired folder is removed from gh-pages" "" "$("$REAL_GIT" -C "$dir/work" ls-tree -r --name-only gh-pages -- once)"
 expect "nothing else at the root of gh-pages is removed" ".nojekyll CNAME dev oxedi-viewer unowned versions.json" "$("$REAL_GIT" -C "$dir/work" ls-tree --name-only gh-pages | paste -sd' ' -)"
 
 # A retired name that is a version of the site is refused before anything is removed or published.

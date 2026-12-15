@@ -613,6 +613,10 @@ the host too.
 `ui/node_modules` and `build/` between runs, which is where `ui-try-build` writes its page and
 `ui-storybook` its catalog.
 
+`make sandbox CMD="make ui-site-build" TOOLS=viewer` assembles `build/oxedi-viewer`: the bundle and,
+under `engine/`, the engine's files, with no page. `ui/assemble.ts` writes that folder and the trial
+page's, so both hold the same layout.
+
 ## Documentation
 
 `README.md` is for GitHub and links to the guides under `docs/` with relative links.

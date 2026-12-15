@@ -1,6 +1,6 @@
 # UI package (ui/, @oxedi/ui). Included by the root Makefile; the package runs the engine as
 # DuckDB-WASM with the oxedi extension, which make duckdb-wasm builds.
-.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check ui-try-build ui-try ui-storybook-serve
+.PHONY: ui-bun-version ui-install ui-build ui-test ui-engine-test ui-storybook ui-bundle-check ui-tokens-check ui-try-build ui-try ui-site-build ui-storybook-serve
 
 ##@ UI
 # ui/.bun-version is the one place Bun's version is written: CI's setup-bun reads it, and every
@@ -27,9 +27,14 @@ ui-test: ui-bun-version ## type-check every TypeScript file of ui/, then run its
 	cd ui && bun run typecheck
 	cd ui && bun run test --project storybook --project units
 
+# Fails target $(1) unless the wasm shell has built the extension, which the engine loads.
+define need-duckdb-wasm
+@test -f $(DUCKDB_WASM) || { echo "$(1): no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
+endef
+
 # The engine's files are served under /engine/ by ui/engine-files.ts, the extension from build/.
 ui-engine-test: ui-bun-version ## boot DuckDB-WASM with the built oxedi extension in Chromium (run in make sandbox TOOLS=viewer)
-	@test -f $(DUCKDB_WASM) || { echo "ui-engine-test: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
+	$(call need-duckdb-wasm,ui-engine-test)
 	cd ui && bun run test --project engine
 
 # The catalog is built into build/, which the sandbox keeps, so ui-storybook-serve serves what was
@@ -74,11 +79,18 @@ endef
 # The page that tries the element is assembled into build/ and served from there.
 UI_TRY_PORT := 8002
 ui-try-build: ui-build ## assemble a page with the element and the engine into build/ui-try (run in make sandbox TOOLS=viewer)
-	@test -f $(DUCKDB_WASM) || { echo "ui-try-build: no $(DUCKDB_WASM); build it first with: make sandbox CMD=\"make duckdb-wasm\" TOOLS=wasm"; exit 1; }
-	cd ui && bun try/assemble.ts ../build/ui-try
+	$(call need-duckdb-wasm,ui-try-build)
+	cd ui && bun assemble.ts ../build/ui-try try/index.html
 
 ui-try: ## serve the page ui-try-build assembled in the sandbox at http://127.0.0.1:8002 (on the host)
 	$(call serve-kept,ui-try,ui-try,$(UI_TRY_PORT),page,assemble,ui-try-build)
+
+# What the documentation site publishes once, outside its versions: the bundle and its engine, a
+# matched pair with no page of its own. The site's page mounts the element from this folder.
+UI_SITE := build/oxedi-viewer
+ui-site-build: ui-build ## assemble the bundle and the engine into build/oxedi-viewer, the folder the docs site publishes (run in make sandbox TOOLS=viewer)
+	$(call need-duckdb-wasm,ui-site-build)
+	cd ui && bun assemble.ts ../$(UI_SITE)
 
 # Its stories run on in-memory ports; a file of your own opened on the real engine needs the extension
 # (make duckdb-wasm) built before ui-storybook, which then copies it into the catalog.

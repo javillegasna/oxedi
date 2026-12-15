@@ -47,7 +47,6 @@ mod by_module {
     use oxedi_core::document::Spans;
     use oxedi_core::element::Element;
     use oxedi_core::element::Value;
-    use oxedi_core::element::split_raw;
     use oxedi_core::element::unescape;
     use oxedi_core::engine::Event;
     use oxedi_core::engine::Instance;

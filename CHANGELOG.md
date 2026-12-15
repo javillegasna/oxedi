@@ -175,6 +175,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `LoopTree`, `Node`, `NodeId` and `ProblemRecord`. `read_tree`, `read_tree_with`,
   `LoopTree::owner`, `Problem::record` and `ProblemRecord` are removed; `LoopTree::build` still
   gives the loop tree, and `Problem::kind`, `place` and `detail` what a record held.
+- **Breaking:** Rust: `element::split_raw` is removed.
 
 ## [0.7.0] - 2026-12-04
 

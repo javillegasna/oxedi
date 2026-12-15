@@ -34,7 +34,6 @@ ALLOWED_CRATES = {
         "self_cell",
     ],
     "oxedi_duckdb": ["libduckdb-sys", "oxedi_core"],
-    "oxedi_wasm": ["oxedi_core", "serde", "serde_json", "wasm-bindgen"],
 }
 
 # The extras a user can ask for (`pip install "oxedi[pandas]"`); the only markers a

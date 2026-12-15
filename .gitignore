@@ -19,8 +19,6 @@ crates/oxedi_py/python/oxedi/*.so
 .venv-docs/
 /site/
 
-# Browser viewer: the generated module and its glue (make wasm).
-/viewer/pkg/
 
 # UI package: installed dependencies and build output.
 /ui/node_modules

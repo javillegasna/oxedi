@@ -1157,16 +1157,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oxedi_wasm"
-version = "0.7.0"
-dependencies = [
- "oxedi_core",
- "serde",
- "serde_json",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "page_size"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

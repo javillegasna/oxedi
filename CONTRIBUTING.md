@@ -202,13 +202,12 @@ SNIP 1 · segment "XX" is not part of the structure: no open loop holds it and i
 ```
 
 **The structure is data.** No code in the core is specific to the 835: the spec JSON holds
-the structure. The Rust bindings (`crates/oxedi_py/src`, `crates/oxedi_duckdb/src`,
-`crates/oxedi_wasm/src`) and the viewer never name an 835 segment; they ask the core. From
-`crates/oxedi_wasm/src/view/mod.rs`:
+the structure. The Rust bindings (`crates/oxedi_py/src`, `crates/oxedi_duckdb/src`) and the
+viewer never name an 835 segment; they ask the core. From
+`crates/oxedi_duckdb/src/function/shape.rs`:
 
 ```rust
-let (reading, tree) = read_tree(bytes, options).map_err(|err| err.to_string())?;
-let spec = reading.spec.spec();
+builtin.spec().require_table(name)?;
 ```
 
 **The core stays sans-IO.** `oxedi_core`'s `[dependencies]` are `serde`, `serde_json`,
@@ -257,17 +256,17 @@ A call to an item another module writes on a type, listed in the test's `SHORTCU
 element uses frame, which the table does not allow · element/mod.rs:8 · crate::frame::find_unescaped · remove the use, or add "frame" to the row of element in tests/architecture/table.rs when the design allows it
 ```
 
-**A binding imports only the door.** Every `oxedi_core` path in `crates/oxedi_py/src`,
-`crates/oxedi_duckdb/src` and `crates/oxedi_wasm/src`, tests included, starts with
+**A binding imports only the door.** Every `oxedi_core` path in `crates/oxedi_py/src` and
+`crates/oxedi_duckdb/src`, tests included, starts with
 `oxedi_core::api`; the architecture test fails on any other path, on an alias of the crate and on
 a glob, and no core module's row lists `api` among its uses.
 
 A binding that needs a core item adds it to `api/mod.rs` in the same commit. For
-`use oxedi_core::Processor;` on line 4 of `crates/oxedi_wasm/src/view/mod.rs`, the test would
+`use oxedi_core::Processor;` on line 4 of `crates/oxedi_duckdb/src/scan/mod.rs`, the test would
 print:
 
 ```text
-oxedi_wasm reaches the core outside the api door · crates/oxedi_wasm/src/view/mod.rs:4 · oxedi_core::Processor · import it from oxedi_core::api, or add it to the door when a binding needs it
+oxedi_duckdb reaches the core outside the api door · crates/oxedi_duckdb/src/scan/mod.rs:4 · oxedi_core::Processor · import it from oxedi_core::api, or add it to the door when a binding needs it
 ```
 
 **Files stay small.** About 400 lines of code per file, tests excluded. A longer file needs a
@@ -283,8 +282,7 @@ pub element: Option<usize>,
 ```
 
 **One name per concept.** A binding type that mirrors a core type is `Py<Core>` in Python
-(`PyDiagnostic`) and `<Core>View` in the viewer (`DiagnosticView`, `DelimitersView`). Do not
-reuse a core type's name for a different shape.
+(`PyDiagnostic`). Do not reuse a core type's name for a different shape.
 
 In prose, a "diagnostic" is a reading result, a "finding" a writing or external-validator result
 and a "refusal" why a spec cannot be written; "problem" names any of them (`Problem`).
@@ -509,9 +507,9 @@ and every `ui-*` target that runs Bun fails when the `bun` on the PATH differs f
 versions. It is the sandbox's viewer shell's version, so when an update of the shell moves Bun,
 the sandbox run says so and `ui/.bun-version` is edited to match.
 
-The package's `playwright` stays at the version of the `playwright` pin in `docs/requirements.txt`,
-so one Chromium serves the viewer's browser tests and the stories: Dependabot proposes neither, and
-both pins are bumped by hand, together.
+The package's `playwright` stays at the version of the `playwright` pin in `docs/requirements.txt`
+and of the Chromium in the sandbox's viewer shell: Dependabot proposes neither pin, and both are
+bumped by hand, together.
 
 Everything else runs in the sandbox's viewer shell (see [Sandbox](#sandbox)), where the fetch phase
 has installed `ui/node_modules`; on a machine with the tools, `make ui-install` does that install:

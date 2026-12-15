@@ -7,8 +7,8 @@ read [CONTRIBUTING.md](CONTRIBUTING.md).
 ## What oxedi is
 
 oxedi reads X12 835 remittance files into typed tables and writes tables back into an 835. The
-core is a Rust library with no I/O; Python, DuckDB and the browser viewer are thin bindings over
-it. One promise shapes everything: **every input byte lands in exactly one segment's raw bytes,
+core is a Rust library with no I/O; Python and DuckDB are thin bindings over it, and the browser
+viewer (`ui/`) runs the DuckDB extension. One promise shapes everything: **every input byte lands in exactly one segment's raw bytes,
 and nothing is dropped**. Input the parser does not understand is kept and reported as a
 diagnostic, never skipped.
 
@@ -21,16 +21,12 @@ flowchart LR
   end
   py["oxedi_py"]
   dk["oxedi_duckdb"]
-  wa["oxedi_wasm"]
-  vw["viewer/"]
   ui["ui/"]
   py -->|only path| api
   dk -->|only path| api
-  wa -->|only path| api
   api --> stages
   specs -->|loaded as data| stages
-  wa --> vw
-  wa --> ui
+  dk -->|built for DuckDB-WASM| ui
   classDef door fill:#cfe8ff,stroke:#1d4ed8,color:#111
   classDef data fill:#fde9b8,stroke:#b45309,color:#111
   class api door
@@ -47,7 +43,7 @@ specific to the 835 beyond loading those files (the rule is in
 | `crates/oxedi_core` | The parser, checker, projector and writer. Sans-IO: bytes in, values out. | The sans-IO rule in [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions) lists them |
 | `crates/oxedi_py` | The Python package `oxedi` (Rust in `src/`, Python in `python/oxedi/`). | core, `pyo3`, `arrow-*` |
 | `crates/oxedi_duckdb` | The DuckDB extension `oxedi`, on DuckDB's C API. | core, `libduckdb-sys` |
-| `crates/oxedi_wasm` | The WebAssembly module of the viewer in `viewer/` (plain JS, no build step). | core, `wasm-bindgen` |
+| `ui/` | The browser viewer `<oxedi-viewer>`, a Lit and TypeScript package (not a crate). | the extension built for DuckDB-WASM |
 
 ### Start reading here
 
@@ -146,9 +142,8 @@ patient-data column reads, the checker's included, before they leave the process
 order and the goldens change.
 
 The loop tree is not built by the processor. A caller that wants it folds the events into a
-`TreeBuilder` in the same pass or calls `LoopTree::build`. The viewer takes it from
-`api::read_tree` and reads each segment's node from `LoopTree::owner` and each node's ordinal from
-the `Node::ordinal` field (`crates/oxedi_wasm/src/view/mod.rs`).
+`TreeBuilder` in the same pass or calls `LoopTree::build`. `api::read_tree` gives it with the
+reading: each segment's node is `LoopTree::owner` and each node's ordinal the `Node::ordinal` field.
 
 #### Which spec reads a file
 
@@ -175,7 +170,7 @@ The registry is keyed by package identity (`Builtin::get`, the id of a built-in'
 `Builtin::find` looks one up by the transaction set and version that identity names, and
 `api::builtin(Identity)` is the door's lookup.
 
-After the read, `oxedi.parse`, `oxedi.parse_file`, the viewer and `read_835` call
+After the read, `oxedi.parse`, `oxedi.parse_file` and `read_835` call
 `api::check_transaction` (`api/read.rs`). It refuses, as `OtherTransaction` (`spec/transaction.rs`),
 a file of another transaction set than the spec: its first `GS08` declares none of the spec's
 versions and its transaction header holds a code outside the spec's, such as an 837 read with an
@@ -256,14 +251,12 @@ flowchart LR
   subgraph B["Bindings"]
     py["Python"]
     dk["DuckDB"]
-    wa["viewer"]
   end
   r --> P
   w --> P
   l --> P
   s --> py
   s --> dk
-  s --> wa
   classDef s fill:#cfe8ff,stroke:#1d4ed8,color:#111
   class t,s s
 ```
@@ -491,7 +484,7 @@ Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-key
 | Add or change a Python attribute | the file in `crates/oxedi_py/src/` with `#[pyclass(name = "X")]` (files are by topic: `Result` is in `parse.rs`), plus `python/oxedi/` when a Python wrapper is involved | `make stubs`, `make stubtest`, a test in `crates/oxedi_py/tests/` |
 | Add an option a binding passes to a read | `api/` (`choice.rs`, `read.rs`, `batches.rs`): a typed value with its default | Each binding's parameter (Python a per-parameter choice class in `crates/oxedi_py/src/auto.rs`, DuckDB a named parameter); tests in `api/tests/` |
 | Add a `read_835` parameter | `crates/oxedi_duckdb/src/options/mod.rs` (`packages` is the example of a spec option) | An error in `error/` with its `Display` test; a SQLLogicTest in `crates/oxedi_duckdb/test/sql/` |
-| Change the viewer | `viewer/js/` (page), `crates/oxedi_wasm/src/view/` (JSON it reads) | `make viewer-units`, `make viewer-test` |
+| Change the viewer | `ui/src/` (the UI package section of [CONTRIBUTING.md](CONTRIBUTING.md#ui-package-oxediui) maps it) | `make sandbox CMD="make ui-build ui-bundle-check ui-test" TOOLS=viewer` |
 
 Core paths above are relative to `crates/oxedi_core/src/` unless they start with `tests/`
 (`crates/oxedi_core/tests/`) or name a crate. The test suites are listed in
@@ -520,27 +513,26 @@ Core paths above are relative to `crates/oxedi_core/src/` unless they start with
 
 ## Bindings side by side
 
-The same concept, named in each binding. The Rust files are under `crates/oxedi_py/src/`,
-`crates/oxedi_duckdb/src/` and `crates/oxedi_wasm/src/`.
+The same concept, named in each binding. The Rust files are under `crates/oxedi_py/src/` and
+`crates/oxedi_duckdb/src/`.
 
-| Concept (core) | Python (`oxedi`) | DuckDB (SQL) | Viewer (WebAssembly) |
-|---|---|---|---|
-| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) | `parse(bytes, mask_key)` → JSON `View` (`lib.rs`, `view/`) |
-| Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) | — |
-| Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin("4010")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) | `SpecChoice::Declared` |
-| Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) | — |
-| Adapters to an external validator (`Rule::External`, `mask_diagnostics`, `loop_paths`) | `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths`, `oxedi.parse_document` (`diagnostic.rs`, `mask.rs`, `document.rs`, `parse.rs`) | — | — |
-| Tables (`Tables`, `Table`) | `Result.tables`, `Table.to_polars()` (`tables.rs`, `arrow.rs`) | the rows of `table_name` (`scan/`, `types/`) | `View.tables` (`TableView`, `ColumnView`) |
-| Table schema (`spec_schema`, `spec/schema.rs`) | `Spec.schema()` | `oxedi_schema()` (`oxedi_schema/`) | — |
-| Loops and their triggers (`Spec::loops`, `LoopDef::trigger`) | `Spec.loops()`, `Spec.trigger_segment(name)`, `Spec.tables()` (`spec.rs`), `Spec.envelope()` → `EnvelopeLoop` (`envelope_loop.rs`) | — | — |
-| Column source (`TableDef::column`, `ColumnSource`, `Repeat::holds`) | `Spec.column_source(table, column)` → `ElementSource`; `Spec.element_sources(table)`, `Spec.group_sources(table)` → `GroupSource` (`element_source.rs`) | — | — |
-| Diagnostics (`Diagnostic`) | `Result.diagnostics`, `Diagnostic.kind`, `.rule`, `.datum`, `Diagnostic.external` (`diagnostic.rs`) | `table_name := 'diagnostics'` (`diagnostics/`, reading `Problem`) | `View.diagnostics` (`DiagnosticView`, from `Problem::record`) |
-| Segments (`Document`, `Segment`) | `Result.document[i]`, `Segment.element(position, component)`, `Segment.has(...)` over `Segment::component` (`document.rs`) | — | `View.segments` (`SegmentView`) |
-| Delimiters (`Delimiters`) | `Delimiters` | — | `View.delimiters` (`DelimitersView`) |
-| Loop tree (`LoopTree`) | — | — | `View.nodes` (`NodeView`, from `api::read_tree`) |
-| Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) | the page's mask switch (`mask_key`) |
-| Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) | — |
-| Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings | — |
+| Concept (core) | Python (`oxedi`) | DuckDB (SQL) |
+|---|---|---|
+| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) |
+| Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) |
+| Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin("4010")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) |
+| Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) |
+| Adapters to an external validator (`Rule::External`, `mask_diagnostics`, `loop_paths`) | `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths`, `oxedi.parse_document` (`diagnostic.rs`, `mask.rs`, `document.rs`, `parse.rs`) | — |
+| Tables (`Tables`, `Table`) | `Result.tables`, `Table.to_polars()` (`tables.rs`, `arrow.rs`) | the rows of `table_name` (`scan/`, `types/`) |
+| Table schema (`spec_schema`, `spec/schema.rs`) | `Spec.schema()` | `oxedi_schema()` (`oxedi_schema/`) |
+| Loops and their triggers (`Spec::loops`, `LoopDef::trigger`) | `Spec.loops()`, `Spec.trigger_segment(name)`, `Spec.tables()` (`spec.rs`), `Spec.envelope()` → `EnvelopeLoop` (`envelope_loop.rs`) | — |
+| Column source (`TableDef::column`, `ColumnSource`, `Repeat::holds`) | `Spec.column_source(table, column)` → `ElementSource`; `Spec.element_sources(table)`, `Spec.group_sources(table)` → `GroupSource` (`element_source.rs`) | — |
+| Diagnostics (`Diagnostic`) | `Result.diagnostics`, `Diagnostic.kind`, `.rule`, `.datum`, `Diagnostic.external` (`diagnostic.rs`) | `table_name := 'diagnostics'` (`diagnostics/`, reading `Problem`) |
+| Segments (`Document`, `Segment`) | `Result.document[i]`, `Segment.element(position, component)`, `Segment.has(...)` over `Segment::component` (`document.rs`) | — |
+| Delimiters (`Delimiters`) | `Delimiters` | — |
+| Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) |
+| Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) |
+| Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings |
 
 Every binding delegates to the core and reaches it through the door only (the rule is in
 [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)). The only logic a binding owns is converting

@@ -303,9 +303,4 @@ pub const BINDINGS: &[Binding] = &[
         dir: "../oxedi_duckdb",
         pending: &[],
     },
-    Binding {
-        name: "oxedi_wasm",
-        dir: "../oxedi_wasm",
-        pending: &[],
-    },
 ];

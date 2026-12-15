@@ -51,8 +51,3 @@ crates/oxedi_py/scripts/check_wheel.py	main	20	4
 crates/oxedi_py/scripts/compat_oracle.py	compare	26	3
 crates/oxedi_py/scripts/compat_oracle.py	main	8	3
 crates/oxedi_py/src/import.rs	bytes	13	0
-viewer/js/bytes.js	bodyRange	8	1
-viewer/js/bytes.js	elementRange	10	1
-viewer/js/load.js	run	10	2
-viewer/js/summary.js	renderSummary	8	1
-viewer/js/tables.js	field	15	1

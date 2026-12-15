@@ -61,13 +61,9 @@ impl<'a> Element<'a> {
     }
 }
 
-/// Splits `raw` on every unescaped `sep`. Pieces are not unescaped. Always
-/// returns at least one piece, so the caller can take the first as an id.
-pub fn split_raw(raw: &[u8], sep: u8, release: Option<u8>) -> Vec<&[u8]> {
-    Pieces::new(raw, sep, release).collect()
-}
-
-/// The pieces [`split_raw`] returns, yielded one at a time without a buffer.
+/// The pieces of `raw` between every unescaped `sep`, yielded one at a time
+/// without a buffer. Pieces are not unescaped. It always yields at least one
+/// piece, so the caller can take the first as an id.
 #[derive(Debug, Clone)]
 pub(crate) struct Pieces<'a> {
     /// What is left to split; `None` once the last piece was yielded.

@@ -60,9 +60,10 @@ fn dangling_release_in_value_is_dropped() {
 }
 
 #[test]
-fn split_raw_keeps_empty_pieces_and_never_returns_none() {
-    assert_eq!(split_raw(b"a::b", b':', None), vec![&b"a"[..], b"", b"b"]);
-    assert_eq!(split_raw(b"", b':', None), vec![&b""[..]]);
+fn pieces_keep_the_empty_ones_and_are_never_none() {
+    let pieces = |raw| Pieces::new(raw, b':', None).collect::<Vec<&[u8]>>();
+    assert_eq!(pieces(b"a::b"), vec![&b"a"[..], b"", b"b"]);
+    assert_eq!(pieces(b""), vec![&b""[..]]);
 }
 
 #[test]

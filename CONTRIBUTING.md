@@ -28,7 +28,7 @@ Each step has its section: [Good first issues](#good-first-issues), [the fast lo
    glossary of internal names.
 2. Install the tools (see [Setup](#setup)), then run `make venv && make gates`. When it passes,
    your machine builds the Rust workspace and passes the commit gates. The Python, SQL and
-   viewer checks are separate targets (`make py-test`, `make test_release`, `make viewer-test`).
+   viewer checks are separate targets (`make py-test`, `make test_release`, `make ui-test`).
 3. While you work, run only the tests you need: see [the fast loop](#the-fast-loop).
 
 ## Setup
@@ -71,7 +71,6 @@ do; a static pyenv build does not.
 | The DuckDB crate (Rust) | `cargo test -p oxedi_duckdb` | 5 s |
 | One Python test | `make py-dev && .venv/bin/pytest crates/oxedi_py/tests/test_spec.py -k version` | 5 s |
 | The SQL tests | `make release && make test_release` | 40 s |
-| The viewer's unit checks | `make viewer-units` | under 1 s |
 | The UI package | `make sandbox CMD="make ui-build ui-bundle-check ui-test" TOOLS=viewer` | a few minutes |
 | Before pushing | `make gates`, plus `make py-test` when `crates/oxedi_py` changed | a few minutes |
 
@@ -415,47 +414,6 @@ pin. The size check fails when the gzipped extension is more than `ALLOWED_GROWT
 `crates/oxedi_duckdb/scripts/duckdb_wasm.py` above the size in `crates/oxedi_duckdb/wasm-size.txt`;
 when the growth is wanted, `make duckdb-wasm-size-record` (in the sandbox too) writes the new size, to commit with the change.
 
-## Browser viewer
-
-The viewer (`viewer/`) is a static page that runs the core as WebAssembly (`crates/oxedi_wasm`,
-an internal binding with no public API). It has no JavaScript build step: `make wasm` builds the
-module and generates `viewer/pkg/` (git-ignored).
-
-```mermaid
-flowchart LR
-  wasm["crates/oxedi_wasm"] -->|"make wasm"| pkg["viewer/pkg/"]
-  pkg --> page["viewer/ page"]
-  classDef src fill:#dbeafe,stroke:#1d4ed8,color:#111
-  classDef out fill:#dcfce7,stroke:#15803d,color:#111
-  class wasm src
-  class pkg,page out
-```
-
-```bash
-make wasm              # build the module into viewer/pkg
-make wasm-size-check   # fail if the gzipped module is over 250,000 bytes
-make viewer-serve      # build, then serve at http://127.0.0.1:8001
-make viewer-test       # unit checks (node), the oracle against oxedi.parse, the browser tests
-```
-
-Tools: the `wasm32-unknown-unknown` Rust target (`make wasm` adds it), the `wasm-bindgen` CLI at
-exactly the version `make wasm-bindgen-version` prints (from `Cargo.lock`), `wasm-opt` from
-binaryen (CI uses release 133), Node 24 for the oracle and unit checks, and Chromium for the
-browser tests.
-
-`crates/oxedi_wasm/scripts/install_tools.sh` installs the two prebuilt tools with pinned
-checksums; CI and the deploy use it. Bumping the crate's `wasm-bindgen` pin means bumping the
-version and checksum in that script.
-
-The browser tests run in the docs environment (`make docs-venv`); install the browser once with
-`.venv-docs/bin/playwright install chromium`. To run the viewer checks without installing any of
-these tools, use the sandbox's viewer shell:
-`make sandbox CMD="make viewer-test" TOOLS=viewer` (see [Sandbox](#sandbox)).
-
-The page's Content-Security-Policy forbids network connections, so it loads the module from
-generated ES modules instead of fetching it. Do not add a request, a font or a script from
-another origin.
-
 ## UI package (`@oxedi/ui`)
 
 `ui/` is the embeddable viewer: a Lit and TypeScript package whose `<oxedi-viewer>` element runs
@@ -693,7 +651,7 @@ container: nothing is installed on your machine.
 
 ```bash
 make sandbox CMD="make gates"                      # any command; it runs with bash -c in the copy
-make sandbox CMD="make viewer-test" TOOLS=viewer   # the viewer checks (TOOLS=wasm for Emscripten)
+make sandbox CMD="make ui-test" TOOLS=viewer       # the viewer checks (TOOLS=wasm for Emscripten)
 make sandbox-check                                 # prove the isolation from inside: every line says ok
 make sandbox-pr PR=251                             # test a pull request from a clone [TARGET="..."]
 make sandbox-clean                                 # remove this checkout's storage; ALL=1 removes all of it

@@ -107,14 +107,14 @@ AREAS: tuple[Area, ...] = (
     ),
     Area(
         "viewer",
-        ("crates/oxedi_core/**", "crates/oxedi_py/**", "crates/oxedi_wasm/**", "viewer/**",
-         "docs/llms.txt", "docs/requirements.txt",
-         # The UI package, its Bun version file included, is built and tested in this area's job.
-         "ui/**", *BUILD, ".github/actions/**",
+        # The UI package, its Bun version file included, is built and tested in this area's job.
+        ("ui/**",
+         # The sample the bundle embeds and the files its tests serve.
+         "crates/oxedi_core/tests/fixtures/**", "crates/oxedi_core/tests/samples/**",
+         "tools/tokens/**", "Makefile", "make/**", ".github/actions/**",
          ".github/workflows/ci.yml", ".github/workflows/_viewer.yml"),
-        # One make call, so the module the viewer and the UI package share is built once.
-        (Command("make ui-tokens-check viewer-test wasm-size-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
-        ("clippy for the wasm32 target",),
+        (Command("make ui-tokens-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
+        (),
     ),
     Area(
         "workflows",

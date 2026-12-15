@@ -1,8 +1,7 @@
 name: Viewer
 
-# The browser viewer: the WebAssembly module and its size limit, the page's unit checks, the
-# oracle against oxedi.parse and the Playwright browser tests; then the UI package (ui/): its build,
-# its bundle's limits and its stories in the same Chromium. Called by ci.yml and nightly.yml.
+# The UI package (ui/), the viewer the documentation site serves: its tokens' contrast, its build,
+# its bundle's limits and its stories and unit tests in Chromium. Called by ci.yml and nightly.yml.
 on:
   workflow_call:
 
@@ -11,54 +10,35 @@ permissions:
 
 jobs:
   viewer:
-    name: Module and browser tests
+    name: UI package
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-rust
-        with:
-          targets: wasm32-unknown-unknown
-          cache-key: viewer
-      - uses: ./.github/actions/setup-uv
-        with:
-          cache-suffix: viewer
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: wasm-bindgen CLI (the version Cargo.lock resolves) and wasm-opt
-        uses: ./.github/actions/wasm-tools
       - name: UI tokens contrast
         run: make ui-tokens-check
-      - name: Clippy on the WebAssembly target
-        run: cargo clippy -p oxedi_core -p oxedi_wasm --target wasm32-unknown-unknown --locked -- -D warnings
-      - name: Build the module
-        run: make wasm
-      - name: Size
-        run: make wasm-size-check
-      # The docs environment holds Playwright.
-      - uses: ./.github/actions/docs-venv
-      - name: Playwright version
-        id: playwright
-        run: |
-          version=$(sed -n 's/^playwright==\([^ ;]*\).*/\1/p' docs/requirements.txt)
-          test -n "$version" || { echo "docs/requirements.txt pins no playwright==<version>" >&2; exit 1; }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/playwright-browser
-        with:
-          version: ${{ steps.playwright.outputs.version }}
-          playwright: .venv-docs/bin/playwright
-      - name: Unit checks, oracle and browser tests
-        run: make viewer-test
-      # The UI package's Playwright is the version docs/requirements.txt pins, so its stories run
-      # in the Chromium installed above. Bun is the version ui/.bun-version names.
+      # Bun is the version ui/.bun-version names.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: ui/.bun-version
       - name: Install ui/ from its lockfile, without install scripts
         run: make ui-install
+      # The stories run in the Chromium the package's own Playwright expects.
+      - name: Playwright version
+        id: playwright
+        run: |
+          version=$(node -p 'require("./ui/package.json").devDependencies.playwright')
+          test -n "$version" && test "$version" != undefined || { echo "ui/package.json pins no playwright" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/playwright-browser
+        with:
+          version: ${{ steps.playwright.outputs.version }}
+          playwright: ui/node_modules/.bin/playwright
       - name: Build the UI package and check its bundle
         run: make ui-build ui-bundle-check
       - name: UI stories in Chromium

@@ -6,7 +6,7 @@ the tools come from Nix, inside containers.
 
 ```bash
 make sandbox CMD="make gates"                      # the default shell
-make sandbox CMD="make viewer-test" TOOLS=viewer   # adds Node, Bun, the wasm tools and Chromium
+make sandbox CMD="make ui-test" TOOLS=viewer       # adds Node, Bun and Chromium
 make sandbox CMD="..." TOOLS=wasm                  # adds Emscripten and wasm32-unknown-emscripten
 make sandbox-check                                 # one ok line per isolation property
 make sandbox-pr PR=251 [TARGET="make py-test"]     # a pull request, from a clone in the storage

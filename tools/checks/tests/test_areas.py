@@ -46,7 +46,9 @@ class ChangedAreasTest(unittest.TestCase):
     def test_each_change_selects_the_areas_of_its_paths(self):
         cases = {
             "crates/oxedi_duckdb/src/lib.rs": ["rust", "duckdb", "docs", "workflows"],
-            "crates/oxedi_core/src/lib.rs": EVERY,
+            "crates/oxedi_core/src/lib.rs": ["rust", "python", "duckdb", "docs", "workflows"],
+            # The UI package's bundle embeds a fixture.
+            "crates/oxedi_core/tests/fixtures/new.txt": ["rust", "python", "duckdb", "docs", "viewer"],
             "docs/index.md": ["docs"],
             # The docs deploy publishes the UI package's bundle.
             "ui/src/oxedi-viewer.ts": ["docs", "viewer"],
@@ -65,8 +67,8 @@ class ChangedAreasTest(unittest.TestCase):
                 self.git("clean", "--quiet", "--force", "-d")
 
     def test_an_untracked_file_counts(self):
-        self.write("viewer/new.html", "new")
-        self.assertEqual([area.name for area in areas.changed_areas(self.root, self.base)], ["viewer"])
+        self.write("ui/new.css", "new")
+        self.assertEqual([area.name for area in areas.changed_areas(self.root, self.base)], ["docs", "viewer"])
 
     def test_no_change_selects_no_area(self):
         self.assertEqual(areas.changed_areas(self.root, self.base), [])
@@ -109,11 +111,10 @@ class TableTest(unittest.TestCase):
         viewer = next(area for area in areas.AREAS if area.name == "viewer")
         self.assertEqual(
             viewer.commands,
-            (areas.Command("make ui-tokens-check viewer-test wasm-size-check ui-build ui-bundle-check ui-test",
-                           areas.Where.SANDBOX_VIEWER),),
+            (areas.Command("make ui-tokens-check ui-build ui-bundle-check ui-test", areas.Where.SANDBOX_VIEWER),),
         )
 
     def test_a_sandbox_command_names_its_tools(self):
-        command = areas.Command("make viewer-test", areas.Where.SANDBOX_VIEWER)
-        self.assertEqual(command.argv(), ["make", "sandbox", "CMD=make viewer-test", "TOOLS=viewer"])
+        command = areas.Command("make ui-test", areas.Where.SANDBOX_VIEWER)
+        self.assertEqual(command.argv(), ["make", "sandbox", "CMD=make ui-test", "TOOLS=viewer"])
 

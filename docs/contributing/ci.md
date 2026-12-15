@@ -8,9 +8,9 @@ change keeps are in the [contributor guide](https://github.com/javillegasna/oxed
 when files that area depends on changed: a pull request is compared with its base, a push to
 `master` with the previous commit. The `Changes` job runs
 `tools/checks/areas.py`, the same table `make check-plan` and `make check` read; a change under `.github/` runs Rust, and a change to the composite actions in
-`.github/actions/` runs every area. The Viewer area also holds the UI package (`ui/`): after the viewer's browser tests, its job
+`.github/actions/` runs every area. The Viewer area is the UI package (`ui/`): its job
 installs Bun at the version `ui/.bun-version` names, then runs `make ui-install`,
-`make ui-build ui-bundle-check` and `make ui-test`, whose stories run in the same Chromium. A draft
+`make ui-build ui-bundle-check` and `make ui-test`, whose stories run in Chromium. A draft
 pull request runs Rust only; the other areas start
 when it is marked ready for review. A new push to a pull request cancels its running checks.
 

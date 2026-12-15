@@ -48,7 +48,7 @@ manages: `oxedi-viewer/`, the UI package's bundle with its engine under `engine/
 puts it in its `dev/`, and a final tag (or the manual run) that moves `latest` puts it in the
 folder itself, which keeps its `dev/`. `.github/scripts/pages-folders.sh` lists what is published
 that way: the built folder, its folder on `gh-pages`, what is left out and the files a published
-copy must hold. Its `PAGES_RETIRED` names the folders an earlier table published (`viewer/`):
+copy must hold. Its `PAGES_RETIRED` names the folders an earlier table published (none today):
 every publish removes them from `gh-pages`, and refuses a name that is a version, an alias or
 anything but one folder at the root. The deploy then checks that `versions.json`, every version
 directory and every copy of the folder, with those files, are on `gh-pages`, and that the retired

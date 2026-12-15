@@ -16,4 +16,4 @@ PAGES_FOLDERS=(
 # Folders an earlier table published and this one does not: every publish removes each from
 # gh-pages, whole. A name is one lower-case folder at the root; a folder of the table above, a
 # version or an alias of versions.json, `dev` and `latest` are refused.
-PAGES_RETIRED=(viewer)
+PAGES_RETIRED=()

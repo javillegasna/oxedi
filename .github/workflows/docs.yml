@@ -13,7 +13,7 @@ name: Docs deploy
 # The browser viewer is published next to the versions, outside the folders mike manages: the
 # folders of .github/scripts/pages-folders.sh (`oxedi-viewer/`, the UI package's bundle and its
 # engine), each holding the latest release, so it is refreshed only when `latest` moves, and
-# master in its `dev/`. The same script removes the folders that table retires (`viewer/`). A
+# master in its `dev/`. The same script removes the folders that table retires. A
 # release that moves `latest` also refreshes llms.txt at the root of gh-pages from it; mike
 # copies docs/llms.txt into each version's folder.
 #

@@ -2173,7 +2173,7 @@ manages: <code>oxedi-viewer/</code>, the UI package's bundle with its engine und
 puts it in its <code>dev/</code>, and a final tag (or the manual run) that moves <code>latest</code> puts it in the
 folder itself, which keeps its <code>dev/</code>. <code>.github/scripts/pages-folders.sh</code> lists what is published
 that way: the built folder, its folder on <code>gh-pages</code>, what is left out and the files a published
-copy must hold. Its <code>PAGES_RETIRED</code> names the folders an earlier table published (<code>viewer/</code>):
+copy must hold. Its <code>PAGES_RETIRED</code> names the folders an earlier table published (none today):
 every publish removes them from <code>gh-pages</code>, and refuses a name that is a version, an alias or
 anything but one folder at the root. The deploy then checks that <code>versions.json</code>, every version
 directory and every copy of the folder, with those files, are on <code>gh-pages</code>, and that the retired

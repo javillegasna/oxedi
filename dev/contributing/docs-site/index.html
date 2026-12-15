@@ -2162,19 +2162,22 @@ dbt templating), and when the equivalent runs elsewhere on the page, say so in t
 page outside the navigation.</p>
 <h2 id="deploy">Deploy<a class="headerlink" href="#deploy" title="Permanent link">&para;</a></h2>
 <p><code>.github/workflows/docs.yml</code> publishes with <code>mike</code> to the <code>gh-pages</code> branch. A push to <code>master</code>
-that changes what the site or the viewers are built from (the <code>paths</code> of the workflow) publishes
+that changes what the site or the viewer is built from (the <code>paths</code> of the workflow) publishes
 <code>dev</code> (titled "dev (unreleased)"). A final tag <code>vX.Y.Z</code> publishes version <code>X.Y</code> and moves the <code>latest</code> alias, which
 the site root redirects to. Pre-release tags and <code>duckdb-v*</code> tags publish nothing. Pull requests
 only build the site (the Docs job in <code>ci.yml</code>). To publish a release that was tagged before the workflow existed, run "Docs deploy" manually
 from <code>master</code> with the <code>version</code> input (<code>X.Y</code>, for example <code>0.5</code>); it also moves <code>latest</code>.
-The same workflow publishes two folders next to the versions, once each and outside the folders
-<code>mike</code> manages: <code>viewer/</code>, the page built from <code>viewer/</code>, and <code>oxedi-viewer/</code>, the UI package's
-bundle with its engine under <code>engine/</code> (<code>make duckdb-wasm ui-site-build</code>, about 37 MB, so no
-version holds a copy). A push to <code>master</code> puts each in its <code>dev/</code>, and a final tag (or the manual
-run) that moves <code>latest</code> puts each in the folder itself, which keeps its <code>dev/</code>.
-<code>.github/scripts/pages-folders.sh</code> lists them: the built folder, its folder on <code>gh-pages</code>, what is
-left out and the files a published copy must hold. The deploy then checks that <code>versions.json</code>,
-every version directory and every copy of both folders, with those files, are on <code>gh-pages</code>.
+The same workflow publishes one folder next to the versions, once and outside the folders <code>mike</code>
+manages: <code>oxedi-viewer/</code>, the UI package's bundle with its engine under <code>engine/</code>
+(<code>make duckdb-wasm ui-site-build</code>, about 37 MB, so no version holds a copy). A push to <code>master</code>
+puts it in its <code>dev/</code>, and a final tag (or the manual run) that moves <code>latest</code> puts it in the
+folder itself, which keeps its <code>dev/</code>. <code>.github/scripts/pages-folders.sh</code> lists what is published
+that way: the built folder, its folder on <code>gh-pages</code>, what is left out and the files a published
+copy must hold. Its <code>PAGES_RETIRED</code> names the folders an earlier table published (<code>viewer/</code>):
+every publish removes them from <code>gh-pages</code>, and refuses a name that is a version, an alias or
+anything but one folder at the root. The deploy then checks that <code>versions.json</code>, every version
+directory and every copy of the folder, with those files, are on <code>gh-pages</code>, and that the retired
+folders are gone.
 Never commit to <code>gh-pages</code> by hand.</p>
 <h2 id="the-viewer-page">The viewer page<a class="headerlink" href="#the-viewer-page" title="Permanent link">&para;</a></h2>
 <p><code>docs/start/viewer.md</code> mounts <code>&lt;oxedi-viewer&gt;</code> with the template <code>docs/overrides/viewer.html</code>,

@@ -171,6 +171,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - The earlier browser viewer, the page served at `/viewer/` beside the documentation, is gone, and
   the next deploy removes that address: the viewer is the one on
   [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/).
+- **Breaking:** Rust: `oxedi_core::api` no longer exports `read_tree`, `read_tree_with`,
+  `LoopTree`, `Node`, `NodeId` and `ProblemRecord`. `read_tree`, `read_tree_with`,
+  `LoopTree::owner`, `Problem::record` and `ProblemRecord` are removed; `LoopTree::build` still
+  gives the loop tree, and `Problem::kind`, `place` and `detail` what a record held.
 
 ## [0.7.0] - 2026-12-04
 

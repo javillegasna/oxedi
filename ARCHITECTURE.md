@@ -142,8 +142,7 @@ patient-data column reads, the checker's included, before they leave the process
 order and the goldens change.
 
 The loop tree is not built by the processor. A caller that wants it folds the events into a
-`TreeBuilder` in the same pass or calls `LoopTree::build`. `api::read_tree` gives it with the
-reading: each segment's node is `LoopTree::owner` and each node's ordinal the `Node::ordinal` field.
+`TreeBuilder` in the same pass or calls `LoopTree::build`.
 
 #### Which spec reads a file
 
@@ -246,7 +245,7 @@ flowchart LR
   end
   subgraph P["problem/"]
     t["text: every Display and remedy"]
-    s["shape: Problem<br/>kind · place · detail · record"]
+    s["shape: Problem<br/>kind · place · detail"]
   end
   subgraph B["Bindings"]
     py["Python"]
@@ -272,7 +271,6 @@ The layers raise typed values (the rule, the place, the offending value) and nev
   spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere.
 - `detail` is a `Detail`: a diagnostic's level, rule, datum, origin and code; a finding's
   value origin and read-back diagnostic.
-- `record()` gives a `ProblemRecord`.
 
 The bindings read `kind`, `place` and `detail` instead of matching a family's variants. An
 `impl Display` or a `render_*` function outside `problem/` fails the architecture test unless
@@ -477,7 +475,7 @@ Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-key
 | Change what a caller's value may become on write (integers, decimals, dates, times) | `value/convert.rs` (`ConvertError`, its text in `problem/value.rs`), `value/unit.rs` (`TimeUnit`), `value/calendar.rs` | Bindings call it and add no rule of their own; test in `value/tests/` |
 | Add a value type | `ElementType` in `value/element_type.rs`; `ColumnType` in `value/column_type.rs`; `ColumnData` and `render` in `column/mod.rs`; a parser in `value/parse.rs`; its text, displayed and as an element, in `value/format.rs` | Core writer in `write/render.rs` and `write/data.rs`; DuckDB `types/`, `scan/write.rs` and `copy/`; Python `arrow.rs`, `import.rs` and `native.rs` |
 | Refuse a spec the writer cannot write | `write/refusal.rs` (`Refusal`, `LoopWriter`), its text and `remedy` in `problem/write/refusal.rs` | Raise it where the plan is built (`write/build.rs`, `write/codes.rs`, `write/place.rs`, `write/required.rs` for the three `Required*WithoutSource` and, through `write/syntax.rs`, `SyntaxRuleWithoutSource`, `write/segments.rs` for `DuplicateSource` and `PickNotContiguous`); `Display` test in `write/tests/display.rs` |
-| Give a new problem family its shape | `problem/shape/` (`Problem`, `Place`, `Detail`, `ProblemRecord`; one file per family) | Implement `Problem` for the family in its own file: `kind` is the variant's name, `place` the most specific place its fields name. |
+| Give a new problem family its shape | `problem/shape/` (`Problem`, `Place`, `Detail`; one file per family) | Implement `Problem` for the family in its own file: `kind` is the variant's name, `place` the most specific place its fields name. |
 | Change a message's wording | its family's file in `problem/` (`diagnostic/`, `write/`, `load/`, `spec.rs`, `syntax.rs`, `text.rs`, `value.rs`, `lookup.rs`, `validate.rs`, `conformance.rs`) | its full-text `Display` test; a line in `CHANGELOG.md`, since a text is a break |
 | Report a new problem in written tables | `write/finding.rs` (`Finding`), its text in `problem/write/finding.rs` | Raise it where the writer meets it (`write/nest.rs` for references, `write/emit.rs` and `write/cells.rs` while writing); test in `tests/write_findings.rs` |
 | Change patient-data masking | `mask/` (tokens, dates), `vocabulary/` (`Phi`, `DateMode`), `project/mask.rs` (columns and datums) | `spec_load/phi.rs` for the flags; `tests/mask.rs` |
@@ -622,9 +620,8 @@ Internal words used in the code. X12 and payment terms for users are in
 | vocabulary | The closed words a typed value is written as (`Vocabulary`), one table each; `Phi`, `DateMode` and `Pick` live with the trait. | `vocabulary/`, `spec_load/vocabulary.rs` |
 | PHI / mask / phi seed | Patient-data columns flagged in the spec (`Phi`); a keyed digest replaces them; the seed column keys the date shift. User docs say "patient data". | `vocabulary/` (`Phi`), `mask/`, `spec_load/phi.rs`, `project/mask.rs` |
 | write plan | Where each written loop instance and element value comes from; built from the columns' places at the start of each write. | `write/plan.rs`, `write/build.rs` |
-| problem | What every error, diagnostic, finding or refusal is: a `kind`, a `place` and a text, and for some families a `detail`, read as one `ProblemRecord` (`Problem`). | `problem/shape/` |
+| problem | What every error, diagnostic, finding or refusal is: a `kind`, a `place` and a text, and for some families a `detail` (`Problem`). | `problem/shape/` |
 | problem place | Where a problem points (`Place`): a file position (`FilePosition`), a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere. | `problem/shape/` |
-| problem record | A problem's kind, place, text and detail together (`ProblemRecord`); what a binding reads. | `problem/shape/` |
 | refusal | Why a **spec** cannot be written (`Refusal`, collected in `PlanError`). | `write/refusal.rs` |
 | finding | Something wrong in the **tables or the written file** (`Finding`); strict writing turns findings into `WriteError::Findings`. | `write/finding.rs` |
 | value origin | The cell, row or envelope field a written value came from (`ValueOrigin`). | `write/finding.rs` |

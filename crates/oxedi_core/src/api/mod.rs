@@ -30,10 +30,7 @@ pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};
 pub use file::{FILE_TABLE, file_columns, file_table};
 pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
-pub use read::{
-    ReadOptions, Reading, check_transaction, read, read_tables, read_tree, read_tree_with,
-    read_with,
-};
+pub use read::{ReadOptions, Reading, check_transaction, read, read_tables, read_with};
 pub use segments::{RAW_COLUMN, SEGMENTS_TABLE, segments_columns, segments_table};
 
 // The errors of the checked values a binding passes in.
@@ -56,7 +53,7 @@ pub use crate::spec_load::{
 };
 pub use crate::validate::{Capability, Invalid, Reasons, Valid, Validation, validate};
 
-// Reading: the document, its segments, the diagnostics and the loop tree.
+// Reading: the document, its segments and the diagnostics.
 pub use crate::delimiters::Delimiters;
 pub use crate::diagnostic::{Diagnostic, LoopPath, LoopRef, Rule, SnipLevel};
 pub use crate::document::{Document, DocumentError};
@@ -65,7 +62,6 @@ pub use crate::engine::loop_paths;
 pub use crate::mask::{Mask, MaskError};
 pub use crate::process::ReadingError;
 pub use crate::segment::Segment;
-pub use crate::tree::{LoopTree, Node, NodeId};
 pub use crate::trivia::LeadingTrivia;
 pub use crate::vocabulary::DateMode;
 
@@ -79,8 +75,8 @@ pub use crate::value::{
 // Writing: the envelope and the findings.
 pub use crate::write::{Envelope, Finding, WriteError, write, write_with_findings};
 
-// What a problem says: its shape and its record.
-pub use crate::problem::{Detail, Place, Problem, ProblemRecord};
+// What a problem says: its shape.
+pub use crate::problem::{Detail, Place, Problem};
 
 #[cfg(test)]
 mod tests;

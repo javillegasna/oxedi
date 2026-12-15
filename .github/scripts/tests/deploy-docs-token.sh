@@ -75,8 +75,9 @@ fd3=closed
 if [ -e /proc/$$/fd/3 ]; then fd3=open; fi
 echo "${PAGES_PUSH_TOKEN-unset} ${GIT_CONFIG_COUNT-unset} $(git config --get-regexp extraheader | wc -l) $holding $reached $fd3"
 S
-# mkdocs and mike: log what the probe prints. `mike deploy ... VERSION` commits VERSION/index.html
-# and versions.json onto the local gh-pages. When the file $RACE exists, the first deploy removes
+# mkdocs and mike: log what the probe prints. `mike deploy ... VERSION` commits VERSION/index.html,
+# the viewer page that loads the bundle of the copy the deploy names, and versions.json onto the
+# local gh-pages. When the file $RACE exists, the first deploy removes
 # it and first pushes a commit to origin's gh-pages from another clone, so the deploy's own push
 # is rejected.
 cat > "$stubs/mkdocs" <<'S'
@@ -102,7 +103,9 @@ export GIT_INDEX_FILE
 git read-tree gh-pages
 page=$(echo "<html>$version</html>" | git hash-object -w --stdin)
 versions=$(printf '[{"version":"%s","title":"%s","aliases":[]}]' "$version" "$version" | git hash-object -w --stdin)
+viewer=$(echo "<script type=\"module\" src=\"../../../oxedi-viewer/${OXEDI_DOCS_VIEWER_SUBFOLDER-}oxedi-viewer.js\"></script>" | git hash-object -w --stdin)
 git update-index --add --cacheinfo "100644,$page,$version/index.html"
+git update-index --add --cacheinfo "100644,$viewer,$version/start/viewer/index.html"
 git update-index --add --cacheinfo "100644,$versions,versions.json"
 commit=$(git commit-tree "$(git write-tree)" -p gh-pages -m "Deployed $version")
 git update-ref refs/heads/gh-pages "$commit"

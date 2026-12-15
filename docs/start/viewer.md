@@ -1,68 +1,72 @@
+---
+template: viewer.html
+hide:
+  - navigation
+  - toc
+---
+
 # Try it in your browser
 
-You can read an 835 file without installing anything. Open the
-[oxedi viewer](https://javillegas.dev/oxedi/viewer/), drop a file on it and look at the payment,
-the tables and the problems oxedi found.
+Read an 835 file here, without installing anything. Drop a file on the viewer, choose one, or
+press **Try the sample**, which opens a small synthetic file.
 
-## Open a file
+<div>
+<oxedi-viewer><p>The viewer has not loaded. It needs JavaScript and Chrome or Edge 123, Firefox 120, Safari 17.5, or a later version.</p></oxedi-viewer>
+</div>
 
-1. Open <https://javillegas.dev/oxedi/viewer/>.
-2. Drop an 835 file on the page, or click it to choose one. The file can have any extension.
-3. Press **Try the sample** if you only want to look around. The sample is a small synthetic file.
-
-If the file is not an 835, the page shows the parser's message and keeps working, so you can
-drop the next file.
+The first file you open starts the engine: DuckDB, compiled to WebAssembly, with the
+[oxedi extension](../duckdb/index.md). Its files are about 36 MB before compression and come from
+this site. A file over 20 MiB makes the viewer ask before it reads it. Opening another file
+replaces the one that is open.
 
 ## What you see
 
-The viewer runs the same parser as the Python package, compiled to WebAssembly. A file opens
-in five views:
+A bar over the views draws the file's loops and diagnostics along the file, and you can zoom it.
+Under it, the file opens in four views:
 
 | View | What it shows |
 |---|---|
-| Summary | The payer, the payee, the payment method, the date, the total and the counts. |
-| Tables | Payments, claims, service lines and adjustments. You can filter the rows and download them as CSV. |
-| Diagnostics | Each problem oxedi found, with the rule, the position and the value. |
-| Text | The original file, one segment per line. |
-| Loops | The loop structure, which you can fold. |
+| Loops | The file's facts (transaction set, version, segments, bytes, delimiters) and its loops as a tree you can fold. Choose a segment to see its elements, each with its position and name. |
+| Diagnostics | Each problem oxedi found, as a card with its level, rule, place and value. You can filter them by level, and **Show in Loops** opens the segment a card names. The first 200 are drawn. |
+| Text | The file, one segment per line, in file order. |
+| SQL | Your own statement over the file's tables, the ones [`read_835`](../duckdb/reading.md) gives, run in the page. The view lists the tables and offers examples; a result shows up to 10,000 rows and downloads as CSV. |
 
-Tick **Hide patient data** to replace the patient's name, ids and dates with tokens and years.
-The tables, the diagnostics and the CSV export show the masked values; the Text and Loops views
-still show the original file, so do not share a screenshot of them. The key is random, made when
-the page loads and never leaves it, so tokens match within one visit only. Untick it to see the
-original values again. For a file whose spec has no tables, such as an 837P, every value the
-diagnostics quote becomes a token, as nothing says which of them is patient data.
+## The mask
 
-A diagnostic links to its segment in the Text view, with the element it names highlighted. A
-`segment` cell in a table does the same. Every byte of the file is shown, including line breaks
-after a terminator and a last segment that has none.
+**Mask patient data** is on when the page opens, and the viewer reads the file with the
+[same mask](../python/without-patient-data.md) as the Python package and `read_835`. While it is on:
 
-Summary also shows which version of the spec the page used, 5010 or 4010, chosen from the file.
+- Loops and Text show each segment's identifier and not its text, and a segment's elements show
+  their names and not their values.
+- The tables of the SQL view, and the values the diagnostics quote, hold tokens and years where
+  the spec says patient data sits. Payer, payee and provider data stay as they are.
 
-## Your file stays on your machine
+The mask keeps those values out of what the viewer shows; it does not change your file. Its key is
+random, made in the page and kept only in memory. Switch the mask off to read the file as it is.
 
-The page has no server behind it. It reads the file in your browser and never sends it
-anywhere. It also asks the browser to forbid network connections, so even a bug could not send
-the file out.
+A malformed segment can still show data while the mask is on: the identifier shown is whatever
+comes first in the segment, and a diagnostic can quote it. Look before you share a screenshot.
 
-??? note "Check it yourself"
-    1. Open the browser's developer tools and go to the **Network** tab.
-    2. Drop a file on the page.
-    3. No request appears after the page has loaded.
+## Where your file goes
 
-    The page carries a Content-Security-Policy with `connect-src 'none'`, which you can read in
-    the page's source. It uses no analytics and no third-party fonts or scripts.
+There is no server behind this page: the site is static files, and the engine that reads your
+file runs in your browser. You can check that the file is not sent anywhere:
+
+1. Open the browser's developer tools and go to the **Network** tab.
+2. Open a file. The first one makes three requests to this site, for the engine's files.
+3. After those, no request appears: change views, run a statement, switch the mask, open
+   another file.
+
+Like every page of this site, the page itself asks for the site's files when it loads, and its
+theme asks Google Fonts for its fonts and GitHub for the repository's figures. That happens
+before you choose a file.
 
 ## What it does not do
 
-- It only reads. It does not edit or write an 835.
+- It only reads. It does not edit or write a file.
 - It opens one file at a time.
 - It does not validate with pyx12, which is a Python library. Use the
   [Python package](../python/pyx12.md) for that.
-
-!!! note "Large files"
-    A file over 20 MB makes the page ask before it parses. The largest sample in the
-    repository, about 600 KB with 30 000 segments, opens in well under a second on a laptop.
 
 ## Next
 

@@ -1,0 +1,9 @@
+{#- The page that mounts <oxedi-viewer>: its bundle and its engine come from one folder at the site's
+    root, above the versions, which extra.viewer of mkdocs.yml names from that root. -#}
+{% extends "main.html" %}
+{% block scripts %}
+  {{ super() }}
+  {% set folder = base_url ~ "/../" ~ config.extra.viewer.folder ~ config.extra.viewer.subfolder %}
+  <script>document.querySelector("oxedi-viewer").setAttribute("engine-base", "{{ folder }}engine/");</script>
+  <script type="module" src="{{ folder }}oxedi-viewer.js"></script>
+{% endblock %}

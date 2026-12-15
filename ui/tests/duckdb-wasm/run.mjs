@@ -12,8 +12,9 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { chromium } from "playwright";
 import { build } from "vite";
+
+import { launchChromium, pageWithin } from "../browser.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const ROOT = join(HERE, "../../..");
@@ -111,17 +112,11 @@ async function main(extension) {
   const server = createServer((request, response) => respond(site, request.url, response));
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const args = process.env.OXEDI_CHROMIUM_NO_SANDBOX === "1" ? ["--no-sandbox"] : [];
-  // The sandbox names its browser, whatever revision the pinned Playwright would download.
-  const browser = await chromium.launch({ args, executablePath: process.env.OXEDI_CHROMIUM_EXECUTABLE });
+  const browser = await launchChromium();
   const failures = [];
   const started = Date.now();
   try {
-    const page = await browser.newPage();
-    await page.context().route((url) => url.origin !== origin, (route) => {
-      failures.push(`a request left the origin: ${route.request().url()}`);
-      return route.abort();
-    });
+    const page = await pageWithin(browser, origin, (url) => failures.push(`a request left the origin: ${url}`));
     const info = await run(page, origin, failures);
     console.log(`engine ${info.version} on ${info.platform}; extension asked at ${site.asked.join(", ")}`);
     console.log(`${Object.keys(GOLDEN.files).length} files in ${Date.now() - started} ms`);

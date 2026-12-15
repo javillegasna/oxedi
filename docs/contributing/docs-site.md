@@ -51,3 +51,22 @@ run) that moves `latest` puts each in the folder itself, which keeps its `dev/`.
 left out and the files a published copy must hold. The deploy then checks that `versions.json`,
 every version directory and every copy of both folders, with those files, are on `gh-pages`.
 Never commit to `gh-pages` by hand.
+
+## The viewer page
+
+`docs/start/viewer.md` mounts `<oxedi-viewer>` with the template `docs/overrides/viewer.html`,
+which loads the bundle and gives the element its `engine-base`, both from one folder at the site's
+root, above the versions. `extra.viewer` of `mkdocs.yml` is the one place that names it: `folder`
+(`oxedi-viewer/`) and `subfolder`, empty for the latest release's copy. The deploy of `dev` sets
+`OXEDI_DOCS_VIEWER_SUBFOLDER=dev/`, so the `dev` pages load master's copy, and it ends by checking
+that the page it published loads a bundle that is on `gh-pages`.
+
+`make docs` and `make docs-serve` build the page without that folder, so the page shows the line
+that says the viewer has not loaded. To see it work, run the browser test, which serves the built
+site and the built folder together as `gh-pages` lays them out, opens the page in Chromium and
+loads the sample on the real engine:
+
+```bash
+make sandbox CMD="make duckdb-wasm" TOOLS=wasm                                   # once per worktree
+make sandbox CMD="make docs ui-site-build docs-viewer-test" TOOLS=viewer
+```

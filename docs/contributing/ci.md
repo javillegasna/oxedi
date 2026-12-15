@@ -26,6 +26,8 @@ build's.
 The Docs area builds that extension too, and the UI package's bundle (`make ui-site-build`), with
 the `viewer-folder` composite action: its deploy dry run publishes `build/oxedi-viewer` beside the
 site, as the deploy does, so a change under `ui/` runs the Docs area as well as the Viewer area.
+`make docs-viewer-test` then opens the built site's viewer page in Chromium, with that folder
+beside it, and loads the sample on the real engine.
 
 `nightly.yml` runs every area on `master` each night, whatever changed, plus the DuckDB
 pre-release leg (`next`), which reports and does not block. Its `pyx12-next` leg runs the pyx12

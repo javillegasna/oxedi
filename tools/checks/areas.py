@@ -80,7 +80,7 @@ AREAS: tuple[Area, ...] = (
         ("crates/oxedi_core/**", "crates/oxedi_duckdb/**", "crates/oxedi_py/**", *BUILD,
          ".gitmodules",
          # The browser test of the WASM build and what it installs.
-         "ui/tests/duckdb-wasm/**", "ui/package.json", "ui/bun.lock", "ui/.bun-version",
+         "ui/tests/duckdb-wasm/**", "ui/tests/browser.mjs", "ui/package.json", "ui/bun.lock", "ui/.bun-version",
          ".github/actions/**",
          ".github/workflows/ci.yml", ".github/workflows/_duckdb.yml"),
         (Command("make release", Where.HOST), Command("make test_release", Where.HOST),
@@ -102,7 +102,7 @@ AREAS: tuple[Area, ...] = (
         (Command("make release", Where.HOST), Command("make docs", Where.HOST),
          Command("make docs-test", Where.HOST),
          Command("make duckdb-wasm", Where.SANDBOX_WASM),
-         Command("make ui-site-build", Where.SANDBOX_VIEWER)),
+         Command("make docs ui-site-build docs-viewer-test", Where.SANDBOX_VIEWER)),
         ("the deploy dry run, which needs the gh-pages branch",),
     ),
     Area(

@@ -8,12 +8,15 @@ docs_dir: docs
 exclude_docs: |
   tests/
   includes/
+  overrides/
   requirements.in
   requirements.txt
 strict: true
 
 theme:
   name: material
+  # Holds viewer.html, the template of the page that mounts the viewer.
+  custom_dir: docs/overrides
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -39,6 +42,12 @@ theme:
 extra:
   version:
     provider: mike
+  # Where start/viewer.md loads the viewer's bundle and engine from: a folder at the site's root,
+  # above the versions, that the deploy publishes once. `subfolder` is empty for the copy of the
+  # latest release and `dev/` for master's, which the deploy of the dev version passes.
+  viewer:
+    folder: oxedi-viewer/
+    subfolder: !ENV [OXEDI_DOCS_VIEWER_SUBFOLDER, ""]
 
 markdown_extensions:
   - admonition

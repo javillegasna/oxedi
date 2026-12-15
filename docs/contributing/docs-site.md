@@ -37,19 +37,22 @@ page outside the navigation.
 ## Deploy
 
 `.github/workflows/docs.yml` publishes with `mike` to the `gh-pages` branch. A push to `master`
-that changes what the site or the viewers are built from (the `paths` of the workflow) publishes
+that changes what the site or the viewer is built from (the `paths` of the workflow) publishes
 `dev` (titled "dev (unreleased)"). A final tag `vX.Y.Z` publishes version `X.Y` and moves the `latest` alias, which
 the site root redirects to. Pre-release tags and `duckdb-v*` tags publish nothing. Pull requests
 only build the site (the Docs job in `ci.yml`). To publish a release that was tagged before the workflow existed, run "Docs deploy" manually
 from `master` with the `version` input (`X.Y`, for example `0.5`); it also moves `latest`.
-The same workflow publishes two folders next to the versions, once each and outside the folders
-`mike` manages: `viewer/`, the page built from `viewer/`, and `oxedi-viewer/`, the UI package's
-bundle with its engine under `engine/` (`make duckdb-wasm ui-site-build`, about 37 MB, so no
-version holds a copy). A push to `master` puts each in its `dev/`, and a final tag (or the manual
-run) that moves `latest` puts each in the folder itself, which keeps its `dev/`.
-`.github/scripts/pages-folders.sh` lists them: the built folder, its folder on `gh-pages`, what is
-left out and the files a published copy must hold. The deploy then checks that `versions.json`,
-every version directory and every copy of both folders, with those files, are on `gh-pages`.
+The same workflow publishes one folder next to the versions, once and outside the folders `mike`
+manages: `oxedi-viewer/`, the UI package's bundle with its engine under `engine/`
+(`make duckdb-wasm ui-site-build`, about 37 MB, so no version holds a copy). A push to `master`
+puts it in its `dev/`, and a final tag (or the manual run) that moves `latest` puts it in the
+folder itself, which keeps its `dev/`. `.github/scripts/pages-folders.sh` lists what is published
+that way: the built folder, its folder on `gh-pages`, what is left out and the files a published
+copy must hold. Its `PAGES_RETIRED` names the folders an earlier table published (`viewer/`):
+every publish removes them from `gh-pages`, and refuses a name that is a version, an alias or
+anything but one folder at the root. The deploy then checks that `versions.json`, every version
+directory and every copy of the folder, with those files, are on `gh-pages`, and that the retired
+folders are gone.
 Never commit to `gh-pages` by hand.
 
 ## The viewer page

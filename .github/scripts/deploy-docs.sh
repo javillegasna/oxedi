@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishes the site to gh-pages with mike and the folders of pages-folders.sh (the browser
-# viewers) next to it, then checks what the run was meant to publish and fails naming what is
+# viewer) next to it, then checks what the run was meant to publish and fails naming what is
 # missing.
 #
 #   dev        deploys the `dev` version and publishes each folder into its `dev/`.
@@ -9,7 +9,7 @@
 #              default onto X.Y, and publishes each folder and llms.txt at the root; otherwise it
 #              deploys only its own folder and leaves `latest`, the folders and llms.txt alone.
 #
-# mike and publish-viewer.sh (PUSH=local) only commit onto the local gh-pages branch; this
+# mike and publish-pages-folders.sh (PUSH=local) only commit onto the local gh-pages branch; this
 # script pushes it. By default every read of gh-pages is of the commit a fresh
 # `git fetch origin gh-pages` returned, and every write runs through retry-gh-pages.sh, which
 # resets the local gh-pages to that commit, then the write and its push run; gh-pages must
@@ -93,7 +93,7 @@ else
 fi
 # shellcheck source-path=SCRIPTDIR source=pages-folders.sh
 . "$scripts/pages-folders.sh"
-# KIND and VERSION are read by publish-viewer.sh.
+# KIND and VERSION are read by publish-pages-folders.sh.
 export NO_MKDOCS_2_WARNING=true KIND=$kind VERSION=$version
 # The dev version's viewer page loads the copy master publishes, in dev/ of the folder that
 # extra.viewer of mkdocs.yml names; a release's page loads the folder itself, the default.
@@ -183,12 +183,13 @@ else
 fi
 
 # Each folder for a release that moves latest (keeping its `dev/`), its `dev/` for dev. A release
-# also writes llms.txt at the root. Nothing else on gh-pages is touched. `own` is the copy this
-# run writes: the folder itself (empty), its dev/, or none.
+# also writes llms.txt at the root, and both remove the folders the table retires. Nothing else
+# on gh-pages is touched. `own` is the copy this run writes: the folder itself (empty), its
+# dev/, or none.
 own=none
 if [ "$kind" = "dev" ]; then own=/dev; elif [ "$moves" = "true" ]; then own=""; fi
 if [ "$own" != none ]; then
-  write_pages env PUSH=local "$scripts/publish-viewer.sh"
+  write_pages env PUSH=local "$scripts/publish-pages-folders.sh"
 fi
 
 # What the run was meant to publish.
@@ -230,13 +231,10 @@ has "$page"
 bundle=$(git show "$pages:$page" | sed -n 's|.*<script type="module" src="\.\./\.\./\.\./\([^"]*oxedi-viewer\.js\)".*|\1|p')
 [ -n "$bundle" ] || { echo "gh-pages $page loads no oxedi-viewer.js from the site's root; docs/overrides/viewer.html writes that script"; exit 1; }
 on_pages "$bundle" || { echo "gh-pages $page loads $bundle, which gh-pages lacks; extra.viewer of mkdocs.yml must name a folder of pages-folders.sh, and a release that does not move latest needs the latest release's copy"; exit 1; }
-for dir in viewer viewer/dev; do
-  if on_pages "$dir/pkg/oxedi_bg.wasm"; then echo "gh-pages holds $dir/pkg/oxedi_bg.wasm, which the page never loads"; exit 1; fi
-done
-# The published page must carry the policy that forbids network connections.
-for page in viewer/index.html viewer/dev/index.html; do
-  if on_pages "$page"; then
-    git show "$pages:$page" | grep -q "connect-src 'none'" || { echo "gh-pages $page lacks the Content-Security-Policy (connect-src 'none')"; exit 1; }
-  fi
-done
+# A run that published also removed the folders pages-folders.sh retires.
+if [ "$own" != none ]; then
+  for name in "${PAGES_RETIRED[@]}"; do
+    if on_pages "$name"; then echo "gh-pages still holds $name/, which pages-folders.sh retires"; exit 1; fi
+  done
+fi
 echo "gh-pages ($pages) holds what the $kind deploy${version:+ of $version} was meant to publish."

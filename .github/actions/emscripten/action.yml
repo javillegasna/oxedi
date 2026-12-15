@@ -1,0 +1,16 @@
+name: Emscripten
+description: >-
+  Installs the Emscripten version DuckDB's extension-ci-tools pin, read from the submodule, so the
+  checkout needs its submodules.
+runs:
+  using: composite
+  steps:
+    - name: Emscripten pin
+      id: pin
+      shell: bash
+      run: |
+        version=$(python3 -I crates/oxedi_duckdb/scripts/duckdb_wasm.py pin)
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+    - uses: emscripten-core/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
+      with:
+        version: ${{ steps.pin.outputs.version }}

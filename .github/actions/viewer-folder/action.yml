@@ -1,0 +1,25 @@
+name: Viewer folder
+description: >-
+  Builds build/oxedi-viewer, the folder the docs deploy publishes beside the versions: the oxedi
+  extension for DuckDB-WASM, then the UI package's bundle with the engine's files. Needs the
+  checkout's submodules and Rust with the wasm32-unknown-emscripten target.
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/emscripten
+    - name: Build the extension for DuckDB-WASM
+      shell: bash
+      run: make duckdb-wasm
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    # Bun is the version ui/.bun-version names, the sandbox's viewer shell's.
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version-file: ui/.bun-version
+    - name: Install ui/ from its lockfile, without install scripts
+      shell: bash
+      run: make ui-install
+    - name: Build the bundle and assemble the folder
+      shell: bash
+      run: make ui-site-build

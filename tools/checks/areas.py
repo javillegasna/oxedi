@@ -93,12 +93,16 @@ AREAS: tuple[Area, ...] = (
         "docs",
         ("docs/**", "mkdocs.yml", "README.md", "crates/oxedi_core/**", "crates/oxedi_duckdb/**",
          "crates/oxedi_py/**", *BUILD, ".gitmodules", ".github/actions/**",
+         # The deploy publishes the UI package's bundle and its engine beside the site.
+         "ui/**",
          ".github/workflows/docs.yml", ".github/workflows/ci.yml", ".github/workflows/_docs.yml",
          # The deploy dry run runs these.
          ".github/scripts/deploy-docs.sh", ".github/scripts/is-latest-minor.sh",
-         ".github/scripts/publish-viewer.sh"),
+         ".github/scripts/publish-viewer.sh", ".github/scripts/pages-folders.sh"),
         (Command("make release", Where.HOST), Command("make docs", Where.HOST),
-         Command("make docs-test", Where.HOST)),
+         Command("make docs-test", Where.HOST),
+         Command("make duckdb-wasm", Where.SANDBOX_WASM),
+         Command("make ui-site-build", Where.SANDBOX_VIEWER)),
         ("the deploy dry run, which needs the gh-pages branch",),
     ),
     Area(
@@ -108,7 +112,7 @@ AREAS: tuple[Area, ...] = (
          # The UI package, its Bun version file included, is built and tested in this area's job.
          "ui/**", *BUILD, ".github/actions/**",
          ".github/workflows/ci.yml", ".github/workflows/_viewer.yml",
-         ".github/scripts/publish-viewer.sh"),
+         ".github/scripts/publish-viewer.sh", ".github/scripts/pages-folders.sh"),
         # One make call, so the module the viewer and the UI package share is built once.
         (Command("make ui-tokens-check viewer-test wasm-size-check ui-build ui-bundle-check ui-test", Where.SANDBOX_VIEWER),),
         ("clippy for the wasm32 target and the publish dry run",),

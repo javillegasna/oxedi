@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Publishes the site to gh-pages with mike and the browser viewer next to it, then checks what
-# the run was meant to publish and fails naming what is missing.
+# Publishes the site to gh-pages with mike and the folders of pages-folders.sh (the browser
+# viewers) next to it, then checks what the run was meant to publish and fails naming what is
+# missing.
 #
-#   dev        deploys the `dev` version and publishes the viewer into `viewer/dev/`.
+#   dev        deploys the `dev` version and publishes each folder into its `dev/`.
 #   release    deploys X.Y. When X.Y is the highest version on gh-pages, counting X.Y itself
 #              (is-latest-minor.sh over versions.json), it also moves the `latest` alias and the
-#              default onto X.Y, and publishes the viewer into `viewer/` and llms.txt at the root;
-#              otherwise it deploys only its own folder and leaves `latest`, the viewer and
-#              llms.txt alone.
+#              default onto X.Y, and publishes each folder and llms.txt at the root; otherwise it
+#              deploys only its own folder and leaves `latest`, the folders and llms.txt alone.
 #
 # mike and publish-viewer.sh (PUSH=local) only commit onto the local gh-pages branch; this
 # script pushes it. By default every read of gh-pages is of the commit a fresh
@@ -27,8 +27,8 @@
 # switched off first, so `bash -x` cannot print it. --no-push never reads the descriptor.
 #
 # Runs from the repository root. Needs mike (and mkdocs) on the PATH, jq, base64, a git
-# identity, the viewer's module in viewer/pkg (make wasm) and GITHUB_SHA, which names the
-# viewer's commit.
+# identity, the built source of every folder of pages-folders.sh (its `built` field) and
+# GITHUB_SHA, which names the folders' commit.
 # Usage: deploy-docs.sh dev | release X.Y 3<<<"$TOKEN"
 #        deploy-docs.sh --no-push dev | release X.Y
 {
@@ -91,6 +91,8 @@ if [ "$push" = true ]; then
 else
   pages=gh-pages
 fi
+# shellcheck source-path=SCRIPTDIR source=pages-folders.sh
+. "$scripts/pages-folders.sh"
 # KIND and VERSION are read by publish-viewer.sh.
 export NO_MKDOCS_2_WARNING=true KIND=$kind VERSION=$version
 
@@ -132,14 +134,35 @@ write_pages() {
 # The release deploys, as functions so that write_pages can retry them as one command.
 deploy_latest() { mike deploy --update-aliases "$version" latest && mike set-default latest; }
 on_pages() { git cat-file -e "$pages:$1" 2>/dev/null; }
+# Whether gh-pages holds, in folder $1, a file whose path below it matches the glob $2.
+holds() {
+  local path
+  while read -r path; do
+    # shellcheck disable=SC2053 # the right side is a glob
+    if [[ "$path" == "$1"/$2 ]]; then return 0; fi
+  done < <(git ls-tree -r --name-only "$pages" -- "$1" 2> /dev/null)
+  return 1
+}
+# Runs $1 with each published copy of each folder of pages-folders.sh (the folder, then its
+# dev/) and the globs that copy must hold.
+each_copy() {
+  local entry folder globs
+  for entry in "${PAGES_FOLDERS[@]}"; do
+    IFS='|' read -r _ folder _ globs _ <<< "$entry"
+    "$1" "$folder" "$folder" "$globs"
+    "$1" "$folder/dev" "$folder" "$globs"
+  done
+}
 
-# The viewers and llms.txt already published, which must still be there at the end.
+# The copies and llms.txt already published, which must still be there at the end: a copy is
+# there when it holds the first of its globs.
 refresh
-release_before=false
-dev_before=false
+before=""
 llms_before=false
-if on_pages viewer/index.html; then release_before=true; fi
-if on_pages viewer/dev/index.html; then dev_before=true; fi
+note_before() {
+  if holds "$1" "${3%% *}"; then before+="$1"$'\n'; fi
+}
+each_copy note_before
 if on_pages llms.txt; then llms_before=true; fi
 
 moves=false
@@ -156,9 +179,12 @@ else
   fi
 fi
 
-# `viewer/` for a release that moves latest (keeping `viewer/dev/`), `viewer/dev/` for dev. A
-# release also writes llms.txt at the root. Nothing else on gh-pages is touched.
-if [ "$kind" = "dev" ] || [ "$moves" = "true" ]; then
+# Each folder for a release that moves latest (keeping its `dev/`), its `dev/` for dev. A release
+# also writes llms.txt at the root. Nothing else on gh-pages is touched. `own` is the copy this
+# run writes: the folder itself (empty), its dev/, or none.
+own=none
+if [ "$kind" = "dev" ]; then own=/dev; elif [ "$moves" = "true" ]; then own=""; fi
+if [ "$own" != none ]; then
   write_pages env PUSH=local "$scripts/publish-viewer.sh"
 fi
 
@@ -182,11 +208,18 @@ if [ "$kind" = "release" ]; then
       || { echo "gh-pages versions.json does not list latest among the aliases of $version"; exit 1; }
   fi
 fi
-# A viewer that was there before the run must still be there (mike does not touch it); this
-# run's own viewer must have been published.
-if { [ "$kind" = "release" ] && [ "$moves" = "true" ]; } || [ "$release_before" = "true" ]; then has viewer/index.html; has viewer/pkg/index.js; fi
+# A copy that was there before the run must still be there (mike does not touch it); this run's
+# own copies must have been published, each with everything it must hold.
+check_copy() {
+  local glob globs
+  if [ "$1" != "$2$own" ] && ! grep -qxF -- "$1" <<< "$before"; then return 0; fi
+  read -r -a globs <<< "$3"
+  for glob in "${globs[@]}"; do
+    holds "$1" "$glob" || { echo "gh-pages lacks $1/$glob"; exit 1; }
+  done
+}
+each_copy check_copy
 if { [ "$kind" = "release" ] && [ "$moves" = "true" ]; } || [ "$llms_before" = "true" ]; then has llms.txt; fi
-if [ "$kind" = "dev" ] || [ "$dev_before" = "true" ]; then has viewer/dev/index.html; has viewer/dev/pkg/index.js; fi
 for dir in viewer viewer/dev; do
   if on_pages "$dir/pkg/oxedi_bg.wasm"; then echo "gh-pages holds $dir/pkg/oxedi_bg.wasm, which the page never loads"; exit 1; fi
 done

@@ -307,7 +307,7 @@ def test_the_envelope_holds_its_fields():
     assert given.receiver_qualifier == "ZZ"
     assert given.usage_indicator == "T"
     assert given.control_number == 7
-    assert given.delimiters == oxedi.Delimiters(repetition=b"^")
+    assert given.delimiters == oxedi.Delimiters()
     assert repr(given) == 'Envelope(sender_id="SENDER", receiver_id="RECEIVER", control_number=7)'
     data = oxedi.write(parse_named("emedny_sample.txt").tables, given)
     first = data.split(b"\n")[0]
@@ -349,7 +349,7 @@ def test_a_finding_raises_with_every_finding_and_allow_findings_returns_them():
     assert b"~BPR*I*1*C*" in data
 
 
-RELEASE = oxedi.Delimiters(repetition=b"^", release=b"?")
+RELEASE = oxedi.Delimiters(release=b"?")
 
 
 def write_claim_id(claim_id, **options):
@@ -427,7 +427,7 @@ def test_tables_that_do_not_fit_the_spec_are_refused():
             tables, envelope(delimiters=oxedi.Delimiters(component=b"*", repetition=b"^"))
         )
     with pytest.raises(oxedi.WriteError, match='"delimiters.repetition" is not set'):
-        oxedi.write(tables, envelope(delimiters=oxedi.Delimiters()))
+        oxedi.write(tables, envelope(delimiters=oxedi.Delimiters(repetition=None)))
 
 
 def test_the_envelope_returns_its_date_time_and_options():

@@ -5,7 +5,7 @@
 # excessive permissions, updates without a cooldown), shellcheck over .github/scripts, tools and
 # the crates' script tests, then the tests of those scripts.
 # Needs actionlint, zizmor and shellcheck on the PATH (install-lint-tools.sh installs the pinned
-# ones).
+# ones), and uv, with which the complexity tool's tests run the pinned lizard.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

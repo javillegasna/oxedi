@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks complexity.py's comparison with a baseline on hand-written measurements (no lizard).
+# Checks complexity.py's comparison with a baseline on hand-written measurements, then, through
+# the pinned lizard (lizard.sh), its measures of TypeScript and its duplicate check.
 # Run: tools/complexity/tests/complexity.sh
 set -uo pipefail
 
@@ -118,7 +119,22 @@ expect 1 'baseline was not updated: 1 FAIL' --update --accept 'a.rs::fmt'
 expect 0 'ACCEPTED FAIL a.rs: fmt: CCN 21' --update --accept 'a.rs::fmt' --accept 'a.rs::other'
 grep -q 'a.rs	fmt	21	0' "$tmp/baseline" || { echo "FAIL: --accept did not raise fmt"; failed=1; }
 expect 1 "--accept 'a.rs::nothing' names no function" --update --accept 'a.rs::nothing'
-expect 2 'needs --update' --accept 'a.rs::fmt'
+expect 2 'need --update' --accept 'a.rs::fmt'
+
+# Sources measured for the first time enter the baseline with --adopt, unmarked; a worse function
+# or a prefix with no new function is refused.
+baseline 'a.rs big 12 2'
+measurements 'a.rs,big,13,2' 'ui/src/a.ts,render,9,1' 'ui/src/b.ts,walk,3,4'
+expect 1 'baseline was not updated: 1 FAIL' --update --adopt 'ui/src/'
+measurements 'a.rs,big,12,2' 'ui/src/a.ts,render,9,1' 'ui/src/b.ts,walk,3,4'
+expect 1 "--adopt 'web/' matches no function" --update --adopt 'web/'
+expect 0 'ADOPTED FAIL ui/src/a.ts: render: CCN 9' --update --adopt 'ui/src/'
+if ! grep -qP '^ui/src/a.ts\trender\t9\t1$' "$tmp/baseline" \
+  || ! grep -qP '^ui/src/b.ts\twalk\t3\t4$' "$tmp/baseline"; then
+  echo "FAIL: --adopt did not record the new sources unmarked:"; cat "$tmp/baseline"; failed=1
+fi
+expect 0 'ok, 3 functions measured'
+expect 2 'need --update' --adopt 'ui/src/'
 
 # The pull request report lists added and raised entries, counts moves and never fails.
 printf '# old\na.rs\tfmt\t20\t0\na.rs\tbig\t12\t2\n' > "$tmp/old"
@@ -449,6 +465,104 @@ measurements 'a.rs,big,12,2' 'a.rs,fmt,9,1' 'a.rs,fmt,20,0'
 expect 0 'wrote ' --update --duplicate-blocks "$tmp/duplicates.csv"
 
 expect 2 'not allowed with argument' --duplicates x --duplicate-blocks y
+
+# TypeScript is measured by the pinned lizard: a class method, an arrow function and a Lit render
+# over a target fail, and a function within the targets does not.
+cat > "$tmp/view.ts" <<'TS'
+import { LitElement, html, type TemplateResult } from 'lit';
+
+export class View extends LitElement {
+  state = 'empty';
+
+  pick(a: number, b: number): number {
+    if (a > 1) {
+      for (const x of [a, b]) {
+        while (x > b) {
+          if (x > 2) {
+            return x;
+          }
+        }
+      }
+    }
+    return 0;
+  }
+
+  override render(): TemplateResult {
+    if (this.state === 'empty') return html`<p>empty</p>`;
+    if (this.state === 'loading') return html`<p>loading</p>`;
+    if (this.state === 'failed') return html`<p role="alert">failed</p>`;
+    if (this.state === 'masked') return html`<p>masked</p>`;
+    if (this.state === 'closed') return html`<p>closed</p>`;
+    if (this.state === 'big') return html`<p>big</p>`;
+    if (this.state === 'small') return html`<p>small</p>`;
+    return html`<p>${this.state}</p>`;
+  }
+}
+
+export const label = (n: number): string => {
+  if (n === 1) return 'one';
+  if (n === 2) return 'two';
+  if (n === 3) return 'three';
+  if (n === 4) return 'four';
+  if (n === 5) return 'five';
+  if (n === 6) return 'six';
+  if (n === 7) return 'seven';
+  return 'many';
+};
+
+export const plain = (n: number): number => (n > 0 ? n : 0);
+TS
+printf '%s\n' "$tmp/view.ts" > "$tmp/files"
+baseline
+lizard="$(dirname "$script")/lizard.sh"
+output=$("$lizard" "$script" "$tmp/baseline" --files "$tmp/files" 2>&1)
+status=$?
+for want in "FAIL $tmp/view.ts: pick: CCN 5, nesting 4 is over the targets" \
+  "FAIL $tmp/view.ts: render: CCN 8, nesting 1 is over the targets" \
+  "FAIL $tmp/view.ts: label: CCN 8, nesting 1 is over the targets"; do
+  if [ "$status" != 1 ] || ! grep -qE -- "$want" <<< "$output"; then
+    echo "FAIL: TypeScript: wanted status 1 and /$want/, got $status:"; echo "$output"; failed=1
+  fi
+done
+if grep -q 'plain' <<< "$output"; then
+  echo "FAIL: TypeScript: a function within the targets was reported:"; echo "$output"; failed=1
+fi
+
+# The pinned lizard's duplicate check: two modules importing the same long list of names are not
+# reported, the same function written in two files is.
+for module in one two; do
+  {
+    echo 'import {'
+    for i in $(seq 0 79); do echo "  Name$i,"; done
+    echo "} from './$module-names.ts';"
+    echo "export const $module = Name0.length;"
+  } > "$tmp/imports_$module.ts"
+  cat > "$tmp/logic_$module.ts" <<'TS'
+export function total(rows: readonly { price: number; count: number }[]): number {
+  let sum = 0;
+  for (const row of rows) {
+    if (row.count > 0 && row.price > 0) {
+      sum += row.price * row.count;
+    } else if (row.count < 0) {
+      sum -= row.price;
+    }
+  }
+  const rounded = Math.round(sum * 100) / 100;
+  if (rounded > 1000) {
+    console.log('large total', rounded, rows.length);
+  }
+  return rounded;
+}
+TS
+done
+printf '%s\n' "$tmp"/imports_*.ts "$tmp"/logic_*.ts > "$tmp/duplicates"
+baseline
+measurements
+output=$("$lizard" "$script" "$tmp/baseline" --measurements "$tmp/measured.csv" --duplicates "$tmp/duplicates" 2>&1)
+if ! grep -qE -- "^complexity: DUPLICATE $tmp/logic_one.ts:1-[0-9]+, $tmp/logic_two.ts:1-[0-9]+: " <<< "$output" \
+  || grep -q 'imports_' <<< "$output"; then
+  echo "FAIL: duplicates through lizard: wanted the function reported and the imports not, got:"; echo "$output"; failed=1
+fi
 
 if [ "$failed" = 0 ]; then echo "complexity: ok"; fi
 exit "$failed"

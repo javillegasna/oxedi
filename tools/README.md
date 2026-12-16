@@ -22,13 +22,13 @@ CI's `Changes` job and `make check-plan` / `make check` read it. `tests/checks.s
 ## complexity
 
 The complexity ratchet. `complexity.sh` measures the cyclomatic complexity and nesting of every
-Rust, Python and JS function with a pinned lizard and compares them with
+Rust, Python and TypeScript (`ui/src`) function with the lizard `lizard.sh` pins and compares them with
 `.github/complexity-baseline.txt` through `complexity.py`; `make complexity` and
 `make complexity-update` run it. `complexity-baseline-diff.sh` reports, on a pull request, the
 baseline entries the change adds or raises. `complexity.sh` also passes every tracked source file
 to the duplicate check. A block that only lists modules (`mod` lines) is not a duplicate.
 `tests/complexity.sh` checks the comparison and the duplicate report on
-hand-written measurements and blocks. CONTRIBUTING.md (Complexity) explains the targets and the
+hand-written measurements and blocks, and measures a TypeScript file with the pinned lizard. CONTRIBUTING.md (Complexity) explains the targets and the
 baseline.
 
 ## packages

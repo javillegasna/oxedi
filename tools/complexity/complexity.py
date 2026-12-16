@@ -6,9 +6,11 @@ the baseline file, and may not exceed its baseline values; a baseline entry that
 targets, measured lower, or gone must be removed or lowered, so the baseline only shrinks.
 
 Usage:
-  complexity.py BASELINE --files LIST [--base REF] [--update [--accept PATH::FUNCTION]...]
+  complexity.py BASELINE --files LIST [--base REF]
+                [--update [--accept PATH::FUNCTION]... [--adopt PREFIX]...]
                 [--duplicates LIST | --duplicate-blocks CSV]
-  complexity.py BASELINE --measurements CSV [--base REF] [--update [--accept PATH::FUNCTION]...]
+  complexity.py BASELINE --measurements CSV [--base REF]
+                [--update [--accept PATH::FUNCTION]... [--adopt PREFIX]...]
                 [--duplicates LIST | --duplicate-blocks CSV]
   complexity.py BASELINE --compare-with OLD_BASELINE
 
@@ -34,7 +36,9 @@ Each finding says how to resolve it:
   DUPLICATE a block of code is written in two or more places (see --duplicates).
 --update rewrites the baseline from the measurements. It records STALE and MOVED findings, and
 refuses while a FAIL or TOUCHED is left, unless --accept names that function (a reviewed
-exception) or the baseline does not exist yet.
+exception) or the baseline does not exist yet. --adopt PREFIX records, unmarked, every function
+over a target that is not in the baseline and whose path starts with PREFIX: the sources a change
+brings under measurement for the first time. A worse or touched function is never adopted.
 
 A function is modified when a line changed since the merge base of --base (default $COMPLEXITY_BASE,
 else origin/master) and HEAD, or in the working tree, falls inside its lines; git diff -M keeps a
@@ -165,7 +169,7 @@ def _depth(node: ast.AST, depth: int, is_elif: bool = False) -> int:
 
 
 def measure_files(paths: list[str]) -> list[Row]:
-    import lizard  # pinned in complexity.sh
+    import lizard  # pinned in lizard.sh
 
     rows = []
     for path in paths:
@@ -195,7 +199,7 @@ Block = tuple[Copy, ...]
 
 
 def find_duplicates(paths: list[str]) -> list[Block]:
-    import lizard  # pinned in complexity.sh
+    import lizard  # pinned in lizard.sh
     from lizard_ext import lizardduplicate
 
     extensions = lizard.get_extensions(["duplicate"])
@@ -205,7 +209,7 @@ def find_duplicates(paths: list[str]) -> list[Block]:
     finder = next((e for e in extensions if isinstance(e, lizardduplicate.LizardExtension)), None)
     if finder is None:
         sys.exit("complexity: lizard's duplicate extension did not load; install the lizard "
-                 "version pinned in tools/complexity/complexity.sh")
+                 "version pinned in tools/complexity/lizard.sh")
     return [tuple(Copy(s.file_name, s.start_line, s.end_line) for s in snippets)
             for snippets in finder.get_duplicates(min_duplicate_tokens=DUPLICATE_MIN_TOKENS)]
 
@@ -555,13 +559,31 @@ def moved_flat(flat: set[Key], findings: list[Finding]) -> set[Key]:
     return flat | {f.key for f in findings if f.kind == "MOVED" and f.origin in flat}
 
 
+def parse_adopted(prefixes: list[str], findings: list[Finding]) -> set[Key]:
+    adopted = set()
+    for prefix in prefixes:
+        found = {f.key for f in findings if f.kind == "NEW" and f.key[0].startswith(prefix)}
+        if not found:
+            sys.exit(f"complexity: --adopt {prefix!r} matches no function that is over the targets "
+                     "and not in the baseline; give the path prefix of the sources this change "
+                     "starts to measure, as its FAIL lines print it")
+        adopted |= found
+    return adopted
+
+
 def update(path: Path, current: Table, findings: list[Finding], accept: list[str],
-           flat: set[Key]) -> int:
+           flat: set[Key], adopt: list[str]) -> int:
     accepted = parse_accepted(accept, findings)
-    blocking = [f for f in findings if f.kind in BLOCKING_KINDS and f.key not in accepted]
+    adopted = parse_adopted(adopt, findings) - accepted
+
+    def label(f: Finding) -> str:
+        if f.kind in BLOCKING_KINDS and f.key in accepted:
+            return "ACCEPTED "
+        return "ADOPTED " if f.kind == "NEW" and f.key in adopted else ""
+
+    blocking = [f for f in findings if f.kind in BLOCKING_KINDS and not label(f)]
     for f in findings:
-        label = "ACCEPTED " if f.kind in BLOCKING_KINDS and f.key in accepted else ""
-        print(f"complexity: {label}{message(f)}")
+        print(f"complexity: {label(f)}{message(f)}")
     if blocking and path.exists():
         print(f"complexity: the baseline was not updated: {len(blocking)} FAIL or TOUCHED "
               "line(s) above, each saying how to resolve it")
@@ -661,9 +683,12 @@ def main() -> int:
     parser.add_argument("--accept", action="append", default=[], metavar="PATH::FUNCTION",
                         help="with --update, record this new, worse or touched function on "
                              "purpose, marked flat")
+    parser.add_argument("--adopt", action="append", default=[], metavar="PREFIX",
+                        help="with --update, record the new functions over a target under this "
+                             "path prefix, unmarked")
     args = parser.parse_args()
-    if args.accept and not args.update:
-        parser.error("--accept needs --update")
+    if (args.accept or args.adopt) and not args.update:
+        parser.error("--accept and --adopt need --update")
 
     if args.compare_with:
         return report_changes(read_baseline(args.baseline), read_baseline(args.compare_with),
@@ -678,7 +703,7 @@ def main() -> int:
     findings = compare(current, baseline, {(row.path, row.name) for row in rows})
     findings += find_touched(rows, baseline, flat, args.base, findings)
     if args.update:
-        return update(args.baseline, current, findings, args.accept, flat)
+        return update(args.baseline, current, findings, args.accept, flat, args.adopt)
     return check(baseline, findings, len(rows), duplicate_blocks(args))
 
 

@@ -315,6 +315,7 @@ mod api_door {
     use oxedi_core::api::LoopRef;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
+    use oxedi_core::api::NamedTablesError;
     use oxedi_core::api::NestedType;
     use oxedi_core::api::OtherTransaction;
     use oxedi_core::api::Outcome;

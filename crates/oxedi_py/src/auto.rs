@@ -167,3 +167,12 @@ auto_class!(
     "The default of `write`'s `spec`: the core takes the spec of the tables.",
     "The spec of the tables of a parse, else the default built-in."
 );
+
+auto_class!(
+    PySegmentRangeAuto,
+    "SegmentRangeAuto",
+    "EVERY_SEGMENT",
+    "SegmentRange",
+    "The default of a `segment_range` parameter: the core reads every segment.",
+    "Every segment of the file."
+);

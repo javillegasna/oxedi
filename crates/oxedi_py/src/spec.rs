@@ -82,6 +82,14 @@ impl HeldSpec {
         &self.spec
     }
 
+    /// The built-in the spec is, when it is one.
+    pub fn as_builtin(&self) -> Option<&'static Builtin> {
+        match self.model {
+            ModelOf::Builtin(builtin) => Some(builtin),
+            ModelOf::Kept(_) => None,
+        }
+    }
+
     /// The spec with its model, for `call` to patch or write: the kept one, or
     /// the built-in's model read now. A read that fails is a `SpecError`
     /// naming `call`.

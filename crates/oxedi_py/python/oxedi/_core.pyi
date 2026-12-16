@@ -39,6 +39,8 @@ __all__ = [
     "ParseError",
     "Result",
     "Segment",
+    "SegmentRange",
+    "SegmentRangeAuto",
     "Spec",
     "SpecAuto",
     "SpecError",
@@ -54,6 +56,7 @@ __all__ = [
     "kit_files",
     "parse",
     "parse_document",
+    "read_table",
     "run_kit",
     "stream",
     "validate_stack",
@@ -818,6 +821,42 @@ class Segment:
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
+class SegmentRange:
+    r"""
+    The segments a read of the `segments` or `elements` table gives rows for:
+    `count` segments from the 0-based index `first` on. The ones past the
+    file's last segment are left out, so a range that starts there gives no
+    rows.
+    """
+    @property
+    def first(self) -> builtins.int:
+        r"""
+        The 0-based index of the first segment.
+        """
+    @property
+    def count(self) -> builtins.int:
+        r"""
+        How many segments, the first included.
+        """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __new__(cls, first: int, count: int) -> SegmentRange: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class SegmentRangeAuto:
+    r"""
+    The default of a `segment_range` parameter: the core reads every segment.
+    """
+    EVERY_SEGMENT: SegmentRangeAuto
+    r"""
+    Every segment of the file.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
 class Spec:
     r"""
     The loop structure, element definitions and tables of a file format.
@@ -1218,6 +1257,19 @@ def parse_document(data: typing_extensions.Buffer) -> tuple[Document, Spec, buil
     without an ISA raises `ParseError`, as `parse` does. It does not check the
     transaction set: an 837 whose version no built-in declares gives the
     default 835.
+    """
+
+def read_table(data: typing_extensions.Buffer, table_name: builtins.str, spec: Spec  |  SpecAuto = SpecAuto.FROM_FILE, delimiters: Delimiters  |  DelimitersAuto = DelimitersAuto.FROM_HEADER, mask: typing.Optional[Mask] = None, segment_range: SegmentRange  |  SegmentRangeAuto = SegmentRangeAuto.EVERY_SEGMENT) -> Table:
+    r"""
+    Reads the one table `table_name` of a file, with the same names, columns
+    and rows as that table of `parse` (with `tables=TableSet.ALL`), building
+    no other table. `file`, `segments` and `elements` are the tables about the
+    file itself: its facts, its segments and the pieces of each segment's
+    text; they are read from a file of any transaction set. `segment_range`
+    chooses the segments of `segments` and `elements`; any other table
+    refuses it. With `mask`, the patient data is hidden as `parse` hides it.
+    A file a spec table cannot be read from raises `ParseError`, as `parse`
+    does; a name that is no table raises `KeyError`.
     """
 
 def run_kit(manifest: builtins.str, stack: Valid, files: typing.Mapping[builtins.str, builtins.bytes]) -> KitReport:

@@ -11,6 +11,12 @@ Read a file into a `Result`: the document, the tables and the diagnostics. See
 
 ::: oxedi.stream
 
+::: oxedi.read_table
+
+::: oxedi.SegmentRange
+
+::: oxedi.SegmentRangeAuto
+
 ::: oxedi.Mask
 
 ::: oxedi.DateMode

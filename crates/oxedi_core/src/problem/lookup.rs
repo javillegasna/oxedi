@@ -6,10 +6,10 @@ use std::fmt;
 use super::text::render_names;
 use crate::diagnostic::UnknownLevel;
 use crate::mask::{Mask, MaskError};
-use crate::process::ReadingError;
+use crate::process::{ReadingError, TableReadError};
 use crate::spec::{
     AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, NamedTablesError,
-    OtherTransaction, UnknownColumn, UnknownTable,
+    OtherTransaction, ReservedTable, TableSourceError, UnknownColumn, UnknownTable, WholeRead,
 };
 use crate::vocabulary::{DateMode, words_text};
 
@@ -30,6 +30,41 @@ impl fmt::Display for ReadingError {
             ReadingError::Document(error) => write!(f, "{error}"),
             ReadingError::Automatic(error) => write!(f, "{error}"),
         }
+    }
+}
+
+impl fmt::Display for TableReadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TableReadError::Named(error) => write!(f, "{error}"),
+            TableReadError::Row(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+impl fmt::Display for TableSourceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (name, what) = match self {
+            TableSourceError::NoRowPerSegment { table } => {
+                return write!(
+                    f,
+                    "a range of segments was given for table {table:?}, which has no row per \
+                     segment; give a range only for table {:?} or {:?}",
+                    ReservedTable::Segments.name(),
+                    ReservedTable::Elements.name()
+                );
+            }
+            TableSourceError::WholeRead(name @ WholeRead::Diagnostics) => {
+                (name, "the diagnostics of a read")
+            }
+            TableSourceError::WholeRead(name @ WholeRead::Every) => (name, "every table at once"),
+        };
+        write!(
+            f,
+            "table {:?} is not read alone: the name stands for {what}, which a read of the \
+             whole file gives; read the whole file",
+            name.table().name()
+        )
     }
 }
 

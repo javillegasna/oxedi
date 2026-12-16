@@ -1,6 +1,7 @@
 """Lossless, fast, data-driven EDI 835 parser.
 
 ``parse`` reads a whole file into a document, typed tables and diagnostics.
+``read_table`` reads one table alone.
 ``stream`` yields the tables in batches, one per closed loop instance.
 ``write`` turns tables back into an interchange.
 Tables export to Arrow through the PyCapsule interface, so Polars, pyarrow
@@ -42,6 +43,8 @@ from ._core import (
     ParseError,
     Result,
     Segment,
+    SegmentRange,
+    SegmentRangeAuto,
     Spec,
     SpecAuto,
     SpecError,
@@ -56,6 +59,7 @@ from ._core import (
     kit_files,
     parse,
     parse_document,
+    read_table,
     run_kit,
     stream,
     validate_stack,
@@ -96,6 +100,8 @@ __all__ = [
     "ParseError",
     "Result",
     "Segment",
+    "SegmentRange",
+    "SegmentRangeAuto",
     "Spec",
     "SpecAuto",
     "SpecError",
@@ -113,6 +119,7 @@ __all__ = [
     "parse",
     "parse_document",
     "parse_file",
+    "read_table",
     "run_kit",
     "stream",
     "validate_stack",

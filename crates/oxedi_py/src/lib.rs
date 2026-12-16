@@ -52,6 +52,7 @@ mod json_arg;
 mod kit;
 mod mask;
 mod parse;
+mod read_table;
 mod spec;
 mod stream;
 mod tables;
@@ -69,7 +70,7 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Every exception, class and function of the module, one registration each.
-fn members() -> [Register; 46] {
+fn members() -> [Register; 49] {
     [
         |m| m.add("ParseError", m.py().get_type::<document::ParseError>()),
         |m| m.add("SpecError", m.py().get_type::<spec::SpecError>()),
@@ -78,6 +79,7 @@ fn members() -> [Register; 46] {
         |m| m.add_class::<auto::PySpecAuto>(),
         |m| m.add_class::<auto::PyGroupAuto>(),
         |m| m.add_class::<auto::PyTablesAuto>(),
+        |m| m.add_class::<auto::PySegmentRangeAuto>(),
         |m| m.add_class::<diagnostic::PyDiagnostic>(),
         |m| m.add_class::<document::PyDelimiters>(),
         |m| m.add_class::<document::PyDocument>(),
@@ -101,6 +103,7 @@ fn members() -> [Register; 46] {
         |m| m.add_class::<validate::PyInvalid>(),
         |m| m.add_class::<validate::PyValid>(),
         |m| m.add_class::<parse::PyParseResult>(),
+        |m| m.add_class::<read_table::PySegmentRange>(),
         |m| m.add_class::<spec::PySpec>(),
         |m| m.add_class::<spec::PyVersion>(),
         |m| m.add_class::<stream::PyBatch>(),
@@ -114,6 +117,7 @@ fn members() -> [Register; 46] {
         |m| wrap_pyfunction!(kit::run_kit, m).and_then(|f| m.add_function(f)),
         |m| wrap_pyfunction!(parse::parse, m).and_then(|f| m.add_function(f)),
         |m| wrap_pyfunction!(parse::parse_document, m).and_then(|f| m.add_function(f)),
+        |m| wrap_pyfunction!(read_table::read_table, m).and_then(|f| m.add_function(f)),
         |m| wrap_pyfunction!(stream::stream, m).and_then(|f| m.add_function(f)),
         |m| wrap_pyfunction!(validate::validate_stack, m).and_then(|f| m.add_function(f)),
         |m| wrap_pyfunction!(write::write_tables, m).and_then(|f| m.add_function(f)),

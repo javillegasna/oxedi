@@ -10,6 +10,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- `oxedi.read_table(data, table_name)` reads one table alone and builds no other, with the names,
+  columns and rows of `read_835(table_name := …)` in DuckDB: a table of the spec, automatic ones
+  included, or `file`, `segments` and `elements`, the tables about the file itself, which a file of
+  any transaction set gives. `segment_range=oxedi.SegmentRange(first, count)` builds the `segments`
+  and `elements` rows of chosen segments only, and `mask=` masks as `parse` does.
 - The documentation's page [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/)
   holds the viewer itself: a file opens in the Loops, Diagnostics, Text and SQL views, read by
   DuckDB-WASM with the oxedi extension in the browser, with patient data masked until you switch

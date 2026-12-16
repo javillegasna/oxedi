@@ -269,6 +269,14 @@ pub struct PyTable {
 }
 
 impl PyTable {
+    /// A table read alone, as the one table it shares nothing with.
+    pub fn alone(table: Table) -> PyTable {
+        PyTable {
+            tables: Arc::new(Tables::new(vec![table])),
+            index: 0,
+        }
+    }
+
     fn table(&self) -> PyResult<&Table> {
         self.tables
             .iter()

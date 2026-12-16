@@ -8,6 +8,7 @@
 //! `read.rs` (the reads over a whole file), `batches.rs` (a stream cut into
 //! batches), `file.rs` (the `file` table), `segments.rs` (the `segments` table),
 //! `elements.rs` (the `elements` table), `every.rs` (the `*` table),
+//! `source.rs` (each of those tables and a spec's, read alone through one type),
 //! `identity.rs` (the built-in a
 //! transaction set and a version name), `mask.rs` (masking an external
 //! validator's diagnostics), `transaction.rs` (refusing a file of another
@@ -22,6 +23,7 @@ mod identity;
 mod mask;
 mod read;
 mod segments;
+mod source;
 mod transaction;
 
 // This door's own reads, choices and batches.
@@ -34,6 +36,7 @@ pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
 pub use read::{ReadOptions, Reading, read, read_tables, read_with};
 pub use segments::{RAW_COLUMN, SEGMENTS_TABLE, segments_columns, segments_table};
+pub use source::TableSource;
 pub use transaction::check_transaction;
 
 // The errors of the checked values a binding passes in.
@@ -48,8 +51,8 @@ pub use crate::conformance::{
 };
 pub use crate::spec::{
     AutomaticTablesError, BatchesError, ColumnSource, OtherTransaction, ROW_COLUMN, Repeat,
-    ReservedTable, Spec, TableDef, TableSet, UnknownColumn, UnknownTable, require_column,
-    spec_schema, table_columns, table_schema,
+    ReservedTable, Spec, TableDef, TableSet, TableSourceError, UnknownColumn, UnknownTable,
+    WholeRead, require_column, spec_schema, table_columns, table_schema,
 };
 pub use crate::spec_load::{
     Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,
@@ -63,7 +66,7 @@ pub use crate::document::{Document, DocumentError};
 pub use crate::element::Element;
 pub use crate::engine::loop_paths;
 pub use crate::mask::{Mask, MaskError};
-pub use crate::process::ReadingError;
+pub use crate::process::{ReadingError, TableReadError};
 pub use crate::segment::Segment;
 pub use crate::trivia::LeadingTrivia;
 pub use crate::vocabulary::DateMode;

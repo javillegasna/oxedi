@@ -44,3 +44,44 @@ impl ReservedTable {
         Self::ALL.into_iter().find(|table| table.name() == name)
     }
 }
+
+/// A reserved name that is no table read alone: a read of the whole file
+/// gives what it names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WholeRead {
+    /// The diagnostics of the read.
+    Diagnostics,
+    /// Every table at once.
+    Every,
+}
+
+impl WholeRead {
+    /// The reserved table the name is.
+    pub const fn table(self) -> ReservedTable {
+        match self {
+            WholeRead::Diagnostics => ReservedTable::Diagnostics,
+            WholeRead::Every => ReservedTable::Every,
+        }
+    }
+}
+
+/// Why a name and a choice of segments are no table read alone.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TableSourceError {
+    /// A range of segments was given for a table that has no row per
+    /// segment.
+    NoRowPerSegment {
+        /// The table as the caller named it.
+        table: String,
+    },
+    /// The name is reserved for what a read of the whole file gives.
+    WholeRead(WholeRead),
+}
+
+impl std::error::Error for TableSourceError {}
+
+impl From<WholeRead> for TableSourceError {
+    fn from(name: WholeRead) -> Self {
+        TableSourceError::WholeRead(name)
+    }
+}

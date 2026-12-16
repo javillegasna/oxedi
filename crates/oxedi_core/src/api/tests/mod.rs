@@ -7,4 +7,5 @@ mod identity;
 mod mask;
 mod read;
 mod segments;
+mod source;
 mod transaction;

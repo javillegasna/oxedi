@@ -71,6 +71,7 @@ mod by_module {
     use oxedi_core::process::Output;
     use oxedi_core::process::Processor;
     use oxedi_core::process::ReadingError;
+    use oxedi_core::process::TableReadError;
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
     use oxedi_core::spec::AutomaticTablesError;
@@ -114,10 +115,12 @@ mod by_module {
     use oxedi_core::spec::TableKind;
     use oxedi_core::spec::TableSchema;
     use oxedi_core::spec::TableSet;
+    use oxedi_core::spec::TableSourceError;
     use oxedi_core::spec::Terms;
     use oxedi_core::spec::Trigger;
     use oxedi_core::spec::UnknownColumn;
     use oxedi_core::spec::UnknownTable;
+    use oxedi_core::spec::WholeRead;
     use oxedi_core::spec::require_column;
     use oxedi_core::spec::spec_schema;
     use oxedi_core::spec::table_columns;
@@ -339,7 +342,10 @@ mod api_door {
     use oxedi_core::api::TABLES_COLUMN;
     use oxedi_core::api::Table;
     use oxedi_core::api::TableDef;
+    use oxedi_core::api::TableReadError;
     use oxedi_core::api::TableSet;
+    use oxedi_core::api::TableSource;
+    use oxedi_core::api::TableSourceError;
     use oxedi_core::api::Tables;
     use oxedi_core::api::TimeUnit;
     use oxedi_core::api::UnknownColumn;
@@ -348,6 +354,7 @@ mod api_door {
     use oxedi_core::api::Valid;
     use oxedi_core::api::Validation;
     use oxedi_core::api::Version;
+    use oxedi_core::api::WholeRead;
     use oxedi_core::api::WriteError;
     use oxedi_core::api::builtin;
     use oxedi_core::api::check_transaction;

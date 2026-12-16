@@ -12,10 +12,11 @@
 //! tables of a [`TableSet`], the automatic ones included for
 //! [`TableSet::All`].
 //!
-//! It also holds [`ReadingError`], why a read of a whole file cannot be made.
+//! It also holds [`ReadingError`], why a read of a whole file cannot be made,
+//! and [`TableReadError`], why the rows of one table cannot be built.
 
 use crate::check::StructureChecker;
-use crate::column::Tables;
+use crate::column::{RowError, Tables};
 use crate::delimiters::Delimiters;
 use crate::diagnostic::Diagnostic;
 use crate::document::{Document, DocumentError};
@@ -55,6 +56,30 @@ pub enum ReadingError {
 }
 
 impl std::error::Error for ReadingError {}
+
+/// Why the rows of one table read alone cannot be built.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TableReadError {
+    /// The spec has no table of the name, or cannot derive the automatic
+    /// tables the name is looked up among.
+    Named(NamedTablesError),
+    /// A row does not fit the table's columns.
+    Row(RowError),
+}
+
+impl std::error::Error for TableReadError {}
+
+impl From<NamedTablesError> for TableReadError {
+    fn from(error: NamedTablesError) -> Self {
+        TableReadError::Named(error)
+    }
+}
+
+impl From<RowError> for TableReadError {
+    fn from(error: RowError) -> Self {
+        TableReadError::Row(error)
+    }
+}
 
 /// The loop engine, the structure checker and the projector, fed together.
 #[derive(Debug, Clone)]

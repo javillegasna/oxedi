@@ -2283,8 +2283,9 @@ payer or payee loop holds nulls in them.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">A file that is not an 835</p>
-<p>A file that is not an 835 at all raises <code>oxedi.ParseError</code>, for example one that does not
-start with an <code>ISA</code> segment. Anything else parses, and its problems come back as
+<p>A file that cannot be read as X12 raises <code>oxedi.ParseError</code>, for example one that does not
+start with an <code>ISA</code> segment. So does a file of another transaction set than the spec reads,
+as described below. Any other file parses, and its problems come back as
 <a href="../diagnostics/">diagnostics</a>.</p>
 </div>
 <p><code>parse</code>, <code>parse_file</code> and <code>stream</code> read the version the file declares and use the matching

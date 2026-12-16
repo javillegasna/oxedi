@@ -3018,7 +3018,9 @@ write now.</p>
 <li>The 5010 dictionary holds what the 835 uses, not the whole release: some lengths are the
   guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), elements the 835 does not use are absent
   (CUR04 to CUR21, QTY03, part of TS3), and element names are the guide's.</li>
-<li>SQL and the browser viewer use the built-in stacks only; packages load from Python and from the Rust core.</li>
+<li>The browser viewer reads with the built-in stacks only. Packages load from Python, from the
+  Rust core and from SQL, where <code>read_835</code>, <code>oxedi_schema</code> and <code>COPY</code> take <code>packages</code> (see
+  <a href="../../duckdb/reading/">Reading with SQL</a>).</li>
 <li>A package file with a key written twice is read with the last one.</li>
 </ul>
 

@@ -3764,7 +3764,9 @@ patient data of every batch is hidden. <code>tables</code> is the set each batch
 fills: <code>TableSet.DECLARED</code> by default, or <code>TableSet.ALL</code> for the automatic
 tables too, derived when first asked for; a spec that cannot derive them
 raises <code>SpecError</code>. A given spec checks <code>by</code> before the input is read; the
-spec the file chooses checks it once the header is read.</p>
+spec the file chooses checks it once the header is read. A file <code>parse</code>
+refuses as another transaction set than the spec reads raises the same
+<code>ParseError</code> here, before the first batch.</p>
 
 
     </div>
@@ -5236,16 +5238,17 @@ is not <code>None</code>.</p>
     <span class="n">element</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"*"</span><span class="p">,</span>
     <span class="n">component</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">":"</span><span class="p">,</span>
     <span class="n">segment</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"~"</span><span class="p">,</span>
-    <span class="n">repetition</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">repetition</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"^"</span><span class="p">,</span>
     <span class="n">release</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bytes</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Delimiters</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Each delimiter is one byte. <code>element</code>, <code>component</code> and <code>segment</code> default to
-<code>*</code>, <code>:</code> and <code>~</code>; <code>repetition</code> and <code>release</code> default to <code>None</code> (not in use).
-Raises <code>ValueError</code> for a value that is not exactly one byte.</p>
+        <p>Each delimiter is one byte. <code>element</code>, <code>component</code>, <code>segment</code> and <code>repetition</code>
+default to <code>*</code>, <code>:</code>, <code>~</code> and <code>^</code>, the delimiters of <code>Envelope.DEFAULT_DELIMITERS</code>;
+<code>release</code> defaults to <code>None</code> (not in use), and a <code>repetition</code> of <code>None</code> is no
+repetition separator. Raises <code>ValueError</code> for a value that is not exactly one byte.</p>
 
 
     </div>

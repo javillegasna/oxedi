@@ -170,6 +170,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   given as text, such as `Spec.builtin("4010")`, raises `TypeError`
   (`Spec.builtin(version='4010'): version must be an oxedi.Version, not str`). Pass
   `oxedi.Version.V4010`.
+- **Breaking:** `oxedi.Delimiters()` has the repetition separator `^`, so it equals
+  `oxedi.Envelope.DEFAULT_DELIMITERS`: delimiters given by hand have one default for reading and
+  writing, the one the DuckDB extension's `delimiters` option has. `repetition=None` is still no
+  repetition separator; pass it for a file that has none and holds `^` in its data.
 
 ### Removed
 - The earlier browser viewer, the page served at `/viewer/` beside the documentation, is gone, and

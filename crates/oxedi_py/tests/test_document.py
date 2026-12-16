@@ -129,16 +129,8 @@ def test_one_segment_is_counted_in_the_singular():
 
 
 def test_the_delimiters_defaults_are_the_envelopes():
-    # `repetition` defaults to `None` here (a file may have none) while the
-    # envelope writes `^`; the other three are one set of bytes.
-    default = oxedi.Delimiters()
-    shared = oxedi.Envelope.DEFAULT_DELIMITERS
-    assert (default.element, default.component, default.segment) == (
-        shared.element,
-        shared.component,
-        shared.segment,
-    )
-    assert default.repetition is None and shared.repetition == b"^"
+    assert oxedi.Delimiters() == oxedi.Envelope.DEFAULT_DELIMITERS
+    assert oxedi.Delimiters(repetition=None).repetition is None
 
 
 def test_the_delimiters_are_read_from_the_isa():
@@ -207,14 +199,16 @@ def test_a_delimiter_must_be_one_byte():
 def test_delimiters_signature_names_kinds_and_defaults():
     # The constructor's signature is written three times in the binding
     # (`signature =`, `text_signature` and the stub description); this pins the
-    # one Python reports, and stubtest holds the stub to it.
+    # one Python reports, and stubtest holds the stub to it. The repetition
+    # default is the envelope's, which the core defines.
+    assert oxedi.Envelope.DEFAULT_DELIMITERS.repetition == b"^"
     parameters = inspect.signature(oxedi.Delimiters).parameters
     keyword = inspect.Parameter.POSITIONAL_OR_KEYWORD
     assert [(p.name, p.kind, p.default) for p in parameters.values()] == [
         ("element", keyword, b"*"),
         ("component", keyword, b":"),
         ("segment", keyword, b"~"),
-        ("repetition", keyword, None),
+        ("repetition", keyword, b"^"),
         ("release", keyword, None),
     ]
 
@@ -231,7 +225,7 @@ def test_delimiters_takes_every_parameter_by_keyword():
         delimiters.release,
     ) == (b"|", b">", b"\n", b"^", b"?")
     assert oxedi.Delimiters() == oxedi.Delimiters(
-        element=b"*", component=b":", segment=b"~", repetition=None, release=None
+        element=b"*", component=b":", segment=b"~", repetition=b"^", release=None
     )
 
 
@@ -292,7 +286,7 @@ def test_reprs_of_the_document_types():
 def test_delimiters_repr_writes_a_newline_as_python_does():
     assert repr(oxedi.Delimiters(element=b"\n", release=b"?")) == (
         "Delimiters(element=b'\\n', component=b':', segment=b'~', "
-        "repetition=None, release=b'?')"
+        "repetition=b'^', release=b'?')"
     )
 
 

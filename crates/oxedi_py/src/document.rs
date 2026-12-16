@@ -47,17 +47,32 @@ const fn delimiter(name: &'static str, default: fn() -> String) -> ParameterInfo
 }
 
 /// An optional delimiter parameter of `Delimiters.__new__`: `bytes` or
-/// `None`, defaulting to `None`.
-const fn optional_delimiter(name: &'static str) -> ParameterInfo {
+/// `None`, defaulting to `default` written as a Python literal.
+const fn optional_delimiter(name: &'static str, default: fn() -> String) -> ParameterInfo {
     ParameterInfo {
         name,
         kind: ParameterKind::PositionalOrKeyword,
         type_info: <Option<Py<PyBytes>> as PyStubType>::type_input,
         default: ParameterDefault::Expr {
-            value: || "None".to_string(),
+            value: default,
             source_module: None,
         },
     }
+}
+
+/// The repetition separator `Delimiters()` has, the one of the envelope's
+/// default delimiters, as the one-byte string the constructor takes.
+static DEFAULT_REPETITION: Option<[u8; 1]> = match Envelope::DEFAULT_DELIMITERS.repetition {
+    Some(byte) => Some([byte]),
+    None => None,
+};
+
+/// An optional delimiter's default as the stub writes it: `b"^"`, or `None`.
+fn optional_literal(default: Option<[u8; 1]>) -> String {
+    default.map_or_else(
+        || "None".to_string(),
+        |bytes| format!("b\"{}\"", bytes.escape_ascii()),
+    )
 }
 
 // `Delimiters.__new__` is described by hand: its byte-string defaults have
@@ -89,11 +104,11 @@ pyo3_stub_gen::inventory::submit! {
                 delimiter("element", || "b\"*\"".to_string()),
                 delimiter("component", || "b\":\"".to_string()),
                 delimiter("segment", || "b\"~\"".to_string()),
-                optional_delimiter("repetition"),
-                optional_delimiter("release"),
+                optional_delimiter("repetition", || optional_literal(DEFAULT_REPETITION)),
+                optional_delimiter("release", || optional_literal(None)),
             ],
             r#return: || TypeInfo::unqualified("Delimiters"),
-            doc: "Each delimiter is one byte. `element`, `component` and `segment` default to\n`*`, `:` and `~`; `repetition` and `release` default to `None` (not in use).\nRaises `ValueError` for a value that is not exactly one byte.",
+            doc: "Each delimiter is one byte. `element`, `component`, `segment` and `repetition`\ndefault to `*`, `:`, `~` and `^`, the delimiters of `Envelope.DEFAULT_DELIMITERS`;\n`release` defaults to `None` (not in use), and a `repetition` of `None` is no\nrepetition separator. Raises `ValueError` for a value that is not exactly one byte.",
             r#type: MethodType::New,
             is_async: false,
             deprecated: None,
@@ -131,8 +146,8 @@ impl PyDelimiters {
     #[gen_stub(skip)]
     // `text_signature` mirrors `signature =`, as the stub description above does.
     #[pyo3(
-        signature = (element = [Envelope::DEFAULT_DELIMITERS.element].as_slice(), component = [Envelope::DEFAULT_DELIMITERS.component].as_slice(), segment = [Envelope::DEFAULT_DELIMITERS.segment].as_slice(), repetition = None, release = None),
-        text_signature = "(element=b'*', component=b':', segment=b'~', repetition=None, release=None)"
+        signature = (element = [Envelope::DEFAULT_DELIMITERS.element].as_slice(), component = [Envelope::DEFAULT_DELIMITERS.component].as_slice(), segment = [Envelope::DEFAULT_DELIMITERS.segment].as_slice(), repetition = DEFAULT_REPETITION.as_ref().map(<[u8; 1]>::as_slice), release = None),
+        text_signature = "(element=b'*', component=b':', segment=b'~', repetition=b'^', release=None)"
     )]
     fn new(
         element: &[u8],

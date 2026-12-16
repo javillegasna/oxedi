@@ -88,6 +88,25 @@ shape: (2, 4)
 The claim id became a token and the claim's charge amount is empty. A date that the file holds as
 text is a token too, until the spec says it is a date.
 
+### The structure of the file
+
+The `segments` and `elements` tables of [`oxedi.read_table`](reading.md#read-one-table-alone) hold
+no masked value: with a mask, `segments` has no `raw` column and `elements` has no `start`, `end`
+or `value` column.
+
+```python
+from pathlib import Path
+
+segments = oxedi.read_table(Path("remittance.835").read_bytes(), "segments", mask=mask)
+print(segments.columns)
+```
+
+```text
+['segment', 'id', 'start', 'end', 'loop', 'loop_ordinal']
+```
+
+`result.document` is never masked: see [What is not masked](#what-is-not-masked).
+
 ## Choose what happens to dates
 
 | `dates` | Result |
@@ -123,7 +142,8 @@ never exists by accident.
 Keep the key out of the files you share, and reuse it when you need the same token for the same
 patient in another run.
 
-`oxedi.parse`, `oxedi.parse_file` and `oxedi.stream` all take `mask=` and mask the same way.
+`oxedi.parse`, `oxedi.parse_file`, `oxedi.stream` and `oxedi.read_table` all take `mask=` and
+mask the same way.
 
 ## Validate with pyx12
 
@@ -191,9 +211,8 @@ LIMIT 2;
 └───────────────────┴────────────────┘
 ```
 
-The tables about the file itself hold no masked value: with a mask, `segments` has no `raw` column
-and `elements` has no `start`, `end` or `value` column (see
-[Reading with SQL](../duckdb/reading.md#read-the-elements)).
+The tables about the file itself are masked as in Python: see
+[The structure of the file](#the-structure-of-the-file).
 
 !!! warning "A literal key stays in the query history"
     A key written in the SQL text can appear in `EXPLAIN ANALYZE` output, in the `LINE 1:`

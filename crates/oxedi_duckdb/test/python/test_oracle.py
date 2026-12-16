@@ -1,7 +1,8 @@
 """read_835 (the DuckDB extension) against oxedi.parse_file (the Python binding).
 
 For every sample, every fixture and every file of test/data, every table and
-`diagnostics` must hold the same rows in the same order. Each row is rendered
+`diagnostics` must hold the same rows in the same order, and so must each table
+read alone by oxedi.read_table. Each row is rendered
 canonically (the repr of each Python value: bytes, int, Decimal with its scale,
 datetime.date, datetime.time or None) and hashed with md5; the per-row digests
 must be equal. Text is compared as bytes (`binary := true`) and, when the
@@ -45,6 +46,8 @@ DIAGNOSTIC_COLUMNS = [
     "code",
 ]
 UTF8_ERROR = "a VARCHAR must be valid UTF-8"
+# The tables about the file itself, which every binding reads alone.
+ABOUT_THE_FILE = ["file", "segments", "elements"]
 
 # Column names and rows of one table.
 Rows = tuple[list[str], list[tuple[Any, ...]]]
@@ -98,14 +101,27 @@ def read_835(
     relation = con.execute(
         "SELECT * FROM read_835(?, table_name := ?, binary := ?)", [str(path), table, binary]
     )
-    names = [column[0] for column in relation.description]
-    return names, [tuple(row) for row in relation.fetchall()]
+    return fetched(relation)
+
+
+def fetched(relation: duckdb.DuckDBPyConnection) -> Rows:
+    """The column names and rows of a query."""
+    return [column[0] for column in relation.description], [tuple(row) for row in relation.fetchall()]
+
+
+def arrow_rows(table: Any) -> Rows:
+    arrow = pa.table(table)
+    rows = [tuple(row[name] for name in arrow.column_names) for row in arrow.to_pylist()]
+    return list(arrow.column_names), rows
 
 
 def oracle_table(result: Any, table: str) -> Rows:
-    arrow = pa.table(result.tables[table])
-    rows = [tuple(row[name] for name in arrow.column_names) for row in arrow.to_pylist()]
-    return list(arrow.column_names), rows
+    return arrow_rows(result.tables[table])
+
+
+def read_alone(path: pathlib.Path, table: str, **options: Any) -> Rows:
+    """The rows of `table` read alone by oxedi.read_table."""
+    return arrow_rows(oxedi.read_table(path.read_bytes(), table, **options))
 
 
 def oracle_diagnostics(result: Any) -> Rows:
@@ -179,6 +195,43 @@ def test_every_table_equals_parse_file(con: duckdb.DuckDBPyConnection, path: pat
         else:
             ours = read_835(con, path, table, False)
             assert_same(f"{label} (varchar)", ours, (expected[0], text))
+
+
+@pytest.mark.parametrize("path", PARSABLE, ids=file_id)
+def test_each_table_alone_equals_read_835(con: duckdb.DuckDBPyConnection, path: pathlib.Path) -> None:
+    for table in sorted(oxedi.parse_file(str(path)).tables.keys()) + ABOUT_THE_FILE:
+        expected = read_alone(path, table)
+        assert_same(f"{file_id(path)} {table} alone", read_835(con, path, table, True), expected)
+
+
+def ranged_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, first: int, count: int) -> Rows:
+    relation = con.execute(
+        "SELECT * FROM read_835(?, table_name := ?, binary := true,"
+        " segment_range := {'first': ?, 'count': ?})",
+        [str(path), table, first, count],
+    )
+    return fetched(relation)
+
+
+@pytest.mark.parametrize("path", PARSABLE, ids=file_id)
+def test_a_segment_range_reads_the_same_rows(con: duckdb.DuckDBPyConnection, path: pathlib.Path) -> None:
+    past_the_end = len(oxedi.parse_file(str(path)).document)
+    for first, count in [(0, 1), (17, 3), (5, 0), (past_the_end, 2)]:
+        for table in ("segments", "elements"):
+            expected = read_alone(path, table, segment_range=oxedi.SegmentRange(first, count))
+            label = f"{file_id(path)} {table} ({first}, {count})"
+            assert_same(label, ranged_read(con, path, table, first, count), expected)
+
+
+@pytest.mark.parametrize("name", ["fixtures/balanced_5010_sample.txt", "fixtures/blue_cross_nc_sample.txt"])
+def test_given_delimiters_give_the_same_file_row(con: duckdb.DuckDBPyConnection, name: str) -> None:
+    path = CORE_TESTS / name
+    relation = con.execute(
+        "SELECT * FROM read_835(?, table_name := 'file', binary := true, delimiters := {'release': '?'})",
+        [str(path)],
+    )
+    expected = read_alone(path, "file", delimiters=oxedi.Delimiters(release=b"?"))
+    assert_same(f"{name} file", fetched(relation), expected)
 
 
 def test_every_sample_and_fixture_is_an_input() -> None:

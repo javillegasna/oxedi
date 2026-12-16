@@ -18,10 +18,12 @@ from test_oracle import (
     PARSABLE,
     assert_same,
     con,  # noqa: F401  (fixture)
+    fetched,
     file_id,
     oracle_diagnostics,
     oracle_table,
     read_835,
+    read_alone,
     tables_of,
 )
 
@@ -39,9 +41,7 @@ def masked_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, 
         "SELECT * FROM read_835(?, table_name := ?, binary := true, mask_key := ?, mask_dates := ?)",
         [str(path), table, KEY, mode],
     )
-    return [column[0] for column in relation.description], [
-        tuple(row) for row in relation.fetchall()
-    ]
+    return fetched(relation)
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -53,6 +53,15 @@ def test_every_masked_table_equals_the_masked_parse(con, path, mode) -> None:  #
             expected = oracle_diagnostics(result)
         else:
             expected = oracle_table(result, table)
+        assert_same(f"{file_id(path)} {table} {mode}", masked_read(con, path, table, mode), expected)
+
+
+@pytest.mark.parametrize("mode", MODES)
+@pytest.mark.parametrize("path", PARSABLE, ids=file_id)
+def test_the_masked_structure_read_alone_equals_read_835(con, path, mode) -> None:  # noqa: F811
+    mask = oxedi.Mask(KEY, dates=MODES[mode])
+    for table in ("segments", "elements"):
+        expected = read_alone(path, table, mask=mask)
         assert_same(f"{file_id(path)} {table} {mode}", masked_read(con, path, table, mode), expected)
 
 

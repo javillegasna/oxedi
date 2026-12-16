@@ -232,6 +232,49 @@ Service 1 and service 2 sit in claim 1, service 3 in claim 2 and service 4 in cl
 names are text, so in Polars they are binary like every text column: cast them to compare. The
 mask hides no ordinal and no edge.
 
+## Read one table alone
+
+`oxedi.read_table` reads one table and builds no other. It gives the names, columns and rows of
+`read_835(table_name := ...)` in [DuckDB](../duckdb/reading.md):
+
+```python
+from pathlib import Path
+
+data = Path("remittance.835").read_bytes()
+claims = oxedi.read_table(data, "claims")
+file = oxedi.read_table(data, "file").to_polars().with_columns(pl.col(pl.Binary).cast(pl.String))
+print(len(claims), file.select("spec_version", "transaction_set", "segments").row(0))
+```
+
+```text
+4 ('5010', '835', 62)
+```
+
+Besides the spec's tables, automatic ones included, three tables describe the file itself, from a
+file of any transaction set:
+
+| Table | One row per |
+|---|---|
+| `file` | file: spec version, transaction set, segments, bytes and delimiters |
+| `segments` | piece of the file: index, id, byte range, bytes and loop |
+| `elements` | element and component of each segment's text, with its range, value and name |
+
+`segment_range` builds the `segments` and `elements` rows of chosen segments only. `first` is the
+0-based index of the first segment:
+
+```python
+line = oxedi.read_table(data, "segments", segment_range=oxedi.SegmentRange(first=24, count=1))
+print(line.to_polars().select("segment", pl.col("id").cast(pl.String)).row(0))
+```
+
+```text
+(24, 'SVC')
+```
+
+A table of the spec refuses a file of another transaction set with `oxedi.ParseError`, as `parse`
+does. `diagnostics` and `*` are tables in SQL only: in Python they are `result.diagnostics` and
+`result.tables`.
+
 ## Read every element: automatic tables
 
 The five tables above are the ones the spec declares. Every spec also has an automatic table for

@@ -16,16 +16,15 @@ use std::sync::Arc;
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Document, Identity, Mask, NestedType,
-    ROW_COLUMN, RowError, SegmentChoice, Spec, SpecChoice, Table, Tables, UnknownVersion, builtin,
-    elements_table, file_table, segments_table,
+    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Identity, Mask, NestedType, ROW_COLUMN, Spec,
+    SpecChoice, Table, TableSource, Tables, UnknownVersion, builtin,
 };
 
 use crate::builtins::Builtins;
 use crate::error::ReadError;
 use crate::files::FileSystem;
 use crate::types::SqlType;
-use load::{chosen_builtin, load};
+use load::load;
 use write::Place;
 pub(crate) use write::Vector;
 
@@ -64,67 +63,13 @@ pub struct Bound {
 /// Where the rows of the bound table come from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
-    /// A table of the spec.
-    Spec,
+    /// A table the core reads alone: one of the spec's, or one about the
+    /// file itself.
+    Table(TableSource),
     /// The `diagnostics` table.
     Diagnostics,
-    /// A table about the file itself.
-    About(FileTable),
     /// The `*` table, whose one column has this type.
     Every(NestedType),
-}
-
-impl Source {
-    /// This source reading the segments `chosen`: a table with a row per
-    /// segment builds those alone, and any table reads every segment. `None`
-    /// for a range of segments of a table that has no row per segment.
-    pub fn of_segments(self, chosen: SegmentChoice) -> Option<Source> {
-        match (self, chosen) {
-            (Source::About(table), _) => table.of_segments(chosen).map(Source::About),
-            (other, SegmentChoice::Every) => Some(other),
-            (_, SegmentChoice::Range { .. }) => None,
-        }
-    }
-}
-
-/// A table about the file itself, which binds no column of a spec: a file of
-/// any transaction set gives its own rows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileTable {
-    /// The `file` table.
-    File,
-    /// The `segments` table, of the segments chosen.
-    Segments(SegmentChoice),
-    /// The `elements` table, of the segments chosen.
-    Elements(SegmentChoice),
-}
-
-impl FileTable {
-    /// This table of the segments `chosen`; `None` for a range of segments
-    /// of `file`, which has one row.
-    fn of_segments(self, chosen: SegmentChoice) -> Option<FileTable> {
-        match (self, chosen) {
-            (FileTable::Segments(_), _) => Some(FileTable::Segments(chosen)),
-            (FileTable::Elements(_), _) => Some(FileTable::Elements(chosen)),
-            (FileTable::File, SegmentChoice::Every) => Some(FileTable::File),
-            (FileTable::File, SegmentChoice::Range { .. }) => None,
-        }
-    }
-
-    /// The table's rows for `document`, read with the spec it `chosen`.
-    fn rows<G: std::ops::Deref<Target = Spec>>(
-        self,
-        bound: &Bound,
-        chosen: &ChosenSpec<G>,
-        document: &Document<'_>,
-    ) -> Result<Table, RowError> {
-        let (spec, mask) = (chosen.spec(), bound.mask.as_ref());
-        match self {
-            FileTable::File => file_table(bound.spec.builtin_of(chosen), document),
-            FileTable::Segments(chosen) => segments_table(spec, document, chosen, mask),
-            FileTable::Elements(chosen) => elements_table(spec, document, chosen, mask),
-        }
-    }
 }
 
 /// The spec a bind reads with.
@@ -155,7 +100,7 @@ impl BoundSpec {
     /// The built-in a file was read with, when it was one.
     pub fn builtin_of<G>(&self, chosen: &ChosenSpec<G>) -> Option<&'static Builtin> {
         match self {
-            BoundSpec::Declared { .. } => chosen_builtin(chosen),
+            BoundSpec::Declared { .. } => chosen.builtin(),
             BoundSpec::Given(_, named) => *named,
         }
     }

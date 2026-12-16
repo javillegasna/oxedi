@@ -24,7 +24,7 @@ use std::ffi::CString;
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{ReservedTable, Spec};
+use oxedi_core::api::{ReservedTable, SegmentChoice, Spec};
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::files::ClientContext;
@@ -113,10 +113,11 @@ fn reserved_rows(spec: &Spec, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = Vec::new();
     let flat = |table: &ReservedTable| *table != ReservedTable::Every;
     for table in ReservedTable::ALL.into_iter().filter(flat) {
-        let shape =
-            Shape::reserved(table, spec, binary, None).map_err(|error| SchemaError::Internal {
+        let shape = Shape::named(table.name(), SegmentChoice::Every, spec, binary, None).map_err(
+            |error| SchemaError::Internal {
                 message: error.to_string(),
-            })?;
+            },
+        )?;
         for (index, ((column, _), sql)) in shape.columns.into_iter().zip(shape.types).enumerate() {
             rows.push(Row {
                 table: shape.table.clone(),

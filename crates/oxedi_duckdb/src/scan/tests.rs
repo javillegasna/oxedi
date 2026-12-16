@@ -2,11 +2,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use oxedi_core::api::{
-    Builtin, ChosenSpec, Diagnostic, Document, ReadOptions, Spec, SpecChoice, read,
+    Builtin, ChosenSpec, Diagnostic, Document, ReadOptions, Spec, SpecChoice, TableSource, read,
 };
 
 use super::BoundSpec;
-use super::load::{chosen_builtin, of_bound_transaction, project};
+use super::load::of_bound_transaction;
 use super::write::{cell_bytes, hugeint};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
@@ -74,7 +74,8 @@ fn the_bound_table_alone_holds_the_rows_of_a_full_run_on_every_core_file() {
                 panic!("{name} indexes");
             };
             for table in &reading.tables {
-                let alone = project(builtin.spec(), &document, table.name(), &name, None).unwrap();
+                let source = TableSource::Spec(table.name().to_owned());
+                let alone = source.read(builtin.spec(), None, &document, None).unwrap();
                 assert_eq!(
                     &alone,
                     table,
@@ -189,7 +190,7 @@ fn a_wrong_transaction_code_under_the_bound_version_is_read() {
 /// the file chooses.
 fn bound_check(bound: &BoundSpec, file: &str, document: &Document<'_>) -> Result<(), ReadError> {
     let chosen = bound.choice().choose(document.segments());
-    of_bound_transaction(bound, chosen_builtin(&chosen), file, document)
+    of_bound_transaction(bound, chosen.builtin(), file, document)
 }
 
 #[test]

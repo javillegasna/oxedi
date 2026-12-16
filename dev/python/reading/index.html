@@ -821,6 +821,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-one-table-alone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read one table alone
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-every-element-automatic-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2213,6 +2224,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-one-table-alone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read one table alone
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-every-element-automatic-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2495,6 +2517,52 @@ claims. This reads the services of each claim from the edges:</p>
 <p>Service 1 and service 2 sit in claim 1, service 3 in claim 2 and service 4 in claim 3. Loop
 names are text, so in Polars they are binary like every text column: cast them to compare. The
 mask hides no ordinal and no edge.</p>
+<h2 id="read-one-table-alone">Read one table alone<a class="headerlink" href="#read-one-table-alone" title="Permanent link">&para;</a></h2>
+<p><code>oxedi.read_table</code> reads one table and builds no other. It gives the names, columns and rows of
+<code>read_835(table_name := ...)</code> in <a href="../../duckdb/reading/">DuckDB</a>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>
+<span class="n">claims</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"claims"</span><span class="p">)</span>
+<span class="n">file</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"file"</span><span class="p">)</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">Binary</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">claims</span><span class="p">),</span> <span class="n">file</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"spec_version"</span><span class="p">,</span> <span class="s2">"transaction_set"</span><span class="p">,</span> <span class="s2">"segments"</span><span class="p">)</span><span class="o">.</span><span class="n">row</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>4 ('5010', '835', 62)
+</code></pre></div>
+<p>Besides the spec's tables, automatic ones included, three tables describe the file itself, from a
+file of any transaction set:</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>One row per</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td>file: spec version, transaction set, segments, bytes and delimiters</td>
+</tr>
+<tr>
+<td><code>segments</code></td>
+<td>piece of the file: index, id, byte range, bytes and loop</td>
+</tr>
+<tr>
+<td><code>elements</code></td>
+<td>element and component of each segment's text, with its range, value and name</td>
+</tr>
+</tbody>
+</table>
+<p><code>segment_range</code> builds the <code>segments</code> and <code>elements</code> rows of chosen segments only. <code>first</code> is the
+0-based index of the first segment:</p>
+<div class="highlight"><pre><span></span><code><span class="n">line</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="s2">"segments"</span><span class="p">,</span> <span class="n">segment_range</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">SegmentRange</span><span class="p">(</span><span class="n">first</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"segment"</span><span class="p">,</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">))</span><span class="o">.</span><span class="n">row</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>(24, 'SVC')
+</code></pre></div>
+<p>A table of the spec refuses a file of another transaction set with <code>oxedi.ParseError</code>, as <code>parse</code>
+does. <code>diagnostics</code> and <code>*</code> are tables in SQL only: in Python they are <code>result.diagnostics</code> and
+<code>result.tables</code>.</p>
 <h2 id="read-every-element-automatic-tables">Read every element: automatic tables<a class="headerlink" href="#read-every-element-automatic-tables" title="Permanent link">&para;</a></h2>
 <p>The five tables above are the ones the spec declares. Every spec also has an automatic table for
 each loop that repeats and for each segment that repeats inside a loop, with every element of the

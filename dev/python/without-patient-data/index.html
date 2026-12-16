@@ -866,6 +866,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-structure-of-the-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The structure of the file
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2196,6 +2207,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-structure-of-the-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The structure of the file
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2418,6 +2440,18 @@ automatic column as sensitive:</p>
 </code></pre></div>
 <p>The claim id became a token and the claim's charge amount is empty. A date that the file holds as
 text is a token too, until the spec says it is a date.</p>
+<h3 id="the-structure-of-the-file">The structure of the file<a class="headerlink" href="#the-structure-of-the-file" title="Permanent link">&para;</a></h3>
+<p>The <code>segments</code> and <code>elements</code> tables of <a href="../reading/#read-one-table-alone"><code>oxedi.read_table</code></a> hold
+no masked value: with a mask, <code>segments</code> has no <code>raw</code> column and <code>elements</code> has no <code>start</code>, <code>end</code>
+or <code>value</code> column.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">segments</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">read_table</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">(),</span> <span class="s2">"segments"</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">segments</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>['segment', 'id', 'start', 'end', 'loop', 'loop_ordinal']
+</code></pre></div>
+<p><code>result.document</code> is never masked: see <a href="#what-is-not-masked">What is not masked</a>.</p>
 <h2 id="choose-what-happens-to-dates">Choose what happens to dates<a class="headerlink" href="#choose-what-happens-to-dates" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2460,7 +2494,8 @@ DateMode.SHIFT ('3955b11ab0c58e93', datetime.date(2024, 4, 26))
 never exists by accident.</p>
 <p>Keep the key out of the files you share, and reuse it when you need the same token for the same
 patient in another run.</p>
-<p><code>oxedi.parse</code>, <code>oxedi.parse_file</code> and <code>oxedi.stream</code> all take <code>mask=</code> and mask the same way.</p>
+<p><code>oxedi.parse</code>, <code>oxedi.parse_file</code>, <code>oxedi.stream</code> and <code>oxedi.read_table</code> all take <code>mask=</code> and
+mask the same way.</p>
 <h2 id="validate-with-pyx12">Validate with pyx12<a class="headerlink" href="#validate-with-pyx12" title="Permanent link">&para;</a></h2>
 <p><code>oxedi.pyx12.validate</code> takes <code>mask=</code> too. A finding about a place the masked columns read gets
 its value masked as <code>parse</code> masks its own diagnostics. In pyx12's message, that value and every
@@ -2514,9 +2549,8 @@ refused, and <code>mask_dates</code> without <code>mask_key</code> is an error.<
 │ 924149a1fc712857  │ 2024-01-01     │
 └───────────────────┴────────────────┘
 </code></pre></div>
-<p>The tables about the file itself hold no masked value: with a mask, <code>segments</code> has no <code>raw</code> column
-and <code>elements</code> has no <code>start</code>, <code>end</code> or <code>value</code> column (see
-<a href="../../duckdb/reading/#read-the-elements">Reading with SQL</a>).</p>
+<p>The tables about the file itself are masked as in Python: see
+<a href="#the-structure-of-the-file">The structure of the file</a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">A literal key stays in the query history</p>
 <p>A key written in the SQL text can appear in <code>EXPLAIN ANALYZE</code> output, in the <code>LINE 1:</code>

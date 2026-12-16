@@ -1593,6 +1593,84 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.read_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.SegmentRange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SegmentRange
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SegmentRange">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SegmentRange.first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        first
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SegmentRange.count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        count
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.SegmentRangeAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SegmentRangeAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SegmentRangeAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SegmentRangeAuto.EVERY_SEGMENT" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EVERY_SEGMENT
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.Mask" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2889,6 +2967,84 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.read_table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        read_table
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.SegmentRange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SegmentRange
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SegmentRange">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SegmentRange.first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        first
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SegmentRange.count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        count
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.SegmentRangeAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SegmentRangeAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SegmentRangeAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.SegmentRangeAuto.EVERY_SEGMENT" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EVERY_SEGMENT
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.Mask" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3768,6 +3924,210 @@ spec the file chooses checks it once the header is read. A file <code>parse</cod
 refuses as another transaction set than the spec reads raises the same
 <code>ParseError</code> here, before the first batch.</p>
 
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="oxedi.read_table" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">read_table</span>
+
+
+<a href="#oxedi.read_table" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">read_table</span><span class="p">(</span>
+    <span class="n">data</span><span class="p">:</span> <span class="n">Buffer</span><span class="p">,</span>
+    <span class="n">table_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">Spec</span> <span class="o">|</span> <span class="n">SpecAuto</span> <span class="o">=</span> <span class="n">SpecAuto</span><span class="o">.</span><span class="n">FROM_FILE</span><span class="p">,</span>
+    <span class="n">delimiters</span><span class="p">:</span> <span class="n">Delimiters</span>
+    <span class="o">|</span> <span class="n">DelimitersAuto</span> <span class="o">=</span> <span class="n">DelimitersAuto</span><span class="o">.</span><span class="n">FROM_HEADER</span><span class="p">,</span>
+    <span class="n">mask</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mask</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">segment_range</span><span class="p">:</span> <span class="n">SegmentRange</span>
+    <span class="o">|</span> <span class="n">SegmentRangeAuto</span> <span class="o">=</span> <span class="n">SegmentRangeAuto</span><span class="o">.</span><span class="n">EVERY_SEGMENT</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Table</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Reads the one table <code>table_name</code> of a file, with the same names, columns
+and rows as that table of <code>parse</code> (with <code>tables=TableSet.ALL</code>), building
+no other table. <code>file</code>, <code>segments</code> and <code>elements</code> are the tables about the
+file itself: its facts, its segments and the pieces of each segment's
+text; they are read from a file of any transaction set. <code>segment_range</code>
+chooses the segments of <code>segments</code> and <code>elements</code>; any other table
+refuses it. With <code>mask</code>, the patient data is hidden as <code>parse</code> hides it.
+A file a spec table cannot be read from raises <code>ParseError</code>, as <code>parse</code>
+does; a name that is no table raises <code>KeyError</code>.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.SegmentRange" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">SegmentRange</span>
+
+
+<a href="#oxedi.SegmentRange" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The segments a read of the <code>segments</code> or <code>elements</code> table gives rows for:
+<code>count</code> segments from the 0-based index <code>first</code> on. The ones past the
+file's last segment are left out, so a range that starts there gives no
+rows.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.SegmentRange.first" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">first</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#oxedi.SegmentRange.first" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">first</span><span class="p">:</span> <span class="nb">int</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The 0-based index of the first segment.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.SegmentRange.count" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">count</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#oxedi.SegmentRange.count" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">count</span><span class="p">:</span> <span class="nb">int</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>How many segments, the first included.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.SegmentRangeAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">SegmentRangeAuto</span>
+
+
+<a href="#oxedi.SegmentRangeAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of a <code>segment_range</code> parameter: the core reads every segment.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.SegmentRangeAuto.EVERY_SEGMENT" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">EVERY_SEGMENT</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.SegmentRangeAuto.EVERY_SEGMENT" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">EVERY_SEGMENT</span><span class="p">:</span> <span class="n">SegmentRangeAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every segment of the file.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
 
     </div>
 

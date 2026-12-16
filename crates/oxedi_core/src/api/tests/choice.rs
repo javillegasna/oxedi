@@ -25,6 +25,16 @@ fn declared_chooses_the_builtin_the_file_declares() {
 }
 
 #[test]
+fn only_a_chosen_builtin_is_a_builtin() {
+    let document = Document::parse(FOUR_TEN).unwrap();
+    let declared = SpecChoice::<Arc<Spec>>::Declared.choose(document.segments());
+    let builtin = declared.builtin().map(|builtin| builtin.version);
+    assert_eq!(builtin, Some(Version::V4010));
+    let given = SpecChoice::Given(Arc::new(Spec::builtin_835())).choose(document.segments());
+    assert!(given.builtin().is_none());
+}
+
+#[test]
 fn given_reads_no_segment() {
     let never = std::iter::from_fn(|| -> Option<Segment<'static>> { panic!("read a segment") });
     let chosen = SpecChoice::Given(Arc::new(Spec::builtin_835())).choose(never);

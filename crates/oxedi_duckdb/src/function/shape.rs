@@ -2,15 +2,15 @@
 //! DuckDB types and where its rows come from.
 
 use oxedi_core::api::{
-    ColumnType, Mask, RAW_COLUMN, ReservedTable, SegmentChoice, Spec, elements_columns, every_type,
-    file_columns, segments_columns,
+    ColumnType, Mask, RAW_COLUMN, SegmentChoice, Spec, TableSource, TableSourceError, WholeRead,
+    every_type,
 };
 
-use crate::builtins::{SchemaTable, SpecSchema};
+use crate::builtins::SpecSchema;
 use crate::diagnostics;
 use crate::error::ReadError;
 use crate::options::{Options, TableChoice};
-use crate::scan::{FileTable, Source};
+use crate::scan::Source;
 use crate::types::SqlType;
 
 /// The table `read_835` returns and its columns, settled by the options.
@@ -23,58 +23,39 @@ pub(crate) struct Shape {
 }
 
 impl Shape {
-    /// The shape of the table `options` names: the diagnostics, the file's,
-    /// the segments', the elements', every table at once, or one of
-    /// `builtin`'s tables, read for the segments the options choose.
+    /// The shape of the table `options` names, or of the default table of
+    /// `builtin`'s spec, read for the segments the options choose.
     pub(super) fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        let shape = match ReservedTable::of(name) {
-            Some(table) => {
-                let (binary, mask) = (options.binary, options.mask.as_ref());
-                Shape::reserved(table, builtin.spec(), binary, mask)
-            }
-            None => {
-                let table = table_of(builtin, name)?;
-                let columns = table.columns.clone();
-                Shape::typed(&table.name, columns, options.binary, Source::Spec)
-            }
-        }?;
-        // A range of segments is refused for a table with no row per segment.
-        match shape.source.clone().of_segments(options.segments) {
-            Some(source) => Ok(Shape { source, ..shape }),
-            None => Err(ReadError::SegmentRangeTable { table: shape.table }),
-        }
+        let (binary, mask) = (options.binary, options.mask.as_ref());
+        Shape::named(name, options.segments, builtin.spec(), binary, mask)
     }
 
-    /// The shape of the table the extension itself returns under `table`'s
-    /// name, for a read with `spec`.
-    pub(crate) fn reserved(
-        table: ReservedTable,
+    /// The shape of the table `name` read with `spec` for the segments
+    /// `chosen`: a table the core reads alone, with the columns it gives it,
+    /// or one of the two the extension builds from a read of the whole file.
+    pub(crate) fn named(
+        name: &str,
+        chosen: SegmentChoice,
         spec: &Spec,
         binary: bool,
         mask: Option<&Mask>,
     ) -> Result<Shape, ReadError> {
-        let name = table.name();
-        match table {
-            ReservedTable::Diagnostics => Ok(Shape {
+        match TableSource::of(name, chosen) {
+            Ok(source) => {
+                let columns = source.columns(spec, mask)?;
+                Shape::typed(name, columns, binary, Source::Table(source)).map(Shape::with_blob_raw)
+            }
+            Err(TableSourceError::NoRowPerSegment { table }) => {
+                Err(ReadError::SegmentRangeTable { table })
+            }
+            Err(TableSourceError::WholeRead(WholeRead::Diagnostics)) => Ok(Shape {
                 table: name.to_owned(),
                 columns: diagnostics::columns(),
                 types: diagnostics::types(binary)?,
                 source: Source::Diagnostics,
             }),
-            ReservedTable::File => {
-                Shape::typed(name, file_columns(), binary, Source::About(FileTable::File))
-            }
-            ReservedTable::Segments => {
-                let columns = segments_columns(mask);
-                let source = Source::About(FileTable::Segments(SegmentChoice::Every));
-                Shape::typed(name, columns, binary, source).map(Shape::with_blob_raw)
-            }
-            ReservedTable::Elements => {
-                let source = Source::About(FileTable::Elements(SegmentChoice::Every));
-                Shape::typed(name, elements_columns(mask), binary, source)
-            }
-            ReservedTable::Every => Ok(Shape {
+            Err(TableSourceError::WholeRead(WholeRead::Every)) => Ok(Shape {
                 table: name.to_owned(),
                 columns: Vec::new(),
                 types: Vec::new(),
@@ -83,9 +64,12 @@ impl Shape {
         }
     }
 
-    /// The shape with the `raw` column a `BLOB` whatever `binary` says: the
-    /// bytes of a piece are not text.
+    /// The shape with the `raw` column of the `segments` table a `BLOB`
+    /// whatever `binary` says: the bytes of a piece are not text.
     fn with_blob_raw(mut self) -> Shape {
+        if !matches!(self.source, Source::Table(TableSource::Segments(_))) {
+            return self;
+        }
         let raw = self.columns.iter().position(|(name, _)| name == RAW_COLUMN);
         if let Some(slot) = raw.and_then(|at| self.types.get_mut(at)) {
             *slot = SqlType::Blob;
@@ -111,19 +95,6 @@ impl Shape {
             source,
         })
     }
-}
-
-/// The schema of the table `name` of `builtin`; the core's error when the
-/// spec defines no such table.
-fn table_of<'a>(builtin: &'a SpecSchema, name: &str) -> Result<&'a SchemaTable, ReadError> {
-    builtin.spec().require_table(name)?;
-    builtin.table(name).ok_or_else(|| ReadError::Internal {
-        message: format!(
-            "the schema of {} lacks table {name:?}; it is built from the spec's tables, \
-             so this is a bug: report it",
-            builtin.origin().describe()
-        ),
-    })
 }
 
 /// The table `table_name` names, or the default table of `builtin`'s spec.

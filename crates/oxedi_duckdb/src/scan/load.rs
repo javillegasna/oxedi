@@ -2,11 +2,11 @@
 //! settled and turned into the rows of the bound table.
 
 use oxedi_core::api::{
-    Builtin, ChosenSpec, Document, DocumentError, Identity, Mask, ReadOptions, Spec, Table,
-    check_transaction, every_type, read, read_tables,
+    Builtin, ChosenSpec, Document, DocumentError, Identity, ReadOptions, Table, TableSource,
+    check_transaction, every_type, read,
 };
 
-use super::{Bound, BoundSpec, FileTable, Rows, Source, every};
+use super::{Bound, BoundSpec, Rows, Source, every};
 use crate::builtins::SpecSchema;
 use crate::diagnostics;
 use crate::error::ReadError;
@@ -23,8 +23,7 @@ fn rows_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Rows, ReadError> {
     let mut table = match &bound.source {
         Source::Every(nested) => return every::rows_of(bound, nested, file, bytes),
         Source::Diagnostics => diagnostics_of(bound, file, bytes),
-        Source::Spec => table_of(bound, file, bytes),
-        Source::About(table) => about_file(bound, *table, file, bytes),
+        Source::Table(source) => table_of(bound, source, file, bytes),
     }?;
     // The vectors take binary buffers: a coded column (the loop names of
     // `edges`) is spelled out once per file.
@@ -44,12 +43,7 @@ fn diagnostics_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, Read
     };
     match read(bytes, options) {
         Ok(reading) => {
-            of_bound_transaction(
-                &bound.spec,
-                chosen_builtin(&reading.spec),
-                file,
-                &reading.document,
-            )?;
+            of_bound_transaction(&bound.spec, reading.spec.builtin(), file, &reading.document)?;
             diagnostics::of_diagnostics(&reading.diagnostics)
         }
         Err(source) => unparsable(bound, file, bytes, source),
@@ -83,7 +77,7 @@ pub(super) fn checked<'a>(
 ) -> Result<Opened<'a>, ReadError> {
     let opened = open(bound, file, bytes)?;
     if let Opened::Read(document, chosen) = &opened {
-        of_bound_transaction(&bound.spec, chosen_builtin(chosen), file, document)?;
+        of_bound_transaction(&bound.spec, chosen.builtin(), file, document)?;
         if let (ChosenSpec::Builtin(builtin), BoundSpec::Declared { bound: identity }) =
             (chosen, &bound.spec)
         {
@@ -93,37 +87,28 @@ pub(super) fn checked<'a>(
     Ok(opened)
 }
 
-/// The bound table of a file, once its spec is checked.
-fn table_of(bound: &Bound, file: &str, bytes: &[u8]) -> Result<Table, ReadError> {
-    let (document, chosen) = match checked(bound, file, bytes)? {
-        Opened::Read(document, chosen) => (document, chosen),
-        Opened::Skipped(table) => return Ok(table),
-    };
-    project(
-        chosen.spec(),
-        &document,
-        &bound.table,
-        file,
-        bound.mask.as_ref(),
-    )
-}
-
-/// The table about the file itself that `table` names. It binds no column of
+/// The rows `source` reads from a file. A table of the spec is read once
+/// the file's spec is checked; one about the file itself binds no column of
 /// a spec, so the transaction set is not checked.
-fn about_file(
+fn table_of(
     bound: &Bound,
-    table: FileTable,
+    source: &TableSource,
     file: &str,
     bytes: &[u8],
 ) -> Result<Table, ReadError> {
-    match open(bound, file, bytes)? {
-        Opened::Skipped(table) => Ok(table),
-        Opened::Read(document, chosen) => {
-            (table.rows(bound, &chosen, &document)).map_err(|error| ReadError::Internal {
-                message: format!("{file:?}: {error}"),
-            })
-        }
-    }
+    let opened = if source.checks_transaction() {
+        checked(bound, file, bytes)
+    } else {
+        open(bound, file, bytes)
+    };
+    let (document, chosen) = match opened? {
+        Opened::Read(document, chosen) => (document, chosen),
+        Opened::Skipped(table) => return Ok(table),
+    };
+    let (builtin, mask) = (bound.spec.builtin_of(&chosen), bound.mask.as_ref());
+    (source.read(chosen.spec(), builtin, &document, mask)).map_err(|error| ReadError::Internal {
+        message: format!("{file:?}: {error}"),
+    })
 }
 
 /// What a file that cannot be parsed gives: its error, or with
@@ -161,14 +146,6 @@ fn schema_of<'b>(
         .ok_or_else(|| ReadError::Internal {
             message: format!("{file:?}: no schema for version {}", builtin.version.text()),
         })
-}
-
-/// The built-in a file chose, when the read chose one.
-pub(super) fn chosen_builtin<G>(chosen: &ChosenSpec<G>) -> Option<&'static Builtin> {
-    match chosen {
-        ChosenSpec::Builtin(builtin) => Some(builtin),
-        ChosenSpec::Given(_) => None,
-    }
 }
 
 /// Refuses a file of another transaction set than the one the columns were
@@ -225,23 +202,4 @@ fn check_schema(
         version: declared.version.text(),
         bound: identity.version.text(),
     })
-}
-
-/// Fills the table `name` alone from the document, with the rows a run that
-/// fills every table gives it.
-pub(super) fn project(
-    spec: &Spec,
-    document: &Document<'_>,
-    name: &str,
-    file: &str,
-    mask: Option<&Mask>,
-) -> Result<Table, ReadError> {
-    read_tables(document, spec, &[name], mask)
-        .map_err(|error| ReadError::Internal {
-            message: format!("{file:?}: {error}"),
-        })?
-        .remove(name)
-        .ok_or_else(|| ReadError::Internal {
-            message: format!("{file:?}: the parsed file has no table {name:?}"),
-        })
 }

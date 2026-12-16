@@ -62,6 +62,15 @@ segment's text with the segment parser's own splitter (`element::Pieces`) and re
 choice between a simple element and a composite, which `tests/elements_table.rs` holds to the parser. For the `*` table it gives the type of its one column
 (`every_type`) and every table of a file, spelled out (`every_tables`). It re-exports the types a binding takes and gives.
 
+`TableSource` (`api/source.rs`) is every table a read gives alone, as one closed type: a table of the
+spec, `file`, `segments` or `elements`, the last two holding their `SegmentChoice`. `TableSource::of`
+turns a name and a choice into a value once and refuses what is none (`TableSourceError`): a range of
+segments for a table with no row per segment, and `diagnostics` and `*` (`WholeRead`), which only a
+read of the whole file gives. The value says its columns, whether a file must be of the spec's
+transaction set (`checks_transaction`) and reads its rows (`read`, failing with `TableReadError`), so a
+binding translates its arguments into it and the `Table` into its format, and decides nothing about
+tables.
+
 The stage modules stay public for the core's tests, benches and Rust tools. The architecture
 test holds the bindings to the door (see [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
 
@@ -588,6 +597,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `SegmentChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
 | file table | The one-row table of the spec version, transaction set, size and delimiters of a file read; the core builds it and a binding asks for it by name (`FILE_TABLE`). | `api/file.rs` |
+| table source | A table read alone, with what it takes (`TableSource`): the one rule both bindings share for which names are tables, which take a range of segments and which check the transaction set. | `api/source.rs`, `spec/reserved.rs`, `process/mod.rs` |
 | reserved table | A table name a binding gives a meaning of its own (`ReservedTable`: `diagnostics`, `file`, `segments`, `elements` and `*`); a spec that would produce a table of that name, written or derived from a loop, does not load. `FILE_TABLE`, `SEGMENTS_TABLE`, `ELEMENTS_TABLE` and `EVERY_TABLE` come from it. | `spec/reserved.rs`, `spec_load/compile.rs`, `spec_load/derive.rs` |
 | identity | A transaction set and a version (`Identity`): how a binding names a built-in. | `api/identity.rs` |
 | given stack | The package files a SQL caller names with `packages :=`, read with DuckDB's file system and composed by the core. | `crates/oxedi_duckdb/src/packages/` |

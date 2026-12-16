@@ -56,6 +56,17 @@ impl<G> SpecChoice<G> {
     }
 }
 
+impl<G> ChosenSpec<G> {
+    /// The built-in the read uses, when it chose one; `None` for a spec the
+    /// caller gave.
+    pub fn builtin(&self) -> Option<&'static Builtin> {
+        match self {
+            ChosenSpec::Builtin(builtin) => Some(builtin),
+            ChosenSpec::Given(_) => None,
+        }
+    }
+}
+
 impl<G: Deref<Target = Spec>> ChosenSpec<G> {
     /// The spec itself.
     pub fn spec(&self) -> &Spec {

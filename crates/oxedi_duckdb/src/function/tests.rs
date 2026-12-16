@@ -1,11 +1,11 @@
-use oxedi_core::api::{DelimiterChoice, SegmentChoice};
+use oxedi_core::api::{DelimiterChoice, SegmentChoice, TableSource};
 
 use super::shape::table_name;
 use super::{Shape, c_message, guarded, panic_message};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
 use crate::options::{Options, SpecOption, TableChoice, VersionOption};
-use crate::scan::{FileTable, Source};
+use crate::scan::Source;
 
 #[test]
 fn a_panic_becomes_an_internal_error() {
@@ -121,8 +121,8 @@ fn a_range_of_segments_is_kept_by_the_tables_with_a_row_per_segment_and_refused_
         Shape::of(builtins.fallback(), &options).map(|shape| shape.source)
     };
     let kept = [
-        ("segments", Source::About(FileTable::Segments(range))),
-        ("elements", Source::About(FileTable::Elements(range))),
+        ("segments", Source::Table(TableSource::Segments(range))),
+        ("elements", Source::Table(TableSource::Elements(range))),
     ];
     for (name, source) in kept {
         assert_eq!(ranged(name).ok(), Some(source), "{name}");

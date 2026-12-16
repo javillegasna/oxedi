@@ -1,17 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import type { DiagnosticRow, FileState, LoadedFile, LoopRow } from './index.ts';
+import { CORE_FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
 
-// Every fixture and payer sample but the one with no interchange, by its path under the core's tests.
-const FILES = Object.entries(
-  import.meta.glob<string>(['../../../crates/oxedi_core/tests/fixtures/**/*.{txt,835,837,rmt}', '../../../crates/oxedi_core/tests/samples/*.{RMT,rmt}'], {
-    query: '?url',
-    import: 'default',
-    eager: true,
-  }),
-)
-  .map(([path, url]): [string, string] => [path.slice(path.indexOf('tests/') + 'tests/'.length), url])
-  .filter(([path]) => path !== 'fixtures/blue_cross_nc_sample.txt');
+// Every fixture and payer sample but the one with no interchange.
+const FILES = CORE_FILES.filter(([path]) => path !== NOT_AN_INTERCHANGE);
 // read_835 reads the structure of an 835 only; an 837's loops and diagnostics are refused with its reason.
 const isClaim = (path: string): boolean => path.endsWith('.837');
 
@@ -26,6 +19,14 @@ async function loaded(file: FileSession): Promise<LoadedFile> {
   unsubscribe();
   const last = states.at(-1);
   return last?.kind === 'loaded' ? last.file : expect.unreachable(`not loaded: ${JSON.stringify(last)}`);
+}
+
+// The file at `url` opened as `path` in a session over the viewer's tables, and what it loaded, masked.
+async function opened(path: string, url: string): Promise<{ readonly blob: Blob; readonly file: FileSession; readonly masked: LoadedFile }> {
+  const blob = await (await fetch(url)).blob();
+  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
+  await file.open(path, blob);
+  return { blob, file, masked: await loaded(file) };
 }
 
 // The loop instances read_835 reports apart from the viewer's tables, as name#ordinal.
@@ -50,10 +51,8 @@ function nested(loops: readonly LoopRow[]): string[] {
 }
 
 test.each(FILES)('%s gives its loops nested in file order, the same masked and shown, or an 837 its refusal', async (path, url) => {
-  const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
-  await file.open(path, blob);
-  const masked = await (await loaded(file)).repository.loops();
+  const { blob, file, masked: maskedFile } = await opened(path, url);
+  const masked = await maskedFile.repository.loops();
   await file.unmask();
   const shown = await (await loaded(file)).repository.loops();
   await file.close();
@@ -79,10 +78,8 @@ async function reported(blob: Blob): Promise<readonly string[]> {
 const said = (row: DiagnosticRow): string => `${row.path.map(({ name, ordinal }) => `${name}#${ordinal}`).join('/')} ${row.datum}`;
 
 test.each(FILES)('%s gives its diagnostics with their paths as the engine writes them, at the same places masked, or an 837 its refusal', async (path, url) => {
-  const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
-  await file.open(path, blob);
-  const masked = await (await loaded(file)).repository.diagnostics();
+  const { blob, file, masked: maskedFile } = await opened(path, url);
+  const masked = await maskedFile.repository.diagnostics();
   await file.unmask();
   const shown = await (await loaded(file)).repository.diagnostics();
   await file.close();
@@ -107,10 +104,7 @@ async function values(blob: Blob, segment: number): Promise<readonly string[]> {
 }
 
 test.each(FILES)('%s decodes its first, middle and last segments with the values the engine gives, and the same structure masked', async (path, url) => {
-  const blob = await (await fetch(url)).blob();
-  const file = new FileSession(engine, new SqlFileTables(engine, engine), failed);
-  await file.open(path, blob);
-  const masked = await loaded(file);
+  const { blob, file, masked } = await opened(path, url);
   const total = masked.facts.segments.kind === 'read' ? masked.facts.segments.value : 0;
   const places = [0, Math.floor(total / 2), total - 1];
   const hiddens = await Promise.all(places.map((segment) => masked.repository.segmentDetail(segment)));

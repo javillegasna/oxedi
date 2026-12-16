@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import type { FileState } from './index.ts';
+import { CORE_FILES } from '../../tests/core-files.ts';
 
-// Every payer sample, by its file name, as a URL the test server serves.
-const SAMPLES = Object.entries(
-  import.meta.glob<string>('../../../crates/oxedi_core/tests/samples/*.{RMT,rmt}', { query: '?url', import: 'default', eager: true }),
-).map(([path, url]): [string, string] => [path.slice(path.lastIndexOf('/') + 1), url]);
+// Every payer sample, by its file name.
+const SAMPLES = CORE_FILES.filter(([path]) => path.startsWith('samples/')).map(([path, url]): [string, string] => [path.slice('samples/'.length), url]);
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);

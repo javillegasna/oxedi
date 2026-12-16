@@ -2,17 +2,8 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import { displayText } from './file/index.ts';
 import type { FileState, LoadedFile, SegmentRow } from './file/index.ts';
+import { CORE_FILES as FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
 
-// Every fixture and payer sample, by its path under the core's tests, as a URL the test server serves.
-const FILES = Object.entries(
-  import.meta.glob<string>(['../../../crates/oxedi_core/tests/fixtures/**/*.{txt,835,837,rmt}', '../../../crates/oxedi_core/tests/samples/*.{RMT,rmt}'], {
-    query: '?url',
-    import: 'default',
-    eager: true,
-  }),
-).map(([path, url]): [string, string] => [path.slice(path.indexOf('tests/') + 'tests/'.length), url]);
-// A fixture that starts at ST, with no interchange around it, which read_835 refuses.
-const NOT_AN_INTERCHANGE = 'fixtures/blue_cross_nc_sample.txt';
 const READ = FILES.filter(([path]) => path !== NOT_AN_INTERCHANGE);
 
 const failed = (error: unknown) => expect.unreachable(String(error));

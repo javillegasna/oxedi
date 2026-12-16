@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks complexity.py's comparison with a baseline on hand-written measurements (no lizard).
+# Checks complexity.py's comparison with a baseline on hand-written measurements, then, through
+# the pinned lizard (lizard.sh), its measures of TypeScript and its duplicate check.
 # Run: tools/complexity/tests/complexity.sh
 set -uo pipefail
 
@@ -525,6 +526,42 @@ for want in "FAIL $tmp/view.ts: pick: CCN 5, nesting 4 is over the targets" \
 done
 if grep -q 'plain' <<< "$output"; then
   echo "FAIL: TypeScript: a function within the targets was reported:"; echo "$output"; failed=1
+fi
+
+# The pinned lizard's duplicate check: two modules importing the same long list of names are not
+# reported, the same function written in two files is.
+for module in one two; do
+  {
+    echo 'import {'
+    for i in $(seq 0 79); do echo "  Name$i,"; done
+    echo "} from './$module-names.ts';"
+    echo "export const $module = Name0.length;"
+  } > "$tmp/imports_$module.ts"
+  cat > "$tmp/logic_$module.ts" <<'TS'
+export function total(rows: readonly { price: number; count: number }[]): number {
+  let sum = 0;
+  for (const row of rows) {
+    if (row.count > 0 && row.price > 0) {
+      sum += row.price * row.count;
+    } else if (row.count < 0) {
+      sum -= row.price;
+    }
+  }
+  const rounded = Math.round(sum * 100) / 100;
+  if (rounded > 1000) {
+    console.log('large total', rounded, rows.length);
+  }
+  return rounded;
+}
+TS
+done
+printf '%s\n' "$tmp"/imports_*.ts "$tmp"/logic_*.ts > "$tmp/duplicates"
+baseline
+measurements
+output=$("$lizard" "$script" "$tmp/baseline" --measurements "$tmp/measured.csv" --duplicates "$tmp/duplicates" 2>&1)
+if ! grep -qE -- "^complexity: DUPLICATE $tmp/logic_one.ts:1-[0-9]+, $tmp/logic_two.ts:1-[0-9]+: " <<< "$output" \
+  || grep -q 'imports_' <<< "$output"; then
+  echo "FAIL: duplicates through lizard: wanted the function reported and the imports not, got:"; echo "$output"; failed=1
 fi
 
 if [ "$failed" = 0 ]; then echo "complexity: ok"; fi

@@ -122,8 +122,8 @@ Ask the spec. No file is needed, and a patched spec describes its own columns.
     └───────────────┴───────────────┴──────────┘
     ```
 
-    It also lists the `diagnostics` table, which `read_835` can return but `COPY` does not
-    write. See [Reading with SQL](../duckdb/reading.md#see-the-columns-without-a-file).
+    It also lists the `diagnostics`, `file`, `segments` and `elements` tables, which `read_835`
+    can return but `COPY` does not write. See [Reading with SQL](../duckdb/reading.md#see-the-columns-without-a-file).
 
 Neither says which columns a valid file requires: the writer reports a missing required element
 by table, row and column.

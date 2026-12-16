@@ -4,17 +4,22 @@
 //!
 //! ```sql
 //! read_835(path, table_name := <the spec's default table>, filename := false, version := NULL,
-//!          binary := false, ignore_errors := false)
+//!          binary := false, ignore_errors := false, mask_key := <no mask>, mask_dates := 'year',
+//!          packages := <a built-in>, delimiters := <the ISA's>,
+//!          segment_range := <every segment>)
 //! ```
 //!
 //! `path` is a path, a glob pattern or a list of them, opened through
 //! DuckDB's file system. Each file is parsed with the built-in spec of the
-//! version it declares (or `version`), and the rows of one projected table
+//! version it declares (or `version`), or with the stack of package files
+//! `packages` lists, and the rows of one projected table
 //! are returned with the column types the core declares. Without
 //! `table_name`, the table is the one the spec declares as its
 //! `default_table`. `delimiters := {'release': '?'}`, the STRUCT the copy
 //! format takes, reads every file with those delimiters instead of its ISA's,
-//! so a file written with a release character reads back.
+//! so a file written with a release character reads back. `mask_key` hides
+//! patient data in the rows, and `mask_dates` (`'year'`, `'shift'` or
+//! `'keep'`) says how a masked date changes.
 //!
 //! `table_name := 'diagnostics'` returns the core's diagnostics instead, one
 //! row per diagnostic (`level`, `kind`, `rule`, `segment`, `element`,
@@ -22,6 +27,12 @@
 //! interchange fails the query, unless `ignore_errors := true`: then it adds
 //! one `diagnostics` row whose `rule` is the error's text and no rows to any
 //! other table, and the scan goes on with the next file.
+//!
+//! `table_name := 'file'` returns one row per file with facts about it,
+//! `'segments'` one row per piece of the file and `'elements'` one row per
+//! element and component of each segment. For these last two tables,
+//! `segment_range := {'first': 24, 'count': 1}` builds the rows of those
+//! segments only.
 //!
 //! `table_name := '*'` returns one row per file with one column, `tables`: a
 //! STRUCT with a field per table of the spec, `edges` last, each a LIST of the
@@ -34,9 +45,11 @@
 //! `http://` and `https://` paths are never patterns. Plain paths and lists
 //! of them are read through the caller's own file system and secrets.
 //!
-//! The second, `oxedi_schema(version := '5010', binary := false)`, needs no
-//! file: it returns one row per column of every table `read_835` returns
-//! for that version (`diagnostics` included): `table_name`, `column_name`,
+//! The second needs no file:
+//! `oxedi_schema(version := '5010', binary := false, packages := [...])`
+//! returns one row per column of every table `read_835` returns for that
+//! version or stack (`diagnostics`, `file`, `segments` and `elements`
+//! included, `*` not): `table_name`, `column_name`,
 //! `column_type` (the DuckDB type `read_835` gives it with the same
 //! `binary`), `parent` (the table a reference column points at, else NULL)
 //! and `position` (1-based, in the table).
@@ -69,6 +82,7 @@
 //!   guard every callback uses.
 //! - `options`: the arguments of a call.
 //! - `oxedi_schema`: the `oxedi_schema` table function.
+//! - `packages`: a stack of package files a call gives.
 //! - `scan`: emitting one file's rows at a time.
 //! - `types`: the DuckDB type of each core column type; owned logical types.
 //! - `value`: owned DuckDB values and C strings read through the C API.

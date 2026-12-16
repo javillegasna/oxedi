@@ -63,8 +63,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   recorded supplement entries, is chosen
   when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
   `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops
-  and report its diagnostics, where they read it as an 835 before. It has no tables yet:
-  `result.tables` is empty, a table asked for by name raises `KeyError`, and the viewer shows no
+  and report its diagnostics, where they read it as an 835 before. It has no curated tables yet:
+  `result.tables` holds `edges` only, another table asked for by name raises `KeyError`, and the viewer shows no
   table. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
   `Spec.builtin` still names the 835.
 - A file of another transaction set or guide than the spec reads is refused when both of its marks

@@ -1,7 +1,8 @@
 # DuckDB extension
 
 The `oxedi` extension reads 835 files as DuckDB tables and writes tables back into an 835. It
-uses the same parser, writer and tables as the Python package.
+uses the same parser and writer as the Python package and returns the tables the spec declares;
+[Tables and columns](../reference/tables.md) lists the ones only one of the two has.
 
 - Every DuckDB client gets it: Python, R, Java, Node, Go, .NET, Rust and the CLI.
 - It is built on DuckDB's stable C API (v1) and loads on DuckDB 1.5.6 and later, DuckDB 2.0

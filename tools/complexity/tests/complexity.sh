@@ -398,6 +398,47 @@ expect 1 "DUPLICATE $tmp/attr_fn.rs:1-2, $tmp/attr_fn.rs:1-2" --duplicate-blocks
 duplicates "1,$tmp/attrs.rs,1,3" "1,$tmp/attrs.rs,1,3"
 expect 1 "DUPLICATE $tmp/attrs.rs:1-3, $tmp/attrs.rs:1-3" --duplicate-blocks "$tmp/duplicates.csv"
 
+# No duplicate holds an import statement: the lines each one spans, lists of names over several
+# lines included, are found in every language; a call, import(), import.meta, a key named import
+# and other code are not.
+# imported NAME PATH WANT: wants import_lines(PATH) to be the lines WANT.
+imported() {
+  local actual
+  actual=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import complexity
+print(" ".join(map(str, sorted(complexity.import_lines(sys.argv[2])))))' "$(dirname "$script")" "$2")
+  if [ "$actual" != "$3" ]; then echo "FAIL: $1: wanted import lines '$3', got '$actual'"; failed=1; fi
+}
+cat > "$tmp/imports.ts" <<'TS'
+import type { A, B } from './a.ts';
+import {
+  C,
+} from './c.ts';
+import './side.ts';
+export type { E, F } from './e.ts';
+export * as G from './g.ts';
+const glob = import.meta.glob('x', {
+  import: 'default',
+});
+const later = import('./later.ts');
+export { glob, later };
+TS
+imported TypeScript "$tmp/imports.ts" '1 2 3 4 5 6 7'
+printf 'from a import (\n    b,\n    c,\n)\nimport d, e\nx = important(1)\n' > "$tmp/imports.py"
+imported Python "$tmp/imports.py" '1 2 3 4 5'
+printf 'use a::{\n    b, c,\n};\npub(crate) use d;\nfn f() { let used = 1; }\n' > "$tmp/imports.rs"
+imported Rust "$tmp/imports.rs" '1 2 3 4'
+imported 'an unread file' "$tmp/missing.ts" ''
+# Every window of tokens that touches an import line gets a hash of its own; the others keep theirs.
+actual=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import complexity
+from types import SimpleNamespace as W
+nodes = [W(start_line=1, end_line=2, hash="h"), W(start_line=2, end_line=3, hash="h"),
+         W(start_line=4, end_line=5, hash="h")]
+complexity.unmatched_imports(nodes, {2})
+print(len({n.hash for n in nodes}), nodes[2].hash)' "$(dirname "$script")")
+if [ "$actual" != "3 h" ]; then
+  echo "FAIL: windows over an import line: wanted three hashes and the last kept, got '$actual'"; failed=1
+fi
+
 measurements 'a.rs,big,12,2' 'a.rs,fmt,9,1' 'a.rs,fmt,20,0' 'a.rs,small,8,3'
 duplicates '1,a.rs,10,13' '1,b.py,40,43'
 expect 1 'FAIL a.rs: small' --duplicate-blocks "$tmp/duplicates.csv"

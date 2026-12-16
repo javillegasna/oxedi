@@ -22,7 +22,8 @@ lizard's duplicate extension, at DUPLICATE_MIN_TOKENS tokens; --duplicate-blocks
 `block,path,first,last` rows instead (used by the tests), the rows of one block sharing its
 number. There is no baseline for duplicates: every block found fails. A block whose every copy
 is a Rust module's list of its files (each line a `mod` declaration, an attribute or blank) is
-not a duplicate. --update and --compare-with do not read either.
+not a duplicate, and no duplicate lizard finds holds an import statement (IMPORT_STATEMENTS),
+which every module writes for itself. --update and --compare-with do not read either.
 
 Each finding says how to resolve it:
   FAIL      a function is over a target and not in the baseline, or worse than its entry;
@@ -61,7 +62,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 CCN_TARGET = 7
 DUPLICATE_MIN_TOKENS = 70
@@ -69,6 +70,18 @@ DUPLICATE_MIN_TOKENS = 70
 # outer attribute (`#[cfg(test)]`), or blank.
 MOD_LIST_LINE = re.compile(r"\s*(#\[[^\]]*\]\s*)*((pub(\([^)]*\))?\s+)?mod\s+(r#)?\w+\s*;)?\s*")
 MOD_DECLARATION = re.compile(r"\s*(#\[[^\]]*\]\s*)*(pub(\([^)]*\))?\s+)?mod\s+(r#)?\w+\s*;\s*")
+# An import statement, by the suffix of its file: a Rust `use`, a Python `import` or `from x import`
+# (one line, or a parenthesised list), and a JavaScript or TypeScript `import` or re-export
+# `export ... from`, never `import(`, `import.meta` or a key named `import`. Each may span lines.
+JS_IMPORT = re.compile(
+    r"""^[ \t]*(import[ \t]*([\w$]+[ \t,]|[{*'"])"""
+    r"""|export[ \t]+(type[ \t]+)?(\*([ \t]+as[ \t]+[\w$]+)?|\{[^}]*\})[ \t]*from\b)[^;]*;""",
+    re.M)
+IMPORT_STATEMENTS = {
+    ".rs": re.compile(r"^[ \t]*(pub(\([^)]*\))?[ \t]+)?use\b[^;]*;", re.M),
+    ".py": re.compile(r"^[ \t]*(from[ \t]+\S+[ \t]+)?import[ \t]+(\([^)]*\)|[^\n]*)", re.M),
+    **dict.fromkeys((".js", ".mjs", ".cjs", ".ts"), JS_IMPORT),
+}
 NESTING_TARGET = 3
 FLAT_FIELD = "\tflat"
 
@@ -187,14 +200,50 @@ def find_duplicates(paths: list[str]) -> list[Block]:
 
     extensions = lizard.get_extensions(["duplicate"])
     # The extension joins the files in cross_file_process, so the pass is consumed fully.
-    for _ in lizard.analyze_files(paths, exts=extensions):
-        pass
+    for info in lizard.analyze_files(paths, exts=extensions):
+        unmatched_imports(info.hash_nodes, import_lines(info.filename))
     finder = next((e for e in extensions if isinstance(e, lizardduplicate.LizardExtension)), None)
     if finder is None:
         sys.exit("complexity: lizard's duplicate extension did not load; install the lizard "
                  "version pinned in tools/complexity/complexity.sh")
     return [tuple(Copy(s.file_name, s.start_line, s.end_line) for s in snippets)
             for snippets in finder.get_duplicates(min_duplicate_tokens=DUPLICATE_MIN_TOKENS)]
+
+
+def import_lines(path: str) -> set[int]:
+    """The 1-based lines an import statement of `path` spans; none for a file that has no import
+    syntax here or cannot be read, so its code stays checked."""
+    pattern = IMPORT_STATEMENTS.get(Path(path).suffix)
+    if pattern is None:
+        return set()
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return set()
+    lines: set[int] = set()
+    line, at = 1, 0
+    for match in pattern.finditer(text):
+        line += text.count("\n", at, match.start())
+        at = match.start()
+        lines.update(range(line, line + match.group().count("\n") + 1))
+    return lines
+
+
+class TokenWindow(Protocol):
+    """A window of tokens lizard's duplicate extension compares by its hash."""
+    start_line: int
+    end_line: int
+    hash: str
+
+
+def unmatched_imports(nodes: list[TokenWindow], lines: set[int]) -> None:
+    """Gives every window of tokens that touches one of `lines` a hash no other window has, so no
+    duplicate starts in, runs through or ends in an import statement. The windows keep their place
+    and lizard numbers the names as before, so the code around the imports is compared as it was:
+    blanking the imports instead would renumber the names and match unrelated code."""
+    for node in nodes:
+        if any(line in lines for line in range(node.start_line, node.end_line + 1)):
+            node.hash = f"\0import {id(node)}"
 
 
 def read_blocks(path: str) -> list[Block]:

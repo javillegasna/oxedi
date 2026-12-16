@@ -741,7 +741,9 @@ with a `DUPLICATE` line naming each copy's file and lines.
 
 A Rust module's list of its files is not code written twice: a block whose every line is a `mod`
 declaration, an attribute or blank is not reported, so a `tests/mod.rs` can list one topic per
-file of its module.
+file of its module. Nor is a module's imports, which each module writes for itself: no reported
+block holds an import statement (a Rust `use`, a Python `import` or `from … import`, a JavaScript
+or TypeScript `import` or `export … from`), however long its list of names.
 
 Remove a real duplicate at its cause: a helper or fixture each place calls, a table of cases or
 `pytest.mark.parametrize`, a shared base class. Rewording one copy until it no longer matches

@@ -120,6 +120,16 @@ function recorded(viewer: OxediViewer): { readonly loaded: LoadedDetail[]; reado
 }
 
 const viewer = (base = '/engine/') => html`<oxedi-viewer engine-base=${base}></oxedi-viewer>`;
+// A story of the viewer at the default engine base whose play reads the canvas's first viewer.
+const ofViewer = (play: (first: OxediViewer, canvas: HTMLElement) => Promise<void>): StoryObj => ({
+  render: () => viewer(),
+  play: async ({ canvasElement }) => play((await viewers(canvasElement))[0], canvasElement),
+});
+// A story whose viewers each open `memory`, as openInEach does; its play reads the first one.
+const opening = (memory: Memory, play: (first: OxediViewer) => Promise<void>, boot = READY): StoryObj => ({
+  render: () => viewer(),
+  play: async ({ canvasElement }) => play((await openInEach(canvasElement, memory, boot))[0]),
+});
 
 export const MissingEngineBase: StoryObj = {
   render: () => html`<oxedi-viewer></oxedi-viewer>`,
@@ -145,13 +155,9 @@ export const CrossOriginEngineBase: StoryObj = {
   },
 };
 
-export const Empty: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    await expect(shown(first)).toContain('Drop an X12 file anywhere An 835 or an 837 is read right here, in this page. It is never uploaded. Choose a file Try the sample Mask patient data');
-  },
-};
+export const Empty = ofViewer(async (first) => {
+  await expect(shown(first)).toContain('Drop an X12 file anywhere An 835 or an 837 is read right here, in this page. It is never uploaded. Choose a file Try the sample Mask patient data');
+});
 
 export const TooLarge: StoryObj = {
   render: () => viewer(),
@@ -162,47 +168,31 @@ export const TooLarge: StoryObj = {
   },
 };
 
-export const LargeFileStartsTheEngineOnlyWhenRead: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    const engine = new MemoryEngine();
-    first.makePorts = engine.make;
-    const large = new Blob([new Uint8Array(LARGE_FILE_BYTES + 1)]);
-    await first.open(large, 'a.835');
-    await first.cancel();
-    await expect([engine.files.length, engine.states]).toEqual([0, []]);
-    await first.open(large, 'a.835');
-    await first.confirm();
-    await showing(first, 'Segments 62');
-    await expect([engine.files.length, engine.states.slice(0, 3)]).toEqual([1, ['idle', 'starting', 'ready']]);
-  },
-};
+export const LargeFileStartsTheEngineOnlyWhenRead = ofViewer(async (first) => {
+  const engine = new MemoryEngine();
+  first.makePorts = engine.make;
+  const large = new Blob([new Uint8Array(LARGE_FILE_BYTES + 1)]);
+  await first.open(large, 'a.835');
+  await first.cancel();
+  await expect([engine.files.length, engine.states]).toEqual([0, []]);
+  await first.open(large, 'a.835');
+  await first.confirm();
+  await showing(first, 'Segments 62');
+  await expect([engine.files.length, engine.states.slice(0, 3)]).toEqual([1, ['idle', 'starting', 'ready']]);
+});
 
-export const Starting: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'slow', new Promise(() => {}));
-    await showing(first, 'Starting the engine to read balanced_5010_sample.txt…');
-  },
-};
+export const Starting = opening('slow', async (first) => {
+  await showing(first, 'Starting the engine to read balanced_5010_sample.txt…');
+}, new Promise(() => {}));
 
-export const Loading: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'slow');
-    await showing(first, 'Reading balanced_5010_sample.txt…');
-  },
-};
+export const Loading = opening('slow', async (first) => {
+  await showing(first, 'Reading balanced_5010_sample.txt…');
+});
 
-export const Failed: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'not X12');
-    await showing(first, `The file was not read Invalid Input Error: read_835: "fixed-1.x12"${NOT_X12}`);
-    await expect(shown(first)).toContain('Choose a file');
-  },
-};
+export const Failed = opening('not X12', async (first) => {
+  await showing(first, `The file was not read Invalid Input Error: read_835: "fixed-1.x12"${NOT_X12}`);
+  await expect(shown(first)).toContain('Choose a file');
+});
 
 export const Loaded: StoryObj = {
   render: () => viewer(),
@@ -222,71 +212,55 @@ export const Loaded: StoryObj = {
   },
 };
 
-export const DiagnosticsRefusedForAnotherTransactionSet: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'an 837P');
-    await showing(first, 'Transaction set 837 Version 5010 Segments 46 Bytes 1174');
-    await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_835: "fixed-1.x12"${NOT_THIS_SET}`);
-  },
-};
+export const DiagnosticsRefusedForAnotherTransactionSet = opening('an 837P', async (first) => {
+  await showing(first, 'Transaction set 837 Version 5010 Segments 46 Bytes 1174');
+  await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_835: "fixed-1.x12"${NOT_THIS_SET}`);
+});
 
 // The switch unmasks and the facts are read again; Close returns to the intake.
-export const MaskAndClose: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    const seen = recorded(first);
-    first.makePorts = new MemoryEngine().make;
-    await first.open(AN_835.file, AN_835.name);
-    await userEvent.click(first.shadowRoot?.querySelector('ox-switch') ?? first);
-    await waitFor(() => expect(first.getAttribute('mask')).toBe('shown'));
-    await showing(first, '0 diagnostics unmasked no segment selected');
-    await expect(seen.loaded).toHaveLength(2);
-    await userEvent.click(first.shadowRoot?.querySelector('ox-button') ?? first);
-    await showing(first, 'Choose a file Try the sample');
-  },
-};
+export const MaskAndClose = ofViewer(async (first) => {
+  const seen = recorded(first);
+  first.makePorts = new MemoryEngine().make;
+  await first.open(AN_835.file, AN_835.name);
+  await userEvent.click(first.shadowRoot?.querySelector('ox-switch') ?? first);
+  await waitFor(() => expect(first.getAttribute('mask')).toBe('shown'));
+  await showing(first, '0 diagnostics unmasked no segment selected');
+  await expect(seen.loaded).toHaveLength(2);
+  await userEvent.click(first.shadowRoot?.querySelector('ox-button') ?? first);
+  await showing(first, 'Choose a file Try the sample');
+});
 
 // A view whose read failed says so with a button that closes the file, back to the intake; the event stays inside the viewer.
-export const ClosedAfterAFailedRead: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'broken');
-    const leaked: Event[] = [];
-    const leak = (event: Event): number => leaked.push(event);
-    document.addEventListener('oxedi-close-file', leak);
-    try {
-      const loops = () => first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot;
-      await waitFor(() => expect(loops()?.querySelector('.read-failed')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('The loops of the file were not read: Catalog Error: Table with name oxedi_edges does not exist! Close the file'));
-      await userEvent.click(loops()?.querySelector('.read-failed ox-button') ?? first);
-      await showing(first, 'Choose a file Try the sample');
-      await expect(leaked).toEqual([]);
-    } finally {
-      document.removeEventListener('oxedi-close-file', leak);
-    }
-  },
-};
+export const ClosedAfterAFailedRead = opening('broken', async (first) => {
+  const leaked: Event[] = [];
+  const leak = (event: Event): number => leaked.push(event);
+  document.addEventListener('oxedi-close-file', leak);
+  try {
+    const loops = () => first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot;
+    await waitFor(() => expect(loops()?.querySelector('.read-failed')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('The loops of the file were not read: Catalog Error: Table with name oxedi_edges does not exist! Close the file'));
+    await userEvent.click(loops()?.querySelector('.read-failed ox-button') ?? first);
+    await showing(first, 'Choose a file Try the sample');
+    await expect(leaked).toEqual([]);
+  } finally {
+    document.removeEventListener('oxedi-close-file', leak);
+  }
+});
 
 const tabsOf = (viewer: OxediViewer) => [...(viewer.shadowRoot?.querySelectorAll('ox-tab') ?? [])];
 const selectedTab = (viewer: OxediViewer) => tabsOf(viewer).find((tab) => tab.getAttribute('aria-selected') === 'true')?.textContent?.trim();
 
 // A tab changes by mouse and by keyboard; its panel says the view is not built yet.
-export const TabsByMouseAndKeyboard: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    first.makePorts = new MemoryEngine().make;
-    await first.open(AN_835.file, AN_835.name);
-    await showing(first, 'Segments 62');
-    await userEvent.click(tabsOf(first)[1] ?? first);
-    await waitFor(() => expect(selectedTab(first)).toBe('Diagnostics'));
-    await userEvent.keyboard('{ArrowRight}');
-    await waitFor(() => expect(selectedTab(first)).toBe('Text'));
-    const panel = [...(first.shadowRoot?.querySelectorAll('ox-tab-panel') ?? [])].find((each) => each.getAttribute('name') === 'sql');
-    await expect([panel?.hidden, panel?.querySelector('oxedi-sql-view') instanceof HTMLElement]).toEqual([true, true]);
-  },
-};
+export const TabsByMouseAndKeyboard = ofViewer(async (first) => {
+  first.makePorts = new MemoryEngine().make;
+  await first.open(AN_835.file, AN_835.name);
+  await showing(first, 'Segments 62');
+  await userEvent.click(tabsOf(first)[1] ?? first);
+  await waitFor(() => expect(selectedTab(first)).toBe('Diagnostics'));
+  await userEvent.keyboard('{ArrowRight}');
+  await waitFor(() => expect(selectedTab(first)).toBe('Text'));
+  const panel = [...(first.shadowRoot?.querySelectorAll('ox-tab-panel') ?? [])].find((each) => each.getAttribute('name') === 'sql');
+  await expect([panel?.hidden, panel?.querySelector('oxedi-sql-view') instanceof HTMLElement]).toEqual([true, true]);
+});
 
 // Opens `memory` in each panel's viewer, shown or masked, and goes to the Text tab.
 async function textOf(canvas: HTMLElement, memory: Memory, mask: MaskKind): Promise<OxediViewer> {
@@ -319,59 +293,47 @@ export const TextOfASmallFile: StoryObj = {
 
 // The overview brackets the segments the active view shows: the Text view's lines, following its
 // scroll; the tree's rows; nothing for the Diagnostics view.
-export const OverviewBracketsTheShownView: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'thirty thousand');
-    const bar = () => first.shadowRoot?.querySelector('oxedi-file-overview')?.shadowRoot?.querySelector('ox-overview-bar');
-    await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 0 }));
-    await userEvent.click(tabsOf(first)[2] ?? first);
-    await waitFor(() => expect(selectedTab(first)).toBe('Text'));
-    const viewport = textList(first)?.shadowRoot?.querySelector('[part="viewport"]');
-    await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 0 }));
-    if (!(viewport instanceof HTMLElement)) throw new Error('no text viewport');
-    viewport.scrollTop = 21 * 15_000;
-    viewport.dispatchEvent(new Event('scroll'));
-    await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 15_000 }));
-    await userEvent.click(tabsOf(first)[1] ?? first);
-    await waitFor(() => expect(bar()?.bracket).toEqual({ kind: 'none' }));
-  },
-};
+export const OverviewBracketsTheShownView = opening('thirty thousand', async (first) => {
+  const bar = () => first.shadowRoot?.querySelector('oxedi-file-overview')?.shadowRoot?.querySelector('ox-overview-bar');
+  await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 0 }));
+  await userEvent.click(tabsOf(first)[2] ?? first);
+  await waitFor(() => expect(selectedTab(first)).toBe('Text'));
+  const viewport = textList(first)?.shadowRoot?.querySelector('[part="viewport"]');
+  await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 0 }));
+  if (!(viewport instanceof HTMLElement)) throw new Error('no text viewport');
+  viewport.scrollTop = 21 * 15_000;
+  viewport.dispatchEvent(new Event('scroll'));
+  await waitFor(() => expect(bar()?.bracket).toMatchObject({ kind: 'range', first: 15_000 }));
+  await userEvent.click(tabsOf(first)[1] ?? first);
+  await waitFor(() => expect(bar()?.bracket).toEqual({ kind: 'none' }));
+});
 
 // Show in Loops on a diagnostic's card opens the Loops view at its segment, whose row takes the focus.
-export const ShowADiagnosticInLoops: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'diagnosed');
-    await userEvent.click(tabsOf(first)[1] ?? first);
-    const diagnostics = () => first.shadowRoot?.querySelector('oxedi-diagnostics-view')?.shadowRoot;
-    await waitFor(() => expect(diagnostics()?.querySelectorAll('ox-alert').length).toBe(3));
-    await userEvent.click(diagnostics()?.querySelectorAll('ox-alert')[1]?.querySelector('ox-button') ?? first);
-    await waitFor(() => expect(selectedTab(first)).toBe('Loops'));
-    const focused = () => first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot?.activeElement;
-    await waitFor(() => expect(focused()?.getAttribute('aria-selected')).toBe('true'));
-    await expect(focused()?.textContent).toContain('41');
-    await showing(first, 'segment 41, element 2');
-  },
-};
+export const ShowADiagnosticInLoops = opening('diagnosed', async (first) => {
+  await userEvent.click(tabsOf(first)[1] ?? first);
+  const diagnostics = () => first.shadowRoot?.querySelector('oxedi-diagnostics-view')?.shadowRoot;
+  await waitFor(() => expect(diagnostics()?.querySelectorAll('ox-alert').length).toBe(3));
+  await userEvent.click(diagnostics()?.querySelectorAll('ox-alert')[1]?.querySelector('ox-button') ?? first);
+  await waitFor(() => expect(selectedTab(first)).toBe('Loops'));
+  const focused = () => first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot?.activeElement;
+  await waitFor(() => expect(focused()?.getAttribute('aria-selected')).toBe('true'));
+  await expect(focused()?.textContent).toContain('41');
+  await showing(first, 'segment 41, element 2');
+});
 
 // Show in Text in a segment's detail opens the Text view at that line, which takes the focus.
-export const ShowASegmentInText: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await openInEach(canvasElement, 'an 835');
-    const loops = () => first.shadowRoot?.querySelector('oxedi-loops-view');
-    await waitFor(() => expect(loops()?.shadowRoot?.querySelector('[part="tree"] [role="treeitem"]')).toBeTruthy());
-    first.shadowRoot?.querySelector('[part="frame"]')?.dispatchEvent(new CustomEvent('oxedi-select', { detail: { selection: { kind: 'segment', segment: 17 } }, bubbles: true }));
-    const detail = () => loops()?.shadowRoot?.querySelector('oxedi-segment-detail')?.shadowRoot;
-    await waitFor(() => expect(detail()?.querySelector('h3 ox-button')?.getAttribute('label')).toBe('Show in Text, segment 17'));
-    await userEvent.click(detail()?.querySelector('h3 ox-button') ?? first);
-    await waitFor(() => expect(selectedTab(first)).toBe('Text'));
-    const focused = () => first.shadowRoot?.querySelector('oxedi-text-view')?.shadowRoot?.activeElement?.getAttribute('data-index');
-    await waitFor(() => expect(focused()).toBe('17'));
-    await expect(textList(first)?.querySelector(':scope > [aria-selected="true"]')?.getAttribute('data-index')).toBe('17');
-  },
-};
+export const ShowASegmentInText = opening('an 835', async (first) => {
+  const loops = () => first.shadowRoot?.querySelector('oxedi-loops-view');
+  await waitFor(() => expect(loops()?.shadowRoot?.querySelector('[part="tree"] [role="treeitem"]')).toBeTruthy());
+  first.shadowRoot?.querySelector('[part="frame"]')?.dispatchEvent(new CustomEvent('oxedi-select', { detail: { selection: { kind: 'segment', segment: 17 } }, bubbles: true }));
+  const detail = () => loops()?.shadowRoot?.querySelector('oxedi-segment-detail')?.shadowRoot;
+  await waitFor(() => expect(detail()?.querySelector('h3 ox-button')?.getAttribute('label')).toBe('Show in Text, segment 17'));
+  await userEvent.click(detail()?.querySelector('h3 ox-button') ?? first);
+  await waitFor(() => expect(selectedTab(first)).toBe('Text'));
+  const focused = () => first.shadowRoot?.querySelector('oxedi-text-view')?.shadowRoot?.activeElement?.getAttribute('data-index');
+  await waitFor(() => expect(focused()).toBe('17'));
+  await expect(textList(first)?.querySelector(':scope > [aria-selected="true"]')?.getAttribute('data-index')).toBe('17');
+});
 
 // At a height the page gives the element, the list still draws only the lines near its viewport.
 export const TextAtAPageGivenHeight: StoryObj = {
@@ -398,94 +360,74 @@ export const TextMaskFlipped: StoryObj = {
 };
 
 // A second file opened with the Text tab open shows its own lines.
-export const TextFileReplaced: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    // One engine whose answers follow the file opened last, as the real engine's follow each file.
-    let opened: Memory = 'an 835';
-    const engine = new MemoryEngine();
-    first.makePorts = (urls, failed) => ({ ...engine.make(urls, failed), tables: new FixedTables(() => CANNED[opened].built) });
-    first.mask = 'shown';
-    await first.open(AN_835.file, AN_835.name);
-    await userEvent.click(tabsOf(first)[2] ?? first);
-    await waitFor(() => expect(lineText(textRows(first)[0])).toMatch(/^0 ISA\*00\*/));
-    opened = 'thirty thousand';
-    await first.open(CANNED[opened].file, CANNED[opened].name);
-    await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ROW*0~'));
-  },
-};
+export const TextFileReplaced = ofViewer(async (first) => {
+  // One engine whose answers follow the file opened last, as the real engine's follow each file.
+  let opened: Memory = 'an 835';
+  const engine = new MemoryEngine();
+  first.makePorts = (urls, failed) => ({ ...engine.make(urls, failed), tables: new FixedTables(() => CANNED[opened].built) });
+  first.mask = 'shown';
+  await first.open(AN_835.file, AN_835.name);
+  await userEvent.click(tabsOf(first)[2] ?? first);
+  await waitFor(() => expect(lineText(textRows(first)[0])).toMatch(/^0 ISA\*00\*/));
+  opened = 'thirty thousand';
+  await first.open(CANNED[opened].file, CANNED[opened].name);
+  await waitFor(() => expect(lineText(textRows(first)[0])).toBe('0 ROW*0~'));
+});
 
 // A file dragged over the element shows the veil; dropping it opens the file.
-export const DropOpens: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    first.makePorts = new MemoryEngine().make;
-    const data = new DataTransfer();
-    data.items.add(new File([AN_835.file], AN_835.name));
-    first.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true, cancelable: true }));
-    await showing(first, 'Release to read it here');
-    const veil = first.shadowRoot?.querySelector('[part="drop-veil"]') ?? first;
-    veil.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
-    await showing(first, 'balanced_5010_sample.txt 1.6 KB');
-    await expect(first.shadowRoot?.querySelector('[part="drop-veil"]')).toBeNull();
-  },
-};
+export const DropOpens = ofViewer(async (first) => {
+  first.makePorts = new MemoryEngine().make;
+  const data = new DataTransfer();
+  data.items.add(new File([AN_835.file], AN_835.name));
+  first.dispatchEvent(new DragEvent('dragenter', { dataTransfer: data, bubbles: true, cancelable: true }));
+  await showing(first, 'Release to read it here');
+  const veil = first.shadowRoot?.querySelector('[part="drop-veil"]') ?? first;
+  veil.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  await showing(first, 'balanced_5010_sample.txt 1.6 KB');
+  await expect(first.shadowRoot?.querySelector('[part="drop-veil"]')).toBeNull();
+});
 
 // The sample opens through open(), as any file does.
-export const SampleOpens: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    const seen = recorded(first);
-    first.makePorts = new MemoryEngine().make;
-    await userEvent.click([...(first.shadowRoot?.querySelectorAll('ox-button') ?? [])][1] ?? first);
-    await showing(first, 'balanced_5010_sample.txt 1.6 KB');
-    await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([['balanced_5010_sample.txt', 1597]]);
-  },
-};
+export const SampleOpens = ofViewer(async (first) => {
+  const seen = recorded(first);
+  first.makePorts = new MemoryEngine().make;
+  await userEvent.click([...(first.shadowRoot?.querySelectorAll('ox-button') ?? [])][1] ?? first);
+  await showing(first, 'balanced_5010_sample.txt 1.6 KB');
+  await expect(seen.loaded.map(({ name, size }) => [name, size])).toEqual([['balanced_5010_sample.txt', 1597]]);
+});
 
-export const MovedThenRemoved: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    const engine = new MemoryEngine();
-    first.makePorts = engine.make;
-    await first.open(AN_835.file, AN_835.name);
-    const parent = first.parentElement ?? canvasElement;
-    canvasElement.append(first);
-    await showing(first, 'Segments 62');
-    first.remove();
-    await waitFor(() => expect(engine.states.at(-1)).toBe('stopped'));
-    await expect(engine.files.map((files) => files.held())).toEqual([[]]);
-    parent.append(first);
-    await showing(first, 'Choose a file');
-  },
-};
+export const MovedThenRemoved = ofViewer(async (first, canvas) => {
+  const engine = new MemoryEngine();
+  first.makePorts = engine.make;
+  await first.open(AN_835.file, AN_835.name);
+  const parent = first.parentElement ?? canvas;
+  canvas.append(first);
+  await showing(first, 'Segments 62');
+  first.remove();
+  await waitFor(() => expect(engine.states.at(-1)).toBe('stopped'));
+  await expect(engine.files.map((files) => files.held())).toEqual([[]]);
+  parent.append(first);
+  await showing(first, 'Choose a file');
+});
 
-export const AFailedStopIsReportedAndTheNextOpenLoads: StoryObj = {
-  render: () => viewer(),
-  play: async ({ canvasElement }) => {
-    const [first] = await viewers(canvasElement);
-    const engine = new MemoryEngine();
-    let failures = 1;
-    first.makePorts = (urls, releaseFailed) => {
-      const ports = engine.make(urls, releaseFailed);
-      const { lifecycle } = ports;
-      const stop = (): Promise<void> => (failures-- > 0 ? Promise.reject(new Error('the worker did not stop')) : lifecycle.stop());
-      return { ...ports, lifecycle: { subscribe: (listener) => lifecycle.subscribe(listener), start: () => lifecycle.start(), stop } };
-    };
-    await first.open(AN_835.file, AN_835.name);
-    const { errors } = recorded(first);
-    first.setAttribute('engine-base', '/engine/other/');
-    await waitFor(() => expect(errors).toEqual([{ where: 'engine', message: 'the worker did not stop' }]));
-    await showing(first, 'Choose a file');
-    await first.open(AN_835.file, AN_835.name);
-    await showing(first, 'Segments 62');
-    await expect(engine.files).toHaveLength(2);
-  },
-};
+export const AFailedStopIsReportedAndTheNextOpenLoads = ofViewer(async (first) => {
+  const engine = new MemoryEngine();
+  let failures = 1;
+  first.makePorts = (urls, releaseFailed) => {
+    const ports = engine.make(urls, releaseFailed);
+    const { lifecycle } = ports;
+    const stop = (): Promise<void> => (failures-- > 0 ? Promise.reject(new Error('the worker did not stop')) : lifecycle.stop());
+    return { ...ports, lifecycle: { subscribe: (listener) => lifecycle.subscribe(listener), start: () => lifecycle.start(), stop } };
+  };
+  await first.open(AN_835.file, AN_835.name);
+  const { errors } = recorded(first);
+  first.setAttribute('engine-base', '/engine/other/');
+  await waitFor(() => expect(errors).toEqual([{ where: 'engine', message: 'the worker did not stop' }]));
+  await showing(first, 'Choose a file');
+  await first.open(AN_835.file, AN_835.name);
+  await showing(first, 'Segments 62');
+  await expect(engine.files).toHaveLength(2);
+});
 
 // Tokens adopted into a shadow root, as the element does: `:host` must not set a colour scheme.
 async function surfaceIn(container: HTMLElement, hostTheme?: string): Promise<string> {

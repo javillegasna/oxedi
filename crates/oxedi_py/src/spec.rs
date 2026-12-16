@@ -179,11 +179,10 @@ impl PyVersion {
     }
 }
 
-/// A version argument: a `Version`, its text, or anything else (kept as its
-/// repr and type name, so the call that received it can refuse it).
+/// A version argument: a `Version`, or anything else (kept as its repr and
+/// type name, so the call that received it can refuse it).
 pub enum VersionArg {
     Version(Version),
-    Text(String),
     Other { shown: String, kind: String },
 }
 
@@ -193,19 +192,17 @@ impl VersionArg {
 
     /// The built-in of the default transaction set the argument names, for the `call` that
     /// received it (e.g. `Spec.builtin`): `TypeError` for an argument that is
-    /// neither a `Version` nor text, `ValueError` for a version no built-in
-    /// covers.
+    /// not a `Version`, `ValueError` for a version no built-in covers.
     fn resolve(&self, call: &str) -> PyResult<&'static Builtin> {
-        let found = match self {
-            VersionArg::Version(version) => Ok(Identity::at(*version)),
-            VersionArg::Text(text) => Identity::at_text(text),
+        let version = match self {
+            VersionArg::Version(version) => *version,
             VersionArg::Other { shown, kind } => {
                 return Err(PyTypeError::new_err(format!(
-                    "{call}(version={shown}): version must be an oxedi.Version or its text, not {kind}"
+                    "{call}(version={shown}): version must be an oxedi.Version, not {kind}"
                 )));
             }
         };
-        found.and_then(api::builtin).map_err(|error| {
+        api::builtin(Identity::at(version)).map_err(|error| {
             PyValueError::new_err(format!("{call}(version={:?}): {error}", error.version))
         })
     }
@@ -217,9 +214,6 @@ impl<'a, 'py> FromPyObject<'a, 'py> for VersionArg {
     fn extract(object: Borrowed<'a, 'py, PyAny>) -> PyResult<VersionArg> {
         if let Ok(version) = object.extract::<PyVersion>() {
             return Ok(VersionArg::Version(version.0));
-        }
-        if let Ok(text) = object.extract::<String>() {
-            return Ok(VersionArg::Text(text));
         }
         let shown = object.repr().map_or_else(
             |_| "an object whose repr failed".to_owned(),
@@ -243,7 +237,6 @@ impl<'py> IntoPyObject<'py> for VersionArg {
             VersionArg::Version(version) => {
                 Ok(PyVersion::from(version).into_pyobject(py)?.into_any())
             }
-            VersionArg::Text(text) => Ok(PyString::new(py, &text).into_any()),
             // This conversion only renders the default, a `Version`; this arm is never reached.
             VersionArg::Other { shown, .. } => Ok(PyString::new(py, &shown).into_any()),
         }
@@ -285,7 +278,8 @@ impl PySpec {
     }
 
     /// The built-in spec of `version`; it defaults to `Spec.DEFAULT_VERSION`.
-    /// Raises `ValueError` for a version no built-in covers.
+    /// Raises `TypeError` for a `version` that is not a `Version`, its text
+    /// included, and `ValueError` for a version no built-in covers.
     #[staticmethod]
     #[pyo3(signature = (version = VersionArg::DEFAULT))]
     fn builtin(version: VersionArg) -> PyResult<PySpec> {

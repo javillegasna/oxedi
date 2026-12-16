@@ -193,7 +193,7 @@ def test_the_edi_835_parser_patch_loads_with_its_tables():
 
 
 def test_the_builtins_by_version():
-    five, four = Spec.builtin(version="5010"), Spec.builtin(version="4010")
+    five, four = Spec.builtin(version=Version.V5010), Spec.builtin(version=Version.V4010)
     assert five.to_json() == Spec.builtin().to_json()
     assert json.loads(four.to_json())["version"] == {"segment": "GS", "element": 8}
     four_codes = json.loads(four.to_json())["segments"]["GS"]["elements"]["8"]["codes"]
@@ -222,13 +222,14 @@ def test_every_listed_version_is_a_member_of_the_class():
         assert getattr(Version, repr(version).split(".")[1]) == version
 
 
-def test_builtin_takes_a_version_or_its_text():
-    assert Spec.builtin(Version.V4010).to_json() == Spec.builtin("4010").to_json()
+@pytest.mark.parametrize("given, shown, kind", [(4010, "4010", "int"), ("4010", "'4010'", "str")])
+def test_builtin_takes_only_a_version(given, shown, kind):
     assert Spec.builtin(Version.V5010).to_json() == Spec.builtin().to_json()
+    assert Spec.builtin(Version.V4010).to_json() != Spec.builtin().to_json()
     with pytest.raises(TypeError) as info:
-        Spec.builtin(4010)  # type: ignore[arg-type]
+        Spec.builtin(given)
     assert str(info.value) == (
-        "Spec.builtin(version=4010): version must be an oxedi.Version or its text, not int"
+        f"Spec.builtin(version={shown}): version must be an oxedi.Version, not {kind}"
     )
 
 
@@ -240,8 +241,8 @@ def test_a_version_whose_repr_fails_is_still_named_by_its_type():
     with pytest.raises(TypeError) as info:
         Spec.builtin(Broken())  # type: ignore[arg-type]
     assert str(info.value) == (
-        "Spec.builtin(version=an object whose repr failed): version must be an oxedi.Version "
-        "or its text, not test_a_version_whose_repr_fails_is_still_named_by_its_type.<locals>.Broken"
+        "Spec.builtin(version=an object whose repr failed): version must be an oxedi.Version, "
+        "not test_a_version_whose_repr_fails_is_still_named_by_its_type.<locals>.Broken"
     )
 
 
@@ -253,26 +254,13 @@ def test_builtin_runtime_parameters_are_pinned():
     assert Spec.builtin().to_json() == Spec.builtin(Spec.DEFAULT_VERSION).to_json()
 
 
-def test_builtin_without_a_version_is_the_default():
-    assert Spec.builtin().to_json() == Spec.builtin("5010").to_json()
-
-
-def test_an_unknown_builtin_version_names_the_versions_there_are():
-    with pytest.raises(ValueError) as info:
-        Spec.builtin(version="6020")
-    assert str(info.value) == (
-        'Spec.builtin(version="6020"): unknown version "6020"; '
-        'version must be one of "5010", "4010"'
-    )
-
-
 def lines(diagnostics):
     return [str(d) for d in diagnostics]
 
 
 @pytest.mark.parametrize(
     "name, version",
-    [("edi835_test_davisvision.RMT", "4010"), (LARGEST, "5010")],
+    [("edi835_test_davisvision.RMT", Version.V4010), (LARGEST, Version.V5010)],
 )
 def test_without_a_spec_the_file_gets_the_builtin_of_its_version(name, version, tmp_path):
     data = read(name)

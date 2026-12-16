@@ -33,7 +33,7 @@ def test_the_schema_is_the_schema_of_the_parsed_tables(name):
             )
 
 
-@pytest.mark.parametrize("version", ["5010", "4010"])
+@pytest.mark.parametrize("version", oxedi.Version.all(), ids=str)
 def test_reference_columns_name_the_table_they_point_at(version):
     schemas = Spec.builtin(version).schema()
     parents = {

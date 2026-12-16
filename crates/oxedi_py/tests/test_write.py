@@ -267,13 +267,13 @@ def test_the_spec_that_parsed_the_tables_writes_them():
     assert b"*00401*" in data
     assert b"~GS*HP*SENDER*RECEIVER*20240101*1230*1*X*004010X091A1~" in data
     frames = {name: result.tables[name].to_polars() for name in result.tables.keys()}
-    assert oxedi.write(frames, envelope(), spec=oxedi.Spec.builtin("4010")) == data
+    assert oxedi.write(frames, envelope(), spec=oxedi.Spec.builtin(oxedi.Version.V4010)) == data
 
 
 def test_the_result_and_its_tables_expose_the_spec_that_parsed_them():
     result = parse_named("edi835_test_davisvision.RMT")
     assert result.spec.to_json() == result.tables.spec.to_json()
-    assert result.spec.to_json() == oxedi.Spec.builtin("4010").to_json()
+    assert result.spec.to_json() == oxedi.Spec.builtin(oxedi.Version.V4010).to_json()
     frames = {name: result.tables[name].to_polars() for name in result.tables.keys()}
     assert oxedi.write(frames, envelope(), spec=result.spec) == oxedi.write(
         result.tables, envelope()
@@ -281,7 +281,7 @@ def test_the_result_and_its_tables_expose_the_spec_that_parsed_them():
 
 
 def test_a_given_spec_is_the_one_the_result_exposes():
-    given = oxedi.Spec.builtin("4010").patch({"name": "mine"})
+    given = oxedi.Spec.builtin(oxedi.Version.V4010).patch({"name": "mine"})
     result = oxedi.parse(read("emedny_sample.txt"), spec=given)
     assert result.spec.to_json() == given.to_json()
 

@@ -166,6 +166,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - A table whose anchor loops sit under different tables (a loop under several parents with tables on
   every level) now loads instead of being refused: it has a reference column for every table above
   any of its anchors, empty on the rows that do not sit under that table.
+- **Breaking:** `Spec.builtin` takes an `oxedi.Version` only, as its signature says: a version
+  given as text, such as `Spec.builtin("4010")`, raises `TypeError`
+  (`Spec.builtin(version='4010'): version must be an oxedi.Version, not str`). Pass
+  `oxedi.Version.V4010`.
 
 ### Removed
 - The earlier browser viewer, the page served at `/viewer/` beside the documentation, is gone, and

@@ -829,7 +829,8 @@ class Spec:
     def builtin(version: Version = Version.V5010) -> Spec:
         r"""
         The built-in spec of `version`; it defaults to `Spec.DEFAULT_VERSION`.
-        Raises `ValueError` for a version no built-in covers.
+        Raises `TypeError` for a `version` that is not a `Version`, its text
+        included, and `ValueError` for a version no built-in covers.
         """
     @staticmethod
     def from_json(json: builtins.str) -> Spec:

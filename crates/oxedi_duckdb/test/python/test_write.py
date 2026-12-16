@@ -22,7 +22,8 @@ import pytest
 
 from test_oracle import FILES, UNPARSABLE, con, file_id  # noqa: F401  (con is a fixture)
 
-VERSIONS = ["5010", "4010"]
+# Each version's text is the value of the SQL `version` option.
+VERSIONS = oxedi.Version.all()
 PARSABLE = [path for path in FILES if file_id(path) not in UNPARSABLE]
 # Only the samples and the fixtures: the extension's own data is not 835.
 INPUTS = [path for path in PARSABLE if path.parent.name in ("samples", "fixtures")]
@@ -42,7 +43,7 @@ ACCEPTED = 10
 REFUSED = 26
 
 # The (file, version) pairs by outcome, filled in the first time they are needed.
-_outcomes: dict[str, list[tuple[pathlib.Path, str]]] = {}
+_outcomes: dict[str, list[tuple[pathlib.Path, oxedi.Version]]] = {}
 
 
 def envelope(extra: dict[str, Any]) -> Any:
@@ -55,12 +56,12 @@ def envelope(extra: dict[str, Any]) -> Any:
     )
 
 
-def python_write(path: pathlib.Path, version: str, extra: dict[str, Any]) -> bytes:
+def python_write(path: pathlib.Path, version: oxedi.Version, extra: dict[str, Any]) -> bytes:
     result = oxedi.parse_file(str(path), spec=oxedi.Spec.builtin(version))
     return oxedi.write(result.tables, envelope(extra))
 
 
-def copy_statement(path: pathlib.Path, version: str, options: str, target: pathlib.Path) -> str:
+def copy_statement(path: pathlib.Path, version: oxedi.Version, options: str, target: pathlib.Path) -> str:
     tables = oxedi.parse_file(str(path), spec=oxedi.Spec.builtin(version)).tables
     # A table with a `row` column lists its rows by it; the edges table has
     # none and lists its rows by child loop and ordinal, since an unordered
@@ -82,7 +83,7 @@ def copy_statement(path: pathlib.Path, version: str, options: str, target: pathl
     )
 
 
-def outcomes() -> dict[str, list[tuple[pathlib.Path, str]]]:
+def outcomes() -> dict[str, list[tuple[pathlib.Path, oxedi.Version]]]:
     if not _outcomes:
         _outcomes["accepted"], _outcomes["refused"] = [], []
         for path in INPUTS:
@@ -95,7 +96,7 @@ def outcomes() -> dict[str, list[tuple[pathlib.Path, str]]]:
     return _outcomes
 
 
-def pair_id(pair: tuple[pathlib.Path, str]) -> str:
+def pair_id(pair: tuple[pathlib.Path, oxedi.Version]) -> str:
     return f"{file_id(pair[0])}@{pair[1]}"
 
 
@@ -109,7 +110,7 @@ def test_the_counts_are_pinned() -> None:
 @pytest.mark.parametrize("name", list(ENVELOPES))
 @pytest.mark.parametrize("pair", [(p, v) for p in INPUTS for v in VERSIONS], ids=pair_id)
 def test_copy_equals_oxedi_write(
-    con: duckdb.DuckDBPyConnection, pair: tuple[pathlib.Path, str], name: str, tmp_path: pathlib.Path
+    con: duckdb.DuckDBPyConnection, pair: tuple[pathlib.Path, oxedi.Version], name: str, tmp_path: pathlib.Path
 ) -> None:
     path, version = pair
     extra, options = ENVELOPES[name]

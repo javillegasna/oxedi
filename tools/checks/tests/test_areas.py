@@ -50,8 +50,8 @@ class ChangedAreasTest(unittest.TestCase):
             # The UI package's bundle embeds a fixture.
             "crates/oxedi_core/tests/fixtures/new.txt": ["rust", "python", "duckdb", "docs", "viewer"],
             "docs/index.md": ["docs"],
-            # The docs deploy publishes the UI package's bundle.
-            "ui/src/oxedi-viewer.ts": ["docs", "viewer"],
+            # The docs deploy publishes the UI package's bundle; the complexity ratchet measures it.
+            "ui/src/oxedi-viewer.ts": ["docs", "viewer", "workflows"],
             # CI's Bun comes from it in the DuckDB, Docs and Viewer jobs.
             "ui/.bun-version": ["duckdb", "docs", "viewer"],
             ".github/workflows/_python.yml": ["rust", "python", "workflows"],

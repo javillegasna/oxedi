@@ -123,7 +123,7 @@ AREAS: tuple[Area, ...] = (
          # lint.sh runs zizmor over it.
          ".github/dependabot.yml",
          # The complexity ratchet measures these; its duplicate check reads every source file.
-         "**/*.rs", "**/*.py", "**/*.js", "**/*.mjs", "**/*.cjs"),
+         "**/*.rs", "**/*.py", "**/*.js", "**/*.mjs", "**/*.cjs", "**/*.ts"),
         (Command(".github/scripts/lint.sh", Where.HOST), Command("make complexity", Where.HOST)),
         (),
     ),

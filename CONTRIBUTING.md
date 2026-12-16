@@ -697,9 +697,11 @@ shrink. Two checks hold that line:
 - Clippy (`make clippy`) caps cognitive complexity, nesting, function length and argument count
   at today's largest values, set in `clippy.toml`. Lower a ceiling when a refactor brings the
   largest function down. A Rust toolchain bump may need them measured again.
-- `make complexity` (needs uv) measures CCN and nesting of every Rust, Python and JS function
-  outside tests, benches, examples and tooling, with a pinned lizard (Python nesting with the
-  `ast` module). It compares the functions over a target (CCN above 7, nesting above 3) with
+- `make complexity` (needs uv) measures CCN and nesting of every Rust, Python and TypeScript
+  function outside tests, stories, benches, examples and tooling (the TypeScript of `ui/src`,
+  without its `*.test.ts` and `*.stories.ts`), with a pinned lizard (Python nesting with the
+  `ast` module). lizard's TypeScript reader stops at a template literal written inside another's
+  `${...}`, so the functions after one in a file are not measured. It compares the functions over a target (CCN above 7, nesting above 3) with
   `.github/complexity-baseline.txt`, and fails on any duplicate block (below). CI runs it in the
   Workflows area (see [CI](#ci)). The tool is in `tools/complexity/` (see
   [tools/README.md](tools/README.md)); its tests run with `.github/scripts/lint.sh`.
@@ -734,8 +736,8 @@ Every line says how to resolve it:
 
 ### Duplicate code
 
-`make complexity` also looks for copied code in every tracked Rust, Python and JavaScript file,
-tests, benches, examples and tooling included, with the same pinned lizard (its duplicate
+`make complexity` also looks for copied code in every tracked Rust, Python, JavaScript and
+TypeScript file, tests, stories, benches, examples and tooling included, with the same pinned lizard (its duplicate
 extension at its default size of 70 tokens). There is no baseline: every block it finds fails
 with a `DUPLICATE` line naming each copy's file and lines.
 
@@ -780,6 +782,11 @@ by one and is acceptable. Record it with `make complexity-update ACCEPT='path::f
 `ACCEPT` also marks the entry `flat`, which exempts it from the touch rule from then on, so use
 it only for flat per-variant dispatch (an error's `Display`, a kind `match`). Nothing else is
 accepted this way: fix the cause instead.
+
+A change that brings sources under measurement for the first time (a new language or folder)
+records their functions over a target with `make complexity-update ADOPT='prefix'`, the path
+prefix of those sources: each enters the baseline as measured, not `flat`, and the touch rule
+applies to it from then on. A worse or touched function is never adopted.
 
 On a pull request, CI lists every added or raised entry, and every entry newly marked `flat`, in
 the job summary, and changes to the baseline or `clippy.toml` need the maintainer's review

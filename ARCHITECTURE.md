@@ -170,10 +170,12 @@ The registry is keyed by package identity (`Builtin::get`, the id of a built-in'
 `api::builtin(Identity)` is the door's lookup.
 
 After the read, `oxedi.parse`, `oxedi.parse_file` and `read_835` call
-`api::check_transaction` (`api/read.rs`). It refuses, as `OtherTransaction` (`spec/transaction.rs`),
+`api::check_transaction` (`api/transaction.rs`). It refuses, as `OtherTransaction` (`spec/transaction.rs`),
 a file of another transaction set than the spec: its first `GS08` declares none of the spec's
 versions and its transaction header holds a code outside the spec's, such as an 837 read with an
-835 spec. `oxedi.stream` and `oxedi.parse_document` do not call it.
+835 spec. `oxedi.stream` asks the same rule through `Batches::check_transaction` before its first
+batch, which reads the stream's segments up to the one that settles the answer and builds no index.
+`oxedi.parse_document` does not check.
 
 ### Writing: tables to bytes
 

@@ -10,6 +10,7 @@ import pytest
 
 import oxedi
 from conftest import LARGEST, delimiters_for, parse_named, path_837p, read
+from test_auto import PROFESSIONAL, refused
 
 
 def repeated(name: str, copies: int) -> bytes:
@@ -272,3 +273,31 @@ def test_stream_fills_the_table_set_it_is_given():
     # Every table holds its batch's rows only: the batches add up to the parse.
     totals = {name: sum(len(batch.tables[name]) for batch in batches) for name in whole.tables}
     assert totals == row_counts(whole.tables)
+
+
+def refusals(data: bytes, **options) -> tuple[str, str]:
+    """The text `parse` and `stream` refuse `data` with, in that order."""
+    with pytest.raises(oxedi.ParseError) as parsed:
+        oxedi.parse(data, **options)
+    with pytest.raises(oxedi.ParseError) as streamed:
+        oxedi.stream(data, **options)
+    return str(parsed.value), str(streamed.value)
+
+
+@pytest.mark.parametrize("version", oxedi.Version.all(), ids=str)
+def test_a_stream_refuses_another_transaction_set_as_parse_does(version):
+    texts = refusals(PROFESSIONAL, spec=oxedi.Spec.builtin(version))
+    assert texts == (refused(version), refused(version))
+
+
+def test_a_stream_of_an_837_no_built_in_declares_is_refused_by_the_default_835():
+    institutional = PROFESSIONAL.replace(b"005010X222A1", b"005010X223A2")
+    default = refused(oxedi.Version.V5010)
+    assert refusals(institutional) == (default, default)
+
+
+def test_a_stream_reads_a_wrong_transaction_code_under_the_specs_own_version():
+    typo = PROFESSIONAL.replace(b"HC", b"HP").replace(b"005010X222A1", b"005010X221A1").replace(b"ST*837", b"ST*853")
+    streamed = [str(d) for batch in oxedi.stream(typo) for d in batch.diagnostics]
+    assert streamed == [str(d) for d in oxedi.parse(typo).diagnostics]
+    assert any("ST01" in text for text in streamed), streamed

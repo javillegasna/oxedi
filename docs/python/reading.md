@@ -48,7 +48,8 @@ and parent pointers are checked against the nesting of the file: ids count up fr
 transaction, and a pointer names the level the order of the file nests the level under. A file of another
 transaction set than the spec reads is refused with `oxedi.ParseError` when its first `GS08`
 declares no version the spec covers and its `ST01` holds a code outside the spec's; a wrong `ST01`
-under the spec's own `GS08` is a diagnostic. `stream` and `parse_document` do not make that check.
+under the spec's own `GS08` is a diagnostic. `stream` refuses the same file, before its first
+batch; `parse_document` does not make that check.
 
 To share a file's tables without the patient's name, ids and dates, pass `mask=` to any of them.
 See [Sharing data without patient information](without-patient-data.md).

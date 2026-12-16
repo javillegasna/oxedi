@@ -10,7 +10,8 @@
 //! `elements.rs` (the `elements` table), `every.rs` (the `*` table),
 //! `identity.rs` (the built-in a
 //! transaction set and a version name), `mask.rs` (masking an external
-//! validator's diagnostics) and `tests/`.
+//! validator's diagnostics), `transaction.rs` (refusing a file of another
+//! transaction set than the spec reads) and `tests/`.
 
 mod batches;
 mod choice;
@@ -21,6 +22,7 @@ mod identity;
 mod mask;
 mod read;
 mod segments;
+mod transaction;
 
 // This door's own reads, choices and batches.
 pub use batches::{Batch, BatchBy, Batches};
@@ -30,8 +32,9 @@ pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};
 pub use file::{FILE_TABLE, file_columns, file_table};
 pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
-pub use read::{ReadOptions, Reading, check_transaction, read, read_tables, read_with};
+pub use read::{ReadOptions, Reading, read, read_tables, read_with};
 pub use segments::{RAW_COLUMN, SEGMENTS_TABLE, segments_columns, segments_table};
+pub use transaction::check_transaction;
 
 // The errors of the checked values a binding passes in.
 pub use crate::delimiters::{DelimiterLength, DelimiterRole};

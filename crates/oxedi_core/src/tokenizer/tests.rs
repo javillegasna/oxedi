@@ -183,3 +183,14 @@ fn release_can_be_injected_through_with_delimiters() {
         Some(&b"A*B"[..])
     );
 }
+
+#[test]
+fn next_with_id_passes_over_the_other_segments_and_counts_them() {
+    let delims = Delimiters::new(b'*', b':', b'~');
+    let mut segments = Tokenizer::with_delimiters(b"AA*1~BB*2~AA*3~CC~", delims);
+    let found = segments.next_with_id(|id| id == b"BB").unwrap();
+    assert_eq!((found.index, found.raw), (1, b"BB*2~".as_slice()));
+    let rest: Vec<usize> = segments.by_ref().map(|segment| segment.index).collect();
+    assert_eq!(rest, [2, 3]);
+    assert!(segments.next_with_id(|_| true).is_none());
+}

@@ -73,7 +73,7 @@ pub const TABLE: &[Row] = &[
     ),
     row("delimiters", &["frame", "trivia"]),
     row("diagnostic", &["document", "message", "spec", "value"]),
-    row("document", &["delimiters", "element", "frame", "segment"]),
+    row("document", &["delimiters", "frame", "segment"]),
     row("element", &["frame"]),
     row("engine", &["segment", "spec"]),
     row("frame", &["trivia"]),

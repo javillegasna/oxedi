@@ -36,6 +36,13 @@ impl<'a> Segment<'a> {
         segment
     }
 
+    /// The id of the segment whose body is `body`, as [`Segment::id`] holds
+    /// it, without parsing its elements.
+    pub(crate) fn id_of(body: &'a [u8], delims: &Delimiters) -> &'a [u8] {
+        let mut pieces = Pieces::new(body, delims.element, delims.release);
+        pieces.next().unwrap_or_default()
+    }
+
     /// A segment with no id, no elements and no bytes, to be filled by
     /// [`Segment::reparse`].
     pub(crate) const fn empty() -> Self {

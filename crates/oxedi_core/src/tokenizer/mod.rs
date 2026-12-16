@@ -6,7 +6,7 @@
 //! id means. Between two calls to `next` the tokenizer is simply paused.
 
 use crate::delimiters::{Delimiters, IsaError};
-use crate::frame::{SegmentEnd, first_frame, next_frame};
+use crate::frame::{Frame, SegmentEnd, first_frame, next_frame};
 use crate::segment::Segment;
 
 /// Iterator of segments over `input`.
@@ -45,21 +45,41 @@ impl<'a> Tokenizer<'a> {
     pub const fn delimiters(&self) -> &Delimiters {
         &self.delims
     }
+
+    /// The next segment whose id `wanted` accepts, parsed. The segments before
+    /// it are passed over without parsing their elements, and each still
+    /// counts in the index of the ones after it.
+    pub(crate) fn next_with_id(&mut self, wanted: impl Fn(&[u8]) -> bool) -> Option<Segment<'a>> {
+        loop {
+            let (index, frame) = self.take_frame()?;
+            if wanted(Segment::id_of(frame.body, &self.delims)) {
+                return Some(Segment::parse(index, frame, &self.delims));
+            }
+        }
+    }
+
+    /// Splits the next frame off the input, with the 0-based index of its
+    /// segment.
+    #[inline]
+    fn take_frame(&mut self) -> Option<(usize, Frame<'a>)> {
+        let index = self.next_index;
+        let (frame, rest) = if index == 0 {
+            first_frame(self.rest, self.end)?
+        } else {
+            next_frame(self.rest, self.end)?
+        };
+        self.rest = rest;
+        self.next_index += 1;
+        Some((index, frame))
+    }
 }
 
 impl<'a> Iterator for Tokenizer<'a> {
     type Item = Segment<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        let (frame, rest) = if self.next_index == 0 {
-            first_frame(self.rest, self.end)?
-        } else {
-            next_frame(self.rest, self.end)?
-        };
-        self.rest = rest;
-        let segment = Segment::parse(self.next_index, frame, &self.delims);
-        self.next_index += 1;
-        Some(segment)
+        let (index, frame) = self.take_frame()?;
+        Some(Segment::parse(index, frame, &self.delims))
     }
 }
 

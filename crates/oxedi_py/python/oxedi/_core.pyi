@@ -1240,7 +1240,9 @@ def stream(data: typing_extensions.Buffer, spec: Spec  |  SpecAuto = SpecAuto.FR
     fills: `TableSet.DECLARED` by default, or `TableSet.ALL` for the automatic
     tables too, derived when first asked for; a spec that cannot derive them
     raises `SpecError`. A given spec checks `by` before the input is read; the
-    spec the file chooses checks it once the header is read.
+    spec the file chooses checks it once the header is read. A file `parse`
+    refuses as another transaction set than the spec reads raises the same
+    `ParseError` here, before the first batch.
     """
 
 def validate_stack(top: builtins.str, pool: typing.Sequence[builtins.str] = ()) -> Valid | Invalid:

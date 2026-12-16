@@ -1,11 +1,16 @@
 use std::sync::Arc;
 
-use crate::api::{Batch, BatchBy, Batches, ChosenSpec, DelimiterChoice, ReadOptions, SpecChoice};
+use super::transaction::interchange;
+use crate::api::{
+    Batch, BatchBy, Batches, ChosenSpec, DelimiterChoice, ReadOptions, SpecChoice,
+    check_transaction,
+};
 use crate::delimiters::{Delimiters, IsaError};
+use crate::document::Document;
 use crate::process::Processor;
 use crate::spec::test_support::{builtin, nested, two_parents_with};
-use crate::spec::{AutomaticTablesError, BatchLoopError, BatchesError, TableSet};
-use crate::spec_load::Builtin;
+use crate::spec::{AutomaticTablesError, BatchLoopError, BatchesError, OtherTransaction, TableSet};
+use crate::spec_load::{Builtin, Version};
 use crate::tokenizer::Tokenizer;
 
 /// A 4010 file with two claims, so cutting at the claim loop gives batches.
@@ -179,4 +184,64 @@ fn an_unknown_batch_loop_lists_each_name_once() {
         .map(String::from)
         .into();
     assert_eq!(error, Err(BatchLoopError::Unknown { by, loops }));
+}
+
+/// What the stream's check and the document's say of `bytes` read with the
+/// built-in of `transaction` at `version`: one answer, asserted equal.
+fn checked(bytes: &[u8], transaction: &str, version: Version) -> Result<(), OtherTransaction> {
+    let spec = &Builtin::find(transaction, version).unwrap().spec;
+    let options = ReadOptions {
+        spec: SpecChoice::Given(spec),
+        ..ReadOptions::default()
+    };
+    let batches = Batches::new(bytes, options, &BatchBy::default(), TableSet::Declared).unwrap();
+    let streamed = batches.check_transaction();
+    let document = Document::parse(bytes).unwrap();
+    assert_eq!(streamed, check_transaction(spec, &document));
+    streamed
+}
+
+#[test]
+fn a_stream_of_another_transaction_set_is_refused_as_its_document_is() {
+    let claim = interchange("005010X222A1", "837");
+    for version in Version::ALL {
+        let refused = checked(&claim, "835", version).unwrap_err();
+        assert_eq!((refused.segment, refused.found.as_str()), (2, "837"));
+    }
+    let payment = interchange("005010X221A1", "835");
+    let refused = checked(&payment, "837", Version::V5010).unwrap_err();
+    assert_eq!(
+        (refused.at.as_str(), refused.found.as_str()),
+        ("ST01", "835")
+    );
+}
+
+#[test]
+fn a_stream_that_declares_the_specs_version_is_not_refused() {
+    let payment = interchange("005010X221A1", "835");
+    assert_eq!(checked(&payment, "835", Version::V5010), Ok(()));
+    let typo = interchange("005010X221A1", "853");
+    assert_eq!(checked(&typo, "835", Version::V5010), Ok(()));
+    let undeclared = interchange("005010", "835");
+    assert_eq!(checked(&undeclared, "835", Version::V5010), Ok(()));
+}
+
+#[test]
+fn a_refused_header_after_the_first_is_found_with_its_index() {
+    let mut bytes = interchange("005010", "835");
+    let tail = bytes.split_off(bytes.windows(3).position(|w| w == b"GE*").unwrap());
+    bytes.extend_from_slice(b"ST*837*0002~SE*2*0002~");
+    bytes.extend_from_slice(&tail);
+    let refused = checked(&bytes, "835", Version::V5010).unwrap_err();
+    assert_eq!((refused.segment, refused.found.as_str()), (4, "837"));
+}
+
+#[test]
+fn the_check_takes_no_segment_from_the_batches() {
+    let by = BatchBy::Loop("2100".into());
+    let builtin = Builtin::select(Tokenizer::new(TWO_CLAIMS).unwrap());
+    let batches = declared(TWO_CLAIMS, &by).unwrap();
+    assert_eq!(batches.check_transaction(), Ok(()));
+    let found: Vec<Batch> = batches.collect();
+    assert_eq!(found, batches_by_hand(TWO_CLAIMS, builtin, &by));
 }

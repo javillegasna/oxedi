@@ -8,7 +8,8 @@
 use std::sync::{Mutex, TryLockError};
 
 use oxedi_core::api::{
-    Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, ReadOptions, SpecChoice,
+    Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, OtherTransaction, ReadOptions,
+    SpecChoice, TableSet,
 };
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -142,7 +143,9 @@ pub const BY_INNERMOST_ENVELOPE: ByArg = Choice::Auto(PyByAuto);
 /// fills: `TableSet.DECLARED` by default, or `TableSet.ALL` for the automatic
 /// tables too, derived when first asked for; a spec that cannot derive them
 /// raises `SpecError`. A given spec checks `by` before the input is read; the
-/// spec the file chooses checks it once the header is read.
+/// spec the file chooses checks it once the header is read. A file `parse`
+/// refuses as another transaction set than the spec reads raises the same
+/// `ParseError` here, before the first batch.
 #[gen_stub_pyfunction]
 #[pyfunction]
 #[pyo3(signature = (data, spec = SPEC_FROM_FILE, by = BY_INNERMOST_ENVELOPE, delimiters = DELIMITERS_FROM_HEADER, mask = None, tables = PyTableSet::DECLARED))]
@@ -171,20 +174,47 @@ pub fn stream(
         bytes,
         mask: mask.map(|mask| mask.get().inner.clone()),
     };
-    let walk = py.detach(|| {
-        Walk::try_new(source, |source| {
-            let options = ReadOptions {
-                spec: source.spec.as_ref(),
-                delimiters,
-                mask: source.mask.as_ref(),
-            };
-            Batches::new(&source.bytes, options, &by, tables.0)
-        })
-    });
-    let walk = walk.map_err(start_error)?;
+    let walk =
+        py.detach(|| Walk::try_new(source, |source| start(source, delimiters, &by, tables.0)));
+    let walk = walk.map_err(PyErr::from)?;
     Ok(PyStream {
         walk: Mutex::new(walk),
     })
+}
+
+/// The batches of `source`, cut as `by` says and filling the tables of
+/// `set`, once its file is known to be of the transaction set the spec
+/// reads; no batch is read.
+fn start<'a>(
+    source: &'a Source,
+    delimiters: DelimiterChoice,
+    by: &BatchBy,
+    set: TableSet,
+) -> Result<HeldBatches<'a>, Refusal> {
+    let options = ReadOptions {
+        spec: source.spec.as_ref(),
+        delimiters,
+        mask: source.mask.as_ref(),
+    };
+    let batches = Batches::new(&source.bytes, options, by, set).map_err(Refusal::Start)?;
+    batches.check_transaction().map_err(Refusal::Other)?;
+    Ok(batches)
+}
+
+/// Why `stream` yields no batch: the batches cannot start, or the file is of
+/// another transaction set than the spec reads, a `ParseError`.
+enum Refusal {
+    Start(BatchesError),
+    Other(OtherTransaction),
+}
+
+impl From<Refusal> for PyErr {
+    fn from(refusal: Refusal) -> PyErr {
+        match refusal {
+            Refusal::Start(error) => start_error(error),
+            Refusal::Other(error) => ParseError::new_err(error.to_string()),
+        }
+    }
 }
 
 /// Why `stream` cannot start: no delimiters as a `ParseError`, a loop it

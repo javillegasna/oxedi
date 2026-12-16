@@ -13,7 +13,6 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use crate::delimiters::Delimiters;
-use crate::element::Pieces;
 use crate::frame::{Frame, first_frame, next_frame};
 use crate::segment::Segment;
 
@@ -168,8 +167,7 @@ impl<'a> Document<'a> {
     /// an empty or trivia-only segment.
     pub fn segment_id(&self, index: usize) -> Option<&[u8]> {
         let body = self.bytes.get(self.span(index)?.body)?;
-        let mut pieces = Pieces::new(body, self.delims.element, self.delims.release);
-        Some(pieces.next().unwrap_or_default())
+        Some(Segment::id_of(body, &self.delims))
     }
 
     /// Parses the segment at `index` into `segment`, reusing its buffers.

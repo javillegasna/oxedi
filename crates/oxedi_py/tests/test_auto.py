@@ -96,9 +96,3 @@ def test_a_wrong_transaction_code_under_the_specs_own_version_is_read_with_its_d
     typo = PROFESSIONAL.replace(b"HC", b"HP").replace(b"005010X222A1", b"005010X221A1").replace(b"ST*837", b"ST*853")
     result = oxedi.parse(typo)
     assert any(diagnostic.segment == 2 and diagnostic.element == 1 for diagnostic in result.diagnostics), result.diagnostics
-
-
-def test_a_stream_reads_an_837_file_with_the_spec_given_and_reports_its_header():
-    batches = list(oxedi.stream(PROFESSIONAL, spec=oxedi.Spec.builtin()))
-    diagnostics = [diagnostic for batch in batches for diagnostic in batch.diagnostics]
-    assert any(diagnostic.element == 1 and diagnostic.segment == 2 for diagnostic in diagnostics), diagnostics

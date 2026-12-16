@@ -6,12 +6,18 @@ use crate::spec::Spec;
 use crate::spec::test_support;
 use crate::spec_load::{Builtin, Version};
 
-fn document(gs08: &str, st01: &str) -> Document<'static> {
+/// An interchange of one transaction whose group declares `gs08` and whose
+/// header holds `st01`.
+pub(super) fn interchange(gs08: &str, st01: &str) -> Vec<u8> {
     let text = format!(
         "ISA*00*          *00*          *ZZ*A              *ZZ*B              *260101*1200*^*00501*000000001*0*P*:~\
          GS*HC*A*B*20260101*1200*1*X*{gs08}~ST*{st01}*0001*{gs08}~SE*2*0001~GE*1*1~IEA*1*000000001~"
     );
-    Document::parse(text.into_bytes()).unwrap()
+    text.into_bytes()
+}
+
+fn document(gs08: &str, st01: &str) -> Document<'static> {
+    Document::parse(interchange(gs08, st01)).unwrap()
 }
 
 fn professional() -> &'static Spec {

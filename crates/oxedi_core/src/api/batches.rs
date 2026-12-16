@@ -5,11 +5,12 @@ use std::sync::Arc;
 
 use super::choice::ChosenSpec;
 use super::read::ReadOptions;
+use super::transaction::check_segments;
 use crate::column::Tables;
 use crate::diagnostic::Diagnostic;
 use crate::engine::Event;
 use crate::process::Processor;
-use crate::spec::{BatchLoopError, BatchesError, LoopId, Spec, TableSet};
+use crate::spec::{BatchLoopError, BatchesError, LoopId, OtherTransaction, Spec, TableSet};
 use crate::spec_load::derivation;
 use crate::tokenizer::Tokenizer;
 
@@ -141,6 +142,16 @@ impl<'a, G: Deref<Target = Spec>> Batches<'a, G> {
     /// The spec the batches are read with.
     pub fn spec(&self) -> &ChosenSpec<&'a G> {
         &self.spec
+    }
+
+    /// Refuses the stream as another transaction set or guide than its spec
+    /// reads, by the rule of [`check_transaction`](super::check_transaction)
+    /// and with its value. It reads the segments no batch has read yet, so
+    /// before the first batch it answers for the whole stream, and it takes
+    /// none of them from the batches: a stream that declares a version the
+    /// spec covers costs the segments up to that declaration.
+    pub fn check_transaction(&self) -> Result<(), OtherTransaction> {
+        check_segments(self.chosen, &self.segments)
     }
 }
 

@@ -70,13 +70,14 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - A file of another transaction set or guide than the spec reads is refused when both of its marks
   disagree with the spec: its first GS08 is none of the versions the spec declares, and its `ST01`
   (any element of the transaction header the spec gives codes) holds a code outside the spec's. Then
-  `oxedi.parse` and `oxedi.parse_file` raise `ParseError` naming the segment, the code, the spec's
-  codes and versions, and the viewer shows that error. So an 837 read with `spec=Spec.builtin(...)`,
-  or an 837 whose GS08 no built-in declares (read with the default 835), is refused instead of read
-  as an 835. A wrong `ST01` under the spec's own GS08 is read with a diagnostic, as before, and a
-  spec that declares no version or gives the header no codes refuses nothing. `oxedi.stream` and
-  `oxedi.parse_document` do not check. Rust: `api::check_transaction` and `OtherTransaction` are
-  new.
+  `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream` (before its first batch) raise `ParseError`
+  naming the segment, the code, the spec's codes and versions, and the viewer shows that error. So
+  an 837 read with `spec=Spec.builtin(...)`, or an 837 whose GS08 no built-in declares (read with
+  the default 835), is refused instead of read as an 835. A wrong `ST01` under the spec's own GS08
+  is read with a diagnostic, as before, and a spec that declares no version or gives the header no
+  codes refuses nothing.
+  `oxedi.parse_document` does not check. Rust: `api::check_transaction`,
+  `Batches::check_transaction` and `OtherTransaction` are new.
 - With a mask, a spec that flags no column as patient data (one with no tables, such as the 837P
   built-in) masks every value its diagnostics quote as a token, instead of none: `mask=` of
   `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream`, `Mask.diagnostics`,

@@ -97,7 +97,5 @@ and 999. The plan:
   such as totals by payer or denied claims, over a file, a folder or cloud storage, with patient
   fields masked by default.
 - **Matching claims with their payments** once the 837 has a spec.
-- **More recipes**, such as Spark and Ray for very large batches.
 - **Other languages** beyond Python and DuckDB, such as a JavaScript package or a C library,
   when someone needs them.
-- **Very large files** read in pieces instead of all at once.

@@ -2,6 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import unitedUrl from '../../../crates/oxedi_core/tests/samples/edi835_test_united.rmt?url';
 import eyemedUrl from '../../../crates/oxedi_core/tests/samples/edi835_test_eyemed.RMT?url';
+import { CORE_FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
+import { LARGE_FILE_BYTES } from '../engine/host.ts';
 import './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail } from './oxedi-viewer.ts';
 
@@ -22,6 +24,15 @@ function mounted(base: string) {
   return { viewer, loaded, errors, texts };
 }
 
+const blobOf = async (url: string): Promise<Blob> => (await fetch(url)).blob();
+
+// Clicks the element's own button whose text is `label`, once it is rendered.
+async function press(viewer: HTMLElement, label: string): Promise<void> {
+  const button = () => [...(viewer.shadowRoot?.querySelectorAll('ox-button') ?? [])].find((each) => each.textContent?.trim() === label);
+  await expect.poll(button).toBeTruthy();
+  button()?.click();
+}
+
 test('the element on the real engine opens a fixture and shows its summary', async () => {
   const { viewer, loaded, texts } = mounted('/engine/');
   await viewer.open(await (await fetch(balancedUrl)).blob(), 'balanced.835');
@@ -39,11 +50,44 @@ test('an engine-base that serves no engine shows the card and fires oxedi-error'
 
 test('the embedded sample opens through the intake and loads on the real engine', async () => {
   const { viewer, loaded, texts } = mounted('/engine/');
-  await viewer.updateComplete;
-  const sample = [...(viewer.shadowRoot?.querySelectorAll('ox-button') ?? [])].find((button) => button.textContent?.trim() === 'Try the sample');
-  sample?.click();
+  await press(viewer, 'Try the sample');
   await expect.poll(() => texts('dd'), { timeout: 30_000 }).toEqual(READOUT);
   expect(loaded.map(({ name, size }) => [name, size])).toEqual([['balanced_5010_sample.txt', 1597]]);
+});
+
+// A file the engine refuses shows its reason over the intake, and the next file still loads.
+test('a file that is not an interchange shows the engine reason, and another file then loads', async () => {
+  const { viewer, loaded, errors, texts } = mounted('/engine/');
+  const refused = CORE_FILES.find(([path]) => path === NOT_AN_INTERCHANGE)?.[1] ?? expect.unreachable(`no ${NOT_AN_INTERCHANGE}`);
+  await viewer.open(await blobOf(refused), 'st.txt');
+  await expect.poll(() => texts('ox-alert'), { timeout: 30_000 }).toEqual([expect.stringMatching(/^The file was not read .*is not an X12 interchange/)]);
+  expect(errors).toEqual([{ where: 'file', message: expect.stringContaining('is not an X12 interchange') }]);
+  expect(viewer.shadowRoot?.textContent).toContain('Choose a file');
+  await viewer.open(await blobOf(balancedUrl), 'balanced.835');
+  await expect.poll(() => texts('dd'), { timeout: 30_000 }).toEqual(READOUT);
+  expect(texts('ox-alert')).toEqual([]);
+  expect(loaded.map(({ name }) => name)).toEqual(['balanced.835']);
+});
+
+// The fixture with newlines after IEA, trailing trivia the engine keeps, is one byte over the
+// threshold; it stays in memory. Cancel goes back to the intake and Read it loads it.
+test('a file over the size threshold asks first: Cancel leaves the intake, Read it loads the file', async () => {
+  const { viewer, loaded, texts } = mounted('/engine/');
+  const fixture = await blobOf(balancedUrl);
+  const large = new Blob([fixture, new Uint8Array(LARGE_FILE_BYTES - fixture.size + 1).fill(0x0a)]);
+  const asked = async () => {
+    await viewer.open(large, 'large.835');
+    await expect.poll(() => texts('[part="question"] p')).toEqual(['large.835 is 20.0 MB. Reading a file this large can take a while and use a lot of memory.']);
+  };
+  await asked();
+  await press(viewer, 'Cancel');
+  await expect.poll(() => viewer.shadowRoot?.querySelector('[part="intake"]')).toBeTruthy();
+  expect([texts('[part="question"]'), texts('ox-alert'), loaded]).toEqual([[], [], []]);
+
+  await asked();
+  await press(viewer, 'Read it');
+  await expect.poll(() => texts('dd'), { timeout: 60_000 }).toEqual([...READOUT.slice(0, 3), String(LARGE_FILE_BYTES + 1), ...READOUT.slice(4)]);
+  expect(loaded.map(({ name, size }) => [name, size])).toEqual([['large.835', LARGE_FILE_BYTES + 1]]);
 });
 
 // The SQL tab end to end on the real engine, as the try page embeds the element: an example, its CSV,

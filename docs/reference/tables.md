@@ -307,15 +307,16 @@ table of its own, one row per diagnostic:
 In Python the same fields are on each `oxedi.Diagnostic`. See
 [Diagnostics](../python/diagnostics.md).
 
-## Reserved tables (DuckDB only)
+## Reserved tables
 
-`diagnostics`, `file`, `segments` and `elements` are the tables DuckDB's `read_835` returns on its
-own, besides the spec's: `table_name := 'file'` reads facts about the file, `table_name := 'segments'`
-one row per piece of it and `table_name := 'elements'` one row per element and component of each
-segment; the last two take `segment_range` to build the rows of chosen segments only.
-[Reading with SQL](../duckdb/reading.md) describes each. They and `*` are reserved:
-a spec whose table, written or derived from a loop, has one of those names is refused when it
-loads, in every binding, and the error says to rename it.
+`diagnostics`, `file`, `segments` and `elements` are tables oxedi gives on its own, besides the
+spec's. `file` holds facts about the file, `segments` one row per piece of it and `elements` one
+row per element and component of each segment's text; the last two take a segment range to build
+the rows of chosen segments only. Read them with `oxedi.read_table` in Python (see
+[Read one table alone](../python/reading.md#read-one-table-alone)) or `table_name :=` in SQL (see
+[Reading with SQL](../duckdb/reading.md), which describes each). `diagnostics` and `*` are tables
+in SQL only. They are all reserved: a spec whose table, written or derived from a loop, has one of
+those names is refused when it loads, in every binding, and the error says to rename it.
 
 ## See the columns of any table
 

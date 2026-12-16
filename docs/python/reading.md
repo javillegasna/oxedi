@@ -33,8 +33,9 @@ A count is the height of a table, and a sum is the `sum()` of a column. The paye
     payer or payee loop holds nulls in them.
 
 !!! warning "A file that is not an 835"
-    A file that is not an 835 at all raises `oxedi.ParseError`, for example one that does not
-    start with an `ISA` segment. Anything else parses, and its problems come back as
+    A file that cannot be read as X12 raises `oxedi.ParseError`, for example one that does not
+    start with an `ISA` segment. So does a file of another transaction set than the spec reads,
+    as described below. Any other file parses, and its problems come back as
     [diagnostics](diagnostics.md).
 
 `parse`, `parse_file` and `stream` read the version the file declares and use the matching

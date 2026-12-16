@@ -518,16 +518,18 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 |---|---|---|
 | Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) |
 | Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) |
-| Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin("4010")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) |
+| Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin(Version.V4010)`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) |
 | Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) |
 | Adapters to an external validator (`Rule::External`, `mask_diagnostics`, `loop_paths`) | `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths`, `oxedi.parse_document` (`diagnostic.rs`, `mask.rs`, `document.rs`, `parse.rs`) | — |
-| Tables (`Tables`, `Table`) | `Result.tables`, `Table.to_polars()` (`tables.rs`, `arrow.rs`) | the rows of `table_name` (`scan/`, `types/`) |
+| Tables (`Tables`, `Table`) | `Result.tables`, `Table.to_polars()` (`tables.rs`, `arrow.rs`) | the rows of `table_name` (`scan/`, `types/`); `table_name := '*'`, one row per file holding every table (`scan/every.rs`) |
+| Automatic tables (`TableSet`, `api::read_with`) | `tables=TableSet.ALL` of `oxedi.parse` and `oxedi.stream`; `Spec.tables(which=...)`, `Spec.schema(which=...)` (`tables.rs`) | — |
 | Table schema (`spec_schema`, `spec/schema.rs`) | `Spec.schema()` | `oxedi_schema()` (`oxedi_schema/`) |
 | Loops and their triggers (`Spec::loops`, `LoopDef::trigger`) | `Spec.loops()`, `Spec.trigger_segment(name)`, `Spec.tables()` (`spec.rs`), `Spec.envelope()` → `EnvelopeLoop` (`envelope_loop.rs`) | — |
 | Column source (`TableDef::column`, `ColumnSource`, `Repeat::holds`) | `Spec.column_source(table, column)` → `ElementSource`; `Spec.element_sources(table)`, `Spec.group_sources(table)` → `GroupSource` (`element_source.rs`) | — |
 | Diagnostics (`Diagnostic`) | `Result.diagnostics`, `Diagnostic.kind`, `.rule`, `.datum`, `Diagnostic.external` (`diagnostic.rs`) | `table_name := 'diagnostics'` (`diagnostics/`, reading `Problem`) |
-| Segments (`Document`, `Segment`) | `Result.document[i]`, `Segment.element(position, component)`, `Segment.has(...)` over `Segment::component` (`document.rs`) | — |
-| Delimiters (`Delimiters`) | `Delimiters` | — |
+| Segments (`Document`, `Segment`) | `Result.document[i]`, `Segment.element(position, component)`, `Segment.has(...)` over `Segment::component` (`document.rs`) | `table_name := 'segments'` and `'elements'`, with `segment_range :=` for chosen segments (`function/shape.rs`, `scan/`, `options/segment_range.rs`) |
+| Facts about the file (`file_table`, `file_columns`) | — | `table_name := 'file'` (`function/shape.rs`, `scan/`) |
+| Delimiters (`Delimiters`, `DelimiterChoice`) | `Delimiters`; `delimiters=DelimitersAuto.FROM_HEADER` of `oxedi.parse` and `oxedi.stream`; `Document.delimiters` | `delimiters :=` (`options/`); the delimiter columns of `file` |
 | Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) |
 | Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) |
 | Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings |

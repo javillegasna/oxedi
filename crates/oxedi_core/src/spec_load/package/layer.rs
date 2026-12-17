@@ -13,6 +13,8 @@ pub enum Layer {
     Envelope,
     /// The segments, elements and components of a release.
     Dictionary,
+    /// The blocks of meaning a release declares.
+    Blocks,
     /// The loops of one transaction set.
     TransactionSet,
     /// The usage and codes an implementation guide fixes.
@@ -25,9 +27,10 @@ pub enum Layer {
 
 impl Layer {
     /// Every layer, in layer order.
-    pub const ALL: [Layer; 6] = [
+    pub const ALL: [Layer; 7] = [
         Layer::Envelope,
         Layer::Dictionary,
+        Layer::Blocks,
         Layer::TransactionSet,
         Layer::Guide,
         Layer::Views,
@@ -39,6 +42,7 @@ impl Layer {
         match self {
             Layer::Envelope => "envelope",
             Layer::Dictionary => "dictionary",
+            Layer::Blocks => "blocks",
             Layer::TransactionSet => "transaction-set",
             Layer::Guide => "guide",
             Layer::Views => "views",
@@ -61,6 +65,7 @@ impl Layer {
         match self {
             Layer::Envelope => "<author>/envelope/<release>",
             Layer::Dictionary => "<author>/dictionary/<release>",
+            Layer::Blocks => "<author>/blocks/<release>",
             Layer::TransactionSet => "<author>/transaction-set/<release>/<transaction set>",
             Layer::Guide => "<author>/guide/<release>/<transaction set>/<guide>",
             Layer::Views => "<author>/views/<release>/<transaction set>/<guide>",
@@ -71,7 +76,7 @@ impl Layer {
     /// How many `/`-separated parts an id of the layer has.
     pub(in crate::spec_load) const fn parts(self) -> usize {
         match self {
-            Layer::Envelope | Layer::Dictionary => 3,
+            Layer::Envelope | Layer::Dictionary | Layer::Blocks => 3,
             Layer::TransactionSet => 4,
             Layer::Guide | Layer::Views | Layer::Patch => 5,
         }

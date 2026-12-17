@@ -76,7 +76,7 @@ fn header_faults_name_their_path() {
         ),
         (
             with("id", r#""oxedi/glossary/005010""#),
-            "spec: at package.id: package id \"oxedi/glossary/005010\": layer \"glossary\" must be \"envelope\", \"dictionary\", \"transaction-set\", \"guide\", \"views\" or \"patch\"",
+            "spec: at package.id: package id \"oxedi/glossary/005010\": layer \"glossary\" must be \"envelope\", \"dictionary\", \"blocks\", \"transaction-set\", \"guide\", \"views\" or \"patch\"",
         ),
         (
             with("layers", "[]"),
@@ -84,11 +84,11 @@ fn header_faults_name_their_path() {
         ),
         (
             with("layers", r#"["guide","dictionary"]"#),
-            "spec: at package.layers: \"layers\" must list each layer once, in layer order (\"envelope\", \"dictionary\", \"transaction-set\", \"guide\", \"views\", \"patch\"); found \"guide\", \"dictionary\"",
+            "spec: at package.layers: \"layers\" must list each layer once, in layer order (\"envelope\", \"dictionary\", \"blocks\", \"transaction-set\", \"guide\", \"views\", \"patch\"); found \"guide\", \"dictionary\"",
         ),
         (
             with("layers", r#"["glossary"]"#),
-            "spec: at package.layers[0]: \"layer\" must be \"envelope\", \"dictionary\", \"transaction-set\", \"guide\", \"views\" or \"patch\"; found \"glossary\"",
+            "spec: at package.layers[0]: \"layer\" must be \"envelope\", \"dictionary\", \"blocks\", \"transaction-set\", \"guide\", \"views\" or \"patch\"; found \"glossary\"",
         ),
         (
             package_text(HEADER, "null"),

@@ -71,7 +71,7 @@ fn parts_display() {
 fn layer_display() {
     assert_eq!(
         parse_err("oxedi/glossary/005010").to_string(),
-        "package id \"oxedi/glossary/005010\": layer \"glossary\" must be \"envelope\", \"dictionary\", \"transaction-set\", \"guide\", \"views\" or \"patch\""
+        "package id \"oxedi/glossary/005010\": layer \"glossary\" must be \"envelope\", \"dictionary\", \"blocks\", \"transaction-set\", \"guide\", \"views\" or \"patch\""
     );
 }
 
@@ -120,7 +120,7 @@ fn an_id_with_a_part_missing_or_misplaced_is_refused_in_full() {
         ),
         (
             "oxedi//005010",
-            "package id \"oxedi//005010\": layer \"\" must be \"envelope\", \"dictionary\", \"transaction-set\", \"guide\", \"views\" or \"patch\"",
+            "package id \"oxedi//005010\": layer \"\" must be \"envelope\", \"dictionary\", \"blocks\", \"transaction-set\", \"guide\", \"views\" or \"patch\"",
         ),
         (
             "oxedi/envelope/005010/",
@@ -157,4 +157,18 @@ fn layer_words_round_trip() {
 #[test]
 fn id_error_has_no_source() {
     assert!(std::error::Error::source(&parse_err("oxedi")).is_none());
+}
+
+#[test]
+fn a_blocks_id_names_a_release_alone() {
+    let id = PackageId::parse("oxedi/blocks/005010").unwrap();
+    assert_eq!(id.layer(), Layer::Blocks);
+    assert_eq!(id.scope(), &Scope::Release);
+    assert!(matches!(
+        PackageId::parse("oxedi/blocks/005010/835"),
+        Err(IdError::Parts {
+            form: "<author>/blocks/<release>",
+            ..
+        })
+    ));
 }

@@ -47,6 +47,7 @@ on the layer:
 |---|---|
 | `envelope`, `dictionary` | `<author>/<layer>/<release>` |
 | `transaction-set` | `<author>/transaction-set/<release>/<transaction set>` |
+| `blocks` | `<author>/blocks/<release>` |
 | `guide`, `views`, `patch` | `<author>/<layer>/<release>/<transaction set>/<guide>` |
 
 Each part has its own rule:
@@ -92,8 +93,9 @@ before it:
 
 | Layer | What it holds |
 |---|---|
-| `envelope` | The complete base of a stack: the interchange, group and transaction loops and the envelope segments, with each loop's control and the caller's fields its trigger carries (see [The envelope package](#the-envelope-package)); it may write every key the three layers after it own. |
+| `envelope` | The complete base of a stack: the interchange, group and transaction loops and the envelope segments, with each loop's control and the caller's fields its trigger carries (see [The envelope package](#the-envelope-package)); it may write every key the dictionary, transaction-set and guide layers own. |
 | `dictionary` | Each segment of a release once: its elements and components, their names, types, scale and lengths. |
+| `blocks` | What groups of elements mean, once per release: the parties today. |
 | `transaction-set` | The loops of one transaction set: their parents, triggers, ends and controls, and each occurrence's segment and position. |
 | `guide` | What an implementation guide fixes: usage, maximums, qualifiers, codes and lengths, per occurrence or per segment element; the version; the balancing rules. |
 | `views` | The tables and the default table. |
@@ -107,6 +109,7 @@ them owns.
 | Key | Written by |
 |---|---|
 | `name` | no layer: a stack takes its name from its top package's id; only a patch may write it |
+| `blocks` | blocks |
 | `version` | guide |
 | `balancing` | guide |
 | `loops.<loop>.parent`, `.trigger`, `.end`, `.control` | transaction-set |
@@ -122,6 +125,7 @@ them owns.
 
 - The envelope, the base of every stack, may also write every key the dictionary, the transaction set
   and the guide write, `segments.<id>.syntax` and `segments.<id>.hierarchy` included. It does not write the views' keys.
+- The envelope does not write `blocks`: the key is the blocks layer's own, and the envelope owns no key of it.
 - A patch writes every key, `name` included.
 - The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
@@ -287,26 +291,27 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 
 ## The format number
 
-- This version of oxedi reads format 6, its newest. A reader reads its own number and every lower
+- This version of oxedi reads format 7, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
   Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax). Format 5
   lets a trigger's `where` list several codes at one element, a loop's `parent` list several loops,
   and a guide give such a loop its `usage` and `max` per parent with `under`. Format 6 lets a
-  segment declare its [`hierarchy`](spec.md#segmentsidhierarchy).
+  segment declare its [`hierarchy`](spec.md#segmentsidhierarchy). Format 7 lets a spec declare
+  [`blocks`](spec.md#blocksname), in the layer of that name.
 - A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
   declares 6 (its `HL` segment declares `hierarchy`), the 4010 dictionary 4, the 837P transaction
   set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
   views, the 4010 envelope and the 835's 4010 guide 1.
 - A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: `package format 7 is newer than 6, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 6`.
+  shows up as unknown. The error names both numbers: `package format 8 is newer than 7, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 7`.
 - When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes `syntax` under format 1 still loads here.
 - A kit manifest has its own format number, under the same rule.
-- The format is stable from format 3: a later oxedi reads every package of format 1 to 6 as this
+- The format is stable from format 3: a later oxedi reads every package of format 1 to 7 as this
   one does, and a new key comes only as an optional key under a higher number.
 
 ## Check a stack and run its kit

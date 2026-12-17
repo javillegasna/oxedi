@@ -591,7 +591,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | loaded spec | A spec's model beside the spec compiled from it. | `spec_load/loaded.rs` |
 | patch | An RFC 7386 JSON Merge Patch over a spec; a patch package is one under a header with the `patch` layer. | `spec_load/patch.rs` |
 | package | One JSON file: a header (`format`, `id`, `layers`, `bases`) around a spec of the layers it holds. | `spec_load/package/` |
-| layer | One level of a vocabulary, in order: envelope, dictionary, transaction-set, guide, views, patch (`Layer`); a package declares the ones it holds (`Layers`). | `spec_load/package/layer.rs` |
+| layer | One level of a vocabulary, in order: envelope, dictionary, blocks, transaction-set, guide, views, patch (`Layer`); a package declares the ones it holds (`Layers`). | `spec_load/package/layer.rs` |
 | role: narrows / edition / patch | How a package relates to its bases (`Role`): a package that only narrows (makes stricter) may add and tighten; an edition repeats a layer of its lineage and a patch holds the patch layer, and both may change anything, listed as `Change` values. | `spec_load/package/stack.rs`, `narrow.rs` |
 | kit | A conformance kit: a manifest (`Kit`) naming inputs and the tables and diagnostics each must give, read strictly; `conformance` runs it. | `spec_load/kit/`, `conformance/` |
 | built-in | The shipped 5010 stack (five packages, one per layer), the 4010 stack (three editions over it) and the 837P (a transaction set and a guide over the 5010 envelope and dictionary), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |

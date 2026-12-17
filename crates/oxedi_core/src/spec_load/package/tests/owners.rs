@@ -330,7 +330,7 @@ fn an_envelope_does_not_write_blocks() {
         &[],
         r#"{"blocks": {}}"#,
     );
-    let refused = match Stack::resolve(&top, &[top.clone()])
+    let refused = match Stack::resolve(&top, std::slice::from_ref(&top))
         .unwrap()
         .compose_checked()
     {

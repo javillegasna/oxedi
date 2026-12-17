@@ -563,3 +563,39 @@ fn a_patch_may_not_loosen_under() {
         );
     }
 }
+
+const PARTY: &str = r#"{"forms":{"NM1":{"entity_code":"1","id":"9"}},"roles":{"QC":{"name":"patient","patient":true}}}"#;
+
+#[test]
+fn a_block_only_the_next_spec_holds_is_an_addition() {
+    let changes =
+        after(json!({"blocks": {"party": serde_json::from_str::<Value>(PARTY).unwrap()}}));
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].0, "blocks.party");
+    assert!(matches!(changes[0].1, ChangeKind::Added { .. }));
+}
+
+#[test]
+fn a_changed_block_is_not_a_narrowing() {
+    let party =
+        |name: &str| json!({"forms": {"NM1": {"id": "9"}}, "roles": {"QC": {"name": name}}});
+    let (before, after) = (
+        SpecModel::from_value(
+            &json!({"name": "t", "loops": {}, "blocks": {"party": party("patient")}}),
+        )
+        .unwrap(),
+        SpecModel::from_value(
+            &json!({"name": "t", "loops": {}, "blocks": {"party": party("subscriber")}}),
+        )
+        .unwrap(),
+    );
+    let id = PackageId::parse(D).unwrap();
+    let changes = differences(&id, &before, &after);
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].path, "blocks.party");
+    assert!(
+        matches!(changes[0].kind, ChangeKind::Changed { .. }),
+        "{:?}",
+        changes[0].kind
+    );
+}

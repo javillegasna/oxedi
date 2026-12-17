@@ -595,3 +595,26 @@ fn an_edition_that_drops_a_hierarchy_element_drops_the_hierarchy() {
     let composed = remove(r#"{"segments":{"LV":{"elements":{"2":null},"hierarchy":null}}}"#);
     assert!(composed.is_ok(), "{composed:?}");
 }
+
+#[test]
+fn an_edition_records_a_changed_block() {
+    let party = |name: &str| {
+        format!(
+            r#"{{"blocks":{{"party":{{"forms":{{"NM1":{{"id":"9"}}}},"roles":{{"QC":{{"name":"{name}"}}}}}}}}}}"#
+        )
+    };
+    let first = package("test/blocks/005010", &["blocks"], &[E], &party("patient"));
+    let edition = package(
+        "test/blocks/004010",
+        &["blocks"],
+        &["test/blocks/005010"],
+        &party("subscriber"),
+    );
+    let composed = compose(&edition, &[base(), first]).unwrap();
+    assert_eq!(composed.changes.len(), 1);
+    assert_eq!(composed.changes[0].path, "blocks.party");
+    assert!(matches!(
+        composed.changes[0].kind,
+        ChangeKind::Changed { .. }
+    ));
+}

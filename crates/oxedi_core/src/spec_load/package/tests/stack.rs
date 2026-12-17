@@ -317,3 +317,32 @@ fn role_words() {
     assert_eq!(Role::Edition.word(), "edition");
     assert_eq!(Role::Patch.word(), "patch");
 }
+
+const B: &str = "acme/blocks/005010";
+const T: &str = "test/transaction-set/005010/835";
+
+#[test]
+fn a_transaction_set_narrows_a_blocks_package() {
+    let dictionary = package(D, &["dictionary"], &[E], "{}");
+    let blocks = package(B, &["blocks"], &[D], "{}");
+    let set = package(T, &["transaction-set"], &[B], "{}");
+    let pool = [envelope(), dictionary, blocks, set.clone()];
+    let stack = Stack::resolve(&set, &pool).unwrap();
+    assert_eq!(ids(&stack), [E, D, B, T]);
+    assert_eq!(
+        roles(&set, &pool)[1..],
+        [Role::Narrows, Role::Narrows, Role::Narrows]
+    );
+}
+
+#[test]
+fn a_blocks_package_over_a_transaction_set_is_refused() {
+    let set = package(T, &["transaction-set"], &[E], "{}");
+    let blocks = package(B, &["blocks"], &[T], "{}");
+    let pool = [envelope(), set, blocks.clone()];
+    let err = Stack::resolve(&blocks, &pool).unwrap_err();
+    assert!(
+        matches!(&err, SpecError::Stack { reason } if matches!(**reason, StackError::LayerOrder { .. })),
+        "{err}"
+    );
+}

@@ -12,6 +12,7 @@ const GUIDE: &str = "test/guide/005010/835/X1";
 fn id_of(layer: &str) -> &'static str {
     match layer {
         "dictionary" => "test/dictionary/005010",
+        "blocks" => "test/blocks/005010",
         "transaction-set" => SET,
         "guide" => GUIDE,
         "views" => "test/views/005010/835/X1",
@@ -302,5 +303,42 @@ fn a_transaction_set_may_not_write_under() {
         "package \"test/transaction-set/005010/835\" holds loops.claim.under, a key of layer \
          \"envelope\" or \"guide\", but its layers are \"transaction-set\"; move the key to a \
          package of that layer, or list the layer in \"layers\""
+    );
+}
+
+#[test]
+fn a_blocks_package_writes_blocks() {
+    assert!(owned(&["blocks"], r#"{"blocks": {}}"#));
+}
+
+#[test]
+fn a_guide_package_that_writes_blocks_is_refused() {
+    let StackError::KeyNotOwned { path, owners, .. } =
+        refusal(&["guide"], r#"{"blocks": {"party": null}}"#)
+    else {
+        panic!("expected KeyNotOwned");
+    };
+    assert_eq!(path, "blocks");
+    assert_eq!(owners, [Layer::Blocks]);
+}
+
+#[test]
+fn an_envelope_does_not_write_blocks() {
+    let top = package(
+        "acme/envelope/005010",
+        &["envelope"],
+        &[],
+        r#"{"blocks": {}}"#,
+    );
+    let refused = match Stack::resolve(&top, &[top.clone()])
+        .unwrap()
+        .compose_checked()
+    {
+        Err(SpecError::Stack { reason }) => *reason,
+        other => panic!("expected a stack refusal, found {other:?}"),
+    };
+    assert!(
+        matches!(refused, StackError::KeyNotOwned { .. }),
+        "{refused}"
     );
 }

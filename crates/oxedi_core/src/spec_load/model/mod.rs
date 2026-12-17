@@ -6,6 +6,7 @@
 //! read checks what is on [`SpecModel`]. `declare` holds the macro that
 //! emits each object's model.
 
+mod blocks;
 mod declare;
 mod listed;
 mod loops;
@@ -25,6 +26,7 @@ use crate::message::render_key;
 use crate::spec::Spec;
 use declare::spec_object;
 
+pub use blocks::{BlockIdsModel, BlockModel, CodeNameModel};
 pub use listed::TextOrList;
 pub use loops::{
     ControlModel, ElementEntryModel, LoopModel, OccurrenceModel, QualifierModel, TriggerModel,
@@ -78,6 +80,8 @@ spec_object! {
     balancing: BTreeMap<String, BalanceModel>, default;
     /// The segments whose elements the spec names and types, by segment id.
     segments: BTreeMap<String, SegmentModel>, default;
+    /// The blocks, by name.
+    blocks: BTreeMap<String, BlockModel>, default;
     /// The table a reader shows when none is named, when the spec names one.
     #[serde(default, deserialize_with = "present")]
     default_table: Option<String>, optional;

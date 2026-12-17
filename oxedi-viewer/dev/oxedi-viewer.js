@@ -7711,7 +7711,7 @@ function Ll() {
 Ll();
 var Rl = ((e) => (e[e.BUFFER = 0] = "BUFFER", e[e.NODE_FS = 1] = "NODE_FS", e[e.BROWSER_FILEREADER = 2] = "BROWSER_FILEREADER", e[e.BROWSER_FSACCESS = 3] = "BROWSER_FSACCESS", e[e.HTTP = 4] = "HTTP", e[e.S3 = 5] = "S3", e[e.JS_BUFFER = 6] = "JS_BUFFER", e))(Rl || {}), zl = {
 	name: "@duckdb/duckdb-wasm",
-	version: "1.33.1-dev128.0",
+	version: "1.33.1-dev129.0",
 	description: "DuckDB powered by WebAssembly",
 	license: "MIT",
 	repository: {

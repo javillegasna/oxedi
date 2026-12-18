@@ -2437,17 +2437,19 @@ so a token can be reproduced from the key. Two consequences follow:</p>
 <p>The ordinals are not masked: <code>row</code>, the reference columns (<code>payment</code>, <code>claim</code>, <code>service</code>) and the
 <code>edges</code> table read as they do without a mask, so the tables still join. They say how many
 claims and services a file holds and which sits in which, and nothing about the patient.</p>
-<p>The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from <code>BPR16</code>, <code>TRN02</code>, <code>PER02</code>, <code>PER04</code>,
-<code>N104</code>, <code>N301</code>, <code>N401</code>, <code>DTM02</code>, <code>REF02</code>, <code>NM1</code> elements 3, 4 and 9, <code>CLP01</code>, <code>CLP07</code>, <code>PLB01</code>,
-<code>PLB02</code> or the reference of a <code>PLB</code> adjustment (the second component of each adjustment
-identifier, read into <code>provider_adjustments.reference_id</code>). This covers every segment of those
-types, so it also hides the value of a diagnostic about the payer, such as one about a <code>DTM*405</code>
-date, a payer <code>REF02</code>, <code>N3</code>, <code>N4</code> or any <code>PER</code>. Amounts a diagnostic quotes stay as they are.
-A <code>LengthOutOfRange</code> diagnostic still states the length of the original value. A diagnostic can still quote a value at a place no column reads, such as the envelope's date. With
+<p>The diagnostics are masked too. A diagnostic's datum is shown as written only at a place the
+spec declares clear in every occurrence of that segment: in each one a column written <code>clear</code>
+reads it, with no condition or only that occurrence's one code, and no column reads it with a
+kind. Anywhere else the datum is masked by the kind a column reads it with, else by its element's
+type: a token, or a date reduced to its year unless the mode keeps dates. The datum of a diagnostic
+that names no element, or of a balance diagnostic, is a token. A rule's text still states what it
+compares (a balance's amounts, the envelope's control numbers and counts, an unknown segment's
+id), which are not patient data in the built-in specs, and a <code>LengthOutOfRange</code> diagnostic the
+length of the original value. With
 <code>dates=oxedi.DateMode.SHIFT</code>, a date inside a diagnostic is reduced to its year.</p>
 <p>A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
-about where patient data sits. With a mask, every value its diagnostics quote is then masked
-as a token, codes and amounts included. Only the control numbers and counts of the envelope and the segment ids still print as written, as they do for an 835.</p>
+about where patient data sits. With a mask, every datum its diagnostics quote is then a token,
+codes, amounts and the envelope's control numbers and counts included; a rule's text still states what it compares.</p>
 <h3 id="automatic-tables">Automatic tables<a class="headerlink" href="#automatic-tables" title="Permanent link">&para;</a></h3>
 <p>The <a href="../reading/#read-every-element-automatic-tables">automatic tables</a> hold every element
 of the file, and the spec does not say which of them is patient data. So a mask treats every
@@ -2589,9 +2591,9 @@ patient in another run.</p>
 <p><code>oxedi.parse</code>, <code>oxedi.parse_file</code>, <code>oxedi.stream</code> and <code>oxedi.read_table</code> all take <code>mask=</code> and
 mask the same way.</p>
 <h2 id="validate-with-pyx12">Validate with pyx12<a class="headerlink" href="#validate-with-pyx12" title="Permanent link">&para;</a></h2>
-<p><code>oxedi.pyx12.validate</code> takes <code>mask=</code> too. A finding about a place the masked columns read gets
-its value masked as <code>parse</code> masks its own diagnostics. In pyx12's message, that value and every
-masked value of the segment the finding points at are replaced by their masked forms, also when
+<p><code>oxedi.pyx12.validate</code> takes <code>mask=</code> too. A finding gets its value masked as <code>parse</code> masks its
+own diagnostics. In pyx12's message, that value and every value of the segment the finding points
+at that sits at a place not declared clear are replaced by their masked forms, also when
 the finding names no element (pyx12's "Segment <abbr title="Claim payment information segment">CLP</abbr>*... not found" quotes the claim id). A value
 of 4 characters or more is replaced wherever it occurs. A shorter one is replaced only where it
 stands apart: the character on each side is the edge of the message, a character that is not an
@@ -2623,7 +2625,7 @@ with a mask; ...</code>, or <code>its error tree could not be read (ValueError, 
 with a mask)</code> when pyx12's error output cannot be read. The rest of that finding, which says which
 segment pyx12 was processing, is oxedi's own text and is never rewritten, so its segment numbers
 stay readable; its datum is masked like any other. The finding for a file pyx12 refuses to read
-quotes pyx12's own error text, which can hold the <abbr title="Interchange control header segment">ISA</abbr> line, and is masked like any pyx12 message; its datum is <code>ISA</code>, not the <abbr title="Interchange control header segment">ISA</abbr> line.</p>
+quotes pyx12's own error text, which can hold the <abbr title="Interchange control header segment">ISA</abbr> line, and is masked like any pyx12 message; its datum is a token, as it names no element.</p>
 <h2 id="use-it-in-sql">Use it in SQL<a class="headerlink" href="#use-it-in-sql" title="Permanent link">&para;</a></h2>
 <p><code>read_835</code> takes <code>mask_key</code> and <code>mask_dates</code> (<code>'year'</code>, <code>'shift'</code> or <code>'keep'</code>). A NULL key is
 refused, and <code>mask_dates</code> without <code>mask_key</code> is an error.</p>

@@ -1852,6 +1852,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#share-data-without-patient-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Share data without patient information
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#extras-and-pandas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2205,6 +2216,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#share-data-without-patient-information" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Share data without patient information
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#extras-and-pandas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2331,6 +2353,40 @@ layer keeps the library's reading (no <code>interchange</code> for such a file).
 </tr>
 </tbody>
 </table>
+<h2 id="share-data-without-patient-information">Share data without patient information<a class="headerlink" href="#share-data-without-patient-information" title="Permanent link">&para;</a></h2>
+<p>The compatibility layer's <code>parse</code> takes no mask: its frame shows every value as written. To share
+its tables, read the file with the native API, the compatibility spec and a mask (see
+<a href="../python/without-patient-data/">Sharing data without patient information</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">oxedi.edi_835_parser</span><span class="w"> </span><span class="kn">import</span> <span class="n">spec</span>
+
+<span class="n">mask</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="s2">"a-secret-of-at-least-16-bytes"</span><span class="p">)</span>
+<span class="n">masked</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">spec</span><span class="p">(),</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+</code></pre></div>
+<p>Under a mask these columns are hidden; every other column reads as written:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td><code>rows_claim_entities</code> <code>last_name</code>, <code>first_name</code> (every <code>NM1</code> of a claim, the patient's included)</td>
+</tr>
+<tr>
+<td>id</td>
+<td><code>rows_organizations</code> <code>identification_code</code>, <code>address</code>, <code>city</code> (payer and payee alike); <code>rows_provider_adjustments</code> <code>provider_id</code>, <code>reference_id</code>; <code>rows_claims</code> <code>marker</code>, <code>icn</code>; <code>rows_claim_entities</code> <code>identification_code</code>; <code>rows_claim_references</code> and <code>rows_references</code> <code>value</code></td>
+</tr>
+<tr>
+<td>date</td>
+<td><code>rows_interchanges</code> <code>transmission_date</code>, <code>rows_payments</code> <code>transaction_date</code>, <code>rows_provider_adjustments</code> <code>fiscal_period_date</code>, <code>rows_claim_dates</code> and <code>rows_service_dates</code> <code>date</code></td>
+</tr>
+</tbody>
+</table>
+<p>The zip code is not hidden: a token does not fit the element.</p>
 <h2 id="extras-and-pandas">Extras and pandas<a class="headerlink" href="#extras-and-pandas" title="Permanent link">&para;</a></h2>
 <p>The extras pin pandas differently: <code>oxedi[pandas]</code> asks for <code>pandas&gt;=2</code> and so allows pandas 3,
 while <code>oxedi[edi-835-parser]</code> pins <code>pandas&gt;=2.0.3,&lt;3</code>, the range the compatibility layer's

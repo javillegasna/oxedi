@@ -18,8 +18,8 @@
 //! (the automatic tables of the occurrences marked as parties and their ids), `elements`
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
-//! `balance_rule` (a balancing rule and its text) and `blocks` (a compiled block
-//! and where each concept sits) hold the definitions;
+//! `balance_rule` (a balancing rule and its text) and `blocks` (a compiled block,
+//! where each concept sits and what a mask hides of a party) hold the definitions;
 //! `automatic` why the automatic tables cannot be derived;
 //! `occurrence_index` the occurrence a segment takes in a loop; `places` where each
 //! column reads, compiled once with the spec; `datum_places` how the columns
@@ -66,7 +66,9 @@ mod version;
 
 pub use automatic::{AutomaticTablesError, DerivedFrom};
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
-pub use blocks::{BlockConcept, BlockDef, BlockForm, BlockIds, BlockPlace, CodeName};
+pub use blocks::{
+    BlockConcept, BlockDef, BlockForm, BlockIds, BlockPlace, CodeName, Hidden, hidden,
+};
 pub use edges::{EDGES_TABLE, EdgeColumn, EdgeKind};
 pub use elements::{ElementDef, Hierarchy, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
 pub use envelope_fields::{EnvelopeField, EnvelopeFields};

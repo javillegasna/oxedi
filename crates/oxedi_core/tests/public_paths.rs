@@ -98,6 +98,7 @@ mod by_module {
     use oxedi_core::spec::ElementEntry;
     use oxedi_core::spec::EnvelopeField;
     use oxedi_core::spec::EnvelopeFields;
+    use oxedi_core::spec::Hidden;
     use oxedi_core::spec::Hierarchy;
     use oxedi_core::spec::LOOP_COLUMN;
     use oxedi_core::spec::LoopDef;
@@ -133,6 +134,7 @@ mod by_module {
     use oxedi_core::spec::UnknownColumn;
     use oxedi_core::spec::UnknownTable;
     use oxedi_core::spec::WholeRead;
+    use oxedi_core::spec::hidden;
     use oxedi_core::spec::require_column;
     use oxedi_core::spec::spec_schema;
     use oxedi_core::spec::table_columns;

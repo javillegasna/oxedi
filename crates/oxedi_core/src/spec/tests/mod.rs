@@ -1,5 +1,6 @@
 //! Unit tests of the spec schema, one file per topic.
 
+mod blocks;
 mod codes;
 mod copies;
 mod datum_places;

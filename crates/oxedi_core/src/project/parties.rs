@@ -15,7 +15,7 @@ use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
     BlockIds, BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PARTY_ID_COLUMNS,
-    PartyColumn, Spec,
+    PartyColumn, Spec, hidden,
 };
 use crate::vocabulary::Phi;
 
@@ -133,28 +133,6 @@ fn ordinal(ordinal: usize) -> Cell<'static> {
 /// The name `names` gives `code`, if it gives one.
 fn named<'s>(names: Option<&'s BTreeMap<String, CodeName>>, code: &[u8]) -> Option<&'s CodeName> {
     names?.get(std::str::from_utf8(code).ok()?)
-}
-
-/// Which of a party's values a mask hides.
-#[derive(Debug, Clone, Copy)]
-struct Hidden {
-    /// The name and the first name.
-    name: bool,
-    /// The id.
-    id: bool,
-}
-
-/// What a mask hides of a party whose entity code the block names `role`
-/// and whose id qualifier it names `kind`: only a code the block names as
-/// not the patient's is kept, so an unnamed one hides, and a hidden name
-/// hides the id too, as a patient's id is patient data whatever its kind.
-fn hidden(role: Option<&CodeName>, kind: Option<&CodeName>) -> Hidden {
-    let kept = |code: Option<&CodeName>| code.is_some_and(|code| !code.patient);
-    let name = !kept(role);
-    Hidden {
-        name,
-        id: name || !kept(kind),
-    }
 }
 
 /// `value` as a cell, replaced by its token as `phi` in `token` when `mask`

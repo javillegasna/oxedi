@@ -31,6 +31,12 @@ impl OpenInstances {
         self.0.last().copied()
     }
 
+    /// The instance the innermost one opened in, `None` when fewer than
+    /// two are open.
+    pub(super) fn parent(&self) -> Option<(LoopId, usize)> {
+        self.0.iter().rev().nth(1).copied()
+    }
+
     pub(super) fn clear(&mut self) {
         self.0.clear();
     }

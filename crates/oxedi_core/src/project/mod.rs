@@ -83,7 +83,8 @@
 //! masking of rows and datums; `quote` the rewrite of another validator's
 //! message so it no longer quotes flagged values; `row` the row and slot
 //! state and the opening and closing of a row; `edges` the stack of open
-//! instances and the rows of the `edges` table.
+//! instances and the rows of the `edges` table; `parties` the plans of the
+//! occurrences marked as parties and the rows of the `parties` table.
 //! This file holds the projector and its event dispatch.
 
 mod carry;
@@ -107,14 +108,14 @@ use crate::engine::{Event, Instance, named_lineage};
 use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
-    AutomaticTablesError, Derivation, LoopDef, LoopId, NamedTablesError, OccurrenceDef,
-    OccurrenceId, Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
+    AutomaticTablesError, Derivation, LoopDef, NamedTablesError, OccurrenceDef, OccurrenceId,
+    Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
 };
 
 use carry::{Carried, carried};
 use check::Checked;
 use edges::{OpenInstances, declared_table, edges_table, loop_names};
-use parties::parties_table;
+use parties::{PartyPlans, parties_table};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -151,6 +152,9 @@ pub struct Projector<'s> {
     open: OpenInstances,
     /// The index of the `edges` table in `defs`, when the spec has one.
     edges: Option<usize>,
+    /// The plans of the occurrences marked as parties, when the `parties`
+    /// table is among the tables filled.
+    parties: Option<PartyPlans<'s>>,
 }
 
 /// The empty table `def` gives, built the way its kind fills it; `loops` are
@@ -225,6 +229,8 @@ impl<'s> Projector<'s> {
             });
         }
         let edges = defs.iter().position(|def| def.kind == TableKind::Edges);
+        let parties = (defs.iter().position(|def| def.kind == TableKind::Parties))
+            .map(|table| PartyPlans::new(spec, table));
         Self {
             spec,
             defs,
@@ -242,6 +248,7 @@ impl<'s> Projector<'s> {
             datums: None,
             open: OpenInstances::default(),
             edges,
+            parties,
         }
     }
 
@@ -280,6 +287,8 @@ impl<'s> Projector<'s> {
             state.kept = names.contains(&def.name.as_str());
             state.collect = state.kept;
         }
+        let kept = |plans: &PartyPlans<'_>| projector.tables[plans.table].kept;
+        projector.parties = projector.parties.take().filter(kept);
         Ok(projector)
     }
 
@@ -361,7 +370,7 @@ impl<'s> Projector<'s> {
             } => {
                 // The engine's `finish` captures nothing, so only `on` has a segment.
                 if let Some(segment) = segment {
-                    self.captured(instance.loop_id, segment, occurrence);
+                    self.captured(&instance, segment, occurrence);
                 }
             }
             Event::LoopClosed { instance } => self.closed(instance),
@@ -378,7 +387,8 @@ impl<'s> Projector<'s> {
         }
     }
 
-    fn captured(&mut self, id: LoopId, segment: &Segment<'_>, found: Option<OccurrenceId>) {
+    fn captured(&mut self, at: &Instance, segment: &Segment<'_>, found: Option<OccurrenceId>) {
+        let id = at.loop_id;
         let mut joined = std::mem::take(&mut self.joined);
         let checks = std::mem::take(&mut self.checks);
         let spec = self.spec;
@@ -392,6 +402,7 @@ impl<'s> Projector<'s> {
         }
         self.checks = checks;
         self.segment_rows(id, segment, &mut joined);
+        self.party_captured(at, segment, found, &mut joined);
         self.joined = joined;
     }
 

@@ -82,6 +82,7 @@ mod by_module {
     use oxedi_core::spec::BlockForm;
     use oxedi_core::spec::BlockIds;
     use oxedi_core::spec::BlockPlace;
+    use oxedi_core::spec::ClassifiedBy;
     use oxedi_core::spec::CodeName;
     use oxedi_core::spec::ColumnSchema;
     use oxedi_core::spec::ColumnSource;
@@ -251,6 +252,7 @@ mod by_module {
     use oxedi_core::value::time_display;
     use oxedi_core::value::time_element;
     use oxedi_core::value::time_of_day;
+    use oxedi_core::vocabulary::Classified;
     use oxedi_core::vocabulary::DateMode;
     use oxedi_core::vocabulary::Phi;
     use oxedi_core::vocabulary::Pick;

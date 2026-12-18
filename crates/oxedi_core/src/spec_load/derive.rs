@@ -11,9 +11,9 @@ use super::error::SpecError;
 use super::places::place_columns;
 use super::table_error::{LoopNameClash, TableDefError};
 use crate::spec::{
-    AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, DerivedFrom, EDGES_TABLE, ElementDef,
-    LoopDef, LoopId, OccurrenceDef, PARTY_BLOCK, ReservedTable, Spec, TableDef, TableKind,
-    parties_table, party_ids_table,
+    AUTOMATIC_COLUMNS, AutomaticTablesError, ClassifiedBy, ColumnSource, DerivedFrom, EDGES_TABLE,
+    ElementDef, LoopDef, LoopId, OccurrenceDef, PARTY_BLOCK, ReservedTable, Spec, TableDef,
+    TableKind, parties_table, party_ids_table,
 };
 use crate::value::ElementType;
 use crate::vocabulary::{Phi, Pick};
@@ -287,6 +287,7 @@ fn table(spec: &Spec, anchor: LoopId, parts: &[Part<'_>]) -> TableDef {
         ancestors: Vec::new(),
         kind: TableKind::Automatic,
         phi: Vec::new(),
+        classified_by: Vec::new(),
         phi_seed: None,
         places: Vec::new(),
     };
@@ -363,6 +364,7 @@ impl Part<'_> {
             _ => Phi::Id,
         };
         table.phi.push(Some(phi));
+        table.classified_by.push(ClassifiedBy::Nobody);
     }
 }
 

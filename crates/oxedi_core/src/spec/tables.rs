@@ -118,6 +118,20 @@ pub enum TableKind {
     PartyIds,
 }
 
+/// Who decided whether a column holds patient data.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassifiedBy {
+    /// The package wrote a word on the column: `clear` or a kind.
+    Package,
+    /// A block the column reads classified it.
+    Block,
+    /// The column holds structure: a segment index or an envelope control
+    /// number or count.
+    Structure,
+    /// No one: no word was written and the column holds no structure.
+    Nobody,
+}
+
 /// Which tables a reading fills.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TableSet {
@@ -169,6 +183,9 @@ pub struct TableDef {
     /// The kind of patient data each column of `columns` holds, parallel to
     /// it; read through [`TableDef::phi`].
     pub(crate) phi: Vec<Option<Phi>>,
+    /// Who classified each column of `columns`, parallel to it; read through
+    /// [`TableDef::classified_by`].
+    pub(crate) classified_by: Vec<ClassifiedBy>,
     /// The index in `columns` of the column whose value seeds the row's date
     /// shift; read through [`TableDef::phi_seed`].
     pub(crate) phi_seed: Option<usize>,
@@ -206,6 +223,15 @@ impl TableDef {
     /// holds, or `None` when it holds none.
     pub fn phi(&self, column_index: usize) -> Option<Phi> {
         self.phi.get(column_index).copied().flatten()
+    }
+
+    /// Who classified column `column_index` of [`Self::columns`];
+    /// [`ClassifiedBy::Nobody`] for an index past the columns.
+    pub fn classified_by(&self, column_index: usize) -> ClassifiedBy {
+        self.classified_by
+            .get(column_index)
+            .copied()
+            .unwrap_or(ClassifiedBy::Nobody)
     }
 
     /// The index in [`Self::columns`] of the column whose value seeds the

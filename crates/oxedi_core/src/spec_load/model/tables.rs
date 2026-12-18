@@ -6,7 +6,7 @@ use serde::Deserializer;
 
 use super::declare::spec_object;
 use super::{positions, present};
-use crate::vocabulary::{Phi, Pick};
+use crate::vocabulary::{Classified, Pick};
 
 spec_object! {
     /// A table: the loops its rows come from and the columns each row holds.
@@ -51,8 +51,9 @@ spec_object! {
     group_element: Option<usize>, optional;
     /// Whether it holds the index of the segment it reads.
     segment_index: bool, default;
-    /// What patient data it holds, when it holds any.
-    phi: Option<Phi>, optional;
+    /// Whether it holds patient data and of which kind, when the spec writes
+    /// it.
+    phi: Option<Classified>, optional;
 }
 
 fn column_where<'de, D: Deserializer<'de>>(

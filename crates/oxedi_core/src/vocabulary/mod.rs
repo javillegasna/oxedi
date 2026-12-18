@@ -4,6 +4,8 @@
 //! [`Phi`] (what a patient-data column holds) and [`DateMode`] (what masking
 //! does to a date) are defined here, so the spec that flags columns and the
 //! mask that replaces them both use this module and neither uses the other.
+//! A spec writes a column's [`Phi`] through [`Classified`], which adds the
+//! word for a column that holds none.
 //! [`Pick`] (which matching segment a column reads) is a word or a position, so
 //! it reads through its own visitor instead of the trait, in `pick.rs`.
 //! The spec's own words (usage, control counts, signs) implement `Vocabulary`
@@ -114,16 +116,33 @@ impl Phi {
     }
 }
 
-impl Vocabulary for Phi {
+/// What a package writes a column holds: no patient data, or one kind of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Classified {
+    /// No patient data: the column reads as written under a mask.
+    Clear,
+    /// Patient data of this kind, masked as it says.
+    Patient(Phi),
+}
+
+impl Vocabulary for Classified {
     const KEY: &'static str = "phi";
-    const ALL: &'static [Phi] = &Phi::ALL;
+    const ALL: &'static [Classified] = &[
+        Classified::Clear,
+        Classified::Patient(Phi::Name),
+        Classified::Patient(Phi::Id),
+        Classified::Patient(Phi::Date),
+    ];
 
     fn word(self) -> &'static str {
-        Phi::word(self)
+        match self {
+            Classified::Clear => "clear",
+            Classified::Patient(kind) => kind.word(),
+        }
     }
 }
 
-serde_by_word!(Phi);
+serde_by_word!(Classified);
 
 /// What happens to a date.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

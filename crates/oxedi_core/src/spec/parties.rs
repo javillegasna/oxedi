@@ -143,6 +143,7 @@ fn block_table(name: &str, kind: TableKind) -> TableDef {
         ancestors: Vec::new(),
         kind,
         phi: Vec::new(),
+        classified_by: Vec::new(),
         phi_seed: None,
         places: Vec::new(),
     }

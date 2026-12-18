@@ -3,7 +3,7 @@ use serde_json::{from_str, from_value, json, to_string, to_value};
 use crate::spec::*;
 use crate::spec_load::*;
 use crate::value::ElementType;
-use crate::vocabulary::{Phi, Pick, Vocabulary, words_text};
+use crate::vocabulary::{Classified, Phi, Pick, Vocabulary, words_text};
 
 fn words<V: Vocabulary>() -> Vec<&'static str> {
     V::ALL.iter().map(|value| value.word()).collect()
@@ -20,11 +20,11 @@ fn every_vocabulary_lists_its_words() {
     assert_eq!(words::<Usage>(), ["required", "situational"]);
     assert_eq!(words::<ControlCount>(), ["segments", "children"]);
     assert_eq!(words::<Sign>(), ["+", "-"]);
-    assert_eq!(words::<Phi>(), ["name", "id", "date"]);
+    assert_eq!(words::<Classified>(), ["clear", "name", "id", "date"]);
     round_trips::<Usage>();
     round_trips::<ControlCount>();
     round_trips::<Sign>();
-    round_trips::<Phi>();
+    round_trips::<Classified>();
     assert_eq!(Usage::from_word("Required"), None);
     assert_eq!(Sign::from_word("plus"), None);
 }
@@ -114,7 +114,9 @@ fn a_vocabulary_writes_and_reads_its_word() {
     assert_eq!(to_string(&Sign::Minus).unwrap(), "\"-\"");
     let count = from_str::<ControlCount>("\"children\"");
     assert_eq!(count.unwrap(), ControlCount::Children);
-    assert_eq!(from_str::<Phi>("\"date\"").unwrap(), Phi::Date);
+    let date = from_str::<Classified>("\"date\"");
+    assert_eq!(date.unwrap(), Classified::Patient(Phi::Date));
+    assert_eq!(to_string(&Classified::Clear).unwrap(), "\"clear\"");
 }
 
 #[test]
@@ -202,7 +204,10 @@ fn the_loader_texts_name_every_word() {
         words_text::<ControlCount>(),
     );
     has(refused::<Sign>(json!("x")), words_text::<Sign>());
-    has(refused::<Phi>(json!("x")), words_text::<Phi>());
+    has(
+        refused::<Classified>(json!("x")),
+        words_text::<Classified>(),
+    );
     let pick = refused::<Pick>(json!("x"));
     for word in ["first", "last"] {
         assert!(pick.contains(&format!("\"{word}\"")), "{pick}");

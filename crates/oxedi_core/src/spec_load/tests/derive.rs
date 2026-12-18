@@ -4,9 +4,10 @@
 use crate::spec::test_support::{spec, two_parents, two_parents_with};
 use crate::spec::{
     AutomaticTablesError, ColumnSource, DerivedFrom, ReservedTable, Spec, TableDef, TableKind,
-    TableSet,
+    TableSet, table_schema,
 };
 use crate::spec_load::{Builtin, LoopNameClash, SpecError, TableDefError, Version};
+use crate::value::ColumnType;
 use crate::vocabulary::{Phi, Pick};
 
 /// The names, separated by spaces.
@@ -26,7 +27,7 @@ fn columns(table: &TableDef) -> String {
 fn loop_tables(spec: &Spec) -> Vec<TableDef> {
     let automatic = spec.automatic_tables().unwrap().iter();
     automatic
-        .filter(|table| table.segment.is_none())
+        .filter(|table| table.kind == TableKind::Automatic && table.segment.is_none())
         .cloned()
         .collect()
 }
@@ -72,9 +73,10 @@ fn each_segment_that_repeats_gets_a_table() {
     assert_eq!(ancestors(&spec, "claim_aj"), "head claim");
     assert_eq!(ancestors(&spec, "line_aj"), "head claim line");
     let built = |transaction| &Builtin::find(transaction, Version::V5010).unwrap().spec;
+    // Each count includes the `parties` table, since both mark their parties.
     for (transaction, count, name) in [
-        ("837", 51, "1000A_submitter_edi_contact_information"),
-        ("835", 25, "2100_claim_adjustment"),
+        ("837", 52, "1000A_submitter_edi_contact_information"),
+        ("835", 26, "2100_claim_adjustment"),
     ] {
         let spec = built(transaction);
         assert_eq!(
@@ -326,4 +328,91 @@ fn a_loop_named_like_an_automatic_column_edges_or_a_reserved_table_is_refused_at
             (loop_name, None, reason_expected)
         );
     }
+}
+
+/// Loop `a` on `HDR`, loop `b` under it opening on an `NM1` marked as a
+/// party when `mark` marks it, with `extra` written into the spec's
+/// top-level map.
+fn parties_json(mark: &str, extra: &str) -> String {
+    let json = r#"{"name":"t","loops":{
+        "a":{"trigger":{"segment":"HDR"}},
+        "b":{"parent":"a","trigger":{"segment":"NM1"},
+            "occurrences":{"name":{"segment":"NM1","pos":1MARK}}}
+    },"segments":{"NM1":{"elements":{"1":{"name":"entity","type":"ID"}}}},
+    "blocks":{"party":{"forms":{"NM1":{"entity_code":"1"}},
+        "roles":{"QC":{"name":"patient"}}}}EXTRA}"#;
+    json.replace("MARK", mark).replace("EXTRA", extra)
+}
+
+fn parties_spec(mark: &str, extra: &str) -> Spec {
+    Spec::from_json(&parties_json(mark, extra)).unwrap()
+}
+
+const MARKED: &str = r#","block":"party""#;
+
+#[test]
+fn a_spec_that_marks_a_party_has_the_parties_table_last_among_every_table() {
+    let spec = parties_spec(MARKED, "");
+    let last = spec.tables_of(TableSet::All).unwrap().last().unwrap();
+    assert_eq!(
+        (last.name.as_str(), last.kind),
+        ("parties", TableKind::Parties)
+    );
+    assert!(spec.table("parties").is_none());
+}
+
+#[test]
+fn a_spec_that_marks_no_party_has_no_parties_table() {
+    let spec = parties_spec("", "");
+    for set in [TableSet::Declared, TableSet::All] {
+        assert!(spec.table_in(set, "parties").unwrap().is_none(), "{set:?}");
+    }
+}
+
+#[test]
+fn the_parties_table_has_its_seven_columns() {
+    let spec = parties_spec(MARKED, "");
+    let table = spec.table_in(TableSet::All, "parties").unwrap().unwrap();
+    let schema = table_schema(&spec, table);
+    let columns: Vec<(&str, ColumnType)> = (schema.columns.iter())
+        .map(|column| (column.name.as_str(), column.kind))
+        .collect();
+    let (text, integer) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
+    assert_eq!(
+        columns,
+        [
+            ("loop", text),
+            ("row", integer),
+            ("function", text),
+            ("of_loop", text),
+            ("of_row", integer),
+            ("entity_code", text),
+            ("role", text),
+        ]
+    );
+}
+
+#[test]
+fn a_declared_table_named_parties_clashes_when_the_spec_marks_a_party() {
+    let spec = parties_spec(MARKED, r#","tables":{"parties":{"loops":["b"]}}"#);
+    let err = spec.tables_of(TableSet::All).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "table \"parties\": the name \"parties\" is taken by the automatic table the occurrences marked as block \"party\" give; choose another name"
+    );
+    assert_eq!(
+        spec.table("parties").map(|table| table.loops.len()),
+        Some(1)
+    );
+}
+
+#[test]
+fn a_loop_named_parties_clashes_when_the_spec_marks_a_party() {
+    let json = parties_json(MARKED, "").replace(r#""b":"#, r#""parties":"#);
+    let spec = Spec::from_json(&json).unwrap();
+    let err = spec.automatic_tables().unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        "automatic table \"parties\": the table name \"parties\" is derived from loop \"parties\" and from the occurrences marked as block \"party\"; rename one of them"
+    );
 }

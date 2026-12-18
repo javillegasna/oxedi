@@ -171,3 +171,6 @@ row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction_se
 row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction: int64 | plb01: binary | plb02: date32 | plb03_01: binary | plb03_02: binary | plb04: decimal128(38, 2) | plb05_01: binary | plb05_02: binary | plb06: decimal128(38, 2) | plb07_01: binary | plb07_02: binary | plb08: decimal128(38, 2) | plb09_01: binary | plb09_02: binary | plb10: decimal128(38, 2) | plb11_01: binary | plb11_02: binary | plb12: decimal128(38, 2) | plb13_01: binary | plb13_02: binary | plb14: decimal128(38, 2)
 1 | 58 | 1 | 1 | 1 | 1234567893 | 2024-12-31 | WO | OVERPAY01 | 25.00 | L6 | INTEREST01 | -5.00 | FB | BALANCE01 | 10.00 | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅
 
+## parties (rows: 0)
+loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary
+

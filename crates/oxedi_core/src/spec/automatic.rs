@@ -30,6 +30,11 @@ pub enum DerivedFrom {
         /// The occurrence's name.
         occurrence: String,
     },
+    /// The block whose marked occurrences give a table.
+    Block {
+        /// The block's name.
+        name: String,
+    },
 }
 
 /// Why the automatic tables of a spec cannot be derived.
@@ -39,6 +44,14 @@ pub enum AutomaticTablesError {
     NameOfAutomaticTable {
         /// The declared table's name.
         name: String,
+    },
+    /// A declared table takes the name of the table the occurrences marked
+    /// with a block give.
+    NameOfBlockTable {
+        /// The declared table's name.
+        name: String,
+        /// The block whose marked occurrences give the table.
+        block: String,
     },
     /// An automatic table derives one column name twice.
     DerivedTwice {

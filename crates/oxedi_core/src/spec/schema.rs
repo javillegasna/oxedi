@@ -5,8 +5,8 @@
 use std::fmt;
 
 use super::{
-    ColumnSource, EdgeColumn, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, TableKind,
-    UnknownColumn,
+    ColumnSource, EdgeColumn, LOOP_COLUMN, PartyColumn, ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef,
+    TableKind, UnknownColumn,
 };
 use crate::value::{ColumnType, ElementType};
 
@@ -91,13 +91,18 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
 /// names ([`Spec::anchors_several_names`]), the anchor segment's index, a
 /// reference per table above (outermost first,
 /// each naming that table as its parent), then the declared columns in name
-/// order; for the `edges` table, the columns of [`EdgeColumn::ALL`].
+/// order; for the `edges` table, the columns of [`EdgeColumn::ALL`]; for the
+/// `parties` table, those of [`PartyColumn::ALL`].
 /// `table` is one of `spec`'s, as [`Spec::tables_of`] gives it: its
 /// `ancestors` index `spec`'s tables, and an index that names none panics.
 pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
     let columns = match table.kind {
         TableKind::Declared | TableKind::Automatic => declared_columns(spec, table),
         TableKind::Edges => EdgeColumn::ALL
+            .iter()
+            .map(|column| plain(column.name(), column.kind()))
+            .collect(),
+        TableKind::Parties => PartyColumn::ALL
             .iter()
             .map(|column| plain(column.name(), column.kind()))
             .collect(),

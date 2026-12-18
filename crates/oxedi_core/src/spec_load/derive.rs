@@ -1,7 +1,7 @@
 //! The automatic tables a spec derives the first time every table is asked
 //! for: one per loop that repeats, with the loops that appear at most once
 //! inside it flattened into its columns, and one per segment that repeats
-//! inside a loop.
+//! inside a loop, then, when the spec marks a party, the `parties` table.
 
 use std::fmt::Write as _;
 
@@ -11,7 +11,8 @@ use super::places::place_columns;
 use super::table_error::{LoopNameClash, TableDefError};
 use crate::spec::{
     AUTOMATIC_COLUMNS, AutomaticTablesError, ColumnSource, DerivedFrom, EDGES_TABLE, ElementDef,
-    LoopDef, LoopId, OccurrenceDef, ReservedTable, Spec, TableDef, TableKind,
+    LoopDef, LoopId, OccurrenceDef, PARTIES_TABLE, PARTY_BLOCK, ReservedTable, Spec, TableDef,
+    TableKind, parties_table,
 };
 use crate::value::ElementType;
 use crate::vocabulary::{Phi, Pick};
@@ -26,8 +27,9 @@ struct Part<'s> {
 }
 
 /// The automatic tables of `spec`, in name order, each linked to the
-/// automatic tables above it, with the places of their columns;
-/// `spec.tables()` holds the tables before them.
+/// automatic tables above it, with the places of their columns, then the
+/// `parties` table when the spec marks a party; `spec.tables()` holds the
+/// tables before them.
 pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTablesError> {
     let holders = holders(spec);
     // The copies of a name share its occurrences, so each name gives its
@@ -63,7 +65,32 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
     for (table, places) in tables.iter_mut().zip(places) {
         table.places = places;
     }
+    if spec.marks_parties() {
+        check_parties(spec, &tables)?;
+        tables.push(parties_table());
+    }
     Ok(tables)
+}
+
+/// Refuses a declared table or an automatic table, `tables` in name order,
+/// that takes the name of the `parties` table.
+fn check_parties(spec: &Spec, tables: &[TableDef]) -> Result<(), AutomaticTablesError> {
+    let name = PARTIES_TABLE.to_string();
+    if spec.table(PARTIES_TABLE).is_some() {
+        let block = PARTY_BLOCK.to_string();
+        return Err(AutomaticTablesError::NameOfBlockTable { name, block });
+    }
+    let by_name = |table: &TableDef| table.name.as_str().cmp(PARTIES_TABLE);
+    match tables.binary_search_by(by_name) {
+        Ok(at) => Err(AutomaticTablesError::TableNamedTwice {
+            first: Box::new(table_origin(spec, &tables[at])),
+            second: Box::new(DerivedFrom::Block {
+                name: PARTY_BLOCK.to_string(),
+            }),
+            name,
+        }),
+        Err(_) => Ok(()),
+    }
 }
 
 /// What an automatic table or reference column named `name` would clash with.

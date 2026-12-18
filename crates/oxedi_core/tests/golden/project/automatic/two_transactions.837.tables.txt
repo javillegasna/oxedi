@@ -192,3 +192,6 @@ row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction_se
 1 | 2 | 1 | 1 | 837 | 0001 | 005010X222A1 | 0019 | 00 | BATCH0906A | 2024-03-01 | 12:00:00 | CH | 41 | 2 | DEMO BILLING SERVICE |  |  |  |  | 46 | SUBMIT0001 | ∅ | ∅ | ∅ | 40 | 2 | DEMO CLEARINGHOUSE |  |  |  |  | 46 | RECEIVE0001 | ∅ | ∅ | ∅
 2 | 25 | 1 | 1 | 837 | 0002 | 005010X222A1 | 0019 | 00 | BATCH0906B | 2024-03-01 | 12:00:00 | CH | 41 | 2 | DEMO BILLING SERVICE |  |  |  |  | 46 | SUBMIT0001 | ∅ | ∅ | ∅ | 40 | 2 | DEMO CLEARINGHOUSE |  |  |  |  | 46 | RECEIVE0001 | ∅ | ∅ | ∅
 
+## parties (rows: 0)
+loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary
+

@@ -91,13 +91,16 @@ mod check;
 mod edges;
 mod fill;
 mod mask;
+mod parties;
 mod plan;
 mod quote;
 mod row;
 #[cfg(test)]
 mod tests;
 
-use crate::column::{Cell, Tables};
+use std::sync::Arc;
+
+use crate::column::{Cell, Table, Tables};
 use crate::delimiters::Delimiters;
 use crate::diagnostic::{Diagnostic, locate};
 use crate::engine::{Event, Instance, named_lineage};
@@ -111,6 +114,7 @@ use crate::spec::{
 use carry::{Carried, carried};
 use check::Checked;
 use edges::{OpenInstances, declared_table, edges_table, loop_names};
+use parties::parties_table;
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -147,6 +151,16 @@ pub struct Projector<'s> {
     open: OpenInstances,
     /// The index of the `edges` table in `defs`, when the spec has one.
     edges: Option<usize>,
+}
+
+/// The empty table `def` gives, built the way its kind fills it; `loops` are
+/// the loop names ([`loop_names`]) its coded loop columns use.
+fn empty_table(spec: &Spec, def: &TableDef, loops: &Arc<[Box<[u8]>]>) -> Table {
+    match def.kind {
+        TableKind::Edges => edges_table(&def.name, loops),
+        TableKind::Declared | TableKind::Automatic => declared_table(spec, def, loops),
+        TableKind::Parties => parties_table(&def.name),
+    }
 }
 
 impl<'s> Projector<'s> {
@@ -196,10 +210,7 @@ impl<'s> Projector<'s> {
             } else {
                 Vec::new()
             };
-            let table = match def.kind {
-                TableKind::Edges => edges_table(&def.name, &loops),
-                TableKind::Declared | TableKind::Automatic => declared_table(spec, def, &loops),
-            };
+            let table = empty_table(spec, def, &loops);
             tables.push(TableState {
                 taken: 0,
                 loop_column: spec.anchors_several_names(def),

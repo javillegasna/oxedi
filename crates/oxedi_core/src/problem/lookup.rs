@@ -84,6 +84,10 @@ impl fmt::Display for AutomaticTablesError {
                 f,
                 "table {name:?}: the name {name:?} is taken by an automatic table, which each loop that repeats and each segment that repeats inside a loop gets; choose another name"
             ),
+            AutomaticTablesError::NameOfBlockTable { name, block } => write!(
+                f,
+                "table {name:?}: the name {name:?} is taken by the automatic table the occurrences marked as block {block:?} give; choose another name"
+            ),
             AutomaticTablesError::DerivedTwice {
                 table,
                 name,
@@ -117,6 +121,7 @@ impl fmt::Display for DerivedFrom {
                 loop_name,
                 occurrence,
             } => write!(f, "occurrence {occurrence:?} of loop {loop_name:?}"),
+            DerivedFrom::Block { name } => write!(f, "the occurrences marked as block {name:?}"),
         }
     }
 }

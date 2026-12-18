@@ -287,7 +287,7 @@ print(claims_837.tables.keys()[:4], len(claims_837.tables.keys()))
 ```
 
 ```text
-['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 52
+['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 53
 ```
 
 The default is `tables=oxedi.TableSet.DECLARED`. `parse`, `parse_file` and `stream` take the

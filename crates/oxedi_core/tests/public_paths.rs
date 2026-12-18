@@ -105,6 +105,9 @@ mod by_module {
     use oxedi_core::spec::NamedTerm;
     use oxedi_core::spec::OccurrenceId;
     use oxedi_core::spec::OtherTransaction;
+    use oxedi_core::spec::PARTIES_TABLE;
+    use oxedi_core::spec::PARTY_BLOCK;
+    use oxedi_core::spec::PartyColumn;
     use oxedi_core::spec::PositionSet;
     use oxedi_core::spec::ROW_COLUMN;
     use oxedi_core::spec::Repeat;

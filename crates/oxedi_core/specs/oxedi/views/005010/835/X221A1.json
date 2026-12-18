@@ -27,7 +27,7 @@
       "payee_address": {"loop": "1000B", "occurrence": "payee_address", "element": 1, "phi": "id"},
       "payee_city": {"loop": "1000B", "occurrence": "payee_city_state_zip_code", "element": 1, "phi": "id"},
       "payee_state": {"loop": "1000B", "occurrence": "payee_city_state_zip_code", "element": 2, "phi": "clear"},
-      "payee_zip": {"loop": "1000B", "occurrence": "payee_city_state_zip_code", "element": 3, "phi": "id"},
+      "payee_zip": {"loop": "1000B", "occurrence": "payee_city_state_zip_code", "element": 3, "phi": "clear"},
       "payer_id_qualifier": {"loop": "1000A", "occurrence": "payer_identification", "element": 3, "phi": "clear"},
       "payee_id_qualifier": {"loop": "1000B", "occurrence": "payee_identification", "element": 3, "phi": "clear"},
       "payer_technical_contact_name": {"loop": "1000A", "segment": "PER", "where": {"1": "BL"}, "element": 2, "phi": "name"},

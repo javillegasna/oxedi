@@ -18,7 +18,7 @@ row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) 
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-1 | 2 | C | I | 04622b937ebd8dfe | fee918bc95be3806 | 5e4c11d926e78aab | XX | ACME MEDICAL CENTER | NC | 959dcdf79bdd7ccd | P O BOX 1234 | MOUNT_RUSHMORE | 935665544 | XX | 1203174593 | RUSHMORE LIFE INSURANCE | SD | ∅ | ∅ | ∅ | 57751 | ∅ | CCP | ACH | 2019-01-01 | ∅ | 1100.00 | 0612f793787a8a5d
+1 | 2 | C | I | 04622b937ebd8dfe | fee918bc95be3806 | 5e4c11d926e78aab | XX | ACME MEDICAL CENTER | NC | 27701 | P O BOX 1234 | MOUNT_RUSHMORE | 935665544 | XX | 1203174593 | RUSHMORE LIFE INSURANCE | SD | ∅ | ∅ | ∅ | 57751 | ∅ | CCP | ACH | 2019-01-01 | ∅ | 1100.00 | 0612f793787a8a5d
 
 ## provider_adjustments (rows: 0)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary

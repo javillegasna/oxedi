@@ -369,7 +369,7 @@ fn the_built_in_835_views_classify_every_column() {
         "payments.payee_id_qualifier=clear",
         "payments.payee_name=clear",
         "payments.payee_state=clear",
-        "payments.payee_zip=id",
+        "payments.payee_zip=clear",
         "payments.payer_address=clear",
         "payments.payer_city=clear",
         "payments.payer_id=clear",

@@ -821,12 +821,11 @@ fn a_finding_on_a_flagged_place_has_its_datum_replaced() {
 }
 
 /// The columns the 835 views mask beyond the claim's patient, dates and ids.
-const NEWLY_MASKED: [(&str, &str); 12] = [
+const NEWLY_MASKED: [(&str, &str); 11] = [
     ("payments", "trace_number"),
     ("payments", "payee_id"),
     ("payments", "payee_address"),
     ("payments", "payee_city"),
-    ("payments", "payee_zip"),
     ("payments", "payer_technical_contact_name"),
     ("payments", "payer_technical_contact_number"),
     ("payments", "payment_date"),
@@ -836,10 +835,10 @@ const NEWLY_MASKED: [(&str, &str); 12] = [
     ("provider_adjustments", "provider_id"),
 ];
 
-/// A fixture that fills each of the twelve: under a mask each cell is a token
+/// A fixture that fills each of the eleven: under a mask each cell is a token
 /// or a date reduced to its year, while a clear column reads as without one.
 #[test]
-fn a_mask_hides_the_twelve_newly_masked_columns() {
+fn a_mask_hides_the_eleven_newly_masked_columns() {
     let (five, four) = common::builtins();
     let mask = Mask::new(KEY, DateMode::Year).unwrap();
     let bytes = common::load_fixture("balanced_5010_sample.txt");

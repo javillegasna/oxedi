@@ -25,7 +25,7 @@ row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) 
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-1 | 2 | C | I | 630d1ed4695fa47c | faf1562388328642 | 9ec2d5af10a2a2d1 | XX | SUNRISE CLINIC | IL | 62519427109016a9 | 100 MAIN ST | SPRINGFIELD | ∅ | ∅ | 1512345678 | ACME HEALTH PLAN | IL | 3dbf87aa5ddd4790 | ae860147f723b752 | TE | 62701 | 2024-01-01 |  | CHK | 2024-01-01 | RECV0001 | 690.00 | d36228e26c113a83
+1 | 2 | C | I | 630d1ed4695fa47c | faf1562388328642 | 9ec2d5af10a2a2d1 | XX | SUNRISE CLINIC | IL | 62702 | 100 MAIN ST | SPRINGFIELD | ∅ | ∅ | 1512345678 | ACME HEALTH PLAN | IL | 3dbf87aa5ddd4790 | ae860147f723b752 | TE | 62701 | 2024-01-01 |  | CHK | 2024-01-01 | RECV0001 | 690.00 | d36228e26c113a83
 
 ## provider_adjustments (rows: 3)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary

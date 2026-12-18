@@ -1,6 +1,7 @@
 //! Unit tests of loading a spec, one file per topic.
 
 mod balancing;
+mod blocks;
 mod builtin;
 mod codes;
 mod columns;

@@ -709,6 +709,12 @@ fn spec_error_places() {
             })
         )
     );
+    let block = SpecError::BadBlock {
+        key: "blocks.party".into(),
+        reason: crate::spec_load::BlockError::NoForms,
+    };
+    let path = Place::Spec(SpecPlace::Path("blocks.party"));
+    assert_eq!((block.kind(), block.place()), ("BadBlock", path));
     let cycle = SpecError::Cycle {
         members: Vec::new(),
     };

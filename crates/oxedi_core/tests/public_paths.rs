@@ -77,6 +77,10 @@ mod by_module {
     use oxedi_core::spec::AutomaticTablesError;
     use oxedi_core::spec::BatchLoopError;
     use oxedi_core::spec::BatchesError;
+    use oxedi_core::spec::BlockConcept;
+    use oxedi_core::spec::BlockDef;
+    use oxedi_core::spec::BlockForm;
+    use oxedi_core::spec::BlockPlace;
     use oxedi_core::spec::ColumnSchema;
     use oxedi_core::spec::ColumnSource;
     use oxedi_core::spec::Control;
@@ -128,6 +132,7 @@ mod by_module {
     use oxedi_core::spec_load::AnchorPositions;
     use oxedi_core::spec_load::BalanceError;
     use oxedi_core::spec_load::BalanceModel;
+    use oxedi_core::spec_load::BlockError;
     use oxedi_core::spec_load::Builtin;
     use oxedi_core::spec_load::Change;
     use oxedi_core::spec_load::ChangeKind;

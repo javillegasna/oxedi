@@ -45,7 +45,7 @@ and the extension has its own version.
   as before.
 
 ### Changed
-- With `mask_key`, `read_835` hides twelve more columns of the 835 tables that may identify a person (the list is in the [Python changelog](../../CHANGELOG.md)); the other 47 are declared clear.
+- With `mask_key`, `read_835` hides eleven more columns of the 835 tables that may identify a person (the list is in the [Python changelog](../../CHANGELOG.md)); the other 48 are declared clear.
 - A `packages` list for the built-in 5010 stack must include `blocks/005010.json`.
 - `read_835(…, segment_range := …)` with a `table_name` that is no table of the spec reports that
   only `segments` and `elements` take a range, before it reports the unknown name.

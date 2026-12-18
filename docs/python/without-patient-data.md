@@ -14,7 +14,7 @@ result = oxedi.parse_file("remittance.835", mask=mask)
 
 ## What is masked
 
-The spec classifies every column of the 835 tables: 23 are hidden under a mask, and the other 47
+The spec classifies every column of the 835 tables: 22 are hidden under a mask, and the other 48
 are declared clear, so a mask leaves them as read. The list below is the built-in spec's. A patched
 spec can flag others (see [Customizing the spec](../customize/spec.md#flag-patient-data)).
 
@@ -22,7 +22,7 @@ spec can flag others (see [Customizing the spec](../customize/spec.md#flag-patie
 |---|---|---|
 | `payments` | `payer_technical_contact_name` | name |
 | `payments` | `trace_number`, `payer_technical_contact_number` | id |
-| `payments` | `payee_id`, `payee_address`, `payee_city`, `payee_zip` | id |
+| `payments` | `payee_id`, `payee_address`, `payee_city` | id |
 | `payments` | `payment_date`, `production_date` | date |
 | `claims` | `patient_last_name`, `patient_first_name` | name |
 | `claims` | `patient_id`, `claim_id`, `payer_control_number`, `group_number`, `rendering_provider_id` | id |
@@ -32,8 +32,9 @@ spec can flag others (see [Customizing the spec](../customize/spec.md#flag-patie
 | `provider_adjustments` | `provider_id`, `reference_id` | id |
 | `provider_adjustments` | `fiscal_period_date` | date |
 
-The payee's address, city and zip, the payment date, the production date and the fiscal period
-date are hidden because they may identify someone, not because they are known to be patient data.
+The payee's address and city, the payment date, the production date and the fiscal period
+date are hidden because they may identify someone, not because they are known to be patient data. The payee's zip is not hidden: a token does not fit
+the element.
 
 A name or an id becomes 16 lowercase hexadecimal characters: the first 8 bytes of an HMAC-SHA256
 of the message `kind`, a zero byte, then the value (`kind` is `name` or `id`), keyed with your key,
@@ -55,7 +56,7 @@ The diagnostics are masked too. The value a diagnostic quotes is masked when it 
 `provider_adjustments.reference_id`). This covers every segment of those types,
 so it also hides the value of a diagnostic about the payer, the payee or a provider, such as one
 about a `DTM*405` date or a payer `REF02`. Amounts a diagnostic quotes stay as they are.
-A `LengthOutOfRange` diagnostic still states the length of the original value. With
+A `LengthOutOfRange` diagnostic still states the length of the original value. A diagnostic can still quote a value at a place no column reads, such as the envelope's date. With
 `dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
 A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
@@ -259,7 +260,7 @@ The tables about the file itself are masked as in Python: see
 
 - **The raw file.** `result.document` and every `Segment` keep the original bytes, because oxedi
   never changes them. Do not share `result.document.write()`.
-- **The columns declared clear.** The payer's name, address and ids, the payee's name and state,
+- **The columns declared clear.** The payer's name, address and ids, the payee's name, state and zip,
   the rendering provider's name, and the codes, amounts and qualifiers are read as they are in the
   declared tables. In an automatic table they are masked like every other value.
 

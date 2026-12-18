@@ -227,5 +227,16 @@ fn the_837p_lists_a_billing_provider() {
         .find(|row| row[6] == "billing_provider")
         .unwrap();
     // The provider's name opens 2010AA, so it belongs to the 2000A above.
-    assert_eq!([&provider[0], &provider[3]], ["2010AA", "2000A"]);
+    let place = [&provider[0], &provider[3], &provider[4]];
+    assert_eq!(place, ["2010AA", "2000A", "1"]);
+}
+
+#[test]
+fn a_stream_of_batches_gives_each_party_once() {
+    let bytes = common::load_fixture_837p("two_subscribers.837");
+    let options = ReadOptions::<&Arc<Spec>>::default();
+    let by = BatchBy::Loop("2300".into());
+    let batches = Batches::new(&bytes, options, &by, TableSet::All).unwrap();
+    let joined: Vec<_> = batches.flat_map(|batch| parties(&batch.tables)).collect();
+    assert_eq!(joined, parties(&every_table(&bytes).tables));
 }

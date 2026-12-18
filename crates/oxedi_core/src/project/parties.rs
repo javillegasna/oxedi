@@ -76,6 +76,12 @@ impl<'s> PartyPlans<'s> {
     }
 }
 
+/// An ordinal as a cell; it counts instances held in memory, so it never
+/// passes `i64::MAX`.
+fn ordinal(ordinal: usize) -> Cell<'static> {
+    i64::try_from(ordinal).map_or(Cell::Null, Cell::Int64)
+}
+
 /// Text as a cell, null when empty.
 fn text(value: &[u8]) -> Cell<'_> {
     if value.is_empty() {
@@ -101,7 +107,6 @@ impl Projector<'_> {
             return;
         };
         let (spec, table, roles) = (self.spec, plans.table, plans.roles);
-        let ordinal = |ordinal: usize| i64::try_from(ordinal).map_or(Cell::Null, Cell::Int64);
         let own = Some((instance.loop_id, instance.ordinal_in_stream));
         let of = if plan.opens { self.open.parent() } else { own };
         let code = plan.entity_code.map_or(&[][..], |at| {

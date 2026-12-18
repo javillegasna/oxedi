@@ -49,7 +49,7 @@ fn parties(spec: &Spec, mut projector: Projector<'_>, input: &str) -> Vec<String
     rows(&tables, "parties")
 }
 
-/// The rows of the `parties` table of every table whose `loop` is `name`.
+/// The rows of the `parties` table whose `loop` is `name`.
 fn parties_of(spec: &Spec, input: &str, name: &str) -> Vec<String> {
     let (prefix, mut rows) = (format!("{name} | "), parties(spec, all(spec), input));
     rows.retain(|row| row.starts_with(&prefix));
@@ -97,7 +97,9 @@ fn a_default_reading_builds_no_parties() {
     let spec = nested();
     let declared = Projector::with_set(&spec, &delimiters(), TableSet::Declared, derivation());
     let edges = Projector::with_tables(&spec, &delimiters(), &["edges"], derivation());
-    for mut projector in [declared.unwrap(), edges.unwrap()] {
+    let automatic = Projector::with_tables(&spec, &delimiters(), &["b"], derivation());
+    for mut projector in [declared.unwrap(), edges.unwrap(), automatic.unwrap()] {
+        assert!(projector.parties.is_none());
         let tables = stream(&mut LoopEngine::new(&spec), &mut projector, NESTED);
         assert!(tables.get("parties").is_none());
     }

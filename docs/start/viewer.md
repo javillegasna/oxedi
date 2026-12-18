@@ -39,7 +39,7 @@ Under it, the file opens in four views:
 - Loops and Text show each segment's identifier and not its text, and a segment's elements show
   their names and not their values.
 - The tables of the SQL view, and the values the diagnostics quote, hold tokens and years where
-  the spec says patient data sits. Payer, payee and provider data stay as they are.
+  the spec says patient data sits. Columns the spec declares clear, such as the payer's name and address or the payee's name, stay as they are.
 
 The mask keeps those values out of what the viewer shows; it does not change your file. Its key is
 random, made in the page and kept only in memory. Switch the mask off to read the file as it is.

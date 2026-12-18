@@ -310,13 +310,19 @@ fn a_repeated_group_is_refused_when_a_later_group_reads_a_control_element() {
     }
 }
 
-fn flagged(spec: &Spec) -> Vec<String> {
+/// Every column of `spec` as `table.column=word`, sorted: the
+/// word is the column's kind, or `clear`; a column nobody classified is
+/// `table.column=nobody`.
+fn classification(spec: &Spec) -> Vec<String> {
     let mut found = Vec::new();
     for table in spec.tables() {
         for (index, (column, _)) in table.columns.iter().enumerate() {
-            if let Some(kind) = table.phi(index) {
-                found.push(format!("{}.{column}={}", table.name, kind.word()));
-            }
+            let word = match (table.classified_by(index), table.phi(index)) {
+                (ClassifiedBy::Nobody, _) => "nobody",
+                (_, Some(kind)) => kind.word(),
+                (_, None) => "clear",
+            };
+            found.push(format!("{}.{column}={word}", table.name));
         }
     }
     found.sort();
@@ -324,22 +330,83 @@ fn flagged(spec: &Spec) -> Vec<String> {
 }
 
 #[test]
-fn the_built_in_specs_flag_the_eleven_patient_columns() {
+fn the_built_in_835_views_classify_every_column() {
     let expected = [
+        "adjustments.amount=clear",
+        "adjustments.group_code=clear",
+        "adjustments.quantity=clear",
+        "adjustments.reason_code=clear",
+        "claims.charge_amount=clear",
         "claims.claim_id=id",
+        "claims.claim_status=clear",
+        "claims.coverage_amount=clear",
+        "claims.discharge_fraction=clear",
+        "claims.drg_code=clear",
+        "claims.drg_weight=clear",
+        "claims.facility_type=clear",
+        "claims.filing_indicator=clear",
+        "claims.frequency_code=clear",
         "claims.group_number=id",
+        "claims.header_number=clear",
         "claims.patient_first_name=name",
         "claims.patient_id=id",
+        "claims.patient_id_qualifier=clear",
         "claims.patient_last_name=name",
+        "claims.patient_responsibility=clear",
         "claims.payer_control_number=id",
+        "claims.payment_amount=clear",
+        "claims.rendering_provider_entity_type=clear",
+        "claims.rendering_provider_id=id",
+        "claims.rendering_provider_id_qualifier=clear",
+        "claims.rendering_provider_name=clear",
         "claims.statement_from=date",
         "claims.statement_to=date",
+        "payments.credit_debit_flag=clear",
+        "payments.handling_code=clear",
+        "payments.payee_address=id",
+        "payments.payee_city=id",
+        "payments.payee_id=id",
+        "payments.payee_id_qualifier=clear",
+        "payments.payee_name=clear",
+        "payments.payee_state=clear",
+        "payments.payee_zip=clear",
+        "payments.payer_address=clear",
+        "payments.payer_city=clear",
+        "payments.payer_id=clear",
+        "payments.payer_id_qualifier=clear",
+        "payments.payer_identifier=clear",
+        "payments.payer_name=clear",
+        "payments.payer_state=clear",
+        "payments.payer_technical_contact_name=name",
+        "payments.payer_technical_contact_number=id",
+        "payments.payer_technical_contact_qualifier=clear",
+        "payments.payer_zip=clear",
+        "payments.payment_date=date",
+        "payments.payment_format=clear",
+        "payments.payment_method=clear",
+        "payments.production_date=date",
+        "payments.receiver_id=clear",
+        "payments.total_payment_amount=clear",
+        "payments.trace_number=id",
+        "provider_adjustments.amount=clear",
+        "provider_adjustments.fiscal_period_date=date",
+        "provider_adjustments.provider_id=id",
+        "provider_adjustments.reason_code=clear",
         "provider_adjustments.reference_id=id",
+        "services.allowed_amount=clear",
+        "services.charge_amount=clear",
         "services.line_item_control_number=id",
+        "services.original_units=clear",
+        "services.payment_amount=clear",
+        "services.procedure_code=clear",
+        "services.procedure_qualifier=clear",
         "services.service_date=date",
+        "services.units_paid=clear",
     ];
+    let five = classification(&Spec::builtin_835());
+    assert_eq!(five, expected);
+    assert_eq!(classification(&Spec::builtin_835_4010()), expected);
     for spec in [Spec::builtin_835(), Spec::builtin_835_4010()] {
-        assert_eq!(flagged(&spec), expected);
         let claims = spec.table("claims").unwrap();
         let seed = claims.phi_seed().unwrap();
         assert_eq!(claims.columns[seed].0, "patient_id");

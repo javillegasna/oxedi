@@ -197,7 +197,7 @@ fn every_cas_segment_is_a_row_of_an_adjustment_table() {
 }
 
 /// The rows of the `parties` table, each as its rendered cells by column.
-fn parties(tables: &Tables) -> Vec<[String; 7]> {
+fn parties(tables: &Tables) -> Vec<[String; 12]> {
     let cells = PartyColumn::ALL.map(|at| column(tables, PARTIES_TABLE, at.name()));
     let row = |at: usize| cells.each_ref().map(|cells| cells[at].clone());
     (0..cells[0].len()).map(row).collect()

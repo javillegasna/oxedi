@@ -293,11 +293,13 @@ Writing does not read them: [`oxedi.write`](../python/writing.md) refuses an aut
 A spec that marks its parties (the 835 and the 837P do) has one more table, `parties`, after the
 automatic ones, with one row per `NM1` or `N1` segment that holds a party. Its columns are `loop`
 and `row` (the loop instance that captured the segment), `function` (the occurrence), `of_loop`
-and `of_row`, `entity_code` and `role` (the name the block gives the entity code, or null).
+and `of_row`, `entity_code`, `role` (the name the block gives the entity code, or null), `name`,
+`first_name`, `id_qualifier`, `id_kind` (the name the block gives the qualifier, or null) and `id`.
 `of_loop` and `of_row` are the loop instance the party belongs to: the loop above when the party
 opens its own loop, its own loop otherwise, and null at the root.
-It is read by name, `oxedi.read_table(data, "parties")`, or with every table. Under a mask its
-cells are written as read, because these seven columns hold no patient data.
+It is read by name, `oxedi.read_table(data, "parties")`, or with every table. Under a mask, `name`,
+`first_name` and `id` are hidden by what the party is: see
+[Sharing data without patient information](../python/without-patient-data.md#parties).
 
 ## diagnostics (DuckDB only)
 

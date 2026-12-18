@@ -170,15 +170,22 @@ fn a_mask_leaves_edges_and_identity_as_read() {
     }
 }
 
+/// What `run` gives for the 837P fixture `name`, its built-in spec and its
+/// document.
+fn with_837p<T>(name: &str, run: impl FnOnce(&Spec, &Document<'_>) -> T) -> T {
+    let bytes = common::load_fixture_837p(name);
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
+    let spec = common::builtin_837p(name, &bytes, delims);
+    let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+    run(spec, &document)
+}
+
 #[test]
 fn a_masked_automatic_column_is_a_token_or_empty() {
     let mask = Mask::new(KEY, DateMode::Year).unwrap();
-    let bytes = common::load_fixture_837p("two_subscribers.837");
-    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
-    let spec = common::builtin_837p("two_subscribers.837", &bytes, delims);
-    let document = Document::with_delimiters(&bytes[..], delims).unwrap();
-    let (masked, _) =
-        Processor::run_with(spec, &document, Some(&mask), TableSet::All, derivation()).unwrap();
+    let (masked, _) = with_837p("two_subscribers.837", |spec, document| {
+        Processor::run_with(spec, document, Some(&mask), TableSet::All, derivation()).unwrap()
+    });
     let cells = |table: &str, column: &str| {
         let data = named(&masked, table).column(column).unwrap();
         (0..data.len())
@@ -191,6 +198,45 @@ fn a_masked_automatic_column_is_a_token_or_empty() {
         [token(b"TESTPERSON"), token(b"SAMPLEPERSON")]
     );
     assert_eq!(cells("2300", "claim_information_clm02"), ["∅"; 3]);
+}
+
+#[test]
+fn the_837p_parties_hide_the_subscriber_and_keep_the_billing_provider() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let (plain, masked) = with_837p("patient_claims.837", |spec, document| {
+        let run = |mask| Processor::run_tables(spec, document, &["parties"], mask, derivation());
+        (run(None).unwrap(), run(Some(&mask)).unwrap())
+    });
+    let (plain, masked) = (named(&plain, "parties"), named(&masked, "parties"));
+    let role = |row| cell_at(masked, "role", row);
+    let rows_of = |roles: &[&[u8]]| -> Vec<usize> {
+        let held = |row| {
+            roles
+                .iter()
+                .any(|&name| role(row) == Some(Cell::Binary(name)))
+        };
+        (0..masked.len()).filter(|&row| held(row)).collect()
+    };
+    let provider = rows_of(&[b"billing_provider"]);
+    let name = cell_at(masked, "name", provider[0]);
+    assert_eq!(name, Some(Cell::Binary(b"EXAMPLE FAMILY CLINIC")));
+    let patients = rows_of(&[b"insured", b"patient"]);
+    assert_eq!(patients.len(), 3);
+    for row in patients {
+        for column in ["name", "first_name", "id"] {
+            let Some(Cell::Binary(value)) = cell_at(plain, column, row) else {
+                continue;
+            };
+            let Some(Cell::Binary(token)) = cell_at(masked, column, row) else {
+                panic!("row {row} {column}: no token");
+            };
+            assert_ne!(token, value, "row {row} {column}");
+            assert!(
+                is_token(std::str::from_utf8(token).unwrap()),
+                "row {row} {column}"
+            );
+        }
+    }
 }
 
 #[test]

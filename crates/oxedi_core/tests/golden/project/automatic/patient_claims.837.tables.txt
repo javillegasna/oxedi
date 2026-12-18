@@ -186,12 +186,12 @@ row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction_se
 1 | 2 | 1 | 1 | 837 | 0001 | 005010X222A1 | 0019 | 00 | BATCH0902 | 2024-03-01 | 12:00:00 | CH | 41 | 2 | DEMO BILLING SERVICE |  |  |  |  | 46 | SUBMIT0001 | ∅ | ∅ | ∅ | 40 | 2 | DEMO CLEARINGHOUSE |  |  |  |  | 46 | RECEIVE0001 | ∅ | ∅ | ∅
 
 ## parties (rows: 7)
-loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary
-1000A | 1 | submitter_name | transaction | 1 | 41 | submitter
-1000B | 1 | receiver_name | transaction | 1 | 40 | receiver
-2010AA | 1 | billing_provider_name | 2000A | 1 | 85 | billing_provider
-2010BA | 1 | subscriber_name | 2000B | 1 | IL | insured
-2010BB | 1 | payer_name | 2000B | 1 | PR | payer
-2010CA | 1 | patient_name | 2000C | 1 | QC | patient
-2010CA | 2 | patient_name | 2000C | 2 | QC | patient
+loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary | name: binary | first_name: binary | id_qualifier: binary | id_kind: binary | id: binary
+1000A | 1 | submitter_name | transaction | 1 | 41 | submitter | DEMO BILLING SERVICE | ∅ | 46 | etin | SUBMIT0001
+1000B | 1 | receiver_name | transaction | 1 | 40 | receiver | DEMO CLEARINGHOUSE | ∅ | 46 | etin | RECEIVE0001
+2010AA | 1 | billing_provider_name | 2000A | 1 | 85 | billing_provider | EXAMPLE FAMILY CLINIC | ∅ | XX | npi | 1999000015
+2010BA | 1 | subscriber_name | 2000B | 1 | IL | insured | TESTPERSON | GAMMA | MI | member_id | MBR000002
+2010BB | 1 | payer_name | 2000B | 1 | PR | payer | DEMO HEALTH PLAN | ∅ | PI | payer_id | PAYER0001
+2010CA | 1 | patient_name | 2000C | 1 | QC | patient | TESTPERSON | DELTA | ∅ | ∅ | ∅
+2010CA | 2 | patient_name | 2000C | 2 | QC | patient | TESTPERSON | EPSILON | ∅ | ∅ | ∅
 

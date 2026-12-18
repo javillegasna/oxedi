@@ -206,24 +206,24 @@ row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction_se
 1 | 2 | 1 | 1 | 837 | 0001 | 005010X222A1 | 0019 | 00 | BATCH0904 | 2024-03-01 | 12:00:00 | CH | 41 | 2 | DEMO BILLING SERVICE |  |  |  |  | 46 | SUBMIT0001 | ∅ | ∅ | ∅ | 40 | 2 | DEMO CLEARINGHOUSE |  |  |  |  | 46 | RECEIVE0001 | ∅ | ∅ | ∅
 
 ## parties (rows: 19)
-loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary
-1000A | 1 | submitter_name | transaction | 1 | 41 | submitter
-1000B | 1 | receiver_name | transaction | 1 | 40 | receiver
-2010AA | 1 | billing_provider_name | 2000A | 1 | 85 | billing_provider
-2010BA | 1 | subscriber_name | 2000B | 1 | IL | insured
-2010BB | 1 | payer_name | 2000B | 1 | PR | payer
-2420A | 1 | rendering_provider_name | 2400 | 1 | 82 | rendering_provider
-2420B | 1 | purchased_service_provider_name | 2400 | 1 | QB | purchased_service_provider
-2420C | 1 | service_facility_location_name | 2400 | 2 | 77 | service_facility
-2420D | 1 | supervising_provider_name | 2400 | 2 | DQ | supervising_provider
-2420E | 1 | ordering_provider_name | 2400 | 2 | DK | ordering_provider
-2010AA | 2 | billing_provider_name | 2000A | 2 | 85 | billing_provider
-2010BA | 2 | subscriber_name | 2000B | 2 | IL | insured
-2010BB | 2 | payer_name | 2000B | 2 | PR | payer
-2310E | 1 | ambulance_pick_up_location | 2300 | 2 | PW | pickup_location
-2310F | 1 | ambulance_drop_off_location | 2300 | 2 | 45 | dropoff_location
-2420G | 1 | ambulance_pick_up_location | 2400 | 5 | PW | pickup_location
-2420H | 1 | ambulance_drop_off_location | 2400 | 5 | 45 | dropoff_location
-2420G | 2 | ambulance_pick_up_location | 2400 | 6 | PW | pickup_location
-2420H | 2 | ambulance_drop_off_location | 2400 | 6 | 45 | dropoff_location
+loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary | name: binary | first_name: binary | id_qualifier: binary | id_kind: binary | id: binary
+1000A | 1 | submitter_name | transaction | 1 | 41 | submitter | DEMO BILLING SERVICE | ∅ | 46 | etin | SUBMIT0001
+1000B | 1 | receiver_name | transaction | 1 | 40 | receiver | DEMO CLEARINGHOUSE | ∅ | 46 | etin | RECEIVE0001
+2010AA | 1 | billing_provider_name | 2000A | 1 | 85 | billing_provider | EXAMPLE FAMILY CLINIC | ∅ | XX | npi | 1999000015
+2010BA | 1 | subscriber_name | 2000B | 1 | IL | insured | TESTPERSON | LAMBDA | MI | member_id | MBR000005
+2010BB | 1 | payer_name | 2000B | 1 | PR | payer | DEMO HEALTH PLAN | ∅ | PI | payer_id | PAYER0001
+2420A | 1 | rendering_provider_name | 2400 | 1 | 82 | rendering_provider | SAMPLEDOC | BETA | XX | npi | 1999000031
+2420B | 1 | purchased_service_provider_name | 2400 | 1 | QB | purchased_service_provider | ∅ | ∅ | XX | npi | 1999000049
+2420C | 1 | service_facility_location_name | 2400 | 2 | 77 | service_facility | DEMO LABORATORY | ∅ | XX | npi | 1999000056
+2420D | 1 | supervising_provider_name | 2400 | 2 | DQ | supervising_provider | SAMPLESUPER | IOTA | XX | npi | 1999000064
+2420E | 1 | ordering_provider_name | 2400 | 2 | DK | ordering_provider | SAMPLEORDER | KAPPA | XX | npi | 1999000072
+2010AA | 2 | billing_provider_name | 2000A | 2 | 85 | billing_provider | DEMO AMBULANCE SERVICE | ∅ | XX | npi | 1999000122
+2010BA | 2 | subscriber_name | 2000B | 2 | IL | insured | TESTPERSON | LAMBDA | MI | member_id | MBR000005
+2010BB | 2 | payer_name | 2000B | 2 | PR | payer | DEMO HEALTH PLAN | ∅ | PI | payer_id | PAYER0001
+2310E | 1 | ambulance_pick_up_location | 2300 | 2 | PW | pickup_location | ∅ | ∅ | ∅ | ∅ | ∅
+2310F | 1 | ambulance_drop_off_location | 2300 | 2 | 45 | dropoff_location | DEMO GENERAL HOSPITAL | ∅ | ∅ | ∅ | ∅
+2420G | 1 | ambulance_pick_up_location | 2400 | 5 | PW | pickup_location | ∅ | ∅ | ∅ | ∅ | ∅
+2420H | 1 | ambulance_drop_off_location | 2400 | 5 | 45 | dropoff_location | DEMO NURSING FACILITY | ∅ | ∅ | ∅ | ∅
+2420G | 2 | ambulance_pick_up_location | 2400 | 6 | PW | pickup_location | ∅ | ∅ | ∅ | ∅ | ∅
+2420H | 2 | ambulance_drop_off_location | 2400 | 6 | 45 | dropoff_location | DEMO NURSING FACILITY | ∅ | ∅ | ∅ | ∅
 

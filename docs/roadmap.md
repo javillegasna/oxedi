@@ -53,6 +53,9 @@ and 999. The plan:
 
 ## Available now
 
+- **A reading gives the parties of an 835 or 837P**: with `tables=oxedi.TableSet.ALL` or by name, the
+  `parties` table has each party's role, name and id, hidden under a mask unless the block says
+  they are not the patient's. See [Tables and columns](reference/tables.md#the-parties-table).
 - **Every reading has an `edges` table** that relates each loop instance to its parent, and rows
   are numbered by their loop's ordinal. See [Tables and columns](reference/tables.md#edges).
 - **Hierarchical (HL) ids and parent pointers are checked against the nesting.** A spec declares

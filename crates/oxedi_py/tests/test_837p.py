@@ -4,6 +4,7 @@ fixture of hierarchy faults is where they report alike, or differ with a reason.
 
 import collections
 import io
+import json
 import re
 import xml.etree.ElementTree as ET
 
@@ -18,7 +19,7 @@ import pyx12.x12n_document
 import oxedi
 from oxedi.pyx12 import validate
 
-from conftest import FIXTURES_837P, FIXTURES_837P_FAULTS, path_837p
+from conftest import CORE_TESTS, FIXTURES_837P, FIXTURES_837P_FAULTS, path_837p
 
 # pyx12's names of the envelope loops, as oxedi names them.
 ENVELOPES = {"ISA_LOOP": "interchange", "GS_LOOP": "group", "ST_LOOP": "transaction"}
@@ -135,7 +136,7 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
     schemas = result.spec.schema(which=oxedi.TableSet.ALL)
     shown = []
     for name in result.tables:
-        # `parties` holds no patient data: entity codes and role names, whole.
+        # `parties` is checked by test_a_masked_party_hides_name_and_id_by_its_role.
         if name in result.spec.tables() or name == "parties":
             continue
         table = pa.table(result.tables[name])
@@ -150,6 +151,35 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
             if pa.types.is_binary(field.type) and not kept:
                 shown.extend(f"{name}.{field.name}" for value in values if not TOKEN.fullmatch(value))
     assert shown == []
+
+
+# The roles of the party block that name the patient or a place of the patient.
+BLOCKS = CORE_TESTS.parent / "specs" / "oxedi" / "blocks" / "005010.json"
+# The roles the shipped party block marks as the patient's.
+PATIENT_ROLES = {
+    role["name"].encode()
+    for role in json.loads(BLOCKS.read_text())["spec"]["blocks"]["party"]["roles"].values()
+    if role.get("patient")
+}
+PARTY_KEPT = ("loop", "row", "function", "of_loop", "of_row", "entity_code", "role", "id_qualifier", "id_kind")
+
+
+def test_a_masked_party_hides_name_and_id_by_its_role():
+    data = path_837p("two_subscribers.837").read_bytes()
+    plain = oxedi.parse(data, tables=oxedi.TableSet.ALL)
+    masked = oxedi.parse(data, tables=oxedi.TableSet.ALL, mask=oxedi.Mask(KEY))
+    for column in PARTY_KEPT:
+        assert _column(masked, "parties", column) == _column(plain, "parties", column)
+    rows = pa.table(masked.tables["parties"]).to_pylist()
+    hidden = [row for row in rows if row["role"] is None or row["role"] in PATIENT_ROLES]
+    assert {row["role"] for row in hidden} & PATIENT_ROLES
+    for row in hidden:
+        for column in ("name", "first_name", "id"):
+            assert row[column] is None or TOKEN.fullmatch(row[column]), (row["role"], column)
+    assert any(row["name"] is not None for row in hidden)
+    # A name in `parties` is masked as a name, so its token is not the automatic table's.
+    automatic = set(_column(masked, "2000B", "subscriber_name_nm103"))
+    assert automatic.isdisjoint(row["name"] for row in hidden if row["name"] is not None)
 
 
 # What pyx12 calls the two hierarchy faults oxedi reports as its own rules.

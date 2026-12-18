@@ -88,6 +88,21 @@ shape: (2, 4)
 The claim id became a token and the claim's charge amount is empty. A date that the file holds as
 text is a token too, until the spec says it is a date.
 
+### Parties
+
+The `parties` table hides a party's `name`, `first_name` and `id` by what the block says its entity
+code and id qualifier are. Its other columns stay as read.
+
+| Entity code | Id qualifier | `name`, `first_name` | `id` |
+|---|---|---|---|
+| names a patient | any | token | token |
+| not named by the block | any | token | token |
+| not the patient's | names a patient, or not named | as read | token |
+| not the patient's | not the patient's | as read | as read |
+
+A name in `parties` is masked as a name: its token is the one a column flagged `name` gives, such
+as `claims.patient_last_name`, and differs from the automatic tables', which mask every text as an id.
+
 ### The structure of the file
 
 The `segments` and `elements` tables of [`oxedi.read_table`](reading.md#read-one-table-alone) hold

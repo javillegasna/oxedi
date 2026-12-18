@@ -222,6 +222,11 @@ A block holds four keys. Each one is optional except `forms`.
 | `roles` | no | The entity codes the block names, by code: `{"name": "...", "patient": true}`. |
 | `id_kinds` | no | The id qualifiers the block names, by qualifier, with the same `name` and `patient` keys. |
 
+Under a mask, `parties` hides the name and id of a party whose role has `"patient": true`, and the id
+of a party whose id kind has it. A role or id kind written without the key counts as not patient
+data, so a block of your own must mark every code that names a patient. See
+[Parties](../python/without-patient-data.md#parties).
+
 ```json
 "blocks": {
   "party": {
@@ -236,7 +241,7 @@ A block holds four keys. Each one is optional except `forms`.
 }
 ```
 
-A block is checked when the spec loads: each form and the ids name a segment the spec defines, and each position an element of it, or a component when the element is a composite. No table uses a block yet.
+A block is checked when the spec loads: each form and the ids name a segment the spec defines, and each position an element of it, or a component when the element is a composite. The table `parties` reads the `party` block.
 
 ### `version`
 

@@ -29,11 +29,23 @@ pub enum PartyColumn {
     EntityCode,
     /// The name the block gives that entity code; null when it names none.
     Role,
+    /// The party's name, or its last name for a person, where the block
+    /// places it.
+    Name,
+    /// A person's first name where the block places it; null in a segment
+    /// that holds none.
+    FirstName,
+    /// The qualifier of the party's id, as read.
+    IdQualifier,
+    /// The name the block gives that qualifier; null when it names none.
+    IdKind,
+    /// The party's id where the block places it.
+    Id,
 }
 
 impl PartyColumn {
     /// Every column, in the table's order.
-    pub const ALL: [PartyColumn; 7] = [
+    pub const ALL: [PartyColumn; 12] = [
         PartyColumn::Loop,
         PartyColumn::Row,
         PartyColumn::Function,
@@ -41,19 +53,32 @@ impl PartyColumn {
         PartyColumn::OfRow,
         PartyColumn::EntityCode,
         PartyColumn::Role,
+        PartyColumn::Name,
+        PartyColumn::FirstName,
+        PartyColumn::IdQualifier,
+        PartyColumn::IdKind,
+        PartyColumn::Id,
     ];
 
     /// The column's name.
     pub fn name(self) -> &'static str {
-        match self {
-            PartyColumn::Loop => "loop",
-            PartyColumn::Row => "row",
-            PartyColumn::Function => "function",
-            PartyColumn::OfLoop => "of_loop",
-            PartyColumn::OfRow => "of_row",
-            PartyColumn::EntityCode => "entity_code",
-            PartyColumn::Role => "role",
-        }
+        // The names in the order the variants are declared, so a variant's
+        // discriminant is its index.
+        const NAMES: [&str; 12] = [
+            "loop",
+            "row",
+            "function",
+            "of_loop",
+            "of_row",
+            "entity_code",
+            "role",
+            "name",
+            "first_name",
+            "id_qualifier",
+            "id_kind",
+            "id",
+        ];
+        NAMES[self as usize]
     }
 
     /// The column's type: an integer for the ordinals, text for the rest.
@@ -64,7 +89,12 @@ impl PartyColumn {
             | PartyColumn::Function
             | PartyColumn::OfLoop
             | PartyColumn::EntityCode
-            | PartyColumn::Role => ColumnType::Binary,
+            | PartyColumn::Role
+            | PartyColumn::Name
+            | PartyColumn::FirstName
+            | PartyColumn::IdQualifier
+            | PartyColumn::IdKind
+            | PartyColumn::Id => ColumnType::Binary,
         }
     }
 }

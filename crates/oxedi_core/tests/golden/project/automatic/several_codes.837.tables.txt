@@ -192,18 +192,18 @@ row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction_se
 1 | 2 | 1 | 1 | 837 | 0001 | 005010X222A1 | 0019 | 00 | BATCH0905 | 2024-03-01 | 12:00:00 | CH | 41 | 2 | DEMO BILLING SERVICE |  |  |  |  | 46 | SUBMIT0001 | ∅ | ∅ | ∅ | 40 | 2 | DEMO CLEARINGHOUSE |  |  |  |  | 46 | RECEIVE0001 | ∅ | ∅ | ∅
 
 ## parties (rows: 13)
-loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary
-1000A | 1 | submitter_name | transaction | 1 | 41 | submitter
-1000B | 1 | receiver_name | transaction | 1 | 40 | receiver
-2010AA | 1 | billing_provider_name | 2000A | 1 | 85 | billing_provider
-2010BA | 1 | subscriber_name | 2000B | 1 | IL | insured
-2010BB | 1 | payer_name | 2000B | 1 | PR | payer
-2310A | 1 | referring_provider_name | 2300 | 1 | DN | referring_provider
-2310A | 2 | referring_provider_name | 2300 | 1 | P3 | primary_care_provider
-2330A | 1 | other_subscriber_name | 2320 | 1 | IL | insured
-2330B | 1 | other_payer_name | 2320 | 1 | PR | payer
-2330C | 1 | other_payer_referring_provider | 2320 | 1 | DN | referring_provider
-2330C | 2 | other_payer_referring_provider | 2320 | 1 | P3 | primary_care_provider
-2420F | 1 | referring_provider_name | 2400 | 1 | DN | referring_provider
-2420F | 2 | referring_provider_name | 2400 | 1 | P3 | primary_care_provider
+loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary | name: binary | first_name: binary | id_qualifier: binary | id_kind: binary | id: binary
+1000A | 1 | submitter_name | transaction | 1 | 41 | submitter | DEMO BILLING SERVICE | ∅ | 46 | etin | SUBMIT0001
+1000B | 1 | receiver_name | transaction | 1 | 40 | receiver | DEMO CLEARINGHOUSE | ∅ | 46 | etin | RECEIVE0001
+2010AA | 1 | billing_provider_name | 2000A | 1 | 85 | billing_provider | EXAMPLE FAMILY CLINIC | ∅ | XX | npi | 1999000015
+2010BA | 1 | subscriber_name | 2000B | 1 | IL | insured | TESTPERSON | OMICRON | MI | member_id | MBR000006
+2010BB | 1 | payer_name | 2000B | 1 | PR | payer | DEMO HEALTH PLAN | ∅ | PI | payer_id | PAYER0001
+2310A | 1 | referring_provider_name | 2300 | 1 | DN | referring_provider | SAMPLEREFER | MU | XX | npi | 1999000080
+2310A | 2 | referring_provider_name | 2300 | 1 | P3 | primary_care_provider | SAMPLEPRIMARY | NU | XX | npi | 1999000098
+2330A | 1 | other_subscriber_name | 2320 | 1 | IL | insured | TESTPERSON | OMICRON | MI | member_id | MBR000099
+2330B | 1 | other_payer_name | 2320 | 1 | PR | payer | DEMO OTHER PLAN | ∅ | PI | payer_id | PAYER0099
+2330C | 1 | other_payer_referring_provider | 2320 | 1 | DN | referring_provider | ∅ | ∅ | ∅ | ∅ | ∅
+2330C | 2 | other_payer_referring_provider | 2320 | 1 | P3 | primary_care_provider | ∅ | ∅ | ∅ | ∅ | ∅
+2420F | 1 | referring_provider_name | 2400 | 1 | DN | referring_provider | SAMPLELINEREFER | UPSILON | XX | npi | 1999000106
+2420F | 2 | referring_provider_name | 2400 | 1 | P3 | primary_care_provider | SAMPLELINEPRIMARY | PHI | XX | npi | 1999000114
 

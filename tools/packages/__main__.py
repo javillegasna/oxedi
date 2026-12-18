@@ -7,8 +7,9 @@ writes the dictionary of the maps' release and, per map, its transaction set and
 prints one line per finding and their count. Findings do not fail the command; an error exits 2
 with its text. With `--envelope`, a full envelope package, each guide leaves out what that package
 already states of the envelope's segments. With `--blocks`, a blocks package of the maps' release,
-each transaction set is based on it and not on the dictionary. An error in the maps, the envelope or a supplement
-writes nothing; one while writing leaves the packages written before it."""
+each transaction set is based on it and not on the dictionary, and marks each occurrence whose segment is a form of
+one of its blocks. An error in the maps, the envelope, the blocks package or a supplement writes
+nothing; one while writing leaves the packages written before it."""
 
 import argparse
 import pathlib

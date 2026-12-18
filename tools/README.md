@@ -54,7 +54,9 @@ the maps renamed or moved) are refused, so a supplement that stops
 applying is noticed. `make packages MAPS='835.5010.X221.A1.xml' OUT=dir` runs it over the maps folder
 of the pyx12 installed in `.venv`, which it finds without importing pyx12. With `--envelope FILE`
 (`ENVELOPE=file` for make), a full envelope package, each guide leaves out what that package
-already states of the envelope segments' elements, and writes only what goes beyond it. The built-in
+already states of the envelope segments' elements, and writes only what goes beyond it. With `--blocks FILE`
+(`BLOCKS=file` for make), a blocks package of the maps' release, each transaction set is based on it and
+marks each occurrence whose segment is a form of one of its blocks. The built-in
 5010 dictionary and the 835 and 837P transaction sets and guides are this command's output: `make builtin-packages`
 regenerates them from pyx12's 835 and 837P maps together, so the one dictionary holds the segments of both,
 with `packages/supplements/005010-835.json` and `005010-837.json`, and a Python test fails

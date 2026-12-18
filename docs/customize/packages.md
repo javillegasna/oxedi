@@ -89,6 +89,8 @@ packages, then the two of the 837P.
 
 The blocks package names NM1 and N1, so a stack that builds on it needs a dictionary that defines both. A
 transaction set generated alone from a map without N1 keeps the dictionary as its base (no `--blocks`).
+With `--blocks`, the tool also writes `"block"` on every occurrence whose segment is a form of a block of
+that package.
 
 ## The layers
 
@@ -427,7 +429,7 @@ write now.
 
 | Before | Now |
 |---|---|
-| `crates/oxedi_core/specs/835.json`, the whole 5010 spec | five packages under `crates/oxedi_core/specs/oxedi/`, one per layer (the ids above) |
+| `crates/oxedi_core/specs/835.json`, the whole 5010 spec | six packages under `crates/oxedi_core/specs/oxedi/`, one per layer (the ids above) |
 | `crates/oxedi_core/specs/835.4010.json`, a patch of it | three editions: `oxedi/envelope/004010`, `oxedi/dictionary/004010`, `oxedi/guide/004010/835/X091A1` |
 | `crates/oxedi_core/specs/edi_835_parser.json`, a patch | `crates/oxedi_py/python/oxedi/edi_835_parser/edi_835_parser.json`, now the patch package `edi-835-parser/patch/005010/835/X221A1` |
 | an element's `"required": true` | `"usage": "required"`; drop `"required": false` (`situational` is the default). `required` is refused, true or false |

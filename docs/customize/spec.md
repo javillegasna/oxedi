@@ -218,7 +218,7 @@ A block holds four keys. Each one is optional except `forms`.
 | Key | Required | Meaning |
 |-----|----------|---------|
 | `forms` | yes | The position of each concept, by segment id and then by concept name, such as `"NM1": {"id": "9"}`. |
-| `ids` | no | The segment that carries the block's extra ids, with `segment`, `qualifier` and `value` positions. `party_ids` lists one row per such segment of the loop a party opens. |
+| `ids` | no | The segment that carries the block's extra ids, with `segment`, `qualifier` and `value` positions. `party_ids` lists one row per such segment of the loop instance a party's segment opens, when its qualifier is a key of `id_kinds` and its value is not empty. |
 | `roles` | no | The entity codes the block names, by code: `{"name": "...", "patient": true}`. |
 | `id_kinds` | no | The id qualifiers the block names, by qualifier, with the same `name` and `patient` keys. |
 

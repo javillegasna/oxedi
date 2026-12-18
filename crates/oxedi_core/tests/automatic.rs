@@ -274,6 +274,8 @@ fn the_835_claim_loop_lists_no_ids_segment() {
     let bytes = common::load_fixture("balanced_5010_sample.txt");
     let bytes = common::inserted(bytes, b"DTM*232", b"REF*0B*LIC0001~");
     let tables = every_table(&bytes).tables;
+    let held = column(&tables, "2100_rendering_provider_identification", "ref02");
+    assert_eq!(held, ["LIC0001"]);
     let (parties, ids) = (parties(&tables), PARTY_ID_COLUMNS);
     let ids = party_rows(&tables, PARTY_IDS_TABLE, ids);
     let claims: Vec<_> = ids.iter().filter(|id| id[0] == "2100").collect();

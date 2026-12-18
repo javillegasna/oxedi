@@ -305,7 +305,7 @@ It is read by name, `oxedi.read_table(data, "parties")`, or with every table. Un
 
 The table `party_ids`, right after `parties`, has one row per id of a party: first the id of its own
 segment, then one per ids segment (`REF`) of the loop the party opens whose qualifier is an id kind
-of the block. Its columns are `loop`, `row` and `function` as in `parties`, then `id_qualifier`,
+of the block and holds a value. Its columns are `loop`, `row` and `function` as in `parties`, then `id_qualifier`,
 `id_kind` and `id`. A billing provider with an NPI and a `REF*EI` gives two rows:
 
 | loop | row | function | id_qualifier | id_kind | id |
@@ -314,7 +314,7 @@ of the block. Its columns are `loop`, `row` and `function` as in `parties`, then
 | 2010AA | 1 | billing_provider_name | EI | tax_id | 990000001 |
 
 A party that opens no loop of its own, or whose loop holds no such `REF`, gets only the first row.
-In the 835 the claim loop's only `REF` has a qualifier that is no id kind, so it adds none. Under a
+In the 835 the claim loop opens on `CLP`, not on a party, so its `REF` segments add none, whatever their qualifier. Under a
 mask `id` is hidden by the party's role and the `REF`'s qualifier, by the rule of `parties`.
 
 ## diagnostics (DuckDB only)

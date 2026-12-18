@@ -1,7 +1,8 @@
 //! The automatic `parties` table: one row per segment that an occurrence
 //! marked as a party captures, naming the loop instance the party belongs to
 //! and the role its entity code takes in the `party` block; and the
-//! `party_ids` table: one row per such segment that holds an id.
+//! `party_ids` table: one row per such segment that holds an id, and one per
+//! ids segment of the loop a party opens.
 
 use super::{TableDef, TableKind};
 use crate::value::ColumnType;

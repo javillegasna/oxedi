@@ -101,6 +101,36 @@ class CommandTest(unittest.TestCase):
         )
         self.assertFalse((self.folder / "out").exists())
 
+    def test_a_blocks_package_of_another_release_is_refused(self):
+        blocks = self.folder / "blocks.json"
+        blocks.write_text(json.dumps({"package": {"id": "oxedi/blocks/004010"}}))
+        result = run(self.folder / "out", "--blocks", str(blocks))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(
+            result.stderr,
+            f'error: blocks {blocks} · its id "oxedi/blocks/004010" is release 004010 and the map is release 005010 '
+            "· give the blocks package of the map's release\n",
+        )
+        self.assertFalse((self.folder / "out").exists())
+
+    def test_a_blocks_file_that_is_not_a_blocks_package_is_refused(self):
+        dictionary = ROOT / "crates/oxedi_core/specs/oxedi/dictionary/005010.json"
+        result = run(self.folder / "out", "--blocks", str(dictionary))
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(
+            result.stderr,
+            f'error: blocks {dictionary} · its id "oxedi/dictionary/005010" is of layer "dictionary", not "blocks" '
+            "· give an oxedi blocks package, id oxedi/blocks/<release>\n",
+        )
+        self.assertFalse((self.folder / "out").exists())
+
+    def test_a_blocks_package_is_the_base_of_the_written_transaction_set(self):
+        blocks = ROOT / "crates/oxedi_core/specs/oxedi/blocks/005010.json"
+        result = run(self.folder / "out", "--blocks", str(blocks))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        header = json.loads((self.folder / "out/transaction-set/005010/998.json").read_text())["package"]
+        self.assertEqual((header["format"], header["bases"]), (7, ["oxedi/blocks/005010"]))
+
     def test_a_write_that_fails_names_the_path_and_what_to_do(self):
         blocked = self.folder / "out"
         blocked.write_text("a file, not a folder")

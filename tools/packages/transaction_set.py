@@ -16,6 +16,7 @@ from .maps.model import SegmentPlace, TransactionMap, Usage
 from .maps.refs import ref
 from .model import (
     AUTHOR,
+    BLOCKS_FORMAT,
     LISTS_FORMAT,
     Header,
     Loop,
@@ -154,16 +155,21 @@ def _needs_lists(loop: Loop) -> bool:
     return len(loop.parent) > 1 or any(len(codes) > 1 for _, codes in loop.trigger.where)
 
 
-def transaction_set(model: TransactionMap) -> tuple[TransactionSetPackage, tuple[Finding, ...]]:
-    """The package of `model`; raises `PackageError` for a loop with no used segment to open on."""
+def transaction_set(
+    model: TransactionMap, blocks: PackageId | None = None
+) -> tuple[TransactionSetPackage, tuple[Finding, ...]]:
+    """The package of `model`, based on `blocks` when given and on the release's dictionary
+    otherwise; raises `PackageError` for a loop with no used segment to open on."""
     walked = loops(model)
     groups = _groups(walked.loops)
     written = tuple(_loop(loop, groups) for loop in walked.loops)
+    format_ = LISTS_FORMAT if any(_needs_lists(loop) for loop in written) else FORMAT
+    base = PackageId(AUTHOR, "dictionary", model.release, None, None) if blocks is None else blocks
     header = Header(
-        LISTS_FORMAT if any(_needs_lists(loop) for loop in written) else FORMAT,
+        format_ if blocks is None else max(format_, BLOCKS_FORMAT),
         PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None),
         ("transaction-set",),
-        (PackageId(AUTHOR, "dictionary", model.release, None, None),),
+        (base,),
     )
     package = TransactionSetPackage(header, TransactionSet(_occurrences(walked.transaction), written))
     return package, (*walked.findings, *_overlap_findings(walked.loops, written))

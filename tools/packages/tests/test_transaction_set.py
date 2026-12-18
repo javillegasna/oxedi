@@ -3,7 +3,7 @@ import unittest
 
 from tools.packages.findings import Finding, FindingKind
 from tools.packages.maps.reader import read_map
-from tools.packages.model import Loop, Occurrence, PackageError, Trigger
+from tools.packages.model import Loop, Occurrence, PackageError, PackageId, Trigger
 from tools.packages.transaction_set import _excludes, transaction_set
 
 MAPS = pathlib.Path(__file__).parent / "maps"
@@ -28,6 +28,17 @@ class TransactionSetTest(unittest.TestCase):
         )
         self.assertEqual(str(package.header.id), "oxedi/transaction-set/005010/997")
         self.assertEqual([str(base) for base in package.header.bases], ["oxedi/dictionary/005010"])
+
+    def test_a_blocks_package_is_the_base_of_the_transaction_set(self):
+        model = read_map(MAPS / "several_codes.xml")
+        plain, _ = transaction_set(model)
+        blocks = PackageId("oxedi", "blocks", "005010", None, None)
+        based, _ = transaction_set(model, blocks)
+        self.assertEqual([str(base) for base in based.header.bases], ["oxedi/blocks/005010"])
+        self.assertEqual(based.header.format, 7)
+        self.assertEqual([str(base) for base in plain.header.bases], ["oxedi/dictionary/005010"])
+        self.assertEqual(plain.header.format, 5)
+        self.assertEqual(based.spec, plain.spec)
 
     def test_a_trigger_with_one_code_is_narrowed_by_it(self):
         package, _ = generated("several_codes.xml")

@@ -104,7 +104,7 @@ def _column(result, table, column):
 def test_every_table_of_an_837p_reads_with_table_set_all():
     data = path_837p("two_subscribers.837").read_bytes()
     result = oxedi.parse(data, tables=oxedi.TableSet.ALL)
-    assert len(result.tables) == 53
+    assert len(result.tables) == 54
     assert list(result.tables)[0] == "edges"
     assert _column(result, "2300", "claim_information_clm01") == [
         b"CLAIM0903A",
@@ -136,8 +136,8 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
     schemas = result.spec.schema(which=oxedi.TableSet.ALL)
     shown = []
     for name in result.tables:
-        # `parties` is checked by test_a_masked_party_hides_name_and_id_by_its_role.
-        if name in result.spec.tables() or name == "parties":
+        # `parties` and `party_ids` are checked by test_a_masked_party_hides_name_and_id_by_its_role.
+        if name in result.spec.tables() or name in ("parties", "party_ids"):
             continue
         table = pa.table(result.tables[name])
         for field in schemas[name]:
@@ -177,6 +177,11 @@ def test_a_masked_party_hides_name_and_id_by_its_role():
         for column in ("name", "first_name", "id"):
             assert row[column] is None or TOKEN.fullmatch(row[column]), (row["role"], column)
     assert any(row["name"] is not None for row in hidden)
+    ids = pa.table(masked.tables["party_ids"]).to_pylist()
+    patient = {(row["loop"], row["row"], row["function"]) for row in hidden}
+    held = [row for row in ids if (row["loop"], row["row"], row["function"]) in patient]
+    assert held
+    assert all(row["id"] is None or TOKEN.fullmatch(row["id"]) for row in held)
     # A name in `parties` is masked as a name, so its token is not the automatic table's.
     automatic = set(_column(masked, "2000B", "subscriber_name_nm103"))
     assert automatic.isdisjoint(row["name"] for row in hidden if row["name"] is not None)

@@ -126,6 +126,14 @@ def test_parties_is_read_by_name():
     assert "parties" not in oxedi.parse(data).tables
 
 
+def test_party_ids_is_read_by_name():
+    data = path_837p("two_subscribers.837").read_bytes()
+    table = alone("party_ids", data)
+    assert table.column_names == ["loop", "row", "function", "id_qualifier", "id_kind", "id"]
+    assert b"npi" in table.column("id_kind").to_pylist()
+    assert "party_ids" not in oxedi.parse(data).tables
+
+
 def test_a_name_that_is_no_table_is_a_key_error():
     with pytest.raises(KeyError) as info:
         oxedi.read_table(SAMPLE, "claimz")

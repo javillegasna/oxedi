@@ -16,7 +16,7 @@
       "parent": "transaction",
       "trigger": { "segment": "NM1", "where": {"1": "41"} },
       "occurrences": {
-        "submitter_name": {"segment": "NM1", "pos": 10200},
+        "submitter_name": {"segment": "NM1", "pos": 10200, "block": "party"},
         "submitter_edi_contact_information": {"segment": "PER", "pos": 10450}
       }
     },
@@ -24,7 +24,7 @@
       "parent": "transaction",
       "trigger": { "segment": "NM1", "where": {"1": "40"} },
       "occurrences": {
-        "receiver_name": {"segment": "NM1", "pos": 10200}
+        "receiver_name": {"segment": "NM1", "pos": 10200, "block": "party"}
       }
     },
     "2000A": {
@@ -40,7 +40,7 @@
       "parent": "2000A",
       "trigger": { "segment": "NM1", "where": {"1": "85"} },
       "occurrences": {
-        "billing_provider_name": {"segment": "NM1", "pos": 20150},
+        "billing_provider_name": {"segment": "NM1", "pos": 20150, "block": "party"},
         "billing_provider_address": {"segment": "N3", "pos": 20250},
         "billing_provider_city_state_zip_code": {"segment": "N4", "pos": 20300},
         "billing_provider_tax_identification": {"segment": "REF", "pos": 20350},
@@ -52,7 +52,7 @@
       "parent": "2000A",
       "trigger": { "segment": "NM1", "where": {"1": "87"} },
       "occurrences": {
-        "pay_to_address_name": {"segment": "NM1", "pos": 20150},
+        "pay_to_address_name": {"segment": "NM1", "pos": 20150, "block": "party"},
         "pay_to_address_address": {"segment": "N3", "pos": 20250},
         "pay_to_address_city_state_zip_code": {"segment": "N4", "pos": 20300}
       }
@@ -61,7 +61,7 @@
       "parent": "2000A",
       "trigger": { "segment": "NM1", "where": {"1": "PE"} },
       "occurrences": {
-        "pay_to_plan_name": {"segment": "NM1", "pos": 20150},
+        "pay_to_plan_name": {"segment": "NM1", "pos": 20150, "block": "party"},
         "pay_to_plan_address": {"segment": "N3", "pos": 20250},
         "pay_to_plan_city_state_zip_code": {"segment": "N4", "pos": 20300},
         "pay_to_plan_secondary_identification": {"segment": "REF", "pos": 20350},
@@ -81,7 +81,7 @@
       "parent": "2000B",
       "trigger": { "segment": "NM1", "where": {"1": "IL"} },
       "occurrences": {
-        "subscriber_name": {"segment": "NM1", "pos": 20150},
+        "subscriber_name": {"segment": "NM1", "pos": 20150, "block": "party"},
         "subscriber_address": {"segment": "N3", "pos": 20250},
         "subscriber_city_state_zip_code": {"segment": "N4", "pos": 20300},
         "subscriber_demographic_information": {"segment": "DMG", "pos": 20320},
@@ -94,7 +94,7 @@
       "parent": "2000B",
       "trigger": { "segment": "NM1", "where": {"1": "PR"} },
       "occurrences": {
-        "payer_name": {"segment": "NM1", "pos": 20150},
+        "payer_name": {"segment": "NM1", "pos": 20150, "block": "party"},
         "payer_address": {"segment": "N3", "pos": 20250},
         "payer_city_state_zip_code": {"segment": "N4", "pos": 20300},
         "payer_secondary_identification": {"segment": "REF", "pos": 20350},
@@ -157,7 +157,7 @@
       "parent": "2300",
       "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} },
       "occurrences": {
-        "referring_provider_name": {"segment": "NM1", "pos": 22500},
+        "referring_provider_name": {"segment": "NM1", "pos": 22500, "block": "party"},
         "referring_provider_secondary_identification": {"segment": "REF", "pos": 22710}
       }
     },
@@ -165,7 +165,7 @@
       "parent": "2300",
       "trigger": { "segment": "NM1", "where": {"1": "82"} },
       "occurrences": {
-        "rendering_provider_name": {"segment": "NM1", "pos": 22500},
+        "rendering_provider_name": {"segment": "NM1", "pos": 22500, "block": "party"},
         "rendering_provider_specialty_information": {"segment": "PRV", "pos": 22550},
         "rendering_provider_secondary_identification": {"segment": "REF", "pos": 22710}
       }
@@ -174,7 +174,7 @@
       "parent": "2300",
       "trigger": { "segment": "NM1", "where": {"1": "77"} },
       "occurrences": {
-        "service_facility_location_name": {"segment": "NM1", "pos": 22500},
+        "service_facility_location_name": {"segment": "NM1", "pos": 22500, "block": "party"},
         "service_facility_location_address": {"segment": "N3", "pos": 22650},
         "service_facility_location_city_state_zip_code": {"segment": "N4", "pos": 22700},
         "service_facility_location_secondary_identification": {"segment": "REF", "pos": 22710},
@@ -185,7 +185,7 @@
       "parent": "2300",
       "trigger": { "segment": "NM1", "where": {"1": "DQ"} },
       "occurrences": {
-        "supervising_provider_name": {"segment": "NM1", "pos": 22500},
+        "supervising_provider_name": {"segment": "NM1", "pos": 22500, "block": "party"},
         "supervising_provider_secondary_identification": {"segment": "REF", "pos": 22710}
       }
     },
@@ -193,7 +193,7 @@
       "parent": "2300",
       "trigger": { "segment": "NM1", "where": {"1": "PW"} },
       "occurrences": {
-        "ambulance_pick_up_location": {"segment": "NM1", "pos": 22500},
+        "ambulance_pick_up_location": {"segment": "NM1", "pos": 22500, "block": "party"},
         "ambulance_pick_up_location_address": {"segment": "N3", "pos": 22650},
         "ambulance_pick_up_location_city_state_zip_code": {"segment": "N4", "pos": 22700}
       }
@@ -202,7 +202,7 @@
       "parent": "2300",
       "trigger": { "segment": "NM1", "where": {"1": "45"} },
       "occurrences": {
-        "ambulance_drop_off_location": {"segment": "NM1", "pos": 22500},
+        "ambulance_drop_off_location": {"segment": "NM1", "pos": 22500, "block": "party"},
         "ambulance_drop_off_location_address": {"segment": "N3", "pos": 22650},
         "ambulance_drop_off_location_city_state_zip_code": {"segment": "N4", "pos": 22700}
       }
@@ -224,7 +224,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": "IL"} },
       "occurrences": {
-        "other_subscriber_name": {"segment": "NM1", "pos": 23250},
+        "other_subscriber_name": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_subscriber_address": {"segment": "N3", "pos": 23320},
         "other_subscriber_city_state_zip_code": {"segment": "N4", "pos": 23400},
         "other_subscriber_secondary_identification": {"segment": "REF", "pos": 23550}
@@ -234,7 +234,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": "PR"} },
       "occurrences": {
-        "other_payer_name": {"segment": "NM1", "pos": 23250},
+        "other_payer_name": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_payer_address": {"segment": "N3", "pos": 23320},
         "other_payer_city_state_zip_code": {"segment": "N4", "pos": 23400},
         "claim_check_or_remittance_date": {"segment": "DTP", "pos": 23450},
@@ -249,7 +249,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} },
       "occurrences": {
-        "other_payer_referring_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_referring_provider": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_payer_referring_provider_secondary_identification": {"segment": "REF", "pos": 23550}
       }
     },
@@ -257,7 +257,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": "82"} },
       "occurrences": {
-        "other_payer_rendering_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_rendering_provider": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_payer_rendering_provider_secondary_identification": {"segment": "REF", "pos": 23550}
       }
     },
@@ -265,7 +265,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": "77"} },
       "occurrences": {
-        "other_payer_service_facility_location": {"segment": "NM1", "pos": 23250},
+        "other_payer_service_facility_location": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_payer_service_facility_location_secondary_identification": {"segment": "REF", "pos": 23550}
       }
     },
@@ -273,7 +273,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": "DQ"} },
       "occurrences": {
-        "other_payer_supervising_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_supervising_provider": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_payer_supervising_provider_secondary_identification": {"segment": "REF", "pos": 23550}
       }
     },
@@ -281,7 +281,7 @@
       "parent": "2320",
       "trigger": { "segment": "NM1", "where": {"1": "85"} },
       "occurrences": {
-        "other_payer_billing_provider": {"segment": "NM1", "pos": 23250},
+        "other_payer_billing_provider": {"segment": "NM1", "pos": 23250, "block": "party"},
         "other_payer_billing_provider_secondary_identification": {"segment": "REF", "pos": 23550}
       }
     },
@@ -344,7 +344,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "82"} },
       "occurrences": {
-        "rendering_provider_name": {"segment": "NM1", "pos": 25000},
+        "rendering_provider_name": {"segment": "NM1", "pos": 25000, "block": "party"},
         "rendering_provider_specialty_information": {"segment": "PRV", "pos": 25050},
         "rendering_provider_secondary_identification": {"segment": "REF", "pos": 25250}
       }
@@ -353,7 +353,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "QB"} },
       "occurrences": {
-        "purchased_service_provider_name": {"segment": "NM1", "pos": 25000},
+        "purchased_service_provider_name": {"segment": "NM1", "pos": 25000, "block": "party"},
         "purchased_service_provider_secondary_identification": {"segment": "REF", "pos": 25250}
       }
     },
@@ -361,7 +361,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "77"} },
       "occurrences": {
-        "service_facility_location_name": {"segment": "NM1", "pos": 25000},
+        "service_facility_location_name": {"segment": "NM1", "pos": 25000, "block": "party"},
         "service_facility_location_address": {"segment": "N3", "pos": 25140},
         "service_facility_location_city_state_zip_code": {"segment": "N4", "pos": 25200},
         "service_facility_location_secondary_identification": {"segment": "REF", "pos": 25250}
@@ -371,7 +371,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "DQ"} },
       "occurrences": {
-        "supervising_provider_name": {"segment": "NM1", "pos": 25000},
+        "supervising_provider_name": {"segment": "NM1", "pos": 25000, "block": "party"},
         "supervising_provider_secondary_identification": {"segment": "REF", "pos": 25250}
       }
     },
@@ -379,7 +379,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "DK"} },
       "occurrences": {
-        "ordering_provider_name": {"segment": "NM1", "pos": 25000},
+        "ordering_provider_name": {"segment": "NM1", "pos": 25000, "block": "party"},
         "ordering_provider_address": {"segment": "N3", "pos": 25140},
         "ordering_provider_city_state_zip_code": {"segment": "N4", "pos": 25200},
         "ordering_provider_secondary_identification": {"segment": "REF", "pos": 25250},
@@ -390,7 +390,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": ["DN", "P3"]} },
       "occurrences": {
-        "referring_provider_name": {"segment": "NM1", "pos": 25000},
+        "referring_provider_name": {"segment": "NM1", "pos": 25000, "block": "party"},
         "referring_provider_secondary_identification": {"segment": "REF", "pos": 25250}
       }
     },
@@ -398,7 +398,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "PW"} },
       "occurrences": {
-        "ambulance_pick_up_location": {"segment": "NM1", "pos": 25000},
+        "ambulance_pick_up_location": {"segment": "NM1", "pos": 25000, "block": "party"},
         "ambulance_pick_up_location_address": {"segment": "N3", "pos": 25140},
         "ambulance_pick_up_location_city_state_zip_code": {"segment": "N4", "pos": 25200}
       }
@@ -407,7 +407,7 @@
       "parent": "2400",
       "trigger": { "segment": "NM1", "where": {"1": "45"} },
       "occurrences": {
-        "ambulance_drop_off_location": {"segment": "NM1", "pos": 25000},
+        "ambulance_drop_off_location": {"segment": "NM1", "pos": 25000, "block": "party"},
         "ambulance_drop_off_location_address": {"segment": "N3", "pos": 25140},
         "ambulance_drop_off_location_city_state_zip_code": {"segment": "N4", "pos": 25200}
       }
@@ -442,7 +442,7 @@
       "parent": "2000C",
       "trigger": { "segment": "NM1", "where": {"1": "QC"} },
       "occurrences": {
-        "patient_name": {"segment": "NM1", "pos": 20150},
+        "patient_name": {"segment": "NM1", "pos": 20150, "block": "party"},
         "patient_address": {"segment": "N3", "pos": 20250},
         "patient_city_state_zip_code": {"segment": "N4", "pos": 20300},
         "patient_demographic_information": {"segment": "DMG", "pos": 20320},

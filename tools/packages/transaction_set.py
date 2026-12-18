@@ -10,6 +10,7 @@ core. Siblings whose triggers one segment can meet both are reported."""
 from collections.abc import Iterator, Mapping, Sequence
 from itertools import combinations
 
+from .blocks import Blocks
 from .findings import Finding, FindingKind
 from .loops import NamedPlace, WrittenLoop, loops
 from .maps.model import SegmentPlace, TransactionMap, Usage
@@ -33,8 +34,9 @@ FORMAT = 1
 _Groups = Mapping[tuple[str, str], Sequence[WrittenLoop]]
 
 
-def _occurrences(places: Sequence[NamedPlace]) -> tuple[Occurrence, ...]:
-    return tuple(Occurrence(named.name, named.place.segment, named.pos) for named in places)
+def _occurrences(places: Sequence[NamedPlace], forms: Mapping[str, str]) -> tuple[Occurrence, ...]:
+    """The places as occurrences, each marked with the block its segment is a form of, if any."""
+    return tuple(Occurrence(named.name, named.place.segment, named.pos, forms.get(named.place.segment)) for named in places)
 
 
 def _opener(loop: WrittenLoop) -> SegmentPlace:
@@ -92,8 +94,8 @@ def _trigger(loop: WrittenLoop, groups: _Groups) -> Trigger:
     return Trigger(segment, (asked,))
 
 
-def _loop(loop: WrittenLoop, groups: _Groups) -> Loop:
-    return Loop(loop.node.xid, loop.parents, _trigger(loop, groups), _occurrences(loop.places))
+def _loop(loop: WrittenLoop, groups: _Groups, forms: Mapping[str, str]) -> Loop:
+    return Loop(loop.node.xid, loop.parents, _trigger(loop, groups), _occurrences(loop.places, forms))
 
 
 def _excludes(first: Trigger, second: Trigger) -> bool:
@@ -156,20 +158,22 @@ def _needs_lists(loop: Loop) -> bool:
 
 
 def transaction_set(
-    model: TransactionMap, blocks: PackageId | None = None
+    model: TransactionMap, blocks: Blocks | None = None
 ) -> tuple[TransactionSetPackage, tuple[Finding, ...]]:
     """The package of `model`, based on `blocks` when given and on the release's dictionary
-    otherwise; raises `PackageError` for a loop with no used segment to open on."""
+    otherwise, each occurrence marked with the block its segment is a form of; raises
+    `PackageError` for a loop with no used segment to open on."""
     walked = loops(model)
     groups = _groups(walked.loops)
-    written = tuple(_loop(loop, groups) for loop in walked.loops)
+    forms = {} if blocks is None else blocks.forms
+    written = tuple(_loop(loop, groups, forms) for loop in walked.loops)
     format_ = LISTS_FORMAT if any(_needs_lists(loop) for loop in written) else FORMAT
-    base = PackageId(AUTHOR, "dictionary", model.release, None, None) if blocks is None else blocks
+    base = PackageId(AUTHOR, "dictionary", model.release, None, None) if blocks is None else blocks.id
     header = Header(
         format_ if blocks is None else max(format_, BLOCKS_FORMAT),
         PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None),
         ("transaction-set",),
         (base,),
     )
-    package = TransactionSetPackage(header, TransactionSet(_occurrences(walked.transaction), written))
+    package = TransactionSetPackage(header, TransactionSet(_occurrences(walked.transaction, forms), written))
     return package, (*walked.findings, *_overlap_findings(walked.loops, written))

@@ -140,11 +140,13 @@ class DictionaryPackage:
 
 @dataclass(frozen=True, slots=True)
 class Occurrence:
-    """A place of a segment in a loop; `pos` is its position in the transaction's one space."""
+    """A place of a segment in a loop; `pos` is its position in the transaction's one space and
+    `block` the block the segment is a form of, when a blocks package has one for it."""
 
     name: str
     segment: str
     pos: int
+    block: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

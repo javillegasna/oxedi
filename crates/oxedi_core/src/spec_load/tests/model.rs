@@ -90,8 +90,8 @@ fn an_occurrence_writes_its_block_back() {
     occurrence.values_mut().next().unwrap()["block"] = json!("party");
     let written = SpecModel::from_json(&spec.to_string()).unwrap().to_json();
     assert_eq!(written.unwrap().matches("\"block\": \"party\"").count(), 1);
-    let fallback = Builtin::fallback().model().unwrap().to_json().unwrap();
-    assert!(!fallback.contains("\"block\":"), "{fallback}");
+    let unmarked = SpecModel::from_json(test_support::SPEC).unwrap().to_json();
+    assert!(!unmarked.unwrap().contains("\"block\":"));
 }
 
 #[test]

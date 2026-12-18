@@ -110,6 +110,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- The built-in 835 and 837P mark their parties: every NM1 and N1 occurrence carries `"block": "party"`. `tools/packages --blocks` writes the marks. No table reads them yet.
 - The 835 and 837P transaction sets build on `oxedi/blocks/005010`. A list of package files for the built-in 5010 stack must include `blocks/005010.json`. `tools/packages` takes `--blocks`.
 - A block whose forms or ids name a segment, an element or a component the spec does not define is refused when the spec loads.
 - The refusal of a loop whose name would name a reserved table says which name it clashes with:

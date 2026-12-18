@@ -158,6 +158,11 @@ class EmitTest(unittest.TestCase):
         )
         self.assertEqual(emit(header, tiny_transaction_set()), EXPECTED_TRANSACTION_SET.read_text())
 
+    def test_the_mark_is_written_after_pos(self):
+        marked = TransactionSet((), (Loop("1000A", ("transaction",), Trigger("N1", ()), (Occurrence("payer", "N1", 10800, "party"),)),))
+        text = emit(layer_header("transaction-set", 1), marked)
+        self.assertIn('"payer": {"segment": "N1", "pos": 10800, "block": "party"}', text)
+
     def test_a_guide_is_written_as_the_built_in_one_is(self):
         header = Header(
             2,

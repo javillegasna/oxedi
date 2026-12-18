@@ -5,7 +5,7 @@ use std::error::Error;
 
 use super::{package_of, shipped};
 use crate::document::Document;
-use crate::spec::{BlockPlace, CodeName};
+use crate::spec::{BlockPlace, CodeName, OccurrenceDef};
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::package::Stack;
 use crate::spec_load::{Builtin, Package, PackageId, UnknownVersion, Version};
@@ -310,4 +310,48 @@ fn the_party_block_marks_patient_data_by_code() {
         patient(&party.id_kinds),
         ["34", "HN", "II", "MI", "MR", "SY"]
     );
+}
+
+fn is_party(occurrence: &OccurrenceDef) -> bool {
+    occurrence.block.as_deref() == Some("party")
+}
+
+fn is_name_segment(occurrence: &OccurrenceDef) -> bool {
+    matches!(occurrence.segment.as_slice(), b"NM1" | b"N1")
+}
+
+#[test]
+fn the_built_ins_mark_their_parties() {
+    // The 4010 guide drops the 5010 other subscriber's name, so it marks one place less.
+    for (transaction, version, marked) in [
+        ("835", Version::V5010, 9),
+        ("835", Version::V4010, 8),
+        ("837", Version::V5010, 29),
+    ] {
+        let builtin = Builtin::find(transaction, version).unwrap();
+        // A loop with several parents is compiled once under each: one copy per name.
+        let by_name: BTreeMap<&str, &[OccurrenceDef]> = builtin
+            .spec
+            .loops()
+            .iter()
+            .map(|def| (def.name.as_str(), def.occurrences.as_slice()))
+            .collect();
+        let all = || by_name.values().flat_map(|found| found.iter());
+        assert_eq!(
+            all().filter(|o| is_party(o)).count(),
+            marked,
+            "{}",
+            builtin.id
+        );
+        assert!(
+            all().filter(|o| is_party(o)).all(is_name_segment),
+            "{}",
+            builtin.id
+        );
+        assert!(
+            all().filter(|o| is_name_segment(o)).all(is_party),
+            "{}",
+            builtin.id
+        );
+    }
 }

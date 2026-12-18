@@ -128,6 +128,16 @@ class CommandTest(unittest.TestCase):
         path.write_text(json.dumps({"package": {"id": "oxedi/blocks/005010", "layers": ["blocks"], **header}}))
         return path
 
+    def test_a_segment_two_blocks_hold_a_form_of_is_refused_and_nothing_is_written(self):
+        path = self.folder / "blocks.json"
+        header = {"id": "oxedi/blocks/005010", "layers": ["blocks"]}
+        blocks = {"party": {"forms": {"NM1": {}}}, "person": {"forms": {"NM1": {}}}}
+        path.write_text(json.dumps({"package": header, "spec": {"blocks": blocks}}))
+        result = run(self.folder / "out", "--blocks", str(path))
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("the segment NM1 is a form of the blocks party and person", result.stderr)
+        self.assertFalse((self.folder / "out").exists())
+
     def test_a_blocks_id_of_the_wrong_shape_is_refused_with_its_shape(self):
         blocks = self.blocks_file(id="oxedi/blocks/005010/835")
         result = run(self.folder / "out", "--blocks", str(blocks))

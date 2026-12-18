@@ -4,6 +4,7 @@ fixture of hierarchy faults is where they report alike, or differ with a reason.
 
 import collections
 import io
+import json
 import re
 import xml.etree.ElementTree as ET
 
@@ -18,7 +19,7 @@ import pyx12.x12n_document
 import oxedi
 from oxedi.pyx12 import validate
 
-from conftest import FIXTURES_837P, FIXTURES_837P_FAULTS, path_837p
+from conftest import CORE_TESTS, FIXTURES_837P, FIXTURES_837P_FAULTS, path_837p
 
 # pyx12's names of the envelope loops, as oxedi names them.
 ENVELOPES = {"ISA_LOOP": "interchange", "GS_LOOP": "group", "ST_LOOP": "transaction"}
@@ -135,7 +136,7 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
     schemas = result.spec.schema(which=oxedi.TableSet.ALL)
     shown = []
     for name in result.tables:
-        # `parties` is checked by its own test: its columns are text of a role.
+        # `parties` is checked by test_a_masked_party_hides_name_and_id_by_its_role.
         if name in result.spec.tables() or name == "parties":
             continue
         table = pa.table(result.tables[name])
@@ -153,7 +154,13 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
 
 
 # The roles of the party block that name the patient or a place of the patient.
-PATIENT_ROLES = {b"insured", b"patient", b"corrected_insured", b"other_insured", b"pickup_location", b"dropoff_location"}
+BLOCKS = CORE_TESTS.parent / "specs" / "oxedi" / "blocks" / "005010.json"
+# The roles the shipped party block marks as the patient's.
+PATIENT_ROLES = {
+    role["name"].encode()
+    for role in json.loads(BLOCKS.read_text())["spec"]["blocks"]["party"]["roles"].values()
+    if role.get("patient")
+}
 PARTY_KEPT = ("loop", "row", "function", "of_loop", "of_row", "entity_code", "role", "id_qualifier", "id_kind")
 
 

@@ -100,8 +100,8 @@ code and id qualifier are. Its other columns stay as read.
 | not the patient's | names a patient, or not named | as read | token |
 | not the patient's | not the patient's | as read | as read |
 
-A name in `parties` is masked as a name, so on the 837P its token differs from the one the
-automatic tables give the same text.
+A name in `parties` is masked as a name: its token is the one a column flagged `name` gives, such
+as `claims.patient_last_name`, and differs from the automatic tables', which mask every text as an id.
 
 ### The structure of the file
 

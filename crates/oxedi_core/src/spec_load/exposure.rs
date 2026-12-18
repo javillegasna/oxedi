@@ -171,35 +171,42 @@ impl Read<'_> {
         let place = form.place("entity_code");
         let roles = place.and_then(|place| self.admitted(spec, place, conditions));
         let refused = (block.name_hidden_over(roles.as_deref()))
-            .then(|| self.refusal(spec, &block.name, kind, roles));
+            .then(|| self.refusal(spec, &block.name, kind, self.roles(spec, place, roles)));
         Some(Exposure::of(kind, refused))
     }
 
     /// Why block `block` refuses a package's `clear` on a value it masks as
-    /// `kind` in the occurrence, whose entity codes are `roles`.
-    fn refusal(
-        &self,
-        spec: &Spec,
-        block: &str,
-        kind: Phi,
-        roles: Option<Vec<String>>,
-    ) -> Box<BlockMask> {
+    /// `kind` in the occurrence, whose entity codes `roles` says.
+    fn refusal(&self, spec: &Spec, block: &str, kind: Phi, roles: PartyRoles) -> Box<BlockMask> {
         Box::new(BlockMask {
             kind,
             block: block.to_string(),
             loop_name: spec.loop_name(self.loop_id).to_string(),
             occurrence: self.occurrence.name.clone(),
-            roles: roles.map_or_else(|| self.unfixed(spec), PartyRoles::Fixed),
+            roles,
         })
     }
 
-    /// Why nothing fixes the occurrence's entity code: when it opens its
-    /// loop, the column reads a later segment, or a child loop can open the
-    /// loop without its trigger, which it holds again.
-    fn unfixed(&self, spec: &Spec) -> PartyRoles {
+    /// What fixes the occurrence's entity code, held at `place`: the codes
+    /// `admitted`, when its matching fixes them; else why nothing does: when
+    /// it opens its loop on a trigger that tests that element, the column
+    /// reads a later segment, or a child loop can open the loop without its
+    /// trigger, which it holds again; otherwise nothing would.
+    fn roles(
+        &self,
+        spec: &Spec,
+        place: Option<BlockPlace>,
+        admitted: Option<Vec<String>>,
+    ) -> PartyRoles {
+        if let Some(codes) = admitted {
+            return PartyRoles::Fixed(codes);
+        }
         let def = spec.get(self.loop_id);
+        let tested = place.is_some_and(|place| {
+            place.component.is_none() && def.trigger.codes_at(place.element).is_some()
+        });
         let child = spec.children(Some(self.loop_id)).first();
-        match (self.opens(spec), self.first, child) {
+        match (tested && self.opens(spec), self.first, child) {
             (false, ..) => PartyRoles::Free,
             (true, false, _) => PartyRoles::NotFirst,
             (true, true, Some(&child)) => PartyRoles::OpensWithout {

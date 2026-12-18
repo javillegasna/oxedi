@@ -260,6 +260,23 @@ fn a_trigger_fixes_the_role_of_its_first_segment_in_a_loop_it_opens() {
 }
 
 #[test]
+fn a_trigger_that_does_not_test_the_entity_code_fixes_nothing() {
+    let r = |child| {
+        format!(
+            r#""r":{{"trigger":{{"segment":"NM1","where":{{"2":"2"}}}},
+            "occurrences":{{"n":{{"segment":"NM1","pos":1,"block":"party"}}}}{child}}}"#
+        )
+    };
+    let clear = |pick| format!(r#"{{"occurrence":"n","element":3{pick},"phi":"clear"}}"#);
+    let cases = [(r(""), clear(r#","pick":"last""#)), (r(C), clear(""))];
+    let why = "entity code no qualifier, \"where\" or trigger fixes, so";
+    for (r, column) in cases {
+        let text = on_r(&r, &column).unwrap_err().to_string();
+        assert!(text.contains(why), "{text}");
+    }
+}
+
+#[test]
 fn a_package_clear_on_a_providers_id_is_kept() {
     let spec = declared(PROVIDER, (PROVIDER, true), &column(9, Some("clear"))).unwrap();
     assert_eq!(state(&spec), (None, ClassifiedBy::Package));

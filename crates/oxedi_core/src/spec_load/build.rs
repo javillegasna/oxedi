@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use super::balance::compile_balancing;
+use super::blocks::compile_block;
 use super::build_copies::plan_copies;
 use super::build_loops::{check_control_fields, compile_loop, held_segments};
 use super::build_occurrences::{check_trigger, compile_occurrences};
@@ -132,11 +133,12 @@ struct Build<'m> {
 type Step = fn(&mut Build<'_>) -> Result<(), SpecError>;
 
 /// The compile steps, in the order they run.
-const STEPS: [Step; 15] = [
+const STEPS: [Step; 16] = [
     compile_loop_headers,
     link_loops,
     compile_segment_section,
     compile_hierarchy_section,
+    compile_block_section,
     check_control_fields_step,
     compile_loop_occurrences,
     index_occurrences,
@@ -226,6 +228,7 @@ impl<'m> Build<'m> {
                 roots: Vec::new(),
                 segments: BTreeMap::new(),
                 hierarchies: BTreeMap::new(),
+                blocks: Vec::new(),
                 tables: Vec::new(),
                 every: OnceLock::new(),
                 reads: ReadIndex::default(),
@@ -309,6 +312,19 @@ fn compile_hierarchy_section(build: &mut Build<'_>) -> Result<(), SpecError> {
             Ok((id.as_bytes().to_vec(), hierarchy))
         })
         .collect::<Result<_, SpecError>>()?;
+    Ok(())
+}
+
+/// Compiles each block, in name order, against the segments the spec compiled.
+fn compile_block_section(build: &mut Build<'_>) -> Result<(), SpecError> {
+    build.spec.blocks = (build.model.blocks.iter())
+        .map(|(name, block)| {
+            compile_block(name, block, &build.spec.segments).map_err(|reason| SpecError::BadBlock {
+                key: format!("blocks.{name}"),
+                reason,
+            })
+        })
+        .collect::<Result<_, _>>()?;
     Ok(())
 }
 

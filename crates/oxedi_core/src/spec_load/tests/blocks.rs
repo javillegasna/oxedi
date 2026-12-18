@@ -1,0 +1,115 @@
+//! A block: compiling it against the segments, and why it is refused.
+
+use std::error::Error;
+
+use serde_json::{Value, json};
+
+use crate::spec::BlockPlace;
+use crate::spec_load::{Builtin, LoadedSpec, SpecError};
+
+/// The spec `people`: loop `a` opens on `NM1`, which defines an entity, a name
+/// and an id; `REF` defines the composite `extra`; `blocks.party` is `block`.
+fn people(block: &Value) -> String {
+    json!({"name": "people",
+        "loops": {"a": {"trigger": {"segment": "NM1"}}},
+        "segments": {
+            "NM1": {"elements": {"1": {"name": "entity", "type": "ID"},
+                "3": {"name": "name", "type": "AN"},
+                "9": {"name": "id", "type": "AN"}}},
+            "REF": {"elements": {"4": {"name": "extra", "type": "AN", "composite": {
+                    "1": {"name": "extra_code", "type": "ID"},
+                    "2": {"name": "extra_value", "type": "AN"}}}}}},
+        "blocks": {"party": block}})
+    .to_string()
+}
+
+fn at(element: usize, component: Option<usize>) -> BlockPlace {
+    BlockPlace { element, component }
+}
+
+/// The full text of the error `block` raises, checked to be a refusal of
+/// `blocks.party` that chains no source.
+fn refusal(block: Value) -> String {
+    let err = LoadedSpec::from_json(&people(&block)).unwrap_err();
+    assert!(
+        matches!(&err, SpecError::BadBlock { key, .. } if key == "blocks.party"),
+        "{err:?}"
+    );
+    assert!(err.source().is_none());
+    err.to_string()
+}
+
+#[test]
+fn a_block_compiles_against_the_segments() {
+    let forms = json!({"NM1": {"entity_code": "1", "name": "3", "id": "9"},
+        "REF": {"extra_value": "4-2"}});
+    let loaded = LoadedSpec::from_json(&people(&json!({"forms": forms}))).unwrap();
+    let spec = &loaded.spec;
+    assert_eq!(spec.blocks().len(), 1);
+    let party = spec.block("party").unwrap();
+    let form = party.form(b"NM1").unwrap();
+    assert_eq!(form.place("id"), Some(at(9, None)));
+    assert_eq!(party.form(b"N1"), None);
+    assert_eq!(form.place("missing"), None);
+    let extra = party.form(b"REF").unwrap().place("extra_value");
+    assert_eq!(extra, Some(at(4, Some(2))));
+    assert_eq!(spec.block("other"), None);
+}
+
+#[test]
+fn a_spec_without_blocks_holds_none() {
+    assert!(Builtin::fallback().spec.blocks().is_empty());
+}
+
+#[test]
+fn a_faulty_block_is_refused_with_its_text() {
+    let undefined = |segment: &str, place: &str| {
+        format!(
+            "forms.{segment}.x names {place}, which segment \"{segment}\" does not define: \
+             name one of its elements"
+        )
+    };
+    let cases = [
+        (
+            json!({}),
+            "it has no forms: give at least one segment under \"forms\"".into(),
+        ),
+        (
+            json!({"XY1": {"name": "1"}}),
+            "forms.XY1 names segment \"XY1\", which the spec does not define: define it \
+             under \"segments\" or remove it"
+                .into(),
+        ),
+        (json!({"NM1": {"x": "11"}}), undefined("NM1", "NM111")),
+        (json!({"NM1": {"x": "3-2"}}), undefined("NM1", "NM103-2")),
+        (json!({"REF": {"x": "4-3"}}), undefined("REF", "REF04-3")),
+        (
+            json!({"REF": {"x": "4"}}),
+            "forms.REF.x names REF04, which is a composite: name one of its components, as \
+             \"4-1\""
+                .into(),
+        ),
+        (
+            json!({"NM1": {"": "9"}}),
+            "forms.NM1 has an empty name: give it a name".into(),
+        ),
+        // The first fault, by segment id, wins.
+        (
+            json!({"XY1": {"x": "1"}, "NM1": {"x": "11"}}),
+            undefined("NM1", "NM111"),
+        ),
+    ];
+    for (forms, text) in cases {
+        assert_eq!(
+            refusal(json!({"forms": forms})),
+            format!("blocks.party: {text}")
+        );
+    }
+}
+
+#[test]
+fn a_block_with_an_empty_name_is_refused() {
+    let json = people(&json!({"forms": {"NM1": {"id": "9"}}})).replace("party", "");
+    let text = LoadedSpec::from_json(&json).unwrap_err().to_string();
+    assert_eq!(text, "blocks.: name has an empty name: give it a name");
+}

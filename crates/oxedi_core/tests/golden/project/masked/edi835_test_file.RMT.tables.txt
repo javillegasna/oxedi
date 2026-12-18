@@ -19,7 +19,7 @@ row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) 
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-1 | 2 | C | I | 8377 MAPLE AVE | SALEM | 479864355 | FI | COASTAL MEDICAL GROUP LLC | NY | 24835 | 618 RIVER BLVD | SPRINGFIELD | EYEMED | XV | 7027617678 | COASTAL BENEFITS CO | OH | ∅ | ∅ | ∅ | 81226 | 2024-01-08 | CCP | ACH | 2024-01-08 | ∅ | 8982.00 | 51621440131398625793
+1 | 2 | C | I | f9043d41064a89e5 | ea83aaf4dc6db881 | f1b066000886f846 | FI | COASTAL MEDICAL GROUP LLC | NY | 4cd9da62cb713817 | 618 RIVER BLVD | SPRINGFIELD | EYEMED | XV | 7027617678 | COASTAL BENEFITS CO | OH | ∅ | ∅ | ∅ | 81226 | 2024-01-01 | CCP | ACH | 2024-01-01 | ∅ | 8982.00 | 23cea3e76aa649d0
 
 ## provider_adjustments (rows: 0)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary

@@ -48,7 +48,7 @@ row: int64 | segment: int64 | payment: int64 | charge_amount: decimal128(38, 2) 
 
 ## payments (rows: 1)
 row: int64 | segment: int64 | credit_debit_flag: binary | handling_code: binary | payee_address: binary | payee_city: binary | payee_id: binary | payee_id_qualifier: binary | payee_name: binary | payee_state: binary | payee_zip: binary | payer_address: binary | payer_city: binary | payer_id: binary | payer_id_qualifier: binary | payer_identifier: binary | payer_name: binary | payer_state: binary | payer_technical_contact_name: binary | payer_technical_contact_number: binary | payer_technical_contact_qualifier: binary | payer_zip: binary | payment_date: date32 | payment_format: binary | payment_method: binary | production_date: date32 | receiver_id: binary | total_payment_amount: decimal128(38, 2) | trace_number: binary
-1 | 2 | C | I | 8391 OAK WAY | SALEM | 479864355 | FI | MERIDIAN WELLNESS ASSOCIATES | NY | 354904856 | 8776 PINE AVE | SPRINGFIELD | INSTAMED | XV | 2797276090 | BLUE RIDGE WELLNESS ASSOCIATES LLC | NY | ∅ | ∅ | ∅ | 35644 | 2024-04-29 | CCP | ACH | 2024-04-25 | ∅ | 3715.00 | 04781537
+1 | 2 | C | I | c5ce42df3c53f0ae | ea83aaf4dc6db881 | f1b066000886f846 | FI | MERIDIAN WELLNESS ASSOCIATES | NY | 91fe544b5b61041f | 8776 PINE AVE | SPRINGFIELD | INSTAMED | XV | 2797276090 | BLUE RIDGE WELLNESS ASSOCIATES LLC | NY | ∅ | ∅ | ∅ | 35644 | 2024-01-01 | CCP | ACH | 2024-01-01 | ∅ | 3715.00 | 4cac9c4fb72bb88b
 
 ## provider_adjustments (rows: 0)
 row: int64 | segment: int64 | payment: int64 | amount: decimal128(38, 2) | fiscal_period_date: date32 | provider_id: binary | reason_code: binary | reference_id: binary

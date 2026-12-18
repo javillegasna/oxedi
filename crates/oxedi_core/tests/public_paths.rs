@@ -72,6 +72,7 @@ mod by_module {
     use oxedi_core::process::Processor;
     use oxedi_core::process::ReadingError;
     use oxedi_core::process::TableReadError;
+    use oxedi_core::project::MaskedAs;
     use oxedi_core::project::Projector;
     use oxedi_core::segment::Segment;
     use oxedi_core::spec::AutomaticTablesError;

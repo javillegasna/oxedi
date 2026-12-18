@@ -6,6 +6,7 @@
 
 use super::{TableDef, TableKind};
 use crate::value::ColumnType;
+use crate::vocabulary::Phi;
 
 /// Name of the automatic table of parties.
 pub const PARTIES_TABLE: &str = "parties";
@@ -100,6 +101,24 @@ impl PartyColumn {
             | PartyColumn::IdQualifier
             | PartyColumn::IdKind
             | PartyColumn::Id => ColumnType::Binary,
+        }
+    }
+
+    /// The kind a mask hides the column as when its row's codes may name a
+    /// patient; `None` for a column shown as read.
+    pub fn hidden_as(self) -> Option<Phi> {
+        match self {
+            PartyColumn::Name | PartyColumn::FirstName => Some(Phi::Name),
+            PartyColumn::Id => Some(Phi::Id),
+            PartyColumn::Loop
+            | PartyColumn::Row
+            | PartyColumn::Function
+            | PartyColumn::OfLoop
+            | PartyColumn::OfRow
+            | PartyColumn::EntityCode
+            | PartyColumn::Role
+            | PartyColumn::IdQualifier
+            | PartyColumn::IdKind => None,
         }
     }
 }

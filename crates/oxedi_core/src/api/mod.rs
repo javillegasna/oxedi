@@ -28,11 +28,11 @@ mod source;
 mod transaction;
 
 // This door's own reads, choices and batches.
+pub use crate::project::MaskedAs;
 pub use batches::{Batch, BatchBy, Batches};
 pub use choice::{ChosenSpec, DelimiterChoice, SegmentChoice, SpecChoice};
 pub use classification::{
-    CLASSIFICATION_TABLE, ColumnClass, ColumnState, Decider, MaskedAs, classification,
-    classification_table,
+    CLASSIFICATION_TABLE, ColumnClass, ColumnState, Decider, classification, classification_table,
 };
 pub use elements::{ELEMENTS_TABLE, elements_columns, elements_table};
 pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};

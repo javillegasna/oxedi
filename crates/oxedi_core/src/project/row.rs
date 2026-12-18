@@ -11,6 +11,7 @@ use super::Projector;
 use super::carry::Carried;
 use super::edges::loop_code;
 use super::fill::{Push, append};
+use super::mask::MaskedAs;
 
 /// A column value of a row being collected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,8 +85,9 @@ pub(super) struct TableState {
     /// Whether the open row's columns are read: a kept table, or one left
     /// out whose seed column the rows below it shift their dates by.
     pub(super) collect: bool,
-    /// Whether the table has columns to mask before a row is appended.
-    pub(super) masked: bool,
+    /// What the mask does with each declared column, set by the mask; empty
+    /// when it masks none, so a row is appended as read.
+    pub(super) masked: Vec<Option<MaskedAs>>,
     /// The table and the column of `columns` whose value seeds the date
     /// shift of a row: the table's own seed column, else that of the nearest
     /// table above that declares one; set by the mask.
@@ -238,7 +240,7 @@ impl Projector<'_> {
         if !append_row {
             return;
         }
-        if state.masked {
+        if !state.masked.is_empty() {
             let mut row = std::mem::take(&mut state.row);
             self.mask_row(index, &mut row);
             self.tables[index].row = row;

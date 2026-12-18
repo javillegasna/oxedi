@@ -1,12 +1,12 @@
 //! What a mask does with each column of a spec's tables, and who decided.
 
 use crate::column::{Cell, RowError, Table};
+use crate::project::{MaskedAs, masked_as};
 use crate::spec::{
     AutomaticTablesError, ClassifiedBy, PARTY_ID_COLUMNS, PartyColumn, Spec, TableDef, TableKind,
     TableSet, table_schema,
 };
 use crate::value::ColumnType;
-use crate::vocabulary::Phi;
 
 /// The name of the classification table.
 pub const CLASSIFICATION_TABLE: &str = "classification";
@@ -23,19 +23,6 @@ pub enum ColumnState {
     Masked(MaskedAs),
     /// Decided per row by its codes: a party's name and id.
     ByRow,
-}
-
-/// What a masked column holds under a mask.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MaskedAs {
-    /// The keyed token of a name.
-    Name,
-    /// The keyed token of an id.
-    Id,
-    /// The date the mask's date mode gives.
-    Date,
-    /// Null.
-    Empty,
 }
 
 /// Who decided what a mask does with a column.
@@ -55,7 +42,7 @@ pub struct ColumnClass {
     /// The column's name.
     pub column: String,
     /// The type of its values.
-    pub kind: ColumnType,
+    pub column_type: ColumnType,
     /// What a mask does with it.
     pub state: ColumnState,
     /// Who decided.
@@ -77,18 +64,6 @@ impl ColumnState {
         match self {
             ColumnState::Masked(kind) => Some(kind),
             ColumnState::Clear | ColumnState::ByRow => None,
-        }
-    }
-}
-
-impl MaskedAs {
-    /// `name`, `id`, `date` or `empty`.
-    pub fn word(self) -> &'static str {
-        match self {
-            MaskedAs::Name => "name",
-            MaskedAs::Id => "id",
-            MaskedAs::Date => "date",
-            MaskedAs::Empty => "empty",
         }
     }
 }
@@ -121,26 +96,12 @@ fn type_word(kind: ColumnType) -> &'static str {
 const STRUCTURE: (ColumnState, Decider) =
     (ColumnState::Clear, Decider::Column(ClassifiedBy::Structure));
 
-/// What a mask does with a column of `kind` flagged `phi`, as its rewrite
-/// of a cell does.
-fn state(phi: Option<Phi>, kind: ColumnType) -> ColumnState {
-    match (phi, kind) {
-        (None, _) | (Some(Phi::Date), ColumnType::Binary) => ColumnState::Clear,
-        (Some(Phi::Name), ColumnType::Binary) => ColumnState::Masked(MaskedAs::Name),
-        (Some(Phi::Id), ColumnType::Binary) => ColumnState::Masked(MaskedAs::Id),
-        (Some(Phi::Date), ColumnType::Date32) => ColumnState::Masked(MaskedAs::Date),
-        (Some(_), _) => ColumnState::Masked(MaskedAs::Empty),
-    }
-}
-
-/// The party columns a mask decides per row; the others hold structure.
-const BY_ROW: [PartyColumn; 3] = [PartyColumn::Name, PartyColumn::FirstName, PartyColumn::Id];
-
-/// A column of `parties` or `party_ids`.
+/// A column of `parties` or `party_ids`: by row where the party block hides
+/// it, else structure.
 fn party(column: Option<&PartyColumn>) -> (ColumnState, Decider) {
-    match column.is_some_and(|column| BY_ROW.contains(column)) {
-        true => (ColumnState::ByRow, Decider::RowCodes),
-        false => STRUCTURE,
+    match column.and_then(|column| column.hidden_as()) {
+        Some(_) => (ColumnState::ByRow, Decider::RowCodes),
+        None => STRUCTURE,
     }
 }
 
@@ -154,7 +115,7 @@ fn class(
     match table.kind {
         TableKind::Declared | TableKind::Automatic => match at.checked_sub(structural) {
             Some(column) => (
-                state(table.phi(column), kind),
+                masked_as(table.phi(column), kind).map_or(ColumnState::Clear, ColumnState::Masked),
                 Decider::Column(table.classified_by(column)),
             ),
             None => STRUCTURE,
@@ -180,7 +141,7 @@ pub fn classification(
             ColumnClass {
                 table: table.name.clone(),
                 column: column.name,
-                kind: column.kind,
+                column_type: column.kind,
                 state,
                 by,
             }
@@ -202,7 +163,7 @@ pub fn classification_table(rows: &[ColumnClass]) -> Result<Table, RowError> {
         table.push_row(&[
             Cell::Binary(row.table.as_bytes()),
             Cell::Binary(row.column.as_bytes()),
-            word(type_word(row.kind)),
+            word(type_word(row.column_type)),
             word(row.state.word()),
             kind,
             word(row.by.word()),

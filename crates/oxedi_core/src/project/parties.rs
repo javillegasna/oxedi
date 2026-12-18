@@ -17,7 +17,6 @@ use crate::spec::{
     BlockIds, BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PARTY_ID_COLUMNS,
     PartyColumn, Spec, hidden,
 };
-use crate::vocabulary::Phi;
 
 use super::Projector;
 
@@ -135,21 +134,24 @@ fn named<'s>(names: Option<&'s BTreeMap<String, CodeName>>, code: &[u8]) -> Opti
     names?.get(std::str::from_utf8(code).ok()?)
 }
 
-/// `value` as a cell, replaced by its token as `phi` in `token` when `mask`
-/// is set and `hide` holds; empty text is null either way.
+/// `value` of `column` as a cell, replaced by its token as the column's kind
+/// in `token` when `mask` is set and `hide` holds; empty text is null either way.
 fn shown<'a>(
     mask: Option<&Mask>,
     hide: bool,
-    phi: Phi,
+    column: PartyColumn,
     value: &'a [u8],
     token: &'a mut [u8; 16],
 ) -> Cell<'a> {
-    match mask.filter(|_| hide && !value.is_empty()) {
-        Some(mask) => {
+    match (
+        mask.filter(|_| hide && !value.is_empty()),
+        column.hidden_as(),
+    ) {
+        (Some(mask), Some(phi)) => {
             *token = mask.text(phi, value);
             Cell::Binary(token)
         }
-        None => text(value),
+        (None, _) | (_, None) => text(value),
     }
 }
 
@@ -215,11 +217,17 @@ impl<'s> Projector<'s> {
             of.map_or(Cell::Null, |(_, row)| ordinal(row)),
             text(code),
             text(role.map_or(&[][..], |role| role.name.as_bytes())),
-            shown(mask, hide.name, Phi::Name, name, &mut last),
-            shown(mask, hide.name, Phi::Name, first_name, &mut first),
+            shown(mask, hide.name, PartyColumn::Name, name, &mut last),
+            shown(
+                mask,
+                hide.name,
+                PartyColumn::FirstName,
+                first_name,
+                &mut first,
+            ),
             text(qualifier),
             text(kind.map_or(&[][..], |kind| kind.name.as_bytes())),
-            shown(mask, hide.id, Phi::Id, id, &mut number),
+            shown(mask, hide.id, PartyColumn::Id, id, &mut number),
         ];
         self.push_party_row(parties, &cells, segment.index);
         // The cells are in the order of `PartyColumn::ALL`, whose index is the
@@ -248,7 +256,7 @@ impl<'s> Projector<'s> {
             text(party.function.as_bytes()),
             text(qualifier),
             text(kind.name.as_bytes()),
-            shown(self.mask, hide, Phi::Id, id, &mut number),
+            shown(self.mask, hide, PartyColumn::Id, id, &mut number),
         ];
         self.push_party_row(Some(table), &cells, segment.index);
         Some(())

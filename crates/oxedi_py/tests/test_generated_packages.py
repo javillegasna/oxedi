@@ -22,6 +22,7 @@ MAP_837P = "837.5010.X222.A1.xml"
 MAP_4010 = "835.4010.X091.A1.xml"
 BUILTIN = Spec.builtin_packages()
 BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
+BLOCKS_OPTION = ("--blocks", str(BUILTIN_DIR / "blocks/005010.json"))
 BUILTIN_5010 = (
     "dictionary/005010.json",
     "transaction-set/005010/835.json",
@@ -53,20 +54,22 @@ def builtin_package(identifier: str) -> str:
 
 def validate(out: pathlib.Path, transaction_set: str, guide: str):
     """The core's verdict on the generated guide over the generated transaction set and dictionary,
-    on the built-in envelope."""
+    on the built-in envelope; the built-in blocks package is in the pool for a set based on it."""
     names = ("dictionary/005010.json", f"transaction-set/005010/{transaction_set}.json", f"guide/005010/{guide}.json")
     texts = [(out / name).read_text() for name in names]
-    return oxedi.validate_stack(texts[2], [builtin_package("oxedi/envelope/005010"), *texts])
+    base = [builtin_package("oxedi/envelope/005010"), texts[0], builtin_package("oxedi/blocks/005010")]
+    return oxedi.validate_stack(texts[2], [*base, *texts[1:]])
 
 
 def test_the_835_map_gives_a_stack_the_core_accepts(tmp_path):
-    lines = generate(tmp_path, [MAP_835])
+    lines = generate(tmp_path, [MAP_835], BLOCKS_OPTION)
     assert finding_kinds(lines) == {"composite without components": 4}
     report = validate(tmp_path, "835", "835/X221A1")
     assert isinstance(report, Valid), report
     assert report.packages == [
         "oxedi/envelope/005010",
         "oxedi/dictionary/005010",
+        "oxedi/blocks/005010",
         "oxedi/transaction-set/005010/835",
         "oxedi/guide/005010/835/X221A1",
     ]
@@ -93,6 +96,8 @@ def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
 
 
 def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
+    # The 837 map alone gives a dictionary with no N1, which the blocks package names, so this set
+    # stays on the dictionary as its base.
     # The claim loop 2300 sits under the subscriber and the patient in the map, so it is written
     # once with both as its parents, and the loops that open on several codes list them.
     lines = generate(tmp_path, [MAP_837P], ("--envelope", str(BUILTIN_DIR / "envelope/005010.json")))

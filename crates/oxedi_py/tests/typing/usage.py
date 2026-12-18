@@ -244,12 +244,12 @@ def masked(data: bytes) -> Result:
 
 def validated_stack() -> Spec:
     packages: list[str] = Spec.builtin_packages()
-    report = oxedi.validate_stack(packages[4], packages)
+    report = oxedi.validate_stack(packages[5], packages)
     alone: Valid | Invalid = oxedi.validate_stack(packages[0])
     print(alone, repr(alone), str(alone))
-    stacked: Valid | Invalid = oxedi.validate_stack(packages[4], (packages[0], packages[1]))
+    stacked: Valid | Invalid = oxedi.validate_stack(packages[5], (packages[0], packages[1]))
     print(stacked)
-    loaded: Spec = Spec.from_packages(packages[4], packages)
+    loaded: Spec = Spec.from_packages(packages[5], packages)
     if isinstance(report, Valid):
         can: bool = report.write.can
         reasons: list[str] = report.mask.reasons

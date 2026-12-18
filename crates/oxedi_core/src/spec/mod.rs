@@ -62,7 +62,7 @@ mod version;
 
 pub use automatic::{AutomaticTablesError, DerivedFrom};
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
-pub use blocks::{BlockConcept, BlockDef, BlockForm, BlockPlace};
+pub use blocks::{BlockConcept, BlockDef, BlockForm, BlockIds, BlockPlace, CodeName};
 pub use edges::{EDGES_TABLE, EdgeColumn, EdgeKind};
 pub use elements::{ElementDef, Hierarchy, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
 pub use envelope_fields::{EnvelopeField, EnvelopeFields};

@@ -1,5 +1,7 @@
-//! A compiled block: the segments that carry one idea and where each concept
-//! sits in each.
+//! A compiled block: the segments that carry one idea, where each concept
+//! sits in each, and the codes the block reads.
+
+use std::collections::BTreeMap;
 
 /// A block as the spec compiled it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8,6 +10,12 @@ pub struct BlockDef {
     pub name: String,
     /// The segments the block takes, sorted by segment id.
     pub forms: Vec<BlockForm>,
+    /// The segment that holds the block's extra ids, when it has one.
+    pub ids: Option<BlockIds>,
+    /// The entity codes the block names, by code.
+    pub roles: BTreeMap<String, CodeName>,
+    /// The id qualifiers the block names, by qualifier.
+    pub id_kinds: BTreeMap<String, CodeName>,
 }
 
 /// One segment a block takes and where it holds each concept.
@@ -28,6 +36,18 @@ pub struct BlockConcept {
     pub place: BlockPlace,
 }
 
+/// The segment that holds a block's extra ids and where it holds the
+/// qualifier and the value of each.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockIds {
+    /// The segment id.
+    pub segment: Vec<u8>,
+    /// Where the segment holds the id qualifier.
+    pub qualifier: BlockPlace,
+    /// Where the segment holds the id value.
+    pub value: BlockPlace,
+}
+
 /// An element of a segment, or one of its components.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlockPlace {
@@ -36,6 +56,15 @@ pub struct BlockPlace {
     /// 1-based component position inside the element, when the place names
     /// one.
     pub component: Option<usize>,
+}
+
+/// The name of a code and whether it names the patient.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeName {
+    /// The name the code takes.
+    pub name: String,
+    /// Whether the code names the patient.
+    pub patient: bool,
 }
 
 impl BlockDef {

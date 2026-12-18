@@ -3,10 +3,12 @@
 
 use std::collections::BTreeMap;
 
-use super::model::BlockModel;
+use super::model::{BlockIdsModel, BlockModel, CodeNameModel};
 use super::vocabulary::ElementPosition;
 use crate::message::ElementRef;
-use crate::spec::{BlockConcept, BlockDef, BlockForm, BlockPlace, SegmentDef, element_def};
+use crate::spec::{
+    BlockConcept, BlockDef, BlockForm, BlockIds, BlockPlace, CodeName, SegmentDef, element_def,
+};
 
 /// Why a block was rejected. A `key` is the path inside the block that holds
 /// the fault.
@@ -14,12 +16,12 @@ use crate::spec::{BlockConcept, BlockDef, BlockForm, BlockPlace, SegmentDef, ele
 pub enum BlockError {
     /// The block takes no segment.
     NoForms,
-    /// The block or a concept has an empty name.
+    /// The block, a concept, a role or an id kind has an empty name.
     EmptyName {
         /// The key that holds the empty name.
         key: String,
     },
-    /// A form names a segment the spec does not define.
+    /// A form or the ids name a segment the spec does not define.
     UndefinedSegment {
         /// The key that names the segment.
         key: String,
@@ -58,9 +60,15 @@ pub(super) fn compile_block(
     let forms = (model.forms.iter())
         .map(|(segment, concepts)| compile_form(segment, concepts, segments))
         .collect::<Result<_, _>>()?;
+    let ids = (model.ids.as_ref())
+        .map(|ids| compile_ids(ids, segments))
+        .transpose()?;
     Ok(BlockDef {
         name: name.to_string(),
         forms,
+        ids,
+        roles: compile_codes("roles", &model.roles)?,
+        id_kinds: compile_codes("id_kinds", &model.id_kinds)?,
     })
 }
 
@@ -107,6 +115,19 @@ fn compile_form(
     })
 }
 
+fn compile_ids(
+    model: &BlockIdsModel,
+    segments: &BTreeMap<Vec<u8>, SegmentDef>,
+) -> Result<BlockIds, BlockError> {
+    let id = model.segment.as_str();
+    defined("ids.segment", id, segments)?;
+    Ok(BlockIds {
+        segment: id.as_bytes().to_vec(),
+        qualifier: compile_place("ids.qualifier", id, segments, model.qualifier)?,
+        value: compile_place("ids.value", id, segments, model.value)?,
+    })
+}
+
 /// The place `at` names in segment `id`: never a composite element whole.
 fn compile_place(
     key: &str,
@@ -124,4 +145,21 @@ fn compile_place(
         }
         Some(_) => Ok(BlockPlace { element, component }),
     }
+}
+
+/// The names `model` gives to codes; `section` is the key that holds them.
+fn compile_codes(
+    section: &str,
+    model: &BTreeMap<String, CodeNameModel>,
+) -> Result<BTreeMap<String, CodeName>, BlockError> {
+    (model.iter())
+        .map(|(code, entry)| {
+            named(&format!("{section}.{code}"), &entry.name)?;
+            let name = CodeName {
+                name: entry.name.clone(),
+                patient: entry.patient,
+            };
+            Ok((code.clone(), name))
+        })
+        .collect()
 }

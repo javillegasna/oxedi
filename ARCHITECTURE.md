@@ -611,6 +611,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | unmatched | A segment no open loop holds and no trigger opens; kept, and reported as `UnknownSegment`. | `engine/`, `diagnostic/rule.rs` |
 | implicit loop | A loop opened without its trigger, to hold a descendant. | `Rule::ImplicitLoop` |
 | hierarchical level | A loop whose trigger segment declares a `hierarchy` (the X12 `HL`): its id counts up from 1 within the nearest enclosing loop that is not a level, and its parent pointer names the level it opens under. | `spec/elements.rs` (`Hierarchy`), `check/hierarchy.rs` |
+| block | The segments that carry one idea, where each concept sits in each, the segment of its extra ids and the codes it reads; checked against the spec's segments when it loads (`BlockDef`). | `spec/blocks.rs`, `spec_load/blocks.rs` |
 | loop tree | The tree of loop instances built from events; node 0 is the root. | `tree/` |
 | instance / ordinal | One occurrence of a loop in the file, numbered by the engine in opening order (`InstanceId`) / its 1-based number among the occurrences of that loop (`ordinal_in_stream`, the `2` of `2100#2`). | `engine/` (`Instance`), `LoopRef` |
 | edges table | One row for each loop instance that has a parent: its loop and ordinal, its parent's, and the kind of link (`nesting`). The interchange is the root and has no row. The projector builds it; the writer accepts and checks one. | `project/`, `write/` |

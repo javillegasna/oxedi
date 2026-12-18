@@ -8,7 +8,8 @@ use crate::spec::BlockPlace;
 use crate::spec_load::{Builtin, LoadedSpec, SpecError};
 
 /// The spec `people`: loop `a` opens on `NM1`, which defines an entity, a name
-/// and an id; `REF` defines the composite `extra`; `blocks.party` is `block`.
+/// and an id; `REF` defines a qualifier, a value and the composite `extra`;
+/// `blocks.party` is `block`.
 fn people(block: &Value) -> String {
     json!({"name": "people",
         "loops": {"a": {"trigger": {"segment": "NM1"}}},
@@ -16,7 +17,9 @@ fn people(block: &Value) -> String {
             "NM1": {"elements": {"1": {"name": "entity", "type": "ID"},
                 "3": {"name": "name", "type": "AN"},
                 "9": {"name": "id", "type": "AN"}}},
-            "REF": {"elements": {"4": {"name": "extra", "type": "AN", "composite": {
+            "REF": {"elements": {"1": {"name": "qualifier", "type": "ID"},
+                "2": {"name": "value", "type": "AN"},
+                "4": {"name": "extra", "type": "AN", "composite": {
                     "1": {"name": "extra_code", "type": "ID"},
                     "2": {"name": "extra_value", "type": "AN"}}}}}},
         "blocks": {"party": block}})
@@ -41,9 +44,14 @@ fn refusal(block: Value) -> String {
 
 #[test]
 fn a_block_compiles_against_the_segments() {
-    let forms = json!({"NM1": {"entity_code": "1", "name": "3", "id": "9"},
-        "REF": {"extra_value": "4-2"}});
-    let loaded = LoadedSpec::from_json(&people(&json!({"forms": forms}))).unwrap();
+    let block = json!({
+        "forms": {"NM1": {"entity_code": "1", "name": "3", "id": "9"}},
+        "ids": {"segment": "REF", "qualifier": "1", "value": "4-2"},
+        "roles": {"QC": {"name": "patient", "patient": true},
+            "85": {"name": "billing_provider"}},
+        "id_kinds": {"34": {"name": "ssn", "patient": true},
+            "SY": {"name": "ssn", "patient": true}}});
+    let loaded = LoadedSpec::from_json(&people(&block)).unwrap();
     let spec = &loaded.spec;
     assert_eq!(spec.blocks().len(), 1);
     let party = spec.block("party").unwrap();
@@ -51,8 +59,10 @@ fn a_block_compiles_against_the_segments() {
     assert_eq!(form.place("id"), Some(at(9, None)));
     assert_eq!(party.form(b"N1"), None);
     assert_eq!(form.place("missing"), None);
-    let extra = party.form(b"REF").unwrap().place("extra_value");
-    assert_eq!(extra, Some(at(4, Some(2))));
+    assert_eq!(party.ids.as_ref().unwrap().value, at(4, Some(2)));
+    assert!(party.roles["QC"].patient);
+    assert!(!party.roles["85"].patient);
+    assert_eq!(party.id_kinds["34"].name, party.id_kinds["SY"].name);
     assert_eq!(spec.block("other"), None);
 }
 
@@ -104,6 +114,40 @@ fn a_faulty_block_is_refused_with_its_text() {
             refusal(json!({"forms": forms})),
             format!("blocks.party: {text}")
         );
+    }
+}
+
+#[test]
+fn the_ids_and_the_code_names_are_refused() {
+    let ids = |segment: &str, value: &str| json!({"ids": {"segment": segment, "qualifier": "1", "value": value}});
+    let cases = [
+        (
+            ids("ZZ", "2"),
+            "ids.segment names segment \"ZZ\", which the spec does not define: define it \
+             under \"segments\" or remove it",
+        ),
+        (
+            ids("REF", "4"),
+            "ids.value names REF04, which is a composite: name one of its components, as \
+             \"4-1\"",
+        ),
+        (
+            ids("REF", "7"),
+            "ids.value names REF07, which segment \"REF\" does not define: name one of its \
+             elements",
+        ),
+        (
+            json!({"roles": {"QC": {"name": ""}}}),
+            "roles.QC has an empty name: give it a name",
+        ),
+        (
+            json!({"id_kinds": {"XX": {"name": ""}}}),
+            "id_kinds.XX has an empty name: give it a name",
+        ),
+    ];
+    for (mut block, text) in cases {
+        block["forms"] = json!({"NM1": {"id": "9"}});
+        assert_eq!(refusal(block), format!("blocks.party: {text}"));
     }
 }
 

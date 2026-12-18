@@ -30,7 +30,7 @@ deps-check: ## fail if a published crate has an unlisted normal dependency or th
 PYX12_MAPS = $(shell $(PYTHON) -I -c 'import importlib.util as u; print(u.find_spec("pyx12").submodule_search_locations[0] + "/map")' 2>/dev/null)
 
 packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ...' OUT=dir [SUPPLEMENTS='file ...'] [ENVELOPE=file] [BLOCKS=file]
-	@test -n "$(MAPS)" -a -n "$(OUT)" || { echo "usage: make packages MAPS='<map files of pyx12's map folder>' OUT=<folder> [SUPPLEMENTS='<files>']"; exit 1; }
+	@test -n "$(MAPS)" -a -n "$(OUT)" || { echo "usage: make packages MAPS='<map files of pyx12's map folder>' OUT=<folder> [SUPPLEMENTS='<files>'] [ENVELOPE=<file>] [BLOCKS=<file>]"; exit 1; }
 	@test -d "$(PYX12_MAPS)" || { echo "pyx12 is not installed in $(VENV): run make venv"; exit 1; }
 	python3 -B -m tools.packages --maps "$(PYX12_MAPS)" $(foreach m,$(MAPS),--map '$(m)') --out '$(OUT)' $(foreach s,$(SUPPLEMENTS),--supplement '$(s)') $(if $(ENVELOPE),--envelope '$(ENVELOPE)') $(if $(BLOCKS),--blocks '$(BLOCKS)')
 

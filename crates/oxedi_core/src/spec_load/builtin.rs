@@ -141,12 +141,12 @@ pub(in crate::spec_load) const PACKAGES: [&str; 11] = [
     include_str!("../../specs/oxedi/guide/005010/837/X222A1.json"),
 ];
 
-/// The 835 5010 stack is the first `FIVE` of `PACKAGES`.
-const FIVE: usize = 6;
+/// The 835 5010 stack is the first `STACK_5010` of `PACKAGES`.
+const STACK_5010: usize = 6;
 
-/// The 835 4010 is its editions over the 5010 stack: the first `EIGHT` of
+/// The 835 4010 is its editions over the 5010 stack: the first `STACK_4010` of
 /// `PACKAGES`.
-const EIGHT: usize = 9;
+const STACK_4010: usize = 9;
 
 /// The 837P: its transaction set and guide over the 5010 envelope, dictionary
 /// and blocks.
@@ -160,7 +160,11 @@ const P837: [&str; 5] = [
 
 /// The package texts of each built-in, bases first and the top last; the
 /// fallback comes first.
-const BUILTINS: [&[&str]; 3] = [PACKAGES.split_at(FIVE).0, PACKAGES.split_at(EIGHT).0, &P837];
+const BUILTINS: [&[&str]; 3] = [
+    PACKAGES.split_at(STACK_5010).0,
+    PACKAGES.split_at(STACK_4010).0,
+    &P837,
+];
 
 // The value a built-in is: the spec of each package merged in order under the
 // name the top package's id gives. The packages' headers are not checked here;

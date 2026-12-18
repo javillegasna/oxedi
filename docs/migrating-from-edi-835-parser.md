@@ -88,6 +88,30 @@ The native API needs no pandas:
 | `transaction_set.payer` / `.payee` | the same properties of `oxedi.edi_835_parser`; with the native API, the `payer_*` and `payee_*` columns of `payments` (`payer_name`, `payer_id`, `payer_address`, `payer_city`, `payer_state`, `payer_zip`, and the same for the payee), one row per payment |
 | none | SQL: `duckdb.sql("select ... from claims")` with `claims = result.tables["claims"]` |
 
+## Share data without patient information
+
+The compatibility layer's `parse` takes no mask: its frame shows every value as written. To share
+its tables, read the file with the native API, the compatibility spec and a mask (see
+[Sharing data without patient information](python/without-patient-data.md)):
+
+```python
+import oxedi
+from oxedi.edi_835_parser import spec
+
+mask = oxedi.Mask("a-secret-of-at-least-16-bytes")
+masked = oxedi.parse_file("remittance.835", spec=spec(), mask=mask)
+```
+
+Under a mask these columns are hidden; every other column reads as written:
+
+| Kind | Columns |
+|---|---|
+| name | `rows_claim_entities` `last_name`, `first_name` (every `NM1` of a claim, the patient's included) |
+| id | `rows_organizations` `identification_code`, `address`, `city` (payer and payee alike); `rows_provider_adjustments` `provider_id`, `reference_id`; `rows_claims` `marker`, `icn`; `rows_claim_entities` `identification_code`; `rows_claim_references` and `rows_references` `value` |
+| date | `rows_interchanges` `transmission_date`, `rows_payments` `transaction_date`, `rows_provider_adjustments` `fiscal_period_date`, `rows_claim_dates` and `rows_service_dates` `date` |
+
+The zip code is not hidden: a token does not fit the element.
+
 ## Extras and pandas
 
 The extras pin pandas differently: `oxedi[pandas]` asks for `pandas>=2` and so allows pandas 3,

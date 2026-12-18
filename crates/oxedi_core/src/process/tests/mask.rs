@@ -250,7 +250,11 @@ fn diagnostic_datums_read_by_a_patient_column_are_masked() {
         .filter(|d| matches!(d.rule, Rule::BalanceMismatch { .. }))
         .collect();
     assert_eq!(balance.len(), 1);
-    assert_eq!(balance[0].datum, b"10", "an amount is not patient data");
+    assert_eq!(
+        balance[0].datum,
+        mask.text(Phi::Id, b"10"),
+        "a balance names an earlier segment, whose id the mask is not given"
+    );
     for (masked, plain) in masked.iter().zip(&plain) {
         assert_eq!(
             (

@@ -11,127 +11,48 @@
 //! (its row is still open, so still unmasked). A row with no seed value, or
 //! whose shift would leave the date range, gets the year instead.
 //!
-//! A diagnostic's datum is masked when the position it names (segment id,
-//! element, component) is one a flagged column can read: a `name` or `id`
-//! datum becomes its token, a `date` datum that is a valid date becomes the
-//! masked date written `CCYYMMDD` (the year, as no row is at hand to seed a
-//! shift), and one that is not becomes its token. An element read whole
-//! covers its components, and a diagnostic about a whole element covers the
-//! components read from it. Positions are matched by segment id alone, so the
-//! same element of a segment in another loop, or with another qualifier, is
-//! masked too. The segment id is the one the rule names, or the segment being
-//! fed when the diagnostic is about it; a balancing diagnostic names an earlier
-//! segment, but its datum is an `R` amount, which no flagged column reads.
-//! Findings another validator raised about a document are matched the same
-//! way, by the segment their index names in it. The message of such a finding
-//! may quote values of that segment whatever element it names, or none, so
-//! the original datum, when the datum was masked, and each value the segment
-//! holds at a flagged position are replaced by their masked forms where the
-//! message quotes them; the module notes of `quote.rs` say where.
-//!
-//! A spec whose flagged columns read no position (a spec with no tables, or
-//! none flagged) says nothing about where patient data sits, so the mask fails
-//! closed: every non-empty datum becomes its keyed token, and an external
-//! finding has every value of its segment replaced where its message quotes
-//! it.
+//! A diagnostic's datum stays as written only where [`DatumPlaces`] reads its
+//! place (segment id, element, component) clear. Elsewhere it is masked by the
+//! kind a column reads it with, else by its element's type: a token, or for a
+//! date the masked date `CCYYMMDD` (the year, as no row is at hand to seed a
+//! shift; a token when it is not a date). A datum whose diagnostic names no
+//! element or segment id is a token. Findings another validator raised about a
+//! document are matched by the segment their index names; where a message
+//! quotes the masked datum or a value of that segment at a place that is not
+//! clear, it is replaced by its masked form (see the notes of `quote.rs`).
 
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::document::Document;
 use crate::element::Element;
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::{Spec, TableDef};
+use crate::spec::{DatumPlaces, Place, PlaceRead, Spec, TableDef};
 use crate::value::parse_dt;
-use crate::value::{civil_from_days, year_start};
+use crate::value::{ElementType, civil_from_days, year_start};
 use crate::vocabulary::{DateMode, Phi};
 
 use super::Projector;
 use super::quote::unquoted;
 use super::row::{Row, Slot};
 
-/// The positions flagged columns read, and the mask that rewrites the datums
-/// found there.
+/// How the spec reads each place, and the mask that rewrites the datums
+/// found where it is not clear.
 #[derive(Debug, Clone)]
 pub(super) struct DatumMask<'s> {
     mask: &'s Mask,
-    coverage: Coverage<'s>,
-}
-
-/// Which datums the mask rewrites.
-#[derive(Debug, Clone)]
-enum Coverage<'s> {
-    /// Those at the positions flagged columns read; never empty.
-    Flagged(Vec<Flagged<'s>>),
-    /// Every datum, as the spec flags no position to go by.
-    Every,
-}
-
-/// One position a flagged column reads: the segment id, the 1-based element,
-/// the 1-based component when the column reads one, and the kind of value.
-#[derive(Debug, Clone, Copy)]
-struct Flagged<'s> {
-    id: &'s [u8],
-    element: usize,
-    component: Option<usize>,
-    kind: Phi,
-}
-
-impl Flagged<'_> {
-    /// Whether a datum at `element` and `component` of segment `id` sits here;
-    /// a side that names no component matches any.
-    fn covers(&self, id: &[u8], element: usize, component: Option<usize>) -> bool {
-        self.id == id
-            && self.element == element
-            && (self.component.is_none() || component.is_none() || self.component == component)
-    }
-
-    /// The values `segment` holds here; a position read whole gives every
-    /// component of a composite.
-    fn read<'a>(&self, segment: &'a Segment<'_>) -> Vec<&'a [u8]> {
-        match (self.component, segment.element(self.element)) {
-            (Some(component), _) => segment
-                .leaf(self.element, Some(component))
-                .into_iter()
-                .collect(),
-            (None, Some(element)) => leaves(element),
-            (None, None) => Vec::new(),
-        }
-    }
+    spec: &'s Spec,
+    places: DatumPlaces<'s>,
 }
 
 impl<'s> DatumMask<'s> {
-    /// The positions every flagged column of `spec` reads, as the spec
-    /// resolves them, or every datum when there is none.
+    /// The places of `spec`, worked out once.
     pub(super) fn new(spec: &'s Spec, mask: &'s Mask) -> Self {
-        let mut positions = Vec::new();
-        for table in spec.tables() {
-            for index in 0..table.columns.len() {
-                let Some(kind) = table.phi(index) else {
-                    continue;
-                };
-                for (id, element, component) in spec.positions(table, index) {
-                    positions.push(Flagged {
-                        id,
-                        element,
-                        component,
-                        kind,
-                    });
-                }
-            }
-        }
-        let coverage = if positions.is_empty() {
-            Coverage::Every
-        } else {
-            Coverage::Flagged(positions)
-        };
-        Self { mask, coverage }
+        let places = DatumPlaces::new(spec);
+        Self { mask, spec, places }
     }
 
-    /// Masks the datum of each diagnostic about a flagged position; `current`
-    /// is the segment being fed, if any. An external finding about `current`
-    /// also has its message rewritten: the original datum, when it was
-    /// masked, and the value of every flagged position of `current` are replaced
-    /// by their masked forms.
+    /// Masks the datum of each diagnostic, and the values an external
+    /// finding about `current` (the segment being fed, if any) quotes.
     pub(super) fn apply(&self, diagnostics: &mut [Diagnostic], current: Option<&Segment<'_>>) {
         for diagnostic in diagnostics {
             let mut quoted = Vec::new();
@@ -151,9 +72,8 @@ impl<'s> DatumMask<'s> {
         }
     }
 
-    /// The masked form of the datum of `diagnostic` when the position it names
-    /// is flagged, or under [`Coverage::Every`] at all, or `None` when the
-    /// datum stays as written.
+    /// The masked form of the datum of `diagnostic`, or `None` when it is
+    /// empty or its place is clear.
     fn masked_datum(
         &self,
         diagnostic: &Diagnostic,
@@ -162,16 +82,12 @@ impl<'s> DatumMask<'s> {
         if diagnostic.datum.is_empty() {
             return None;
         }
-        let positions = match &self.coverage {
-            Coverage::Flagged(positions) => positions,
-            Coverage::Every => return Some(self.token(&diagnostic.datum)),
-        };
-        let element = diagnostic.element?;
-        let id = Self::segment_id(diagnostic, about)?;
-        let flagged = positions
-            .iter()
-            .find(|flagged| flagged.covers(id, element, diagnostic.component))?;
-        self.datum(flagged.kind, &diagnostic.datum)
+        match (Self::segment_id(diagnostic, about), diagnostic.element) {
+            (Some(id), Some(element)) => {
+                self.hidden((id, element, diagnostic.component), &diagnostic.datum)
+            }
+            (None, _) | (_, None) => Some(self.token(&diagnostic.datum)),
+        }
     }
 
     /// The id of the segment `diagnostic` is about: the one its rule names, or
@@ -186,30 +102,38 @@ impl<'s> DatumMask<'s> {
             .or_else(|| about.map(|segment| segment.id))
     }
 
-    /// Each non-empty value `segment` holds at a flagged position, or at any
-    /// position under [`Coverage::Every`], with its masked form.
-    fn values(&self, segment: &Segment<'_>) -> Vec<(Vec<u8>, Vec<u8>)> {
-        let positions = match &self.coverage {
-            Coverage::Flagged(positions) => positions,
-            Coverage::Every => {
-                return segment
-                    .elements
-                    .iter()
-                    .flat_map(leaves)
-                    .filter(|value| !value.is_empty())
-                    .map(|value| (value.to_vec(), self.token(value)))
-                    .collect();
+    /// The masked form of `value` at `place`, or `None` when the place is
+    /// clear (or holds a date the mask keeps).
+    fn hidden(&self, place: Place<'_>, value: &[u8]) -> Option<Vec<u8>> {
+        let kind = match self.places.read(place) {
+            Some(PlaceRead::Clear) => return None,
+            Some(PlaceRead::Kind(kind)) => kind,
+            Some(PlaceRead::Partial) | None => {
+                let (id, element, component) = place;
+                let def = self.spec.element_def(id, element, component);
+                match def.is_some_and(|def| def.kind == ElementType::Dt) {
+                    true => Phi::Date,
+                    false => Phi::Id,
+                }
             }
         };
-        let held = positions.iter().filter(|flagged| flagged.id == segment.id);
-        held.flat_map(|flagged| {
-            flagged
-                .read(segment)
+        self.datum(kind, value)
+    }
+
+    /// Each non-empty value `segment` holds at a place that is not clear,
+    /// with its masked form.
+    fn values(&self, segment: &Segment<'_>) -> Vec<(Vec<u8>, Vec<u8>)> {
+        let held = (segment.elements.iter().zip(1..)).flat_map(|(element, at)| {
+            leaves(element)
                 .into_iter()
-                .filter(|value| !value.is_empty())
-                .filter_map(|value| Some((value.to_vec(), self.datum(flagged.kind, value)?)))
-        })
-        .collect()
+                .map(move |(component, value)| (at, component, value))
+        });
+        held.filter(|(.., value)| !value.is_empty())
+            .filter_map(|(at, component, value)| {
+                let masked = self.hidden((segment.id, at, component), value)?;
+                Some((value.to_vec(), masked))
+            })
+            .collect()
     }
 
     /// The keyed token of a datum whose kind is not known.
@@ -229,8 +153,8 @@ impl<'s> DatumMask<'s> {
 
 impl<'s> Projector<'s> {
     /// The same projector, masking the columns the spec flags as patient
-    /// data in every row it appends and the datums of its diagnostics read
-    /// from them, or every datum when the spec flags no place to read. With dates shifted, a table left out by
+    /// data in every row it appends and the datums of its diagnostics at
+    /// every place the spec does not read clear. With dates shifted, a table left out by
     /// [`Projector::with_tables`] that declares a seed column still reads
     /// its rows, so the tables below it shift as in a full projection. The
     /// `parties` and `party_ids` tables mask a name and an id by the block's codes.
@@ -264,7 +188,7 @@ impl<'s> Projector<'s> {
     /// `document`, as this projector masks its own: each is matched by the
     /// segment its index names. An external finding also has the original
     /// datum, when the datum is masked, and each value that segment holds at
-    /// a flagged position, read as UTF-8 or as Latin-1, replaced by its masked
+    /// a place that is not clear, read as UTF-8 or as Latin-1, replaced by its masked
     /// form where its message quotes them: a value of 4 characters or more
     /// wherever it occurs, a shorter one only where it, or the group of
     /// short values it overlaps or touches, stands apart from the message's
@@ -346,11 +270,14 @@ fn seed_of(defs: &[TableDef], index: usize) -> Option<(usize, usize)> {
     own(index).or_else(above)
 }
 
-/// The values an element holds: itself, or each component of a composite.
-fn leaves<'a>(element: &'a Element<'_>) -> Vec<&'a [u8]> {
+/// The values an element holds, each with its 1-based component: itself,
+/// with none, or each component of a composite.
+fn leaves<'a>(element: &'a Element<'_>) -> Vec<(Option<usize>, &'a [u8])> {
     match element {
-        Element::Simple(value) => vec![value.as_ref()],
-        Element::Composite(parts) => parts.iter().map(AsRef::as_ref).collect(),
+        Element::Simple(value) => vec![(None, value.as_ref())],
+        Element::Composite(parts) => (parts.iter().zip(1..))
+            .map(|(part, at)| (Some(at), part.as_ref()))
+            .collect(),
     }
 }
 

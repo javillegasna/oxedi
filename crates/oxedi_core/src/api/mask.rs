@@ -7,8 +7,8 @@ use crate::project::Projector;
 use crate::spec::Spec;
 
 /// Masks `found`, diagnostics raised about `document`, as the reader masks
-/// its own: the datum at a flagged place, and in the message the datum and
-/// each flagged value of the segment. The diagnostic at position `i` is one
+/// its own: the datum at a place not declared clear, and in the message the
+/// datum and each value of the segment at such a place. The diagnostic at position `i` is one
 /// the caller wrote itself when `own_text[i]` is true (a position past the
 /// slice is not); its message holds no value of the file, so it is kept and
 /// only its datum is masked.

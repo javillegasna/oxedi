@@ -1,7 +1,7 @@
 use crate::diagnostic::{Rule, SnipLevel};
 use crate::document::Document;
 use crate::mask::Mask;
-use crate::project::mask::{date_datum, masked_date};
+use crate::project::mask::{DatumMask, date_datum, masked_date};
 use crate::project::quote::unquoted;
 use crate::project::*;
 use crate::vocabulary::{DateMode, Phi};
@@ -121,7 +121,7 @@ fn mask_found_masks_the_datum_and_message_of_a_finding_on_a_flagged_place() {
 }
 
 #[test]
-fn mask_found_leaves_a_finding_on_an_unflagged_place_as_written() {
+fn mask_found_leaves_a_finding_on_a_clear_place_as_written() {
     let (index, _) = find(b"N1", Some(b"PR"));
     let original = external(
         "Invalid value 'ACME HEALTH PLAN' in N102".into(),
@@ -134,14 +134,60 @@ fn mask_found_leaves_a_finding_on_an_unflagged_place_as_written() {
 }
 
 #[test]
-fn mask_found_leaves_a_finding_without_a_segment_or_past_the_end_as_written() {
+fn mask_found_masks_a_finding_without_a_segment_or_past_the_end_to_a_token() {
     let (_, id, text) = first_claim();
     let originals = vec![
         external(format!("Invalid value '{text}'"), None, 1, &id),
         external(format!("Invalid value '{text}'"), Some(usize::MAX), 1, &id),
     ];
 
-    assert_unchanged(originals, Some(&mask()));
+    for found in mask_found(originals, Some(&mask())) {
+        assert_eq!(found.datum, token(Phi::Id, &id).as_bytes());
+    }
+}
+
+#[test]
+fn a_finding_on_an_unclassified_place_is_masked() {
+    let (bpr, _) = find(b"BPR", None);
+    let (gs, _) = find(b"GS", None);
+    let found = vec![
+        external("Invalid value 'ABC'".into(), Some(bpr), 17, b"ABC"),
+        external("Invalid date '20190316'".into(), Some(gs), 4, b"20190316"),
+    ];
+
+    let datums: Vec<_> = mask_found(found, Some(&mask()))
+        .into_iter()
+        .map(|f| f.datum)
+        .collect();
+    assert_eq!(
+        datums,
+        [token(Phi::Id, b"ABC").into_bytes(), b"20190101".to_vec()]
+    );
+}
+
+/// The datums `spec` leaves of findings on `HD01` and `HD02`, `A` and `B`.
+fn hd_datums(spec: &Spec) -> Vec<Vec<u8>> {
+    let segments = crate::spec::test_support::segs(b"HD*A*B~");
+    let at = |element, datum| external(String::new(), Some(0), element, datum);
+    let mut found = vec![at(1, b"A"), at(2, b"B")];
+    DatumMask::new(spec, &mask()).apply(&mut found, segments.first());
+    found.into_iter().map(|found| found.datum).collect()
+}
+
+#[test]
+fn a_spec_with_partial_flags_masks_the_rest_of_its_datums() {
+    let spec = Spec::from_json(
+        r#"{"name":"t","loops":{"head":{"trigger":{"segment":"HD"}}},"tables":{"t":
+            {"loops":["head"],"columns":{"a":{"segment":"HD","element":1,"phi":"id"}}}}}"#,
+    )
+    .unwrap();
+    assert_eq!(hd_datums(&spec)[1], token(Phi::Id, b"B").as_bytes());
+}
+
+#[test]
+fn a_spec_with_no_classified_place_masks_every_datum() {
+    let tokens = [b"A", b"B"].map(|value| token(Phi::Id, value).into_bytes());
+    assert_eq!(hd_datums(&crate::spec::test_support::spec()), tokens);
 }
 
 #[test]
@@ -196,10 +242,12 @@ fn mask_found_masks_flagged_values_a_segment_level_message_quotes() {
 
     let found = mask_found(found, Some(&mask()));
 
-    assert_eq!(found[0].datum, b"CLP".to_vec());
+    // A finding that names no element has its datum masked, a segment id too.
+    let clp = token(Phi::Id, b"CLP");
+    assert_eq!(found[0].datum, clp.as_bytes());
     assert_eq!(
         message(&found[0]),
-        format!("Segment CLP*{} not found.", token(Phi::Id, &id))
+        format!("Segment {clp}*{} not found.", token(Phi::Id, &id))
     );
 }
 
@@ -231,7 +279,8 @@ fn mask_found_leaves_values_of_another_segment_in_the_message_as_written() {
     let (index, _) = find(b"TRN", None);
     let original = segment_level(format!("Segment CLP*{text} not found."), index, b"TRN");
 
-    assert_unchanged(vec![original], Some(&mask()));
+    let found = mask_found(vec![original.clone()], Some(&mask()));
+    assert_eq!(message(&found[0]), message(&original));
 }
 
 /// An original and the masked form `unquoted` writes for it.

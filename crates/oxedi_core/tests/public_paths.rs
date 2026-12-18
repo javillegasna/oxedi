@@ -80,7 +80,9 @@ mod by_module {
     use oxedi_core::spec::BlockConcept;
     use oxedi_core::spec::BlockDef;
     use oxedi_core::spec::BlockForm;
+    use oxedi_core::spec::BlockIds;
     use oxedi_core::spec::BlockPlace;
+    use oxedi_core::spec::CodeName;
     use oxedi_core::spec::ColumnSchema;
     use oxedi_core::spec::ColumnSource;
     use oxedi_core::spec::Control;

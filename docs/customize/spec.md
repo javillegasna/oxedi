@@ -236,7 +236,7 @@ A block holds four keys. Each one is optional except `forms`.
 }
 ```
 
-A block's forms are checked when the spec loads: each names a segment the spec defines, and each position an element of it, or a component when the element is a composite. No table uses a block yet.
+A block is checked when the spec loads: each form and the ids name a segment the spec defines, and each position an element of it, or a component when the element is a composite. No table uses a block yet.
 
 ### `version`
 

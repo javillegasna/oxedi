@@ -108,7 +108,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
-- A block whose forms name a segment, an element or a component the spec does not define is refused when the spec loads.
+- A block whose forms or ids name a segment, an element or a component the spec does not define is refused when the spec loads.
 - The refusal of a loop whose name would name a reserved table says which name it clashes with:
   an automatic column, the `edges` table or a table a binding reserves (`LoopNameClash`).
 - **Breaking:** summaries are removed. `Result.summary(name)` is gone, and a spec that declares

@@ -409,7 +409,7 @@ const COINCIDENCES: &[Coincidence] = &[
         cell: ("payments", "payer_identifier"),
         rows: 1,
         values: 1,
-        reason: "the anonymized trace number repeats the payer identifier",
+        reason: "the fixture writes the same placeholder in TRN02 and TRN03",
     },
     same_city("balanced_4010_sample.txt"),
     same_city("balanced_5010_sample.txt"),
@@ -433,7 +433,8 @@ const fn same_city(file: &'static str) -> Coincidence {
 }
 
 /// A diagnostic known to quote an original: its file, segment index and
-/// element, and why. Every other diagnostic text is searched for originals.
+/// element, and why. Each entry must match exactly one diagnostic of its file;
+/// every other diagnostic text is searched for originals.
 // TODO: mask a datum at a place no column declares clear, then empty this list.
 const QUOTED: &[(&str, usize, usize, &str)] = &[(
     "multi_claim_sample.txt",
@@ -639,13 +640,19 @@ fn no_original_survives(dates: DateMode, used: &mut Used) {
                 record(name, plain, original, (table, column, *row, cell), used);
             }
         }
+        let quoted = |d: &&Diagnostic| {
+            QUOTED.iter().any(|&(file, segment, element, _)| {
+                (file, Some(segment), Some(element)) == (name, d.segment, d.element)
+            })
+        };
+        assert_eq!(
+            diagnostics.iter().filter(quoted).count(),
+            QUOTED.iter().filter(|entry| entry.0 == name).count(),
+            "{name}: each QUOTED entry excuses exactly one diagnostic"
+        );
         let texts: Vec<String> = diagnostics
             .iter()
-            .filter(|d| {
-                !QUOTED.iter().any(|&(file, segment, element, _)| {
-                    (file, Some(segment), Some(element)) == (name, d.segment, d.element)
-                })
-            })
+            .filter(|d| !quoted(d))
             .map(ToString::to_string)
             .collect();
         for original in &originals {

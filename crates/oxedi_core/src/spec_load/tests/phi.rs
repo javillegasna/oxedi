@@ -405,10 +405,7 @@ fn the_built_in_835_views_classify_every_column() {
     ];
     let five = classification(&Spec::builtin_835());
     assert_eq!(five, expected);
-    let four = classification(&Spec::builtin_835_4010());
-    for column in &four {
-        assert!(expected.contains(&column.as_str()), "4010 {column}");
-    }
+    assert_eq!(classification(&Spec::builtin_835_4010()), expected);
     for spec in [Spec::builtin_835(), Spec::builtin_835_4010()] {
         let claims = spec.table("claims").unwrap();
         let seed = claims.phi_seed().unwrap();

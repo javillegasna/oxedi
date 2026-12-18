@@ -3,6 +3,7 @@
 use std::fmt;
 
 use crate::message::ElementRef;
+use crate::problem::text::render_names;
 use crate::spec_load::OccurrenceError;
 
 impl fmt::Display for OccurrenceError {
@@ -62,6 +63,28 @@ impl fmt::Display for OccurrenceError {
                 f,
                 "{key}: code {code:?} is not among the codes {place} allows ({})",
                 allowed.join(", ")
+            ),
+            OccurrenceError::UnknownBlock { block, declared } => {
+                write!(f, "its block {block:?} is not one the spec declares: ")?;
+                if declared.is_empty() {
+                    write!(f, "declare it under \"blocks\"")
+                } else {
+                    write!(
+                        f,
+                        "name one of {}, or declare it under \"blocks\"",
+                        render_names(declared)
+                    )
+                }
+            }
+            OccurrenceError::BlockWithoutForm {
+                block,
+                segment,
+                forms,
+            } => write!(
+                f,
+                "its block {block:?} has no form for segment {segment:?}: mark an occurrence \
+                 of {}, or add the form to the block",
+                render_names(forms)
             ),
             OccurrenceError::Indistinct { other, segment } => write!(
                 f,

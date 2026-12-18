@@ -538,6 +538,7 @@ fn a_trigger_opens_on_an_occurrence_by_segment_and_qualifier_code() {
         name: "o".into(),
         segment: b"NM".to_vec(),
         pos: 10,
+        block: None,
         usage: Usage::Required,
         max: None,
         qualifier,

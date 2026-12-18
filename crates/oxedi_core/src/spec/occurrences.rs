@@ -59,6 +59,8 @@ pub struct OccurrenceDef {
     /// its parent's numbers its own positions (the envelope loops above the
     /// transaction).
     pub pos: usize,
+    /// The block it is an instance of, by name.
+    pub block: Option<String>,
     /// Whether every instance of the loop holds it.
     pub usage: Usage,
     /// Most times it may repeat in one instance of the loop; `None` for no limit.

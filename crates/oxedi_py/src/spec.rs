@@ -9,7 +9,7 @@ use oxedi_core::api::{
     self, AutomaticTablesError, Builtin, ChosenSpec, Identity, LoadedSpec, Spec,
     SpecError as CoreSpecError, Validation, Version,
 };
-use pyo3::exceptions::{PyKeyError, PyTypeError, PyValueError};
+use pyo3::exceptions::{PyKeyError, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyBytes, PyCapsule, PyDict, PyString};
 
@@ -20,7 +20,7 @@ use crate::arrow;
 use crate::element_source::{self, PyElementSource, PyGroupSource};
 use crate::envelope_loop::{self, PyEnvelopeLoop};
 use crate::json_arg::PatchArg;
-use crate::tables::{PyTableSet, extra};
+use crate::tables::{PyTable, PyTableSet, extra};
 use crate::validate::Pool;
 
 native_exception!(
@@ -382,6 +382,23 @@ impl PySpec {
             })
             .collect::<PyResult<Vec<_>>>()?
             .into_py_dict(py)
+    }
+
+    /// What a mask does with each column of the tables of `which`: one row
+    /// per column of their schema, in table and schema order, with its
+    /// `table`, `column`, `type` (`text`, `integer`, `decimal`, `date` or
+    /// `time`), `state` (`clear`, `masked` or `by_row`), `kind` (`name`,
+    /// `id`, `date` or `empty` when masked, else null; under `DateMode.KEEP` a
+    /// masked date stays as read) and `by` (`package`,
+    /// `block`, `structure`, `nobody` or `row_codes`). `which` defaults to
+    /// `TableSet.DECLARED`; raises `SpecError` when the spec cannot derive its
+    /// automatic tables.
+    #[pyo3(signature = (which = PyTableSet::DECLARED))]
+    fn classification(&self, which: PyTableSet) -> PyResult<PyTable> {
+        let rows = api::classification(&self.inner, which.0).map_err(|e| automatic_error(&e))?;
+        let table =
+            api::classification_table(&rows).map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+        Ok(PyTable::alone(table))
     }
 
     /// The loop names, in spec order, each once: the copies of a loop under

@@ -52,6 +52,28 @@ The ordinals are not masked: `row`, the reference columns (`payment`, `claim`, `
 `edges` table read as they do without a mask, so the tables still join. They say how many
 claims and services a file holds and which sits in which, and nothing about the patient.
 
+### Ask a spec what a mask hides
+
+`spec.classification()` gives one row per column of the spec's tables (`oxedi.TableSet.ALL` adds
+the automatic tables, `parties` and `party_ids`): its `type`, its `state` (`clear`, `masked`, or `by_row` for
+a party's name and id, which each row's codes decide), the `kind` a masked column takes (`name`,
+`id`, `date`, or `empty` for a number or a time, which comes out null; under
+`DateMode.KEEP` a masked date stays as read) and `by`, who decided: the
+`package` that wrote a word, the party `block`, the `structure` of the file, `nobody` for a
+column with no word, which is hidden by its type, or the `row_codes`.
+
+```python
+import pyarrow as pa
+
+rows = pa.table(oxedi.Spec.builtin().classification()).to_pylist()
+masked = [(row["table"], row["column"], row["kind"]) for row in rows if row["state"] == b"masked"]
+print(len(masked), masked[0])
+```
+
+```text
+22 (b'claims', b'claim_id', b'id')
+```
+
 The diagnostics are masked too. A diagnostic's datum is shown as written only at a place the
 spec declares clear in every occurrence of that segment: in each one a column written `clear`
 reads it, with no condition or only that occurrence's one code, and no column reads it with a

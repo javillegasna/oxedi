@@ -147,7 +147,9 @@ a provider or a payer is kept.
 Any other column with no `phi` is hidden under a mask, by its type: text becomes an `id` token,
 a date follows the mask's date mode, and a number or a time comes out null. Only a segment index
 and an envelope control number or count print as read, as they hold the file's structure. Write
-`"clear"` on a column you know holds no patient data.
+`"clear"` on a column you know holds no patient data. `spec.classification()` lists what a mask
+does with each column and who decided it (see
+[Sharing data without patient information](../python/without-patient-data.md#ask-a-spec-what-a-mask-hides)).
 
 A table can also carry `phi_seed`, the name of one `id` column. With `dates=oxedi.DateMode.SHIFT`
 its value decides how many days the row and the rows under it move; the built-in `claims` table

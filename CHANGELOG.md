@@ -10,7 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
-- A column of a spec can be written `"phi": "clear"`: it says the column holds no patient data. Nothing a mask does changes yet.
+- A column of a spec can be written `"phi": "clear"`: it says the column holds no patient data, so a mask shows it.
 - A reading can give the table `parties` for the 835 and the 837P: one row per party with its loop, its ordinal, its function, the loop it belongs to, its entity code and role, name, first name, id qualifier, id kind and id. Ask for it by name or with every table; DuckDB does not read it yet. Under a mask, the name and the id of a party are hidden unless the block says its entity code and its id qualifier are not patient data; a code the block does not name is hidden.
 - A reading can give the table `party_ids` for the 835 and the 837P: one row per id a party carries in its own segment and one per ids segment (`REF`) of the loop the party opens whose qualifier is an id kind of the block, with the party's loop, ordinal and function, the id qualifier, the id kind and the id. Under a mask an id is hidden by the rule `parties` uses. DuckDB does not read it yet.
 - An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.
@@ -113,6 +113,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- Under a mask a declared column with no `phi` that the party block does not classify is hidden by its type: text becomes an `id` token, a date follows the date mode, and a number or a time is null; before it was shown as read. A segment index and an envelope control number or count still show as read. A spec of your own that relies on the old default must write `"phi": "clear"` on the columns it shows; the built-in specs and the `edi_835_parser` spec classify every column, so their output does not change. A validation now says a spec can be masked when one of its columns is not clear.
 - Under a mask the automatic tables show a party's entity code and id qualifier, and the name and first name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter, the receiver); the name of a patient, an insured or any party whose role is not fixed is masked as a name, so its token equals the one `parties` gives. Every id of a party stays masked.
 - A declared column with no `phi` that reads a party takes the block's state the same way, classified by the block; `"phi": "clear"` on the name or the id of a party that may be a patient is refused when the spec loads, with why its role is not fixed and the word to write.
 - Under a mask the `edi_835_parser` tables now hide the columns that can hold patient data: names, ids, addresses and cities, and dates; before they hid none. Every other column is declared clear.

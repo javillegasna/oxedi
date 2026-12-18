@@ -46,8 +46,8 @@ and 999. The plan:
 - `oxedi.pyx12.spec_from_map(...)` turns an installed pyx12 map into oxedi packages, with
   automatic tables (one per loop, one per repeating segment) that a merge patch can rename or
   reshape.
-- Patient data columns are flagged from the guide, and masking refuses a spec with no flagged
-  column, so a generated spec never seems to hide data it does not.
+- Patient data columns are flagged from the guide; a generated spec with no words hides every
+  column a mask can hide.
 - Proven first on the 835 (the generated spec must match today's), then the 277, the 271 and
   the 837P.
 

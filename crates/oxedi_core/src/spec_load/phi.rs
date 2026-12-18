@@ -88,7 +88,8 @@ fn holds_structure(spec: &Spec, table: &TableDef, source: &ColumnSource) -> bool
 
 /// How a mask treats a column and who decided it, from the word the column
 /// wrote: a word is the package's, checked against the column for a kind; no
-/// word leaves the column as read, by the structure when it holds one.
+/// word leaves a column that holds structure as read, and masks any other by
+/// its type, a date as a date and any other value as an id.
 fn classify(
     spec: &Spec,
     table: &TableDef,
@@ -101,7 +102,10 @@ fn classify(
             kind_fits(spec, table, source, kind).map(|()| (Some(kind), ClassifiedBy::Package))
         }
         None if holds_structure(spec, table, source) => Ok((None, ClassifiedBy::Structure)),
-        None => Ok((None, ClassifiedBy::Nobody)),
+        None if spec.column_kind(table, source).is_date() => {
+            Ok((Some(Phi::Date), ClassifiedBy::Nobody))
+        }
+        None => Ok((Some(Phi::Id), ClassifiedBy::Nobody)),
     }
 }
 
@@ -138,7 +142,8 @@ pub(super) fn compile_phi(
                     },
                 ));
             };
-            if flags.get(index).copied().flatten() != Some(Phi::Id) {
+            let written = classified_by.get(index) == Some(&ClassifiedBy::Package);
+            if !written || flags.get(index).copied().flatten() != Some(Phi::Id) {
                 return Err(fail(
                     Some(name),
                     TableDefError::PhiSeedNotId {

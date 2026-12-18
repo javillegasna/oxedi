@@ -80,7 +80,7 @@ fn write_capability(loaded: &LoadedSpec) -> Capability<CannotWrite> {
     }
 }
 
-// Whether the spec flags any column as patient data.
+// Whether a mask hides some column of the spec: one that is not clear.
 fn mask_capability(loaded: &LoadedSpec) -> Capability<NoPatientData> {
     if loaded.spec.masks_anything() {
         Capability::Can

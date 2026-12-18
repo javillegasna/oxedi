@@ -203,7 +203,7 @@ fn automatic_columns_are_flagged_for_the_mask() {
     let claim = automatic(&spec, "claim");
     assert_eq!(claim.phi(0), Some(Phi::Id));
     assert_eq!(claim.phi(1), Some(Phi::Id));
-    assert!(!spec.masks_anything());
+    assert!(spec.masks_anything());
     let remittance = &Builtin::find("835", Version::V5010).unwrap().spec;
     assert!(remittance.masks_anything());
 }

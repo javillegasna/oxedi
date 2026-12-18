@@ -206,7 +206,7 @@ const PATIENT: Roles = Roles::Qualifier(&["QC"]);
 #[test]
 fn a_column_reading_one_uncovered_occurrence_gets_nothing_from_the_block() {
     let spec = declared(PROVIDER, (PROVIDER, false), &column(3, None)).unwrap();
-    assert_eq!(state(&spec), (None, ClassifiedBy::Nobody));
+    assert_eq!(state(&spec), (Some(Phi::Id), ClassifiedBy::Nobody));
 }
 
 #[test]
@@ -257,6 +257,23 @@ fn a_trigger_fixes_the_role_of_its_first_segment_in_a_loop_it_opens() {
         .to_string();
     let why = "child loop \"c\" can open the loop without it and the loop holds \"NM1\" again";
     assert!(text.contains(why), "{text}");
+}
+
+#[test]
+fn a_trigger_that_does_not_test_the_entity_code_fixes_nothing() {
+    let r = |child| {
+        format!(
+            r#""r":{{"trigger":{{"segment":"NM1","where":{{"2":"2"}}}},
+            "occurrences":{{"n":{{"segment":"NM1","pos":1,"block":"party"}}}}{child}}}"#
+        )
+    };
+    let clear = |pick| format!(r#"{{"occurrence":"n","element":3{pick},"phi":"clear"}}"#);
+    let cases = [(r(""), clear(r#","pick":"last""#)), (r(C), clear(""))];
+    let why = "entity code no qualifier, \"where\" or trigger fixes, so";
+    for (r, column) in cases {
+        let text = on_r(&r, &column).unwrap_err().to_string();
+        assert!(text.contains(why), "{text}");
+    }
 }
 
 #[test]

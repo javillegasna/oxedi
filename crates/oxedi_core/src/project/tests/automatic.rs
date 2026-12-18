@@ -146,7 +146,10 @@ fn a_masked_automatic_column_is_a_token_or_empty() {
             column(&plain, "claim", shared)
         );
     }
-    assert_eq!(rows(&masked, "claims"), rows(&plain, "claims"));
+    // A declared column nobody classified is masked by its type.
+    let claims_id = column(&masked, "claims", "claim_id");
+    assert_eq!(claims_id, [token(b"C1"), token(b"C2")]);
+    assert_eq!(column(&masked, "claims", "charge"), ["∅", "∅"]);
     assert_eq!(
         column(&masked, "line_aj", "aj01"),
         [token(b"PR"), token(b"OA")]

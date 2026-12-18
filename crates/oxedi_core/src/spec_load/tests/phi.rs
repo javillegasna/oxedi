@@ -42,7 +42,12 @@ fn flags_and_the_seed_are_read() {
     let flags: Vec<Option<Phi>> = (0..4).map(|i| table.phi(i)).collect();
     assert_eq!(
         flags,
-        [Some(Phi::Date), Some(Phi::Id), Some(Phi::Name), None]
+        [
+            Some(Phi::Date),
+            Some(Phi::Id),
+            Some(Phi::Name),
+            Some(Phi::Id)
+        ]
     );
     assert_eq!(table.phi(9), None);
     assert_eq!(table.phi_seed(), Some(1));
@@ -50,10 +55,10 @@ fn flags_and_the_seed_are_read() {
 }
 
 #[test]
-fn a_spec_without_flags_masks_nothing() {
+fn a_spec_with_only_unclassified_columns_can_be_masked() {
     let spec =
         spec_with(r#"{"t":{"loops":["A"],"columns":{"c":{"segment":"AA","element":1}}}}"#).unwrap();
-    assert!(!spec.masks_anything());
+    assert!(spec.masks_anything());
     assert_eq!(spec.table("t").unwrap().phi_seed(), None);
 }
 
@@ -92,6 +97,11 @@ fn bad_phi_declarations_are_refused() {
         ),
         (
             r#"{"t":{"loops":["A"],"phi_seed":"c","columns":{"c":{"segment":"AA","element":1,"phi":"name"}}}}"#,
+            Some("c"),
+            TableDefError::PhiSeedNotId { name: "c".into() },
+        ),
+        (
+            r#"{"t":{"loops":["A"],"phi_seed":"c","columns":{"c":{"segment":"AA","element":1}}}}"#,
             Some("c"),
             TableDefError::PhiSeedNotId { name: "c".into() },
         ),
@@ -436,7 +446,9 @@ fn phi_declarations_of_the_wrong_shape_show_the_spec_error() {
         r#"{"t":{"loops":["A"],"columns":{"c":{"segment":"AA","element":1,"phi":null}}}}"#,
     )
     .unwrap();
-    assert_eq!(spec.table("t").unwrap().phi(0), None);
+    let table = spec.table("t").unwrap();
+    assert_eq!(table.phi(0), Some(Phi::Id));
+    assert_eq!(table.classified_by(0), ClassifiedBy::Nobody);
 }
 
 #[test]

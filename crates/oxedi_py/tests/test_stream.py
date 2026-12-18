@@ -90,6 +90,10 @@ def peak():
         line = next(line for line in status if line.startswith("VmHWM:"))
     return int(line.split()[1]) * 1024
 
+# One short stream first, so the one-time load of the built-in specs and
+# the module's first code pages fall outside the measured window.
+for batch in oxedi.stream(repeated("edi835_test_united.rmt", 1)):
+    pass
 data = repeated("edi835_test_united.rmt", {copies})
 before = peak()
 if {mode!r} == "parse":
@@ -109,21 +113,19 @@ def peak_over_baseline(mode: str, copies: int) -> dict:
 
 @pytest.mark.skipif(sys.platform != "linux", reason="reads /proc/self/status")
 def test_streaming_holds_one_transaction_not_the_file():
-    parse = peak_over_baseline("parse", 20)
-    stream = peak_over_baseline("stream", 20)
     mib = 1024 * 1024
-    # Both copy the input once; beyond that copy, stream holds the rows of
-    # one transaction and parse holds every row and every segment's span.
-    stream_beyond = stream["extra"] - stream["input"]
-    parse_beyond = parse["extra"] - parse["input"]
-    # What is measured: the peak resident set beyond the input copy while 20
-    # copies of the file stream, which holds the rows of one transaction (the
-    # edges included) and the room each table keeps for its next batch; 9.64
-    # to 9.68 MiB in the Linux sandbox (make sandbox). The bound of 10 MiB sits
-    # just above it, so streaming that held more than one transaction's rows,
-    # or kept room for more, fails; parse holds four times more.
-    assert stream_beyond < 10 * mib, (parse, stream)
-    assert parse_beyond > 4 * max(stream_beyond, mib), (parse, stream)
+
+    def beyond(result: dict) -> int:
+        return result["extra"] - result["input"]
+
+    parse = peak_over_baseline("parse", 20)
+    small, large = peak_over_baseline("stream", 20), peak_over_baseline("stream", 80)
+    # Beyond the copy of the input, a warm stream holds one transaction's rows
+    # and the room each table keeps for its next batch (under 1 MiB in the
+    # sandbox), whatever the file's size: 80 copies hold no more than 20. A
+    # parse holds every row and every segment's span.
+    assert beyond(large) - beyond(small) < mib, (small, large)
+    assert beyond(parse) > 4 * max(beyond(small), mib), (parse, small)
 
 
 def test_parse_lets_other_threads_run():

@@ -134,6 +134,13 @@ def test_party_ids_is_read_by_name():
     assert "party_ids" not in oxedi.parse(data).tables
 
 
+def test_party_ids_lists_an_ids_segment():
+    data = path_837p("two_subscribers.837").read_bytes()
+    rows = alone("party_ids", data).to_pylist()
+    billing = [row["id_kind"] for row in rows if row["function"] == b"billing_provider_name"]
+    assert billing == [b"npi", b"tax_id"]
+
+
 def test_a_name_that_is_no_table_is_a_key_error():
     with pytest.raises(KeyError) as info:
         oxedi.read_table(SAMPLE, "claimz")

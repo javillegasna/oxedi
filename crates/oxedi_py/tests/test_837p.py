@@ -182,6 +182,10 @@ def test_a_masked_party_hides_name_and_id_by_its_role():
     held = [row for row in ids if (row["loop"], row["row"], row["function"]) in patient]
     assert held
     assert all(row["id"] is None or TOKEN.fullmatch(row["id"]) for row in held)
+    # The core's own test covers a subscriber's REF; the fixtures hold a provider's tax id.
+    tax = [row for row in ids if row["id_kind"] == b"tax_id"]
+    assert tax
+    assert all(row["id"] not in (None, b"") and not TOKEN.fullmatch(row["id"]) for row in tax)
     # A name in `parties` is masked as a name, so its token is not the automatic table's.
     automatic = set(_column(masked, "2000B", "subscriber_name_nm103"))
     assert automatic.isdisjoint(row["name"] for row in hidden if row["name"] is not None)

@@ -260,7 +260,7 @@ TRANSACTION_SET = Layout(
         *_PACKAGE_ORDERS,
         (("spec", "loops", "*"), ("parent", "trigger", "usage", "max", "occurrences")),
         (("spec", "loops", "*", "trigger"), ("segment", "where")),
-        (("spec", "loops", "*", "occurrences", "*"), ("segment", "pos")),
+        (("spec", "loops", "*", "occurrences", "*"), ("segment", "pos", "block")),
     ),
 )
 

@@ -100,9 +100,14 @@ def _trigger(trigger: Trigger, path: _Path) -> dict[str, Json]:
     return {"segment": trigger.segment, **where}
 
 
+def _place(occurrence: Occurrence) -> dict[str, Json]:
+    block: dict[str, Json] = {} if occurrence.block is None else {"block": occurrence.block}
+    return {"segment": occurrence.segment, "pos": occurrence.pos, **block}
+
+
 def _placed(occurrences: Sequence[Occurrence], path: _Path) -> dict[str, Json]:
     at = path.child("occurrences")
-    return {"occurrences": _keyed(((o.name, {"segment": o.segment, "pos": o.pos}) for o in occurrences), at)}
+    return {"occurrences": _keyed(((o.name, _place(o)) for o in occurrences), at)}
 
 
 def _loop(loop: Loop, path: _Path) -> dict[str, Json]:

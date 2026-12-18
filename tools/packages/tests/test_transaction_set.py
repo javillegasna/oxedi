@@ -1,6 +1,8 @@
 import pathlib
 import unittest
 
+from tools.packages.blocks import Blocks
+from tools.packages.emit import emit
 from tools.packages.findings import Finding, FindingKind
 from tools.packages.maps.reader import read_map
 from tools.packages.model import Loop, Occurrence, PackageError, PackageId, Trigger
@@ -32,13 +34,29 @@ class TransactionSetTest(unittest.TestCase):
     def test_a_blocks_package_is_the_base_of_the_transaction_set(self):
         model = read_map(MAPS / "several_codes.xml")
         plain, _ = transaction_set(model)
-        blocks = PackageId("oxedi", "blocks", "005010", None, None)
+        blocks = Blocks(PackageId("oxedi", "blocks", "005010", None, None), {})
         based, _ = transaction_set(model, blocks)
         self.assertEqual([str(base) for base in based.header.bases], ["oxedi/blocks/005010"])
         self.assertEqual(based.header.format, 7)
         self.assertEqual([str(base) for base in plain.header.bases], ["oxedi/dictionary/005010"])
         self.assertEqual(plain.header.format, 5)
         self.assertEqual(based.spec, plain.spec)
+
+    def test_an_occurrence_on_a_form_of_a_block_is_marked(self):
+        model = read_map(MAPS / "code_lists.xml")
+        blocks = Blocks(PackageId("oxedi", "blocks", "005010", None, None), {"NM1": "party"})
+        package, _ = transaction_set(model, blocks)
+        places = [place for written in package.spec.loops for place in written.occurrences] + list(package.spec.transaction)
+        self.assertEqual({place.segment for place in places if place.block == "party"}, {"NM1"})
+        self.assertNotEqual({place.segment for place in places}, {"NM1"})
+        self.assertTrue(all(place.block is None for place in places if place.segment != "NM1"))
+
+    def test_without_blocks_no_occurrence_is_marked(self):
+        package, _ = generated("code_lists.xml")
+        places = [place for written in package.spec.loops for place in written.occurrences]
+        self.assertTrue(places)
+        self.assertEqual({place.block for place in places}, {None})
+        self.assertNotIn('"block"', emit(package.header, package.spec))
 
     def test_a_trigger_with_one_code_is_narrowed_by_it(self):
         package, _ = generated("several_codes.xml")

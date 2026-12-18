@@ -97,8 +97,8 @@ COPY (
   }
 ) TO 'stacked.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                     date DATE '2024-01-10', time TIME '09:00',
-                    packages ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
-SELECT count(*) AS claims FROM read_835('stacked.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+                    packages ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+SELECT count(*) AS claims FROM read_835('stacked.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
 ```
 
 ??? note "Details: the `delimiters` struct"

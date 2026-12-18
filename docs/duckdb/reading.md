@@ -112,7 +112,7 @@ parent loop is `2000`, the header number group, so a claim has no single edge to
 [the columns without a file](#see-the-columns-without-a-file)):
 
 ```sql
-SELECT count(*) FROM read_835('remittance.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+SELECT count(*) FROM read_835('remittance.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
 ```
 
 To save a table as Parquet, wrap the query in DuckDB's `COPY`:
@@ -214,7 +214,7 @@ DuckDB's file system and the stack is checked as `oxedi.validate_stack` checks i
 given with `version`, and it lists the whole stack (the shipped files too).
 
 ```sql
-SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
 ```
 
 ## Read the file

@@ -16,7 +16,9 @@ result = oxedi.parse_file("remittance.835", mask=mask)
 
 The spec classifies every column of the 835 tables: 22 are hidden under a mask, and the other 48
 are declared clear, so a mask leaves them as read. The list below is the built-in spec's. A patched
-spec can flag others (see [Customizing the spec](../customize/spec.md#flag-patient-data)).
+spec can flag others (see [Customizing the spec](../customize/spec.md#flag-patient-data)). The
+`edi_835_parser` tables are masked by the same kinds (see
+[Migrating from edi-835-parser](../migrating-from-edi-835-parser.md#share-data-without-patient-information)).
 
 | Table | Column | Kind |
 |---|---|---|

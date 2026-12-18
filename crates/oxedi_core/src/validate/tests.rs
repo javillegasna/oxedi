@@ -269,12 +269,5 @@ fn every_builtin_says_yes_with_its_capabilities() {
         "table \"rows_organizations\" is anchored on 2 loops (\"1000A\", \"1000B\"); a written \
          row opens one loop instance and nothing in the row says which; anchor the table on one loop"
     );
-    assert!(!valid.mask.can());
-    assert_eq!(
-        valid.mask.reasons(),
-        [
-            "no column of any table is flagged \"phi\"; flag the columns that hold names, ids or \
-             dates with \"phi\": \"name\", \"id\" or \"date\""
-        ]
-    );
+    assert!(valid.mask.can(), "{:?}", valid.mask.reasons());
 }

@@ -46,8 +46,8 @@ on the layer:
 | Layer | Id form |
 |---|---|
 | `envelope`, `dictionary` | `<author>/<layer>/<release>` |
-| `transaction-set` | `<author>/transaction-set/<release>/<transaction set>` |
 | `blocks` | `<author>/blocks/<release>` |
+| `transaction-set` | `<author>/transaction-set/<release>/<transaction set>` |
 | `guide`, `views`, `patch` | `<author>/<layer>/<release>/<transaction set>/<guide>` |
 
 Each part has its own rule:

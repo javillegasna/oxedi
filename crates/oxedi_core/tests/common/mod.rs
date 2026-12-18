@@ -29,6 +29,14 @@ pub fn load_fixture(name: &str) -> Vec<u8> {
         .unwrap_or_else(|e| panic!("failed to read fixture {}: {e}", path.display()))
 }
 
+/// `bytes` with `segment` written right before the first `before`.
+pub fn inserted(mut bytes: Vec<u8>, before: &[u8], segment: &[u8]) -> Vec<u8> {
+    let at = bytes.windows(before.len()).position(|at| at == before);
+    let at = at.unwrap_or_else(|| panic!("{}", String::from_utf8_lossy(before)));
+    bytes.splice(at..at, segment.iter().copied());
+    bytes
+}
+
 /// Read an anonymized real sample's raw bytes by file name. Panics with a clear
 /// message if missing.
 pub fn load_sample(name: &str) -> Vec<u8> {

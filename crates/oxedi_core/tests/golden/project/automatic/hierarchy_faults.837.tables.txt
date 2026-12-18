@@ -503,11 +503,12 @@ loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 |
 2010BA | 16 | subscriber_name | 2000B | 16 | IL | insured | TESTPERSON | ZETA3 | MI | member_id | MBR0000093
 2010BB | 16 | payer_name | 2000B | 16 | PR | payer | DEMO HEALTH PLAN | ∅ | PI | payer_id | PAYER0001
 
-## party_ids (rows: 60)
+## party_ids (rows: 70)
 loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: binary | id: binary
 1000A | 1 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 1 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 1 | billing_provider_name | XX | npi | 1999000130
+2010AA | 1 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 1 | subscriber_name | MI | member_id | MBR0000011
 2010BB | 1 | payer_name | PI | payer_id | PAYER0001
 2010BA | 2 | subscriber_name | MI | member_id | MBR0000013
@@ -515,6 +516,7 @@ loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: b
 1000A | 2 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 2 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 2 | billing_provider_name | XX | npi | 1999000148
+2010AA | 2 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 3 | subscriber_name | MI | member_id | MBR0000021
 2010BB | 3 | payer_name | PI | payer_id | PAYER0001
 2010BA | 4 | subscriber_name | MI | member_id | MBR0000023
@@ -522,6 +524,7 @@ loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: b
 1000A | 3 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 3 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 3 | billing_provider_name | XX | npi | 1999000155
+2010AA | 3 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 5 | subscriber_name | MI | member_id | MBR0000031
 2010BB | 5 | payer_name | PI | payer_id | PAYER0001
 2010BA | 6 | subscriber_name | MI | member_id | MBR0000033
@@ -529,11 +532,13 @@ loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: b
 1000A | 4 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 4 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 4 | billing_provider_name | XX | npi | 1999000163
+2010AA | 4 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 7 | subscriber_name | MI | member_id | MBR0000041
 2010BB | 7 | payer_name | PI | payer_id | PAYER0001
 1000A | 5 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 5 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 5 | billing_provider_name | XX | npi | 1999000171
+2010AA | 5 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 8 | subscriber_name | MI | member_id | MBR0000051
 2010BB | 8 | payer_name | PI | payer_id | PAYER0001
 2010BA | 9 | subscriber_name | MI | member_id | MBR0000053
@@ -541,6 +546,7 @@ loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: b
 1000A | 6 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 6 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 6 | billing_provider_name | XX | npi | 1999000189
+2010AA | 6 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 10 | subscriber_name | MI | member_id | MBR0000061
 2010BB | 10 | payer_name | PI | payer_id | PAYER0001
 2010BA | 11 | subscriber_name | MI | member_id | MBR0000063
@@ -548,11 +554,13 @@ loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: b
 1000A | 7 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 7 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 7 | billing_provider_name | XX | npi | 1999000197
+2010AA | 7 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 12 | subscriber_name | MI | member_id | MBR0000071
 2010BB | 12 | payer_name | PI | payer_id | PAYER0001
 1000A | 8 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 8 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 8 | billing_provider_name | XX | npi | 1999000205
+2010AA | 8 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 13 | subscriber_name | MI | member_id | MBR0000081
 2010BB | 13 | payer_name | PI | payer_id | PAYER0001
 2010BA | 14 | subscriber_name | MI | member_id | MBR0000083
@@ -560,9 +568,11 @@ loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: b
 1000A | 9 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 9 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 9 | billing_provider_name | XX | npi | 1999000213
+2010AA | 9 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 15 | subscriber_name | MI | member_id | MBR0000091
 2010BB | 15 | payer_name | PI | payer_id | PAYER0001
 2010AA | 10 | billing_provider_name | XX | npi | 1999000221
+2010AA | 10 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 16 | subscriber_name | MI | member_id | MBR0000093
 2010BB | 16 | payer_name | PI | payer_id | PAYER0001
 

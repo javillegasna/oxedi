@@ -240,6 +240,32 @@ fn the_837p_parties_hide_the_subscriber_and_keep_the_billing_provider() {
 }
 
 #[test]
+fn a_masked_837p_hides_a_subscribers_ids_segment() {
+    // The subscriber's SSN in its ids segment, the last of its name loop.
+    let bytes = common::load_fixture_837p("patient_claims.837");
+    let bytes = common::inserted(bytes, b"NM1*PR", b"REF*SY*123456789~");
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
+    let spec = common::builtin_837p("patient_claims.837", &bytes, delims);
+    let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let names = ["parties", "party_ids"];
+    let tables = Processor::run_tables(spec, &document, &names, Some(&mask), derivation());
+    let tables = tables.unwrap();
+    let cell = |table, column, row| rendered(&tables, table, column, row).unwrap_or_default();
+    let key = |table, row| ["loop", "row", "function"].map(|at| cell(table, at, row));
+    let patients: Vec<_> = (0..named(&tables, "parties").len())
+        .filter(|&row| ["insured", "patient"].contains(&cell("parties", "role", row).as_str()))
+        .map(|row| key("parties", row))
+        .collect();
+    let held: Vec<_> = (0..named(&tables, "party_ids").len())
+        .filter(|&row| patients.contains(&key("party_ids", row)))
+        .map(|row| ["id_qualifier", "id"].map(|at| cell("party_ids", at, row)))
+        .collect();
+    let ssn = held.iter().any(|[qualifier, _]| qualifier == "SY");
+    assert!(ssn && held.iter().all(|[_, id]| is_token(id)), "{held:?}");
+}
+
+#[test]
 fn masked_cells_depend_on_the_key_only() {
     let (five, four) = common::builtins();
     let mask = Mask::new(KEY, DateMode::Shift).unwrap();

@@ -195,11 +195,12 @@ loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 |
 2010CA | 1 | patient_name | 2000C | 1 | QC | patient | TESTPERSON | DELTA | ∅ | ∅ | ∅
 2010CA | 2 | patient_name | 2000C | 2 | QC | patient | TESTPERSON | EPSILON | ∅ | ∅ | ∅
 
-## party_ids (rows: 5)
+## party_ids (rows: 6)
 loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: binary | id: binary
 1000A | 1 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 1 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 1 | billing_provider_name | XX | npi | 1999000015
+2010AA | 1 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 1 | subscriber_name | MI | member_id | MBR000002
 2010BB | 1 | payer_name | PI | payer_id | PAYER0001
 

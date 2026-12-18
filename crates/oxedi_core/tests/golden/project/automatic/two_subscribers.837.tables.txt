@@ -199,11 +199,12 @@ loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 |
 2010BA | 2 | subscriber_name | 2000B | 2 | IL | insured | SAMPLEPERSON | THETA | MI | member_id | MBR000004
 2010BB | 2 | payer_name | 2000B | 2 | PR | payer | DEMO HEALTH PLAN | ∅ | PI | payer_id | PAYER0001
 
-## party_ids (rows: 7)
+## party_ids (rows: 8)
 loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: binary | id: binary
 1000A | 1 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 1 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 1 | billing_provider_name | XX | npi | 1999000015
+2010AA | 1 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 1 | subscriber_name | MI | member_id | MBR000003
 2010BB | 1 | payer_name | PI | payer_id | PAYER0001
 2010BA | 2 | subscriber_name | MI | member_id | MBR000004

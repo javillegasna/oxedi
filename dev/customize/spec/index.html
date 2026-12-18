@@ -1073,6 +1073,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#blocksname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        blocks.&lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#version" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2362,6 +2373,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#blocksname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        blocks.&lt;name&gt;
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#version" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2687,6 +2709,12 @@ components are 1-based. The code names differ from the JSON in three places: a t
 <td><code>SegmentDef</code>, <code>spec_load/segments.rs</code></td>
 </tr>
 <tr>
+<td><code>blocks</code></td>
+<td>no</td>
+<td>The blocks of meaning, by name: where each concept sits in each segment, the extra ids and the codes a block reads.</td>
+<td><code>BlockModel</code>, <code>spec_load/model/blocks.rs</code></td>
+</tr>
+<tr>
 <td><code>tables</code></td>
 <td>no</td>
 <td>The tables of the projection, by table name.</td>
@@ -2712,6 +2740,52 @@ components are 1-based. The code names differ from the JSON in three places: a t
 </tr>
 </tbody>
 </table>
+<h3 id="blocksname"><code>blocks.&lt;name&gt;</code><a class="headerlink" href="#blocksname" title="Permanent link">&para;</a></h3>
+<p>A block holds four keys. Each one is optional except <code>forms</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>forms</code></td>
+<td>yes</td>
+<td>The position of each concept, by segment id and then by concept name, such as <code>"NM1": {"id": "9"}</code>.</td>
+</tr>
+<tr>
+<td><code>ids</code></td>
+<td>no</td>
+<td>The segment that carries the block's extra ids, with <code>segment</code>, <code>qualifier</code> and <code>value</code> positions.</td>
+</tr>
+<tr>
+<td><code>roles</code></td>
+<td>no</td>
+<td>The entity codes the block names, by code: <code>{"name": "...", "patient": true}</code>.</td>
+</tr>
+<tr>
+<td><code>id_kinds</code></td>
+<td>no</td>
+<td>The id qualifiers the block names, by qualifier, with the same <code>name</code> and <code>patient</code> keys.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"party"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"forms"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"NM1"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"entity_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"9"</span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"N1"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"entity_code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"4"</span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"ids"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"segment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"REF"</span><span class="p">,</span><span class="w"> </span><span class="nt">"qualifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"roles"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"QC"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"patient"</span><span class="p">,</span><span class="w"> </span><span class="nt">"patient"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}},</span>
+<span class="w">    </span><span class="nt">"id_kinds"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"SY"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ssn"</span><span class="p">,</span><span class="w"> </span><span class="nt">"patient"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A block is read and kept; no table uses it yet.</p>
 <h3 id="version"><code>version</code><a class="headerlink" href="#version" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

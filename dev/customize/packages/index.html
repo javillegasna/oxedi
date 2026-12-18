@@ -2437,6 +2437,10 @@ on the layer:</p>
 <td><code>&lt;author&gt;/transaction-set/&lt;release&gt;/&lt;transaction set&gt;</code></td>
 </tr>
 <tr>
+<td><code>blocks</code></td>
+<td><code>&lt;author&gt;/blocks/&lt;release&gt;</code></td>
+</tr>
+<tr>
 <td><code>guide</code>, <code>views</code>, <code>patch</code></td>
 <td><code>&lt;author&gt;/&lt;layer&gt;/&lt;release&gt;/&lt;transaction set&gt;/&lt;guide&gt;</code></td>
 </tr>
@@ -2536,11 +2540,15 @@ before it:</p>
 <tbody>
 <tr>
 <td><code>envelope</code></td>
-<td>The complete base of a stack: the interchange, group and transaction loops and the envelope segments, with each loop's control and the caller's fields its trigger carries (see <a href="#the-envelope-package">The envelope package</a>); it may write every key the three layers after it own.</td>
+<td>The complete base of a stack: the interchange, group and transaction loops and the envelope segments, with each loop's control and the caller's fields its trigger carries (see <a href="#the-envelope-package">The envelope package</a>); it may write every key the dictionary, transaction-set and guide layers own.</td>
 </tr>
 <tr>
 <td><code>dictionary</code></td>
 <td>Each segment of a release once: its elements and components, their names, types, scale and lengths.</td>
+</tr>
+<tr>
+<td><code>blocks</code></td>
+<td>What groups of elements mean, once per release: the parties today.</td>
 </tr>
 <tr>
 <td><code>transaction-set</code></td>
@@ -2574,6 +2582,10 @@ them owns.</p>
 <tr>
 <td><code>name</code></td>
 <td>no layer: a stack takes its name from its top package's id; only a patch may write it</td>
+</tr>
+<tr>
+<td><code>blocks</code></td>
+<td>blocks</td>
 </tr>
 <tr>
 <td><code>version</code></td>
@@ -2628,6 +2640,7 @@ them owns.</p>
 <ul>
 <li>The envelope, the base of every stack, may also write every key the dictionary, the transaction set
   and the guide write, <code>segments.&lt;id&gt;.syntax</code> and <code>segments.&lt;id&gt;.hierarchy</code> included. It does not write the views' keys.</li>
+<li>The envelope does not write <code>blocks</code>: the key is the blocks layer's own, and the envelope owns no key of it.</li>
 <li>A patch writes every key, <code>name</code> included.</li>
 <li>The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
@@ -2802,26 +2815,27 @@ line shows it:</p>
 </code></pre></div>
 <h2 id="the-format-number">The format number<a class="headerlink" href="#the-format-number" title="Permanent link">&para;</a></h2>
 <ul>
-<li>This version of oxedi reads format 6, its newest. A reader reads its own number and every lower
+<li>This version of oxedi reads format 7, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's <code>version</code> leave out <code>values</code>; packages that write <code>values</code> read in
   both. Format 3 lets an envelope loop's <code>control</code> state <code>fields</code>.
   Format 4 lets a segment state <code>syntax</code>, its <a href="../spec/#segmentsidsyntax">syntax rules</a>. Format 5
   lets a trigger's <code>where</code> list several codes at one element, a loop's <code>parent</code> list several loops,
   and a guide give such a loop its <code>usage</code> and <code>max</code> per parent with <code>under</code>. Format 6 lets a
-  segment declare its <a href="../spec/#segmentsidhierarchy"><code>hierarchy</code></a>.</li>
+  segment declare its <a href="../spec/#segmentsidhierarchy"><code>hierarchy</code></a>. Format 7 lets a spec declare
+  <a href="../spec/#blocksname"><code>blocks</code></a>, in the layer of that name.</li>
 <li>A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
   declares 6 (its <code>HL</code> segment declares <code>hierarchy</code>), the 4010 dictionary 4, the 837P transaction
   set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
   views, the 4010 envelope and the 835's 4010 guide 1.</li>
 <li>A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: <code>package format 7 is newer than 6, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 6</code>.</li>
+  shows up as unknown. The error names both numbers: <code>package format 8 is newer than 7, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 7</code>.</li>
 <li>When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes <code>syntax</code> under format 1 still loads here.</li>
 <li>A kit manifest has its own format number, under the same rule.</li>
-<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 6 as this
+<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 7 as this
   one does, and a new key comes only as an optional key under a higher number.</li>
 </ul>
 <h2 id="check-a-stack-and-run-its-kit">Check a stack and run its kit<a class="headerlink" href="#check-a-stack-and-run-its-kit" title="Permanent link">&para;</a></h2>

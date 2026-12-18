@@ -68,6 +68,9 @@ Every parse gives the same five tables, and the `edges` table after them:
 | `edges` | loop instance that sits in another | see [Follow the edges](#follow-the-edges) |
 
 - `result.tables.keys()` lists the tables. `table.columns` lists a table's columns.
+- Under a mask that lists columns to show, `result.shown`, `result.tables.shown` and
+  `table.shown` name the columns shown on purpose (see
+  [Choose what a mask shows and hides](without-patient-data.md#choose-what-a-mask-shows-and-hides)).
 - Amounts are exact decimals and dates are dates.
 - Text is kept as the raw bytes of the file (Arrow `binary`), so nothing is lost to an encoding
   guess.

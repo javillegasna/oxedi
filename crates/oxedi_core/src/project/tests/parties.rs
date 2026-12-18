@@ -38,7 +38,8 @@ fn nested() -> Spec {
     let loops = r#"{"name":"t","loops":{
         "a":{"trigger":{"segment":"HDR"}},
         "b":{"parent":"a","trigger":{"segment":"NM1","where":{"1":"PR"}},"occurrences":{
-            "payer_name":{"segment":"NM1","pos":1,"block":"party"},"payer_ref":{"segment":"REF","pos":2}}},
+            "payer_name":{"segment":"NM1","pos":1,"block":"party"},"payer_ref":{"segment":"REF","pos":2},
+            "payer_contact":{"segment":"PER","pos":3}}},
         "d":{"parent":"b","trigger":{"segment":"LX"},"occurrences":{
             "line":{"segment":"LX","pos":1},"line_ref":{"segment":"REF","pos":2}}},
         "c":{"parent":"a","trigger":{"segment":"CLM"},"occurrences":{
@@ -297,6 +298,7 @@ fn party_ids_alone_fills_no_parties() {
         let plans = alone.parties.as_ref().unwrap();
         let filled = (plans.parties.is_some(), plans.ids.is_some());
         assert_eq!(filled, (name == "parties", name == "party_ids"));
+        assert_eq!(plans.ids_segment.is_some(), name == "party_ids");
         let tables = stream(&mut LoopEngine::new(&spec), &mut alone, input);
         let names: Vec<&str> = tables.iter().map(|table| table.name()).collect();
         assert_eq!(names, [name]);
@@ -351,6 +353,12 @@ fn an_ids_segment_in_a_loop_no_party_opens_is_not_an_id() {
 #[test]
 fn an_ids_segment_of_a_child_loop_is_not_the_partys() {
     assert_eq!(ids_of(&nested(), "HDR~NM1*PR~LX~REF*EI*1~"), [""; 0]);
+}
+
+#[test]
+fn an_ids_segment_after_a_child_loop_closes_is_the_partys() {
+    let rows = ids_of(&nested(), "HDR~NM1*PR~LX~REF*EI*1~PER~REF*EI*2~");
+    assert_eq!(rows, ["b | 1 | payer_name | EI | tax_id | 2"]);
 }
 
 #[test]

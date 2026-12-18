@@ -4,7 +4,8 @@
 //! a loop instance a party opened captures (the open instances keep it).
 //! What a row needs from the spec is planned once per projector, by loop
 //! and occurrence, so a captured segment costs one `Option` test when neither
-//! table is filled and one indexed lookup when one is.
+//! table is filled and one indexed lookup when one is, plus one compare with
+//! the ids segment when `party_ids` is.
 
 use std::collections::BTreeMap;
 
@@ -49,8 +50,8 @@ pub(super) struct PartyPlans<'s> {
     roles: Option<&'s BTreeMap<String, CodeName>>,
     /// The names the party block gives the id qualifiers, by qualifier.
     id_kinds: Option<&'s BTreeMap<String, CodeName>>,
-    /// The party block's ids segment, when it has one.
-    ids_segment: Option<&'s BlockIds>,
+    /// The party block's ids segment, when it has one and `party_ids` is filled.
+    pub(super) ids_segment: Option<&'s BlockIds>,
 }
 
 /// The party whose segment opened a loop instance: the ids segments the
@@ -103,7 +104,7 @@ impl<'s> PartyPlans<'s> {
             by_loop,
             roles: block.map(|block| &block.roles),
             id_kinds: block.map(|block| &block.id_kinds),
-            ids_segment: block.and_then(|block| block.ids.as_ref()),
+            ids_segment: ids.and(block.and_then(|block| block.ids.as_ref())),
         })
     }
 
@@ -112,6 +113,7 @@ impl<'s> PartyPlans<'s> {
     pub(super) fn kept(mut self, kept: impl Fn(usize) -> bool) -> Option<PartyPlans<'s>> {
         self.parties = self.parties.filter(|&table| kept(table));
         self.ids = self.ids.filter(|&table| kept(table));
+        self.ids_segment = self.ids.and(self.ids_segment);
         self.parties.or(self.ids)?;
         Some(self)
     }
@@ -210,7 +212,6 @@ impl<'s> Projector<'s> {
     fn party_row(&mut self, plan: PartyPlan<'s>, instance: &Instance, segment: &Segment<'_>) {
         let Some(plans) = &self.parties else { return };
         let (spec, parties, ids) = (self.spec, plans.parties, plans.ids);
-        let reads_ids = ids.is_some() && plans.ids_segment.is_some();
         let own = Some((instance.loop_id, instance.ordinal_in_stream));
         let of = if plan.opens { self.open.parent() } else { own };
         let [code, name, first_name, qualifier, id] = plan.places.map(|at| {
@@ -219,7 +220,7 @@ impl<'s> Projector<'s> {
         });
         let role = named(plans.roles, code);
         let kind = named(plans.id_kinds, qualifier);
-        if plan.opens && reads_ids {
+        if plan.opens && plans.ids_segment.is_some() {
             let opener = Opener {
                 function: plan.function,
                 role,

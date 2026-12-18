@@ -1705,6 +1705,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#oxedi.Spec.classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#oxedi.Spec.loops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3265,6 +3276,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#oxedi.Spec.classification" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        classification
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#oxedi.Spec.loops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4514,6 +4536,36 @@ the <code>row</code> of a row in another table, the 1-based ordinal of that row'
 loop instance, and its field metadata names that table under the key
 <code>oxedi.parent</code>.
 Needs pyarrow.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="oxedi.Spec.classification" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">classification</span>
+
+
+<a href="#oxedi.Spec.classification" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">classification</span><span class="p">(</span>
+    <span class="n">which</span><span class="p">:</span> <span class="n">TableSet</span> <span class="o">=</span> <span class="n">TableSet</span><span class="o">.</span><span class="n">DECLARED</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Table</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>What a mask does with each column of the tables of <code>which</code>: one row
+per column of their schema, in table and schema order, with its
+<code>table</code>, <code>column</code>, <code>type</code> (<code>text</code>, <code>integer</code>, <code>decimal</code>, <code>date</code> or
+<code>time</code>), <code>state</code> (<code>clear</code>, <code>masked</code> or <code>by_row</code>), <code>kind</code> (<code>name</code>,
+<code>id</code>, <code>date</code> or <code>empty</code> when masked, else null; under <code>DateMode.KEEP</code> a
+masked date stays as read) and <code>by</code> (<code>package</code>,
+<code>block</code>, <code>structure</code>, <code>nobody</code> or <code>row_codes</code>). <code>which</code> defaults to
+<code>TableSet.DECLARED</code>; raises <code>SpecError</code> when the spec cannot derive its
+automatic tables.</p>
 
 
     </div>

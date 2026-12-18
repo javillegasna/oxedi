@@ -3215,7 +3215,8 @@ segment tables. The 837P has 14 loop tables and 37 segment tables. Each is follo
 automatic tables with one name, or two columns of a table with one name are refused with the
 names to change, and a loop named <code>row</code>, <code>loop</code>, <code>segment</code> or <code>edges</code> that would get a table is
 refused when the spec loads. See <a href="../../customize/spec/#tablesname">Customizing the spec</a>.</p>
-<p>Under a mask, every automatic column is hidden until the spec says what it holds: see
+<p>Under a mask, every automatic column is hidden, but for a party's codes and the name of a party
+whose role the spec fixes to one the block names as not the patient: see
 <a href="../../python/without-patient-data/#what-is-masked">Sharing data without patient information</a>.
 Writing does not read them: <a href="../../python/writing/"><code>oxedi.write</code></a> refuses an automatic table.</p>
 <h3 id="the-parties-table">The <code>parties</code> table<a class="headerlink" href="#the-parties-table" title="Permanent link">&para;</a></h3>

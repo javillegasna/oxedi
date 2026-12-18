@@ -1017,10 +1017,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#flag-patient-data" class="md-nav__link">
+  <a href="#classify-columns" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Flag patient data
+        Classify columns
       
     </span>
   </a>
@@ -2317,10 +2317,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#flag-patient-data" class="md-nav__link">
+  <a href="#classify-columns" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Flag patient data
+        Classify columns
       
     </span>
   </a>
@@ -2618,7 +2618,7 @@ conditions. The writer writes such a column only when the <code>where</code> lea
 and the loop has one occurrence of the segment; otherwise it refuses the spec, naming the
 occurrences it could be (none when no occurrence takes the code).</p>
 </details>
-<h2 id="flag-patient-data">Flag patient data<a class="headerlink" href="#flag-patient-data" title="Permanent link">&para;</a></h2>
+<h2 id="classify-columns">Classify columns<a class="headerlink" href="#classify-columns" title="Permanent link">&para;</a></h2>
 <p>Which columns <a href="../../python/without-patient-data/">hide patient data</a> when you pass a mask is
 part of the spec. A column carries a <code>phi</code> key with one of four words:</p>
 <ul>
@@ -2628,8 +2628,22 @@ part of the spec. A column carries a <code>phi</code> key with one of four words
   one the spec does not type).</li>
 <li><code>"date"</code> shifts or reduces a date. It needs a date (<code>DT</code>) column.</li>
 </ul>
-<p>Today a column with no <code>phi</code> also prints as read under a mask; this will change, so write
-<code>"clear"</code> on a column you know holds no patient data.</p>
+<p>A column with no <code>phi</code> that reads a party's <code>NM1</code> or <code>N1</code> (an occurrence the spec marks
+<code>"block": "party"</code>) takes what the party block says: its entity code and id qualifier print as
+read, its name and first name as read when the spec fixes the party's role to one the block names
+as not the patient's, and as a <code>name</code> token otherwise; its id is always an <code>id</code> token, as the file,
+not the spec, says which kind of id it is. The role is fixed by the occurrence's qualifier, by the
+column's <code>where</code>, or by the trigger of the loop that opens on the occurrence, when the column reads
+its first segment and the loop has no child loop or holds no other segment of the trigger's id.
+A word you write wins, but <code>"clear"</code> on the name or the id of a party that may be a patient is
+refused at load, with why its role is not fixed and what to write instead. <code>"clear"</code> on the id of
+a provider or a payer is kept.</p>
+<p>Any other column with no <code>phi</code> is hidden under a mask, by its type: text becomes an <code>id</code> token,
+a date follows the mask's date mode, and a number or a time comes out null. Only a segment index
+and an envelope control number or count print as read, as they hold the file's structure. Write
+<code>"clear"</code> on a column you know holds no patient data. <code>spec.classification()</code> lists what a mask
+does with each column and who decided it (see
+<a href="../../python/without-patient-data/#ask-a-spec-what-a-mask-hides">Sharing data without patient information</a>).</p>
 <p>A table can also carry <code>phi_seed</code>, the name of one <code>id</code> column. With <code>dates=oxedi.DateMode.SHIFT</code>
 its value decides how many days the row and the rows under it move; the built-in <code>claims</code> table
 uses <code>patient_id</code>.</p>
@@ -3284,13 +3298,13 @@ refused when the tables are first asked for, with the names to change. The rows 
 </tr>
 <tr>
 <td><code>phi</code></td>
-<td><code>"clear"</code>: the column holds no patient data, on any column. <code>"name"</code>, <code>"id"</code> or <code>"date"</code>: the column holds patient data, hidden by a mask. <code>name</code> and <code>id</code> need a text column, <code>date</code> a date column; refused on an envelope control or count element.</td>
+<td><code>"clear"</code>: the column holds no patient data, on any column. <code>"name"</code>, <code>"id"</code> or <code>"date"</code>: the column holds patient data, hidden by a mask. <code>name</code> and <code>id</code> need a text column, <code>date</code> a date column; refused on an envelope control or count element. Absent: the party block's state on a party's column, else hidden by its type, except a segment index or an envelope control element, which stays as read.</td>
 </tr>
 </tbody>
 </table>
 <p>In a table with <code>segment</code>, the column reads that segment only, so <code>segment</code>, <code>where</code>,
 <code>occurrence</code>, <code>loop</code> and <code>pick</code> are rejected. See <a href="#choose-where-a-column-reads">Choose where a column
-reads</a> and <a href="#flag-patient-data">Flag patient data</a>.</p>
+reads</a> and <a href="#classify-columns">Classify columns</a>.</p>
 <h3 id="balancingname"><code>balancing.&lt;name&gt;</code><a class="headerlink" href="#balancingname" title="Permanent link">&para;</a></h3>
 <p>A rule holds when, in every instance of the <code>per</code> loop, both sides add up to the same amount
 to the last decimal place. A failure is reported as a diagnostic by <code>check/balance.rs</code>.</p>

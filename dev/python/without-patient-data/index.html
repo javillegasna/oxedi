@@ -856,6 +856,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ask-a-spec-what-a-mask-hides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ask a spec what a mask hides
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#automatic-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2208,6 +2219,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#ask-a-spec-what-a-mask-hides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ask a spec what a mask hides
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#automatic-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2355,7 +2377,7 @@ synthetic test files from them.</p>
 <h2 id="what-is-masked">What is masked<a class="headerlink" href="#what-is-masked" title="Permanent link">&para;</a></h2>
 <p>The spec classifies every column of the 835 tables: 22 are hidden under a mask, and the other 48
 are declared clear, so a mask leaves them as read. The list below is the built-in spec's. A patched
-spec can flag others (see <a href="../../customize/spec/#flag-patient-data">Customizing the spec</a>). The
+spec can flag others (see <a href="../../customize/spec/#classify-columns">Customizing the spec</a>). The
 <code>edi_835_parser</code> tables are masked by the same kinds (see
 <a href="../../migrating-from-edi-835-parser/#share-data-without-patient-information">Migrating from edi-835-parser</a>).</p>
 <table>
@@ -2439,6 +2461,22 @@ so a token can be reproduced from the key. Two consequences follow:</p>
 <p>The ordinals are not masked: <code>row</code>, the reference columns (<code>payment</code>, <code>claim</code>, <code>service</code>) and the
 <code>edges</code> table read as they do without a mask, so the tables still join. They say how many
 claims and services a file holds and which sits in which, and nothing about the patient.</p>
+<h3 id="ask-a-spec-what-a-mask-hides">Ask a spec what a mask hides<a class="headerlink" href="#ask-a-spec-what-a-mask-hides" title="Permanent link">&para;</a></h3>
+<p><code>spec.classification()</code> gives one row per column of the spec's tables (<code>oxedi.TableSet.ALL</code> adds
+the automatic tables, <code>parties</code> and <code>party_ids</code>): its <code>type</code>, its <code>state</code> (<code>clear</code>, <code>masked</code>, or <code>by_row</code> for
+a party's name and id, which each row's codes decide), the <code>kind</code> a masked column takes (<code>name</code>,
+<code>id</code>, <code>date</code>, or <code>empty</code> for a number or a time, which comes out null; under
+<code>DateMode.KEEP</code> a masked date stays as read) and <code>by</code>, who decided: the
+<code>package</code> that wrote a word, the party <code>block</code>, the <code>structure</code> of the file, <code>nobody</code> for a
+column with no word, which is hidden by its type, or the <code>row_codes</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
+
+<span class="n">rows</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span><span class="o">.</span><span class="n">classification</span><span class="p">())</span><span class="o">.</span><span class="n">to_pylist</span><span class="p">()</span>
+<span class="n">masked</span> <span class="o">=</span> <span class="p">[(</span><span class="n">row</span><span class="p">[</span><span class="s2">"table"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"column"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">])</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">"state"</span><span class="p">]</span> <span class="o">==</span> <span class="sa">b</span><span class="s2">"masked"</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">masked</span><span class="p">),</span> <span class="n">masked</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>22 (b'claims', b'claim_id', b'id')
+</code></pre></div>
 <p>The diagnostics are masked too. A diagnostic's datum is shown as written only at a place the
 spec declares clear in every occurrence of that segment: in each one a column written <code>clear</code>
 reads it, with no condition or only that occurrence's one code, and no column reads it with a
@@ -2454,8 +2492,14 @@ about where patient data sits. With a mask, every datum its diagnostics quote is
 codes, amounts and the envelope's control numbers and counts included; a rule's text still states what it compares.</p>
 <h3 id="automatic-tables">Automatic tables<a class="headerlink" href="#automatic-tables" title="Permanent link">&para;</a></h3>
 <p>The <a href="../reading/#read-every-element-automatic-tables">automatic tables</a> hold every element
-of the file, and the spec does not say which of them is patient data. So a mask treats every
-automatic column as sensitive:</p>
+of the file, and the spec says which of them is patient data only where a party sits. A column that
+reads a party's entity code or id qualifier, or the name and first name of a party whose role the
+spec fixes, by the way its row is matched, to one the block names as not the patient (a provider,
+a payer, the submitter), is read as written; the name
+of any other party is masked as a name, and every party's id is masked, since the file, not the
+spec, writes which kind of id it is. The 837P's diagnostics stay fully hidden: what the block says
+of a column opens no place a diagnostic may quote. A mask treats every other automatic column as
+sensitive:</p>
 <table>
 <thead>
 <tr>
@@ -2535,7 +2579,7 @@ code and id qualifier are. Its other columns stay as read. <code>party_ids</code
 </tbody>
 </table>
 <p>A name in <code>parties</code> is masked as a name: its token is the one a column flagged <code>name</code> gives, such
-as <code>claims.patient_last_name</code>, and differs from the automatic tables', which mask every text as an id.</p>
+as <code>claims.patient_last_name</code>, and the one the automatic table of its loop gives.</p>
 <h3 id="the-structure-of-the-file">The structure of the file<a class="headerlink" href="#the-structure-of-the-file" title="Permanent link">&para;</a></h3>
 <p>The <code>segments</code> and <code>elements</code> tables of <a href="../reading/#read-one-table-alone"><code>oxedi.read_table</code></a> hold
 no masked value: with a mask, <code>segments</code> has no <code>raw</code> column and <code>elements</code> has no <code>start</code>, <code>end</code>
@@ -2669,7 +2713,9 @@ parameter instead, so it never enters the SQL text:</p>
   never changes them. Do not share <code>result.document.write()</code>.</li>
 <li><strong>The columns declared clear.</strong> The payer's name, address and ids, the payee's name, state and zip,
   the rendering provider's name, the <code>receiver_id</code>, and the codes, amounts and qualifiers are read as they are in the
-  declared tables. In an automatic table they are masked like every other value.</li>
+  declared tables. In an automatic table only a party's codes and the name of a party whose role
+  the spec fixes to one the block names as not the patient are read as they are; every other value
+  is masked.</li>
 </ul>
 <p>With the default <code>dates=oxedi.DateMode.YEAR</code>, this follows the HIPAA Safe Harbor identifiers that
 appear in the tables: names, member and claim numbers, and dates reduced to the year.

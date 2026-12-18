@@ -918,6 +918,17 @@ class Spec:
         `oxedi.parent`.
         Needs pyarrow.
         """
+    def classification(self, which: TableSet = TableSet.DECLARED) -> Table:
+        r"""
+        What a mask does with each column of the tables of `which`: one row
+        per column of their schema, in table and schema order, with its
+        `table`, `column`, `type` (`text`, `integer`, `decimal`, `date` or
+        `time`), `state` (`clear`, `masked` or `by_row`), `kind` (`name`,
+        `id`, `date` or `empty` when masked, else null) and `by` (`package`,
+        `block`, `structure`, `nobody` or `row_codes`). `which` defaults to
+        `TableSet.DECLARED`; raises `SpecError` when the spec cannot derive its
+        automatic tables.
+        """
     def loops(self) -> builtins.list[builtins.str]:
         r"""
         The loop names, in spec order, each once: the copies of a loop under

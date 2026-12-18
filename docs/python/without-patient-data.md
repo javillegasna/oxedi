@@ -50,12 +50,12 @@ The ordinals are not masked: `row`, the reference columns (`payment`, `claim`, `
 `edges` table read as they do without a mask, so the tables still join. They say how many
 claims and services a file holds and which sits in which, and nothing about the patient.
 
-The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from `DTM02`,
-`REF02`, `NM1` elements 3, 4 and 9, `CLP01`, `CLP07` or the reference of a `PLB` adjustment
-(the second component of each adjustment identifier, read into
-`provider_adjustments.reference_id`). This covers every segment of those types,
-so it also hides the value of a diagnostic about the payer, the payee or a provider, such as one
-about a `DTM*405` date or a payer `REF02`. Amounts a diagnostic quotes stay as they are.
+The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from `BPR16`, `TRN02`, `PER02`, `PER04`,
+`N104`, `N301`, `N401`, `DTM02`, `REF02`, `NM1` elements 3, 4 and 9, `CLP01`, `CLP07`, `PLB01`,
+`PLB02` or the reference of a `PLB` adjustment (the second component of each adjustment
+identifier, read into `provider_adjustments.reference_id`). This covers every segment of those
+types, so it also hides the value of a diagnostic about the payer, such as one about a `DTM*405`
+date, a payer `REF02`, `N3`, `N4` or any `PER`. Amounts a diagnostic quotes stay as they are.
 A `LengthOutOfRange` diagnostic still states the length of the original value. A diagnostic can still quote a value at a place no column reads, such as the envelope's date. With
 `dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
@@ -261,7 +261,7 @@ The tables about the file itself are masked as in Python: see
 - **The raw file.** `result.document` and every `Segment` keep the original bytes, because oxedi
   never changes them. Do not share `result.document.write()`.
 - **The columns declared clear.** The payer's name, address and ids, the payee's name, state and zip,
-  the rendering provider's name, and the codes, amounts and qualifiers are read as they are in the
+  the rendering provider's name, the `receiver_id`, and the codes, amounts and qualifiers are read as they are in the
   declared tables. In an automatic table they are masked like every other value.
 
 With the default `dates=oxedi.DateMode.YEAR`, this follows the HIPAA Safe Harbor identifiers that

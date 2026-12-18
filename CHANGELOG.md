@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- The set of every table of the 835 and the 837P lists a table `parties` (loop, row, function, of_loop, of_row, entity_code, role). It has no rows yet.
 - An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.
 - Packages take the layer `blocks` and the spec key `blocks` (package format 7). Nothing a file reads into changes yet.
 - The crate ships the package `oxedi/blocks/005010` with the block `party`: where NM1 and N1 hold a party's name and id, the names of the entity codes and of the id qualifiers, and which of them name the patient. No table reads it yet.

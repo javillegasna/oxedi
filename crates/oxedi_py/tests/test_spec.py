@@ -560,7 +560,7 @@ def test_spec_tables_lists_a_table_set():
     assert spec.tables() == ["adjustments", "claims", "payments", "provider_adjustments", "services", "edges"]
     every = spec.tables(which=oxedi.TableSet.ALL)
     assert every[:6] == spec.tables()
-    assert len(every) == 31
+    assert len(every) == 32
     pa = pytest.importorskip("pyarrow")
     schema = spec.schema(which=oxedi.TableSet.ALL)
     assert list(schema) == every

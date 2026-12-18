@@ -103,7 +103,7 @@ def _column(result, table, column):
 def test_every_table_of_an_837p_reads_with_table_set_all():
     data = path_837p("two_subscribers.837").read_bytes()
     result = oxedi.parse(data, tables=oxedi.TableSet.ALL)
-    assert len(result.tables) == 52
+    assert len(result.tables) == 53
     assert list(result.tables)[0] == "edges"
     assert _column(result, "2300", "claim_information_clm01") == [
         b"CLAIM0903A",

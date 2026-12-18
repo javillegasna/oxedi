@@ -260,7 +260,7 @@ A table has `row` and `segment` first, then a reference column for every table a
 first, then its columns in the order of the segments in the loop. `row` counts a loop table's instances in the
 file from 1, and a segment table's rows from 1; `edges` lists no row of a segment table.
 `segment` is the index of the segment the row starts at. Automatic tables come after `edges`, in name
-order.
+order, then `parties`, which has no rows yet.
 
 Ask the spec for the list, without a file:
 
@@ -273,7 +273,7 @@ print(len(automatic), automatic[:6])
 ```
 
 ```text
-25 ['1000A_additional_payer_identification', '1000A_payer_technical_contact_information', '1000B_payee_additional_identification', '2000', '2100', '2100_claim_adjustment']
+26 ['1000A_additional_payer_identification', '1000A_payer_technical_contact_information', '1000B_payee_additional_identification', '2000', '2100', '2100_claim_adjustment']
 ```
 
 The 835 has 6 loop tables (`interchange`, `group`, `transaction`, `2000`, `2100` and `2110`) and 19

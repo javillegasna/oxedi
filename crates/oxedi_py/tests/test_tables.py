@@ -6,7 +6,7 @@ from conftest import parse_named, path_of, read
 
 NAMES = ["adjustments", "claims", "payments", "provider_adjustments", "services", "edges"]
 
-# The automatic tables of the 835 5010 spec, in name order, after the declared ones.
+# The automatic tables of the 835 5010 spec, in name order, after the declared ones, then `parties`.
 AUTOMATIC = [
     "1000A_additional_payer_identification",
     "1000A_payer_technical_contact_information",
@@ -33,6 +33,7 @@ AUTOMATIC = [
     "interchange",
     "transaction",
     "transaction_provider_adjustment",
+    "parties",
 ]
 
 
@@ -74,7 +75,7 @@ def test_a_reading_holds_the_declared_tables_unless_asked():
     )
     every = oxedi.parse(data, tables=oxedi.TableSet.ALL)
     assert list(every.tables) == NAMES + AUTOMATIC
-    assert len(every.tables) == 31
+    assert len(every.tables) == 32
     assert len(every.tables["2100"]) > 0
 
 

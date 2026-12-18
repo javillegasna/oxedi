@@ -82,9 +82,10 @@
 //! and syntax rule tests built from the spec; `check` the element check, the
 //! syntax rule test and the parsed values it hands to the columns; `fill` the
 //! row filling, the diagnostic helpers and the text read of an element;
-//! `carry` the values read from loops above a table's anchor; `mask` the
-//! masking of rows and datums; `quote` the rewrite of another validator's
-//! message so it no longer quotes flagged values; `row` the row and slot
+//! `carry` the values read from loops above a table's anchor; `mask` what
+//! the mask does with each column and the masking of rows and datums; `quote`
+//! the rewrite of another validator's message so it no longer quotes flagged
+//! values; `row` the row and slot
 //! state and the opening and closing of a row; `edges` the stack of open
 //! instances and the rows of the `edges` table; `parties` the plans of the
 //! occurrences marked as parties and the rows of the `parties` and
@@ -102,6 +103,9 @@ mod quote;
 mod row;
 #[cfg(test)]
 mod tests;
+
+pub use mask::MaskedAs;
+pub(crate) use mask::masked_as;
 
 use std::sync::Arc;
 
@@ -229,7 +233,7 @@ impl<'s> Projector<'s> {
                 carried,
                 kept: true,
                 collect: true,
-                masked: false,
+                masked: Vec::new(),
                 seed: None,
                 table,
             });

@@ -26,14 +26,80 @@ use crate::document::Document;
 use crate::element::Element;
 use crate::mask::Mask;
 use crate::segment::Segment;
-use crate::spec::{DatumPlaces, Place, PlaceRead, Spec, TableDef};
+use crate::spec::{DatumPlaces, Place, PlaceRead, Spec, TableDef, column_type};
 use crate::value::parse_dt;
-use crate::value::{ElementType, civil_from_days, year_start};
+use crate::value::{ColumnType, ElementType, civil_from_days, year_start};
 use crate::vocabulary::{DateMode, Phi};
 
 use super::Projector;
 use super::quote::unquoted;
 use super::row::{Row, Slot};
+
+/// What a masked column holds under a mask.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaskedAs {
+    /// The keyed token of a name.
+    Name,
+    /// The keyed token of an id.
+    Id,
+    /// The date the mask's date mode gives.
+    Date,
+    /// Null.
+    Empty,
+}
+
+impl MaskedAs {
+    /// `name`, `id`, `date` or `empty`.
+    pub fn word(self) -> &'static str {
+        match self {
+            MaskedAs::Name => "name",
+            MaskedAs::Id => "id",
+            MaskedAs::Date => "date",
+            MaskedAs::Empty => "empty",
+        }
+    }
+}
+
+/// What a mask does with a column of type `kind` flagged `phi`; `None` keeps
+/// it as read, as it does text flagged `date`.
+pub(crate) fn masked_as(phi: Option<Phi>, kind: ColumnType) -> Option<MaskedAs> {
+    match (phi?, kind) {
+        (Phi::Name, ColumnType::Binary) => Some(MaskedAs::Name),
+        (Phi::Id, ColumnType::Binary) => Some(MaskedAs::Id),
+        (Phi::Date, ColumnType::Date32) => Some(MaskedAs::Date),
+        (Phi::Date, ColumnType::Binary) => None,
+        (Phi::Name | Phi::Id | Phi::Date, _) => Some(MaskedAs::Empty),
+    }
+}
+
+/// A non-empty cell of a column masked as `kind`, as the mask rewrites it:
+/// text becomes its token in `bytes`, a date takes `date`, and any other
+/// value is null. Empty text, a cell with no value and a value the kind does
+/// not mask stay.
+#[inline]
+fn masked_slot(
+    mask: &Mask,
+    kind: MaskedAs,
+    slot: Slot,
+    bytes: &mut Vec<u8>,
+    date: impl Fn(i32) -> Slot,
+) -> Slot {
+    let token = |kind: Phi, bytes: &mut Vec<u8>, start: usize, end: usize| {
+        let token = mask.text(kind, bytes.get(start..end).unwrap_or_default());
+        let from = bytes.len();
+        bytes.extend_from_slice(&token);
+        Slot::Bytes(from, bytes.len())
+    };
+    match (kind, slot) {
+        (MaskedAs::Name, Slot::Bytes(start, end)) if end > start => {
+            token(Phi::Name, bytes, start, end)
+        }
+        (MaskedAs::Id, Slot::Bytes(start, end)) if end > start => token(Phi::Id, bytes, start, end),
+        (MaskedAs::Date, Slot::Date(days)) => date(days),
+        (_, kept @ (Slot::Bytes(..) | Slot::Unset | Slot::Null)) => kept,
+        (_, Slot::Int(_) | Slot::Decimal(_) | Slot::Date(_) | Slot::Time(_)) => Slot::Null,
+    }
+}
 
 /// How the spec reads each place, and the mask that rewrites the datums
 /// found where it is not clear.
@@ -161,7 +227,14 @@ impl<'s> Projector<'s> {
     pub fn with_mask(mut self, mask: &'s Mask) -> Self {
         let (spec, defs) = (self.spec, self.defs);
         for (index, (state, def)) in self.tables.iter_mut().zip(defs).enumerate() {
-            state.masked = (0..def.columns.len()).any(|column| def.phi(column).is_some());
+            let masked = (def.columns.iter().enumerate()).map(|(column, (_, source))| {
+                masked_as(def.phi(column), column_type(spec, def, source))
+            });
+            let masked: Vec<_> = masked.collect();
+            state.masked = match masked.iter().any(Option::is_some) {
+                true => masked,
+                false => Vec::new(),
+            };
             if mask.dates() == DateMode::Shift && def.phi_seed().is_some() {
                 state.collect = true;
             }
@@ -209,32 +282,16 @@ impl<'s> Projector<'s> {
         let Some(mask) = self.mask else {
             return;
         };
-        let def = &self.defs[index];
         let shift = match mask.dates() {
             DateMode::Shift => self.seed(index, row).map(|seed| mask.shift_days(seed)),
             DateMode::Year | DateMode::Keep => None,
         };
         let Row { cells, bytes, .. } = row;
-        for (column, slot) in cells.iter_mut().enumerate() {
-            let Some(kind) = def.phi(column) else {
-                continue;
-            };
-            *slot = match (kind, *slot) {
-                (Phi::Name | Phi::Id, Slot::Bytes(start, end)) if end > start => {
-                    let token = mask.text(kind, bytes.get(start..end).unwrap_or_default());
-                    let from = bytes.len();
-                    bytes.extend_from_slice(&token);
-                    Slot::Bytes(from, bytes.len())
-                }
-                (Phi::Date, Slot::Date(days)) => {
-                    masked_date(mask.dates(), days, shift).map_or(Slot::Null, Slot::Date)
-                }
-                // Text that is empty or not masked by its kind stays, and so
-                // does a cell with no value; a flagged cell of any other
-                // type holds no value its kind can mask, so it is emptied.
-                (_, kept @ (Slot::Bytes(..) | Slot::Unset | Slot::Null)) => kept,
-                (_, Slot::Int(_) | Slot::Decimal(_) | Slot::Date(_) | Slot::Time(_)) => Slot::Null,
-            };
+        let date = |days| masked_date(mask.dates(), days, shift).map_or(Slot::Null, Slot::Date);
+        for (slot, kind) in cells.iter_mut().zip(&self.tables[index].masked) {
+            if let Some(kind) = *kind {
+                *slot = masked_slot(mask, kind, *slot, bytes, date);
+            }
         }
     }
 

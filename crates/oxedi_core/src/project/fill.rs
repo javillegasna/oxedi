@@ -126,7 +126,7 @@ impl<'s> Projector<'s> {
             row.cells.push(slot);
         }
         row.segment = segment.index;
-        if self.tables[index].masked {
+        if !self.tables[index].masked.is_empty() {
             self.mask_row(index, &mut row);
         }
         let state = &mut self.tables[index];

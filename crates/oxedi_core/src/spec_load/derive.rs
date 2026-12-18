@@ -77,7 +77,8 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
 fn check_parties(spec: &Spec, tables: &[TableDef]) -> Result<(), AutomaticTablesError> {
     let name = PARTIES_TABLE.to_string();
     if spec.table(PARTIES_TABLE).is_some() {
-        return Err(AutomaticTablesError::NameOfAutomaticTable { name });
+        let block = PARTY_BLOCK.to_string();
+        return Err(AutomaticTablesError::NameOfBlockTable { name, block });
     }
     let by_name = |table: &TableDef| table.name.as_str().cmp(PARTIES_TABLE);
     match tables.binary_search_by(by_name) {

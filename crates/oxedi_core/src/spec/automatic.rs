@@ -45,6 +45,14 @@ pub enum AutomaticTablesError {
         /// The declared table's name.
         name: String,
     },
+    /// A declared table takes the name of the table the occurrences marked
+    /// with a block give.
+    NameOfBlockTable {
+        /// The declared table's name.
+        name: String,
+        /// The block whose marked occurrences give the table.
+        block: String,
+    },
     /// An automatic table derives one column name twice.
     DerivedTwice {
         /// The automatic table.

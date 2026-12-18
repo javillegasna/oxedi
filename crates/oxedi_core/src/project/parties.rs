@@ -1,4 +1,4 @@
-//! The rows of the `parties` table.
+//! The `parties` table as a reading builds it: empty, with its columns.
 
 use crate::column::{ColumnData, Table};
 use crate::spec::PartyColumn;

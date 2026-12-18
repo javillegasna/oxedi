@@ -78,10 +78,11 @@ problem!(SpecError [Json, Patch, UnknownParent, Cycle, NoLoops, EmptySegmentId, 
 
 problem!(BatchLoopError [Unknown, NoEnvelope] _this => Place::Spec(SpecPlace::Whole));
 
-problem!(AutomaticTablesError [NameOfAutomaticTable, DerivedTwice, TableNamedTwice, ReservedName] this => {
+problem!(AutomaticTablesError [NameOfAutomaticTable, NameOfBlockTable, DerivedTwice, TableNamedTwice, ReservedName] this => {
     let table = |name, column| Place::Spec(SpecPlace::Table { name, column });
     match this {
         AutomaticTablesError::NameOfAutomaticTable { name }
+        | AutomaticTablesError::NameOfBlockTable { name, .. }
         | AutomaticTablesError::TableNamedTwice { name, .. } => table(name, None),
         AutomaticTablesError::DerivedTwice { table: name, name: column, .. }
         | AutomaticTablesError::ReservedName { table: name, column } => table(name, Some(column)),

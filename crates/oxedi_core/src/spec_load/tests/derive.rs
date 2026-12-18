@@ -364,7 +364,9 @@ fn a_spec_that_marks_a_party_has_the_parties_table_last_among_every_table() {
 #[test]
 fn a_spec_that_marks_no_party_has_no_parties_table() {
     let spec = parties_spec("", "");
-    assert!(spec.table_in(TableSet::All, "parties").unwrap().is_none());
+    for set in [TableSet::Declared, TableSet::All] {
+        assert!(spec.table_in(set, "parties").unwrap().is_none(), "{set:?}");
+    }
 }
 
 #[test]
@@ -394,7 +396,10 @@ fn the_parties_table_has_its_seven_columns() {
 fn a_declared_table_named_parties_clashes_when_the_spec_marks_a_party() {
     let spec = parties_spec(MARKED, r#","tables":{"parties":{"loops":["b"]}}"#);
     let err = spec.tables_of(TableSet::All).unwrap_err();
-    assert!(err.to_string().contains("\"parties\""), "{err}");
+    assert_eq!(
+        err.to_string(),
+        "table \"parties\": the name \"parties\" is taken by the automatic table the occurrences marked as block \"party\" give; choose another name"
+    );
     assert_eq!(
         spec.table("parties").map(|table| table.loops.len()),
         Some(1)

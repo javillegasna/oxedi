@@ -96,7 +96,7 @@ before it:
 | `envelope` | The complete base of a stack: the interchange, group and transaction loops and the envelope segments, with each loop's control and the caller's fields its trigger carries (see [The envelope package](#the-envelope-package)); it may write every key the dictionary, transaction-set and guide layers own. |
 | `dictionary` | Each segment of a release once: its elements and components, their names, types, scale and lengths. |
 | `blocks` | What groups of elements mean, once per release: the parties today. |
-| `transaction-set` | The loops of one transaction set: their parents, triggers, ends and controls, and each occurrence's segment and position. |
+| `transaction-set` | The loops of one transaction set: their parents, triggers, ends and controls, and each occurrence's segment, position and block. |
 | `guide` | What an implementation guide fixes: usage, maximums, qualifiers, codes and lengths, per occurrence or per segment element; the version; the balancing rules. |
 | `views` | The tables and the default table. |
 | `patch` | A change to any key of the layers below. |
@@ -114,7 +114,7 @@ them owns.
 | `balancing` | guide |
 | `loops.<loop>.parent`, `.trigger`, `.end`, `.control` | transaction-set |
 | `loops.<loop>.usage`, `.max`, `.under` | guide |
-| `loops.<loop>.occurrences.<name>.segment`, `.pos` | transaction-set |
+| `loops.<loop>.occurrences.<name>.segment`, `.pos`, `.block` | transaction-set |
 | `loops.<loop>.occurrences.<name>.usage`, `.max`, `.qualifier`, `.elements` | guide |
 | `segments.<id>.elements.<pos>.name`, `.type`, `.scale` | dictionary |
 | `segments.<id>.elements.<pos>.codes`, `.min`, `.max`, `.usage` | dictionary and guide |

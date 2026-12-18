@@ -421,7 +421,9 @@ Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel:
      name from any of them);
    - the loops (`build_loops.rs`: keys, parent, trigger with its code lists, control, `under`);
    - the segments (`segments.rs`);
-   - the occurrences (`build_occurrences.rs`);
+   - the hierarchy of each segment that declares one (`hierarchy.rs`);
+   - the blocks (`blocks.rs`), against the segments;
+   - the occurrences (`build_occurrences.rs`), each checked against the block it names;
    - the occurrence index (the schema's `spec/occurrence_index.rs`);
    - the version, then trigger ambiguity;
    - the tables (`compile.rs`, with `columns.rs`, `column_occurrence.rs` and `phi.rs`);
@@ -433,7 +435,7 @@ Loading goes `SpecModel::from_json` (step 1, `spec_load/model/`) → `SpecModel:
 
    A step that refuses the model returns a `SpecError` that names where in the spec the fault is.
    The reasons it holds (`ControlError`, `VersionError`, `ElementDefError`, `SyntaxRuleError`,
-   `OccurrenceError`, `TableDefError`, `BalanceError`) are loading types too.
+   `OccurrenceError`, `BlockError`, `TableDefError`, `BalanceError`) are loading types too.
 3. The result is the schema: index-based definitions, so the engine compares indices, never
    strings.
 

@@ -29,11 +29,23 @@ pub enum PartyColumn {
     EntityCode,
     /// The name the block gives that entity code; null when it names none.
     Role,
+    /// The party's name, or its last name for a person, where the block
+    /// places it.
+    Name,
+    /// A person's first name where the block places it; null in a segment
+    /// that holds none.
+    FirstName,
+    /// The qualifier of the party's id, as read.
+    IdQualifier,
+    /// The name the block gives that qualifier; null when it names none.
+    IdKind,
+    /// The party's id where the block places it.
+    Id,
 }
 
 impl PartyColumn {
     /// Every column, in the table's order.
-    pub const ALL: [PartyColumn; 7] = [
+    pub const ALL: [PartyColumn; 12] = [
         PartyColumn::Loop,
         PartyColumn::Row,
         PartyColumn::Function,
@@ -41,6 +53,11 @@ impl PartyColumn {
         PartyColumn::OfRow,
         PartyColumn::EntityCode,
         PartyColumn::Role,
+        PartyColumn::Name,
+        PartyColumn::FirstName,
+        PartyColumn::IdQualifier,
+        PartyColumn::IdKind,
+        PartyColumn::Id,
     ];
 
     /// The column's name.
@@ -53,6 +70,11 @@ impl PartyColumn {
             PartyColumn::OfRow => "of_row",
             PartyColumn::EntityCode => "entity_code",
             PartyColumn::Role => "role",
+            PartyColumn::Name => "name",
+            PartyColumn::FirstName => "first_name",
+            PartyColumn::IdQualifier => "id_qualifier",
+            PartyColumn::IdKind => "id_kind",
+            PartyColumn::Id => "id",
         }
     }
 
@@ -64,7 +86,12 @@ impl PartyColumn {
             | PartyColumn::Function
             | PartyColumn::OfLoop
             | PartyColumn::EntityCode
-            | PartyColumn::Role => ColumnType::Binary,
+            | PartyColumn::Role
+            | PartyColumn::Name
+            | PartyColumn::FirstName
+            | PartyColumn::IdQualifier
+            | PartyColumn::IdKind
+            | PartyColumn::Id => ColumnType::Binary,
         }
     }
 }

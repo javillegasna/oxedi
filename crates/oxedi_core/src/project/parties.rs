@@ -13,10 +13,14 @@ use crate::spec::{
 };
 
 use super::Projector;
-use super::fill::leaf_text;
 
-/// The concept of the party block that holds the entity code.
-const ENTITY_CODE: &str = "entity_code";
+/// The concepts of the party block a row reads, in the order of
+/// [`Places`]: the entity code, the name, the first name, the id qualifier
+/// and the id.
+const CONCEPTS: [&str; 5] = ["entity_code", "name", "first_name", "id_qualifier", "id"];
+
+/// Where an occurrence's segment holds each of [`CONCEPTS`], if it does.
+type Places = [Option<BlockPlace>; 5];
 
 /// The empty `parties` table named `name`.
 pub(super) fn parties_table(name: &str) -> Table {
@@ -33,13 +37,15 @@ pub(super) struct PartyPlans<'s> {
     by_loop: Vec<Vec<Option<PartyPlan<'s>>>>,
     /// The names the party block gives the entity codes, by code.
     roles: Option<&'s BTreeMap<String, CodeName>>,
+    /// The names the party block gives the id qualifiers, by qualifier.
+    id_kinds: Option<&'s BTreeMap<String, CodeName>>,
 }
 
 #[derive(Debug, Clone, Copy)]
 struct PartyPlan<'s> {
     function: &'s str,
-    /// Where the occurrence's segment holds the entity code, if it does.
-    entity_code: Option<BlockPlace>,
+    /// Where the occurrence's segment holds each of [`CONCEPTS`].
+    places: Places,
     /// Whether the occurrence is the one its loop opens on, so the party
     /// belongs to the instance above.
     opens: bool,
@@ -55,8 +61,8 @@ impl<'s> PartyPlans<'s> {
                 let plan = |(index, occurrence): (usize, &'s OccurrenceDef)| {
                     (occurrence.block.as_deref() == Some(PARTY_BLOCK)).then(|| PartyPlan {
                         function: &occurrence.name,
-                        entity_code: (block.and_then(|block| block.form(&occurrence.segment)))
-                            .and_then(|form| form.place(ENTITY_CODE)),
+                        places: (block.and_then(|block| block.form(&occurrence.segment)))
+                            .map_or([None; 5], |form| CONCEPTS.map(|name| form.place(name))),
                         opens: opens_on == Some(index),
                     })
                 };
@@ -67,6 +73,7 @@ impl<'s> PartyPlans<'s> {
             table,
             by_loop,
             roles: block.map(|block| &block.roles),
+            id_kinds: block.map(|block| &block.id_kinds),
         }
     }
 
@@ -82,6 +89,11 @@ fn ordinal(ordinal: usize) -> Cell<'static> {
     i64::try_from(ordinal).map_or(Cell::Null, Cell::Int64)
 }
 
+/// The name `names` gives `code`, if it gives one.
+fn named<'s>(names: Option<&'s BTreeMap<String, CodeName>>, code: &[u8]) -> Option<&'s CodeName> {
+    names?.get(std::str::from_utf8(code).ok()?)
+}
+
 /// Text as a cell, null when empty.
 fn text(value: &[u8]) -> Cell<'_> {
     if value.is_empty() {
@@ -95,26 +107,27 @@ impl Projector<'_> {
     /// Appends the row of `segment` to the `parties` table when the table is
     /// filled and the occurrence `found` the segment took in `instance` is
     /// marked as a party; a row the table refuses is reported as dropped.
+    /// The block places no concept on a composite element whole, so each is
+    /// read as one value: the first component when the file writes more.
     pub(super) fn party_captured(
         &mut self,
         instance: &Instance,
         segment: &Segment<'_>,
         found: Option<OccurrenceId>,
-        joined: &mut Vec<u8>,
     ) {
         let Some(plans) = &self.parties else { return };
         let Some(plan) = found.and_then(|found| plans.plan(instance, found)) else {
             return;
         };
-        let (spec, table, roles) = (self.spec, plans.table, plans.roles);
+        let (spec, table) = (self.spec, plans.table);
         let own = Some((instance.loop_id, instance.ordinal_in_stream));
         let of = if plan.opens { self.open.parent() } else { own };
-        let code = plan.entity_code.map_or(&[][..], |at| {
-            leaf_text(segment, at.element, at.component, self.separator, joined)
+        let [code, name, first_name, qualifier, id] = plan.places.map(|at| {
+            at.and_then(|at| segment.leaf(at.element, at.component))
+                .unwrap_or_default()
         });
-        let role = (std::str::from_utf8(code).ok())
-            .and_then(|code| roles?.get(code))
-            .map_or(&[][..], |role| role.name.as_bytes());
+        let role = named(plans.roles, code);
+        let kind = named(plans.id_kinds, qualifier);
         let cells = [
             text(spec.get(instance.loop_id).name.as_bytes()),
             ordinal(instance.ordinal_in_stream),
@@ -122,7 +135,12 @@ impl Projector<'_> {
             of.map_or(Cell::Null, |(id, _)| text(spec.get(id).name.as_bytes())),
             of.map_or(Cell::Null, |(_, row)| ordinal(row)),
             text(code),
-            text(role),
+            text(role.map_or(&[][..], |role| role.name.as_bytes())),
+            text(name),
+            text(first_name),
+            text(qualifier),
+            text(kind.map_or(&[][..], |kind| kind.name.as_bytes())),
+            text(id),
         ];
         if let Err(error) = self.tables[table].table.push_row(&cells) {
             self.report_row_dropped(error, segment.index);

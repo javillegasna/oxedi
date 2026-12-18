@@ -402,7 +402,7 @@ impl<'s> Projector<'s> {
         }
         self.checks = checks;
         self.segment_rows(id, segment, &mut joined);
-        self.party_captured(at, segment, found, &mut joined);
+        self.party_captured(at, segment, found);
         self.joined = joined;
     }
 

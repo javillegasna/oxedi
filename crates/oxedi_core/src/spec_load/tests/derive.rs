@@ -370,7 +370,7 @@ fn a_spec_that_marks_no_party_has_no_parties_table() {
 }
 
 #[test]
-fn the_parties_table_has_its_seven_columns() {
+fn the_parties_table_has_its_twelve_columns() {
     let spec = parties_spec(MARKED, "");
     let table = spec.table_in(TableSet::All, "parties").unwrap().unwrap();
     let schema = table_schema(&spec, table);
@@ -388,6 +388,11 @@ fn the_parties_table_has_its_seven_columns() {
             ("of_row", integer),
             ("entity_code", text),
             ("role", text),
+            ("name", text),
+            ("first_name", text),
+            ("id_qualifier", text),
+            ("id_kind", text),
+            ("id", text),
         ]
     );
 }

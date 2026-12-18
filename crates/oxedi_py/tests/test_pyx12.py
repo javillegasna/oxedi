@@ -827,7 +827,7 @@ def flagged_values(data):
     legacy = b"004010" in data
     values = set()
     for table, definition in spec["tables"].items():
-        columns = [c for c, source in definition["columns"].items() if "phi" in source]
+        columns = [c for c, source in definition["columns"].items() if source.get("phi", "clear") != "clear"]
         if not columns:
             continue
         for row in pyarrow.table(result.tables[table]).to_pylist():

@@ -235,3 +235,14 @@ def test_findings_on_flagged_places_carry_the_cores_masked_datums(name):
     for was, now in zip(plain, result):
         assert as_text(was.datum) not in str(now)
         assert re.fullmatch("[0-9a-f]{16}", as_text(now.datum)), now.datum
+
+
+def test_a_payment_trace_number_is_a_token_only_under_a_mask():
+    name = "balanced_5010_sample.txt"
+    plain = rows(oxedi.parse(read(name), delimiters=delimiters_for(name)).tables["payments"])
+    hidden = rows(masked(name).tables["payments"])
+    for was, now in zip(plain, hidden):
+        assert was["trace_number"]
+        assert re.fullmatch("[0-9a-f]{16}", as_text(now["trace_number"]))
+        assert as_text(now["trace_number"]) != as_text(was["trace_number"])
+        assert now["payer_identifier"] == was["payer_identifier"]

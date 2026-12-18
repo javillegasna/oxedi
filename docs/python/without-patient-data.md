@@ -55,9 +55,10 @@ claims and services a file holds and which sits in which, and nothing about the 
 ### Ask a spec what a mask hides
 
 `spec.classification()` gives one row per column of the spec's tables (`oxedi.TableSet.ALL` adds
-the automatic tables and `parties`): its `type`, its `state` (`clear`, `masked`, or `by_row` for
+the automatic tables, `parties` and `party_ids`): its `type`, its `state` (`clear`, `masked`, or `by_row` for
 a party's name and id, which each row's codes decide), the `kind` a masked column takes (`name`,
-`id`, `date`, or `empty` for a number or a time, which comes out null) and `by`, who decided: the
+`id`, `date`, or `empty` for a number or a time, which comes out null; under
+`DateMode.KEEP` a masked date stays as read) and `by`, who decided: the
 `package` that wrote a word, the party `block`, the `structure` of the file, `nobody` for a
 column with no word, which is hidden by its type, or the `row_codes`.
 

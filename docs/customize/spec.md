@@ -122,7 +122,7 @@ ElementSource(segment=b'CLP', element=1, component=None)
     and the loop has one occurrence of the segment; otherwise it refuses the spec, naming the
     occurrences it could be (none when no occurrence takes the code).
 
-## Flag patient data
+## Classify columns
 
 Which columns [hide patient data](../python/without-patient-data.md) when you pass a mask is
 part of the spec. A column carries a `phi` key with one of four words:
@@ -144,7 +144,9 @@ A word you write wins, but `"clear"` on the name or the id of a party that may b
 refused at load, with why its role is not fixed and what to write instead. `"clear"` on the id of
 a provider or a payer is kept.
 
-Today any other column with no `phi` also prints as read under a mask; this will change, so write
+Any other column with no `phi` is hidden under a mask, by its type: text becomes an `id` token,
+a date follows the mask's date mode, and a number or a time comes out null. Only a segment index
+and an envelope control number or count print as read, as they hold the file's structure. Write
 `"clear"` on a column you know holds no patient data.
 
 A table can also carry `phi_seed`, the name of one `id` column. With `dates=oxedi.DateMode.SHIFT`
@@ -476,11 +478,11 @@ A column has exactly one source: `element`, `group_element` or `segment_index`.
 | `occurrence` | Name of an occurrence of the reading loop, instead of `segment`; it excludes `segment` and `where`. |
 | `loop` | The loop to read from, inside the anchor or above it; the anchor loop when absent. |
 | `pick` | Which match to take: `"first"` (the default), `"last"` or a position counted from 1. Needs `occurrence`, on an occurrence that can repeat (not `max: 1`); a position cannot pass its `max`. |
-| `phi` | `"clear"`: the column holds no patient data, on any column. `"name"`, `"id"` or `"date"`: the column holds patient data, hidden by a mask. `name` and `id` need a text column, `date` a date column; refused on an envelope control or count element. |
+| `phi` | `"clear"`: the column holds no patient data, on any column. `"name"`, `"id"` or `"date"`: the column holds patient data, hidden by a mask. `name` and `id` need a text column, `date` a date column; refused on an envelope control or count element. Absent: the party block's state on a party's column, else hidden by the column's type. |
 
 In a table with `segment`, the column reads that segment only, so `segment`, `where`,
 `occurrence`, `loop` and `pick` are rejected. See [Choose where a column
-reads](#choose-where-a-column-reads) and [Flag patient data](#flag-patient-data).
+reads](#choose-where-a-column-reads) and [Classify columns](#classify-columns).
 
 ### `balancing.<name>`
 

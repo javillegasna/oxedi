@@ -2433,12 +2433,12 @@ on the layer:</p>
 <td><code>&lt;author&gt;/&lt;layer&gt;/&lt;release&gt;</code></td>
 </tr>
 <tr>
-<td><code>transaction-set</code></td>
-<td><code>&lt;author&gt;/transaction-set/&lt;release&gt;/&lt;transaction set&gt;</code></td>
-</tr>
-<tr>
 <td><code>blocks</code></td>
 <td><code>&lt;author&gt;/blocks/&lt;release&gt;</code></td>
+</tr>
+<tr>
+<td><code>transaction-set</code></td>
+<td><code>&lt;author&gt;/transaction-set/&lt;release&gt;/&lt;transaction set&gt;</code></td>
 </tr>
 <tr>
 <td><code>guide</code>, <code>views</code>, <code>patch</code></td>
@@ -2476,9 +2476,14 @@ transaction set, or its release when the id names none, so the 835 stacks are na
 <td><code>oxedi/envelope/005010</code></td>
 </tr>
 <tr>
+<td><code>oxedi/blocks/005010</code></td>
+<td>blocks</td>
+<td><code>oxedi/dictionary/005010</code></td>
+</tr>
+<tr>
 <td><code>oxedi/transaction-set/005010/835</code></td>
 <td>transaction-set</td>
-<td><code>oxedi/dictionary/005010</code></td>
+<td><code>oxedi/blocks/005010</code></td>
 </tr>
 <tr>
 <td><code>oxedi/guide/005010/835/X221A1</code></td>
@@ -2508,7 +2513,7 @@ transaction set, or its release when the id names none, so the 835 stacks are na
 <tr>
 <td><code>oxedi/transaction-set/005010/837</code></td>
 <td>transaction-set</td>
-<td><code>oxedi/dictionary/005010</code></td>
+<td><code>oxedi/blocks/005010</code></td>
 </tr>
 <tr>
 <td><code>oxedi/guide/005010/837/X222A1</code></td>
@@ -2519,14 +2524,18 @@ transaction set, or its release when the id names none, so the 835 stacks are na
 </table>
 <p>The 5010 spec is the stack topped by <code>oxedi/views/005010/835/X221A1</code>, and the 4010 spec the stack
 topped by <code>oxedi/guide/004010/835/X091A1</code>. The 837P is the stack topped by
-<code>oxedi/guide/005010/837/X222A1</code>, on the same 5010 envelope and dictionary as the 835. It has no
+<code>oxedi/guide/005010/837/X222A1</code>, on the same 5010 envelope, dictionary and blocks as the 835. It has no
 views package, so it has no tables yet. These two packages are generated from pyx12's 837P map and a
 supplement of two entries, each with its reason: the element that selects the guide, which no map
 declares, and the removal of the 4010 code list the map keeps for ISA11. The 5010 dictionary is
 generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
 package <code>edi-835-parser/patch/005010/835/X221A1</code>, built on the 5010 views.
-<code>oxedi.Spec.builtin_packages()</code> returns the ten texts: the 835's five 5010 packages first, then the three 4010
+<code>oxedi.Spec.builtin_packages()</code> returns the eleven texts: the 835's six 5010 packages first, then the three 4010
 packages, then the two of the 837P.</p>
+<p>The blocks package names <abbr title="Individual or organization name segment">NM1</abbr> and <abbr title="Party identification segment (payer or payee)">N1</abbr>, so a stack that builds on it needs a dictionary that defines both. A
+transaction set generated alone from a map without <abbr title="Party identification segment (payer or payee)">N1</abbr> keeps the dictionary as its base (no <code>--blocks</code>).
+With <code>--blocks</code>, the tool also writes <code>"block"</code> on every occurrence whose segment is a form of a block of
+that package.</p>
 <h2 id="the-layers">The layers<a class="headerlink" href="#the-layers" title="Permanent link">&para;</a></h2>
 <p>A layer is one level of a vocabulary. The layers come in this order, and each builds on the ones
 before it:</p>
@@ -2552,7 +2561,7 @@ before it:</p>
 </tr>
 <tr>
 <td><code>transaction-set</code></td>
-<td>The loops of one transaction set: their parents, triggers, ends and controls, and each occurrence's segment and position.</td>
+<td>The loops of one transaction set: their parents, triggers, ends and controls, and each occurrence's segment, position and block.</td>
 </tr>
 <tr>
 <td><code>guide</code></td>
@@ -2604,7 +2613,7 @@ them owns.</p>
 <td>guide</td>
 </tr>
 <tr>
-<td><code>loops.&lt;loop&gt;.occurrences.&lt;name&gt;.segment</code>, <code>.pos</code></td>
+<td><code>loops.&lt;loop&gt;.occurrences.&lt;name&gt;.segment</code>, <code>.pos</code>, <code>.block</code></td>
 <td>transaction-set</td>
 </tr>
 <tr>
@@ -2690,6 +2699,7 @@ these steps:</p>
 <p>So the 4010 stack reads, bases first. The last three are editions of the 5010 packages, so their changes are listed:</p>
 <div class="highlight"><pre><span></span><code>oxedi/envelope/005010
 oxedi/dictionary/005010
+oxedi/blocks/005010
 oxedi/transaction-set/005010/835
 oxedi/guide/005010/835/X221A1
 oxedi/views/005010/835/X221A1
@@ -2824,8 +2834,8 @@ line shows it:</p>
   segment declare its <a href="../spec/#segmentsidhierarchy"><code>hierarchy</code></a>. Format 7 lets a spec declare
   <a href="../spec/#blocksname"><code>blocks</code></a>, in the layer of that name.</li>
 <li>A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
-  declares 6 (its <code>HL</code> segment declares <code>hierarchy</code>), the 4010 dictionary 4, the 837P transaction
-  set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
+  declares 6 (its <code>HL</code> segment declares <code>hierarchy</code>), the blocks package and both transaction sets 7, the
+  4010 dictionary 4, the 837P guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's
   views, the 4010 envelope and the 835's 4010 guide 1.</li>
 <li>A package with a higher number is refused before any other key is read, so a newer key never
   shows up as unknown. The error names both numbers: <code>package format 8 is newer than 7, the newest
@@ -2846,7 +2856,7 @@ line shows it:</p>
 <span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>yes: stack "oxedi/views/005010/835/X221A1" loads as spec "835"
-packages, bases first: "oxedi/envelope/005010" (narrows), "oxedi/dictionary/005010" (narrows), "oxedi/transaction-set/005010/835" (narrows), "oxedi/guide/005010/835/X221A1" (narrows), "oxedi/views/005010/835/X221A1" (narrows)
+packages, bases first: "oxedi/envelope/005010" (narrows), "oxedi/dictionary/005010" (narrows), "oxedi/blocks/005010" (narrows), "oxedi/transaction-set/005010/835" (narrows), "oxedi/guide/005010/835/X221A1" (narrows), "oxedi/views/005010/835/X221A1" (narrows)
 can read
 can write
 can mask
@@ -2927,7 +2937,7 @@ write now.</p>
 <tbody>
 <tr>
 <td><code>crates/oxedi_core/specs/835.json</code>, the whole 5010 spec</td>
-<td>five packages under <code>crates/oxedi_core/specs/oxedi/</code>, one per layer (the ids above)</td>
+<td>six packages under <code>crates/oxedi_core/specs/oxedi/</code>, one per layer (the ids above)</td>
 </tr>
 <tr>
 <td><code>crates/oxedi_core/specs/835.4010.json</code>, a patch of it</td>

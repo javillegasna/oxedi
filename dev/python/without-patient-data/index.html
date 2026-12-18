@@ -867,6 +867,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-structure-of-the-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2208,6 +2219,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parties
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-structure-of-the-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2331,8 +2353,9 @@ synthetic test files from them.</p>
 <span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="what-is-masked">What is masked<a class="headerlink" href="#what-is-masked" title="Permanent link">&para;</a></h2>
-<p>The spec flags the columns that hold patient data, so the list below is the built-in spec's. A
-patched spec can flag others (see <a href="../../customize/spec/#flag-patient-data">Customizing the spec</a>).</p>
+<p>The spec classifies every column of the 835 tables: 22 are hidden under a mask, and the other 48
+are declared clear, so a mask leaves them as read. The list below is the built-in spec's. A patched
+spec can flag others (see <a href="../../customize/spec/#flag-patient-data">Customizing the spec</a>).</p>
 <table>
 <thead>
 <tr>
@@ -2343,13 +2366,33 @@ patched spec can flag others (see <a href="../../customize/spec/#flag-patient-da
 </thead>
 <tbody>
 <tr>
+<td><code>payments</code></td>
+<td><code>payer_technical_contact_name</code></td>
+<td>name</td>
+</tr>
+<tr>
+<td><code>payments</code></td>
+<td><code>trace_number</code>, <code>payer_technical_contact_number</code></td>
+<td>id</td>
+</tr>
+<tr>
+<td><code>payments</code></td>
+<td><code>payee_id</code>, <code>payee_address</code>, <code>payee_city</code></td>
+<td>id</td>
+</tr>
+<tr>
+<td><code>payments</code></td>
+<td><code>payment_date</code>, <code>production_date</code></td>
+<td>date</td>
+</tr>
+<tr>
 <td><code>claims</code></td>
 <td><code>patient_last_name</code>, <code>patient_first_name</code></td>
 <td>name</td>
 </tr>
 <tr>
 <td><code>claims</code></td>
-<td><code>patient_id</code>, <code>claim_id</code>, <code>payer_control_number</code>, <code>group_number</code></td>
+<td><code>patient_id</code>, <code>claim_id</code>, <code>payer_control_number</code>, <code>group_number</code>, <code>rendering_provider_id</code></td>
 <td>id</td>
 </tr>
 <tr>
@@ -2369,11 +2412,19 @@ patched spec can flag others (see <a href="../../customize/spec/#flag-patient-da
 </tr>
 <tr>
 <td><code>provider_adjustments</code></td>
-<td><code>reference_id</code></td>
+<td><code>provider_id</code>, <code>reference_id</code></td>
 <td>id</td>
+</tr>
+<tr>
+<td><code>provider_adjustments</code></td>
+<td><code>fiscal_period_date</code></td>
+<td>date</td>
 </tr>
 </tbody>
 </table>
+<p>The payee's address and city, the payment date, the production date and the fiscal period
+date are hidden because they may identify someone, not because they are known to be patient data. The payee's zip is not hidden: a token does not fit
+the element.</p>
 <p>A name or an id becomes 16 lowercase hexadecimal characters: the first 8 bytes of an HMAC-SHA256
 of the message <code>kind</code>, a zero byte, then the value (<code>kind</code> is <code>name</code> or <code>id</code>), keyed with your key,
 so a token can be reproduced from the key. Two consequences follow:</p>
@@ -2386,13 +2437,13 @@ so a token can be reproduced from the key. Two consequences follow:</p>
 <p>The ordinals are not masked: <code>row</code>, the reference columns (<code>payment</code>, <code>claim</code>, <code>service</code>) and the
 <code>edges</code> table read as they do without a mask, so the tables still join. They say how many
 claims and services a file holds and which sits in which, and nothing about the patient.</p>
-<p>The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from <code>DTM02</code>,
-<code>REF02</code>, <code>NM1</code> elements 3, 4 and 9, <code>CLP01</code>, <code>CLP07</code> or the reference of a <code>PLB</code> adjustment
-(the second component of each adjustment identifier, read into
-<code>provider_adjustments.reference_id</code>). This covers every segment of those types,
-so it also hides the value of a diagnostic about the payer, the payee or a provider, such as one
-about a <code>DTM*405</code> date or a payer <code>REF02</code>. Amounts a diagnostic quotes stay as they are.
-A <code>LengthOutOfRange</code> diagnostic still states the length of the original value. With
+<p>The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from <code>BPR16</code>, <code>TRN02</code>, <code>PER02</code>, <code>PER04</code>,
+<code>N104</code>, <code>N301</code>, <code>N401</code>, <code>DTM02</code>, <code>REF02</code>, <code>NM1</code> elements 3, 4 and 9, <code>CLP01</code>, <code>CLP07</code>, <code>PLB01</code>,
+<code>PLB02</code> or the reference of a <code>PLB</code> adjustment (the second component of each adjustment
+identifier, read into <code>provider_adjustments.reference_id</code>). This covers every segment of those
+types, so it also hides the value of a diagnostic about the payer, such as one about a <code>DTM*405</code>
+date, a payer <code>REF02</code>, <code>N3</code>, <code>N4</code> or any <code>PER</code>. Amounts a diagnostic quotes stay as they are.
+A <code>LengthOutOfRange</code> diagnostic still states the length of the original value. A diagnostic can still quote a value at a place no column reads, such as the envelope's date. With
 <code>dates=oxedi.DateMode.SHIFT</code>, a date inside a diagnostic is reduced to its year.</p>
 <p>A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
 about where patient data sits. With a mask, every value its diagnostics quote is then masked
@@ -2440,6 +2491,47 @@ automatic column as sensitive:</p>
 </code></pre></div>
 <p>The claim id became a token and the claim's charge amount is empty. A date that the file holds as
 text is a token too, until the spec says it is a date.</p>
+<h3 id="parties">Parties<a class="headerlink" href="#parties" title="Permanent link">&para;</a></h3>
+<p>The <code>parties</code> table hides a party's <code>name</code>, <code>first_name</code> and <code>id</code> by what the block says its entity
+code and id qualifier are. Its other columns stay as read. <code>party_ids</code> hides <code>id</code> by the same rule, with the qualifier of the <code>REF</code> that holds it for an id of a <code>REF</code> in the loop the party opens.</p>
+<table>
+<thead>
+<tr>
+<th>Entity code</th>
+<th>Id qualifier</th>
+<th><code>name</code>, <code>first_name</code></th>
+<th><code>id</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>names a patient</td>
+<td>any</td>
+<td>token</td>
+<td>token</td>
+</tr>
+<tr>
+<td>not named by the block</td>
+<td>any</td>
+<td>token</td>
+<td>token</td>
+</tr>
+<tr>
+<td>not the patient's</td>
+<td>names a patient, or not named</td>
+<td>as read</td>
+<td>token</td>
+</tr>
+<tr>
+<td>not the patient's</td>
+<td>not the patient's</td>
+<td>as read</td>
+<td>as read</td>
+</tr>
+</tbody>
+</table>
+<p>A name in <code>parties</code> is masked as a name: its token is the one a column flagged <code>name</code> gives, such
+as <code>claims.patient_last_name</code>, and differs from the automatic tables', which mask every text as an id.</p>
 <h3 id="the-structure-of-the-file">The structure of the file<a class="headerlink" href="#the-structure-of-the-file" title="Permanent link">&para;</a></h3>
 <p>The <code>segments</code> and <code>elements</code> tables of <a href="../reading/#read-one-table-alone"><code>oxedi.read_table</code></a> hold
 no masked value: with a mask, <code>segments</code> has no <code>raw</code> column and <code>elements</code> has no <code>start</code>, <code>end</code>
@@ -2571,9 +2663,9 @@ parameter instead, so it never enters the SQL text:</p>
 <ul>
 <li><strong>The raw file.</strong> <code>result.document</code> and every <code>Segment</code> keep the original bytes, because oxedi
   never changes them. Do not share <code>result.document.write()</code>.</li>
-<li><strong>Payer, payee and provider data.</strong> Names, addresses and identification codes of the payer, the
-  payee and the rendering provider are not patient data and stay as they are, in the declared
-  tables. In an automatic table they are masked like every other value.</li>
+<li><strong>The columns declared clear.</strong> The payer's name, address and ids, the payee's name, state and zip,
+  the rendering provider's name, the <code>receiver_id</code>, and the codes, amounts and qualifiers are read as they are in the
+  declared tables. In an automatic table they are masked like every other value.</li>
 </ul>
 <p>With the default <code>dates=oxedi.DateMode.YEAR</code>, this follows the HIPAA Safe Harbor identifiers that
 appear in the tables: names, member and claim numbers, and dates reduced to the year.

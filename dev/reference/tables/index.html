@@ -1540,6 +1540,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Automatic tables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-parties-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The parties table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-party_ids-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The party_ids table
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2344,6 +2372,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Automatic tables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-parties-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The parties table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-party_ids-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The party_ids table
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3143,7 +3199,7 @@ declared tables. DuckDB and the viewer read the declared tables only.</p>
 first, then its columns in the order of the segments in the loop. <code>row</code> counts a loop table's instances in the
 file from 1, and a segment table's rows from 1; <code>edges</code> lists no row of a segment table.
 <code>segment</code> is the index of the segment the row starts at. Automatic tables come after <code>edges</code>, in name
-order.</p>
+order, then <code>parties</code> and <code>party_ids</code>.</p>
 <p>Ask the spec for the list, without a file:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">oxedi</span>
 
@@ -3151,10 +3207,10 @@ order.</p>
 <span class="n">automatic</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">tables</span><span class="p">(</span><span class="n">which</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)[</span><span class="nb">len</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">tables</span><span class="p">()):]</span>
 <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">automatic</span><span class="p">),</span> <span class="n">automatic</span><span class="p">[:</span><span class="mi">6</span><span class="p">])</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>25 ['1000A_additional_payer_identification', '1000A_payer_technical_contact_information', '1000B_payee_additional_identification', '2000', '2100', '2100_claim_adjustment']
+<div class="highlight"><pre><span></span><code>27 ['1000A_additional_payer_identification', '1000A_payer_technical_contact_information', '1000B_payee_additional_identification', '2000', '2100', '2100_claim_adjustment']
 </code></pre></div>
 <p>The 835 has 6 loop tables (<code>interchange</code>, <code>group</code>, <code>transaction</code>, <code>2000</code>, <code>2100</code> and <code>2110</code>) and 19
-segment tables. The 837P has 14 loop tables and 37 segment tables.</p>
+segment tables. The 837P has 14 loop tables and 37 segment tables. Each is followed by <code>parties</code> and <code>party_ids</code>.</p>
 <p>A custom spec can fail to derive them. A declared table with the name of an automatic one, two
 automatic tables with one name, or two columns of a table with one name are refused with the
 names to change, and a loop named <code>row</code>, <code>loop</code>, <code>segment</code> or <code>edges</code> that would get a table is
@@ -3162,6 +3218,55 @@ refused when the spec loads. See <a href="../../customize/spec/#tablesname">Cust
 <p>Under a mask, every automatic column is hidden until the spec says what it holds: see
 <a href="../../python/without-patient-data/#what-is-masked">Sharing data without patient information</a>.
 Writing does not read them: <a href="../../python/writing/"><code>oxedi.write</code></a> refuses an automatic table.</p>
+<h3 id="the-parties-table">The <code>parties</code> table<a class="headerlink" href="#the-parties-table" title="Permanent link">&para;</a></h3>
+<p>A spec that marks its parties (the 835 and the 837P do) has one more table, <code>parties</code>, after the
+automatic ones, with one row per <code>NM1</code> or <code>N1</code> segment that holds a party. Its columns are <code>loop</code>
+and <code>row</code> (the loop instance that captured the segment), <code>function</code> (the occurrence), <code>of_loop</code>
+and <code>of_row</code>, <code>entity_code</code>, <code>role</code> (the name the block gives the entity code, or null), <code>name</code>,
+<code>first_name</code>, <code>id_qualifier</code>, <code>id_kind</code> (the name the block gives the qualifier, or null) and <code>id</code>.
+<code>of_loop</code> and <code>of_row</code> are the loop instance the party belongs to: the loop above when the party
+opens its own loop, its own loop otherwise, and null at the root.
+It is read by name, <code>oxedi.read_table(data, "parties")</code>, or with every table. Under a mask, <code>name</code>,
+<code>first_name</code> and <code>id</code> are hidden by what the party is: see
+<a href="../../python/without-patient-data/#parties">Sharing data without patient information</a>.</p>
+<h3 id="the-party_ids-table">The <code>party_ids</code> table<a class="headerlink" href="#the-party_ids-table" title="Permanent link">&para;</a></h3>
+<p>The table <code>party_ids</code>, right after <code>parties</code>, has one row per id of a party: first the id of its own
+segment, then one per ids segment (<code>REF</code>) of the loop the party opens whose qualifier is an id kind
+of the block and holds a value. Its columns are <code>loop</code>, <code>row</code> and <code>function</code> as in <code>parties</code>, then <code>id_qualifier</code>,
+<code>id_kind</code> and <code>id</code>. A billing provider with an NPI and a <code>REF*EI</code> gives two rows:</p>
+<table>
+<thead>
+<tr>
+<th>loop</th>
+<th>row</th>
+<th>function</th>
+<th>id_qualifier</th>
+<th>id_kind</th>
+<th>id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2010AA</td>
+<td>1</td>
+<td>billing_provider_name</td>
+<td>XX</td>
+<td>npi</td>
+<td>1999000015</td>
+</tr>
+<tr>
+<td>2010AA</td>
+<td>1</td>
+<td>billing_provider_name</td>
+<td>EI</td>
+<td>tax_id</td>
+<td>990000001</td>
+</tr>
+</tbody>
+</table>
+<p>A party that opens no loop of its own, or whose loop holds no such <code>REF</code>, gets only the first row.
+In the 835 the claim loop opens on <code>CLP</code>, not on a party, so its <code>REF</code> segments add none, whatever their qualifier. Under a
+mask <code>id</code> is hidden by the party's role and the <code>REF</code>'s qualifier, by the rule of <code>parties</code>.</p>
 <h2 id="diagnostics-duckdb-only">diagnostics (DuckDB only)<a class="headerlink" href="#diagnostics-duckdb-only" title="Permanent link">&para;</a></h2>
 <p>In DuckDB, <code>read_835(..., table_name := 'diagnostics')</code> returns the diagnostics of the parse as a
 table of its own, one row per diagnostic:</p>

@@ -2620,12 +2620,16 @@ occurrences it could be (none when no occurrence takes the code).</p>
 </details>
 <h2 id="flag-patient-data">Flag patient data<a class="headerlink" href="#flag-patient-data" title="Permanent link">&para;</a></h2>
 <p>Which columns <a href="../../python/without-patient-data/">hide patient data</a> when you pass a mask is
-part of the spec. A column carries a <code>phi</code> key with one of three words:</p>
+part of the spec. A column carries a <code>phi</code> key with one of four words:</p>
 <ul>
+<li><code>"clear"</code> says the column holds no patient data: a mask leaves it as read. It fits any column,
+  an envelope control or count element included.</li>
 <li><code>"name"</code> and <code>"id"</code> become a keyed token. They need a text column (<code>AN</code> or <code>ID</code> element, or
   one the spec does not type).</li>
 <li><code>"date"</code> shifts or reduces a date. It needs a date (<code>DT</code>) column.</li>
 </ul>
+<p>Today a column with no <code>phi</code> also prints as read under a mask; this will change, so write
+<code>"clear"</code> on a column you know holds no patient data.</p>
 <p>A table can also carry <code>phi_seed</code>, the name of one <code>id</code> column. With <code>dates=oxedi.DateMode.SHIFT</code>
 its value decides how many days the row and the rows under it move; the built-in <code>claims</code> table
 uses <code>patient_id</code>.</p>
@@ -2759,7 +2763,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 <tr>
 <td><code>ids</code></td>
 <td>no</td>
-<td>The segment that carries the block's extra ids, with <code>segment</code>, <code>qualifier</code> and <code>value</code> positions.</td>
+<td>The segment that carries the block's extra ids, with <code>segment</code>, <code>qualifier</code> and <code>value</code> positions. <code>party_ids</code> lists one row per such segment of the loop instance a party's segment opens, when its qualifier is a key of <code>id_kinds</code> and its value is not empty.</td>
 </tr>
 <tr>
 <td><code>roles</code></td>
@@ -2773,6 +2777,10 @@ components are 1-based. The code names differ from the JSON in three places: a t
 </tr>
 </tbody>
 </table>
+<p>Under a mask, <code>parties</code> hides the name and id of a party whose role has <code>"patient": true</code>, and the id
+of a party whose id kind has it. A role or id kind written without the key counts as not patient
+data, so a block of your own must mark every code that names a patient. A code the block does not name at all is hidden. See
+<a href="../../python/without-patient-data/#parties">Parties</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">"blocks"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nt">"party"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"forms"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -2785,7 +2793,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>A block is read and kept; no table uses it yet.</p>
+<p>A block is checked when the spec loads: each form and the ids name a segment the spec defines, and each position an element of it, or a component when the element is a composite. The table <code>parties</code> reads the <code>party</code> block.</p>
 <h3 id="version"><code>version</code><a class="headerlink" href="#version" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -2960,6 +2968,12 @@ opens on has the lowest <code>pos</code> of its loop.</p>
 <td>yes</td>
 <td>Order inside the loop; see "how positions are numbered" above.</td>
 <td><code>OccurrenceDef::pos</code></td>
+</tr>
+<tr>
+<td><code>block</code></td>
+<td>no</td>
+<td>The block this occurrence is an instance of, e.g. <code>"party"</code>. The block must be declared under <code>blocks</code> and have a form for the occurrence's segment. No table uses it yet.</td>
+<td><code>OccurrenceDef::block</code></td>
 </tr>
 <tr>
 <td><code>usage</code></td>
@@ -3218,7 +3232,7 @@ tables it declares.</p>
 <p>The core also derives an <a href="../../reference/tables/#automatic-tables">automatic table</a> from the loops
 and occurrences of the spec and the segments of its dictionary, the first time something asks for
 every table. A declared table may not take the name of an automatic table: the loop's name, or
-the loop's name, <code>_</code> and an occurrence's name. A loop that gets an automatic table (a root, or one that
+the loop's name, <code>_</code> and an occurrence's name, or <code>parties</code> or <code>party_ids</code> when the spec marks a party. A loop that gets an automatic table (a root, or one that
 repeats) may not be named <code>row</code>, <code>loop</code>, <code>segment</code> or <code>edges</code>, which the spec refuses when it
 loads. Two automatic tables of one name, or two columns of one automatic table with one name, are
 refused when the tables are first asked for, with the names to change. The rows of a table are built by <code>oxedi_core::project</code>.</p>
@@ -3270,7 +3284,7 @@ refused when the tables are first asked for, with the names to change. The rows 
 </tr>
 <tr>
 <td><code>phi</code></td>
-<td><code>"name"</code>, <code>"id"</code> or <code>"date"</code>: the column holds patient data, hidden by a mask. <code>name</code> and <code>id</code> need a text column, <code>date</code> a date column; refused on an envelope control or count element.</td>
+<td><code>"clear"</code>: the column holds no patient data, on any column. <code>"name"</code>, <code>"id"</code> or <code>"date"</code>: the column holds patient data, hidden by a mask. <code>name</code> and <code>id</code> need a text column, <code>date</code> a date column; refused on an envelope control or count element.</td>
 </tr>
 </tbody>
 </table>

@@ -2570,14 +2570,17 @@ file in a column. A reading fills them when you ask for the whole set:</p>
 <div class="highlight"><pre><span></span><code><span class="n">claims_837</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"claims.837"</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">claims_837</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">keys</span><span class="p">()[:</span><span class="mi">4</span><span class="p">],</span> <span class="nb">len</span><span class="p">(</span><span class="n">claims_837</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 52
+<div class="highlight"><pre><span></span><code>['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 54
 </code></pre></div>
 <p>The default is <code>tables=oxedi.TableSet.DECLARED</code>. <code>parse</code>, <code>parse_file</code> and <code>stream</code> take the
 argument, and so do <code>Spec.tables</code> and <code>Spec.schema</code>, which list the tables without a file. The
 837P has no declared table but <code>edges</code>, so this is how to read its data today. Asking the spec for
 every table is also what derives the automatic ones, the first time, and keeps them in the spec.
-A custom spec that cannot derive them raises <code>oxedi.SpecError</code> with the name to change. A table a
-reading did not fill is a <code>KeyError</code> that says to parse with <code>TableSet.ALL</code>.</p>
+A custom spec that cannot derive them raises <code>oxedi.SpecError</code> with the name to change. A table
+a reading did not fill is a <code>KeyError</code> that says to parse with <code>TableSet.ALL</code>. The 835 and the 837P
+add <code>parties</code> and <code>party_ids</code> after them: one row per party, and one per id of a party (see <a href="../../reference/tables/#the-parties-table">the <code>parties</code> table</a> and
+<a href="../../reference/tables/#the-party_ids-table">the <code>party_ids</code> table</a>); read one alone with
+<code>oxedi.read_table(data, "parties")</code>.</p>
 <p>Which loops get a table, and how the tables and columns are named, are in
 <a href="../../reference/tables/#automatic-tables">Automatic tables</a>. The short form:</p>
 <ul>

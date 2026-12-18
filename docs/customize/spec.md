@@ -125,11 +125,16 @@ ElementSource(segment=b'CLP', element=1, component=None)
 ## Flag patient data
 
 Which columns [hide patient data](../python/without-patient-data.md) when you pass a mask is
-part of the spec. A column carries a `phi` key with one of three words:
+part of the spec. A column carries a `phi` key with one of four words:
 
+- `"clear"` says the column holds no patient data: a mask leaves it as read. It fits any column,
+  an envelope control or count element included.
 - `"name"` and `"id"` become a keyed token. They need a text column (`AN` or `ID` element, or
   one the spec does not type).
 - `"date"` shifts or reduces a date. It needs a date (`DT`) column.
+
+Today a column with no `phi` also prints as read under a mask; this will change, so write
+`"clear"` on a column you know holds no patient data.
 
 A table can also carry `phi_seed`, the name of one `id` column. With `dates=oxedi.DateMode.SHIFT`
 its value decides how many days the row and the rows under it move; the built-in `claims` table
@@ -460,7 +465,7 @@ A column has exactly one source: `element`, `group_element` or `segment_index`.
 | `occurrence` | Name of an occurrence of the reading loop, instead of `segment`; it excludes `segment` and `where`. |
 | `loop` | The loop to read from, inside the anchor or above it; the anchor loop when absent. |
 | `pick` | Which match to take: `"first"` (the default), `"last"` or a position counted from 1. Needs `occurrence`, on an occurrence that can repeat (not `max: 1`); a position cannot pass its `max`. |
-| `phi` | `"name"`, `"id"` or `"date"`: the column holds patient data, hidden by a mask. `name` and `id` need a text column, `date` a date column; refused on an envelope control or count element. |
+| `phi` | `"clear"`: the column holds no patient data, on any column. `"name"`, `"id"` or `"date"`: the column holds patient data, hidden by a mask. `name` and `id` need a text column, `date` a date column; refused on an envelope control or count element. |
 
 In a table with `segment`, the column reads that segment only, so `segment`, `where`,
 `occurrence`, `loop` and `pick` are rejected. See [Choose where a column

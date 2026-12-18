@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- A column of a spec can be written `"phi": "clear"`: it says the column holds no patient data. Nothing a mask does changes yet.
 - A reading can give the table `parties` for the 835 and the 837P: one row per party with its loop, its ordinal, its function, the loop it belongs to, its entity code and role, name, first name, id qualifier, id kind and id. Ask for it by name or with every table; DuckDB does not read it yet. Under a mask, the name and the id of a party are hidden unless the block says its entity code and its id qualifier are not patient data; a code the block does not name is hidden.
 - A reading can give the table `party_ids` for the 835 and the 837P: one row per id a party carries in its own segment and one per ids segment (`REF`) of the loop the party opens whose qualifier is an id kind of the block, with the party's loop, ordinal and function, the id qualifier, the id kind and the id. Under a mask an id is hidden by the rule `parties` uses. DuckDB does not read it yet.
 - An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.

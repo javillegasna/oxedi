@@ -11,7 +11,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ### Added
 - A reading can give the table `parties` for the 835 and the 837P: one row per party with its loop, its ordinal, its function, the loop it belongs to, its entity code and role, name, first name, id qualifier, id kind and id. Ask for it by name or with every table; DuckDB does not read it yet. Under a mask, the name and the id of a party are hidden unless the block says its entity code and its id qualifier are not patient data; a code the block does not name is hidden.
-- A reading can give the table `party_ids` for the 835 and the 837P: one row per id a party carries in its own segment, with the party's loop, ordinal and function, the id qualifier, the id kind and the id. Under a mask an id is hidden by the rule `parties` uses. DuckDB does not read it yet.
+- A reading can give the table `party_ids` for the 835 and the 837P: one row per id a party carries in its own segment and one per ids segment (`REF`) of the loop the party opens whose qualifier is an id kind of the block, with the party's loop, ordinal and function, the id qualifier, the id kind and the id. Under a mask an id is hidden by the rule `parties` uses. DuckDB does not read it yet.
 - An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.
 - Packages take the layer `blocks` and the spec key `blocks` (package format 7). Nothing a file reads into changes yet.
 - The crate ships the package `oxedi/blocks/005010` with the block `party`: where NM1 and N1 hold a party's name and id, the names of the entity codes and of the id qualifiers, and which of them name the patient. No table reads it yet.

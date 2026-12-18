@@ -37,3 +37,13 @@ class BlocksTest(unittest.TestCase):
         with self.assertRaises(PackageError) as raised:
             read({"party": {}})
         self.assertIn('its block "party" holds no "forms" object', raised.exception.problem)
+        self.assertEqual(raised.exception.remedy, 'give the block "party" a "forms" object')
+
+    def test_a_blocks_file_without_a_blocks_object_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "blocks.json"
+            path.write_text(json.dumps({"package": HEADER, "spec": {}}))
+            with self.assertRaises(PackageError) as raised:
+                read_blocks(path, {"005010"})
+        self.assertEqual(raised.exception.problem, 'it holds no "spec/blocks" object')
+        self.assertEqual(raised.exception.remedy, 'give the spec a "blocks" object, one entry per block')

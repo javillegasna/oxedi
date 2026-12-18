@@ -77,12 +77,12 @@ def _forms(data: Json, path: pathlib.Path) -> dict[str, str]:
     spec = data.get("spec") if isinstance(data, dict) else None
     blocks = spec.get("blocks") if isinstance(spec, dict) else None
     if not isinstance(blocks, dict):
-        raise _fail(path, 'it holds no "spec/blocks" object')
+        raise _fail(path, 'it holds no "spec/blocks" object', 'give the spec a "blocks" object, one entry per block')
     owners: dict[str, str] = {}
     for name, block in blocks.items():
         forms = block.get("forms") if isinstance(block, dict) else None
         if not isinstance(forms, dict):
-            raise _fail(path, f'its block "{name}" holds no "forms" object')
+            raise _fail(path, f'its block "{name}" holds no "forms" object', f'give the block "{name}" a "forms" object')
         for segment in forms:
             first = owners.setdefault(segment, name)
             if first != name:

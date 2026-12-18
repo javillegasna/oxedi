@@ -102,7 +102,7 @@ impl Builtin {
 impl Builtin {
     /// Every package text the crate ships: the 835 5010 stack, then the 4010
     /// editions, then the 837P's transaction set and guide over the 5010
-    /// envelope and dictionary.
+    /// envelope, dictionary and blocks.
     pub fn packages() -> &'static [&'static str] {
         &PACKAGES
     }
@@ -127,9 +127,10 @@ impl Spec {
 
 /// Every package the crate ships: the 835 5010 stack, then the 4010's, then
 /// the 837P's own two.
-pub(in crate::spec_load) const PACKAGES: [&str; 10] = [
+pub(in crate::spec_load) const PACKAGES: [&str; 11] = [
     include_str!("../../specs/oxedi/envelope/005010.json"),
     include_str!("../../specs/oxedi/dictionary/005010.json"),
+    include_str!("../../specs/oxedi/blocks/005010.json"),
     include_str!("../../specs/oxedi/transaction-set/005010/835.json"),
     include_str!("../../specs/oxedi/guide/005010/835/X221A1.json"),
     include_str!("../../specs/oxedi/views/005010/835/X221A1.json"),
@@ -141,14 +142,21 @@ pub(in crate::spec_load) const PACKAGES: [&str; 10] = [
 ];
 
 /// The 835 5010 stack is the first `FIVE` of `PACKAGES`.
-const FIVE: usize = 5;
+const FIVE: usize = 6;
 
 /// The 835 4010 is its editions over the 5010 stack: the first `EIGHT` of
 /// `PACKAGES`.
-const EIGHT: usize = 8;
+const EIGHT: usize = 9;
 
-/// The 837P: its transaction set and guide over the 5010 envelope and dictionary.
-const P837: [&str; 4] = [PACKAGES[0], PACKAGES[1], PACKAGES[8], PACKAGES[9]];
+/// The 837P: its transaction set and guide over the 5010 envelope, dictionary
+/// and blocks.
+const P837: [&str; 5] = [
+    PACKAGES[0],
+    PACKAGES[1],
+    PACKAGES[2],
+    PACKAGES[9],
+    PACKAGES[10],
+];
 
 /// The package texts of each built-in, bases first and the top last; the
 /// fallback comes first.

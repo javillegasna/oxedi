@@ -114,7 +114,7 @@ fn rendered() -> (String, String) {
 /// The built-in 5010 stack, as the validator loads it.
 fn stack() -> Valid {
     let packages = Builtin::packages();
-    match validate(packages[4], packages) {
+    match validate(packages[5], packages) {
         Validation::Yes(valid) => *valid,
         Validation::No(invalid) => panic!("the shipped stack does not load: {invalid}"),
     }

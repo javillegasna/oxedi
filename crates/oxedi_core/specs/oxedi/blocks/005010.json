@@ -1,0 +1,58 @@
+{
+  "package": {
+    "format": 7,
+    "id": "oxedi/blocks/005010",
+    "layers": ["blocks"],
+    "bases": ["oxedi/dictionary/005010"]
+  },
+  "spec": {
+    "blocks": {
+      "party": {
+        "forms": {
+          "N1": {"entity_code": "1", "name": "2", "id_qualifier": "3", "id": "4"},
+          "NM1": {"entity_code": "1", "name": "3", "first_name": "4", "id_qualifier": "8", "id": "9"}
+        },
+        "ids": {"segment": "REF", "qualifier": "1", "value": "2"},
+        "roles": {
+          "40": {"name": "receiver"},
+          "41": {"name": "submitter"},
+          "45": {"name": "dropoff_location", "patient": true},
+          "74": {"name": "corrected_insured", "patient": true},
+          "77": {"name": "service_facility"},
+          "82": {"name": "rendering_provider"},
+          "85": {"name": "billing_provider"},
+          "87": {"name": "pay_to_provider"},
+          "DK": {"name": "ordering_provider"},
+          "DN": {"name": "referring_provider"},
+          "DQ": {"name": "supervising_provider"},
+          "GB": {"name": "other_insured", "patient": true},
+          "IL": {"name": "insured", "patient": true},
+          "P3": {"name": "primary_care_provider"},
+          "PE": {"name": "payee"},
+          "PR": {"name": "payer"},
+          "PW": {"name": "pickup_location", "patient": true},
+          "QB": {"name": "purchased_service_provider"},
+          "QC": {"name": "patient", "patient": true},
+          "TT": {"name": "crossover_carrier"}
+        },
+        "id_kinds": {
+          "0B": {"name": "state_license"},
+          "1G": {"name": "upin"},
+          "34": {"name": "ssn", "patient": true},
+          "46": {"name": "etin"},
+          "EI": {"name": "tax_id"},
+          "FI": {"name": "tax_id"},
+          "HN": {"name": "health_insurance_claim_number", "patient": true},
+          "II": {"name": "standard_health_id", "patient": true},
+          "MI": {"name": "member_id", "patient": true},
+          "MR": {"name": "medicaid_recipient_id", "patient": true},
+          "NI": {"name": "naic_id"},
+          "PI": {"name": "payer_id"},
+          "SY": {"name": "ssn", "patient": true},
+          "XV": {"name": "plan_id"},
+          "XX": {"name": "npi"}
+        }
+      }
+    }
+  }
+}

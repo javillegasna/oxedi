@@ -9,7 +9,7 @@ use std::sync::Arc;
 use oxedi_core::api::{
     BatchBy, Batches, DelimiterChoice, ReadOptions, Reading, Spec, TableSet, Tables, read_with,
 };
-use oxedi_core::spec::{TableDef, TableKind};
+use oxedi_core::spec::{PARTIES_TABLE, PartyColumn, TableDef, TableKind};
 
 /// `bytes` read with the spec they declare and every table.
 fn every_table(bytes: &[u8]) -> Reading<'_> {
@@ -194,4 +194,38 @@ fn every_cas_segment_is_a_row_of_an_adjustment_table() {
         let adjustments = rows("2100_claim_adjustment") + rows("2110_service_adjustment");
         assert_eq!(adjustments, cas, "{name}");
     }
+}
+
+/// The rows of the `parties` table, each as its rendered cells by column.
+fn parties(tables: &Tables) -> Vec<[String; 7]> {
+    let cells = PartyColumn::ALL.map(|at| column(tables, PARTIES_TABLE, at.name()));
+    let row = |at: usize| cells.each_ref().map(|cells| cells[at].clone());
+    (0..cells[0].len()).map(row).collect()
+}
+
+#[test]
+fn the_835_lists_a_claims_parties() {
+    let bytes = common::load_fixture("balanced_5010_sample.txt");
+    let rows = parties(&every_table(&bytes).tables);
+    let loops = ["1000A", "1000B", "2100"];
+    for [loop_, row, _, of_loop, of_row, ..] in &rows {
+        assert!(loops.contains(&loop_.as_str()), "{loop_}");
+        if loop_ == "2100" {
+            assert_eq!((of_loop, of_row), (loop_, row));
+        }
+    }
+    let payer = rows.iter().find(|row| row[0] == "1000A").unwrap();
+    assert_eq!((payer[5].as_str(), payer[6].as_str()), ("PR", "payer"));
+}
+
+#[test]
+fn the_837p_lists_a_billing_provider() {
+    let bytes = common::load_fixture_837p("subscriber_claims.837");
+    let rows = parties(&every_table(&bytes).tables);
+    let provider = rows
+        .iter()
+        .find(|row| row[6] == "billing_provider")
+        .unwrap();
+    // The provider's name opens 2010AA, so it belongs to the 2000A above.
+    assert_eq!([&provider[0], &provider[3]], ["2010AA", "2000A"]);
 }

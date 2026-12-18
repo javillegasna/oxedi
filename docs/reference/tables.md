@@ -284,7 +284,8 @@ automatic tables with one name, or two columns of a table with one name are refu
 names to change, and a loop named `row`, `loop`, `segment` or `edges` that would get a table is
 refused when the spec loads. See [Customizing the spec](../customize/spec.md#tablesname).
 
-Under a mask, every automatic column is hidden until the spec says what it holds: see
+Under a mask, every automatic column is hidden, but for a party's codes and the name of a party
+whose role the spec fixes to one the block names as not the patient: see
 [Sharing data without patient information](../python/without-patient-data.md#what-is-masked).
 Writing does not read them: [`oxedi.write`](../python/writing.md) refuses an automatic table.
 

@@ -26,7 +26,8 @@
 //! `columns` that of one table column and `column_occurrence` the reading of the occurrence
 //! a column names; `places` the type, target and the loops and occurrences each
 //! column reads; `phi` the check of the columns flagged as patient data and of
-//! the seed column; `error` the load error and its `source`;
+//! the seed column; `exposure` what the party block says of a column that reads
+//! a party; `error` the load error and its `source`;
 //! `occurrence_error`, `table_error` and `balance_error`
 //! why an occurrence, a table or a balancing rule
 //! is rejected (the text of each is in `problem/load/`); `loaded` the spec as a loader keeps it, its model beside its
@@ -53,6 +54,7 @@ mod default_table;
 mod derive;
 mod error;
 mod every;
+mod exposure;
 mod hierarchy;
 mod kit;
 mod loaded;

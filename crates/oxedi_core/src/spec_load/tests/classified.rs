@@ -170,12 +170,17 @@ fn clear_survives_the_round_trip_to_json() {
 }
 
 #[test]
-fn an_automatic_column_is_classified_by_nobody() {
+fn an_automatic_column_the_block_says_nothing_of_is_classified_by_nobody() {
     let professional = &Builtin::find("837", Version::V5010).unwrap().spec;
     let automatic = professional.automatic_tables().unwrap();
     assert!(!automatic.is_empty());
+    let mut by_block = 0;
     for table in automatic {
         for (index, (name, source)) in table.columns.iter().enumerate() {
+            if table.classified_by(index) == ClassifiedBy::Block {
+                by_block += 1;
+                continue;
+            }
             let date = ColumnKind::Element(Some(ElementType::Dt));
             let had = if professional.column_kind(table, source) == date {
                 Phi::Date
@@ -191,4 +196,5 @@ fn an_automatic_column_is_classified_by_nobody() {
             );
         }
     }
+    assert!(by_block > 0);
 }

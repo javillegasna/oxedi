@@ -45,6 +45,7 @@ and the extension has its own version.
   as before.
 
 ### Changed
+- With a mask, the automatic tables `read_835(…, table_name := …)` reads show a party's entity code and id qualifier, and the name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter); any other party's name is a name token, and every id of a party stays a token.
 - With `mask_key`, `read_835` hides eleven more columns of the 835 tables that may identify a person (the list is in the [Python changelog](../../CHANGELOG.md)); the other 48 are declared clear.
 - A `packages` list for the built-in 5010 stack must include `blocks/005010.json`.
 - `read_835(…, segment_range := …)` with a `table_name` that is no table of the spec reports that

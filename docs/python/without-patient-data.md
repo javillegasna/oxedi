@@ -70,7 +70,11 @@ codes, amounts and the envelope's control numbers and counts included; a rule's 
 ### Automatic tables
 
 The [automatic tables](../python/reading.md#read-every-element-automatic-tables) hold every element
-of the file, and the spec does not say which of them is patient data. So a mask treats every
+of the file, and the spec says which of them is patient data only where a party sits. A column that
+reads a party's entity code or id qualifier, or the name and first name of a party whose role the
+spec fixes, by the way its row is matched, to one the block names as not the patient (a provider,
+a payer, the submitter), is read as written; the name
+of any other party is masked as a name, and every party's id is masked. A mask treats every other
 automatic column as sensitive:
 
 | Column holds | Masked as |
@@ -115,7 +119,7 @@ code and id qualifier are. Its other columns stay as read. `party_ids` hides `id
 | not the patient's | not the patient's | as read | as read |
 
 A name in `parties` is masked as a name: its token is the one a column flagged `name` gives, such
-as `claims.patient_last_name`, and differs from the automatic tables', which mask every text as an id.
+as `claims.patient_last_name`, and the one the automatic table of its loop gives.
 
 ### The structure of the file
 
@@ -266,7 +270,9 @@ The tables about the file itself are masked as in Python: see
   never changes them. Do not share `result.document.write()`.
 - **The columns declared clear.** The payer's name, address and ids, the payee's name, state and zip,
   the rendering provider's name, the `receiver_id`, and the codes, amounts and qualifiers are read as they are in the
-  declared tables. In an automatic table they are masked like every other value.
+  declared tables. In an automatic table only a party's codes and the name of a party whose role
+  the spec fixes to one the block names as not the patient are read as they are; every other value
+  is masked.
 
 With the default `dates=oxedi.DateMode.YEAR`, this follows the HIPAA Safe Harbor identifiers that
 appear in the tables: names, member and claim numbers, and dates reduced to the year.

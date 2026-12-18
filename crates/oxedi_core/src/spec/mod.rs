@@ -22,7 +22,8 @@
 //! and where each concept sits) hold the definitions;
 //! `automatic` why the automatic tables cannot be derived;
 //! `occurrence_index` the occurrence a segment takes in a loop; `places` where each
-//! column reads, compiled once with the spec; `read_index` the tables, resets,
+//! column reads, compiled once with the spec; `datum_places` how the columns
+//! read each place a masked datum can sit at; `read_index` the tables, resets,
 //! read elements and watchers (the columns each captured segment feeds) of
 //! each loop and segment id, indexed from the places; `id_map` the
 //! map keyed by segment id; `schema` the columns of each table, known from the
@@ -38,6 +39,7 @@
 mod automatic;
 mod balance_rule;
 mod blocks;
+mod datum_places;
 mod edges;
 mod elements;
 mod envelope_fields;
@@ -84,6 +86,7 @@ pub use unknown::{BatchLoopError, BatchesError, NamedTablesError, UnknownColumn,
 pub use version::DeclaredVersion;
 
 pub use automatic::Derivation;
+pub(crate) use datum_places::{DatumPlaces, Place, PlaceRead};
 pub(crate) use edges::edges_table;
 pub(crate) use elements::{AUTOMATIC_COLUMNS, holds_code, rejects_code};
 pub(crate) use id_map::IdMap;

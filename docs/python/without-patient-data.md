@@ -50,18 +50,20 @@ The ordinals are not masked: `row`, the reference columns (`payment`, `claim`, `
 `edges` table read as they do without a mask, so the tables still join. They say how many
 claims and services a file holds and which sits in which, and nothing about the patient.
 
-The diagnostics are masked too. The value a diagnostic quotes is masked when it comes from `BPR16`, `TRN02`, `PER02`, `PER04`,
-`N104`, `N301`, `N401`, `DTM02`, `REF02`, `NM1` elements 3, 4 and 9, `CLP01`, `CLP07`, `PLB01`,
-`PLB02` or the reference of a `PLB` adjustment (the second component of each adjustment
-identifier, read into `provider_adjustments.reference_id`). This covers every segment of those
-types, so it also hides the value of a diagnostic about the payer, such as one about a `DTM*405`
-date, a payer `REF02`, `N3`, `N4` or any `PER`. Amounts a diagnostic quotes stay as they are.
-A `LengthOutOfRange` diagnostic still states the length of the original value. A diagnostic can still quote a value at a place no column reads, such as the envelope's date. With
+The diagnostics are masked too. A diagnostic's datum is shown as written only at a place the
+spec declares clear in every occurrence of that segment: in each one a column written `clear`
+reads it, with no condition or only that occurrence's one code, and no column reads it with a
+kind. Anywhere else the datum is masked by the kind a column reads it with, else by its element's
+type: a token, or a date reduced to its year unless the mode keeps dates. The datum of a diagnostic
+that names no element, or of a balance diagnostic, is a token. A rule's text still states what it
+compares (a balance's amounts, the envelope's control numbers and counts, an unknown segment's
+id), which are not patient data in the built-in specs, and a `LengthOutOfRange` diagnostic the
+length of the original value. With
 `dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
 A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
-about where patient data sits. With a mask, every value its diagnostics quote is then masked
-as a token, codes and amounts included. Only the control numbers and counts of the envelope and the segment ids still print as written, as they do for an 835.
+about where patient data sits. With a mask, every datum its diagnostics quote is then a token,
+codes, amounts and the envelope's control numbers and counts included; a rule's text still states what it compares.
 
 ### Automatic tables
 
@@ -172,9 +174,9 @@ mask the same way.
 
 ## Validate with pyx12
 
-`oxedi.pyx12.validate` takes `mask=` too. A finding about a place the masked columns read gets
-its value masked as `parse` masks its own diagnostics. In pyx12's message, that value and every
-masked value of the segment the finding points at are replaced by their masked forms, also when
+`oxedi.pyx12.validate` takes `mask=` too. A finding gets its value masked as `parse` masks its
+own diagnostics. In pyx12's message, that value and every value of the segment the finding points
+at that sits at a place not declared clear are replaced by their masked forms, also when
 the finding names no element (pyx12's "Segment CLP*... not found" quotes the claim id). A value
 of 4 characters or more is replaced wherever it occurs. A shorter one is replaced only where it
 stands apart: the character on each side is the edge of the message, a character that is not an
@@ -211,7 +213,7 @@ with a mask; ...`, or `its error tree could not be read (ValueError, whose messa
 with a mask)` when pyx12's error output cannot be read. The rest of that finding, which says which
 segment pyx12 was processing, is oxedi's own text and is never rewritten, so its segment numbers
 stay readable; its datum is masked like any other. The finding for a file pyx12 refuses to read
-quotes pyx12's own error text, which can hold the ISA line, and is masked like any pyx12 message; its datum is `ISA`, not the ISA line.
+quotes pyx12's own error text, which can hold the ISA line, and is masked like any pyx12 message; its datum is a token, as it names no element.
 
 ## Use it in SQL
 

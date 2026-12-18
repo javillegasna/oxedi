@@ -432,18 +432,6 @@ const fn same_city(file: &'static str) -> Coincidence {
     }
 }
 
-/// A diagnostic known to quote an original: its file, segment index, element,
-/// the quoted value and why. Each entry must match exactly one diagnostic of
-/// its file; that diagnostic is searched for every original but the value.
-// TODO: mask a datum at a place no column declares clear, then empty this list.
-const QUOTED: &[(&str, usize, usize, &str, &str)] = &[(
-    "multi_claim_sample.txt",
-    3,
-    17,
-    "20190316",
-    "BPR17 holds the payment date one element late, equal to the production date; no column reads BPR17",
-)];
-
 /// The shortest id searched in a cell of a column the spec does not flag.
 const ID_MIN: usize = 6;
 
@@ -641,27 +629,10 @@ fn no_original_survives(dates: DateMode, used: &mut Used) {
                 record(name, plain, original, (table, column, *row, cell), used);
             }
         }
-        let quoted = |d: &&Diagnostic| {
-            QUOTED.iter().any(|&(file, segment, element, ..)| {
-                (file, Some(segment), Some(element)) == (name, d.segment, d.element)
-            })
-        };
-        assert_eq!(
-            diagnostics.iter().filter(quoted).count(),
-            QUOTED.iter().filter(|entry| entry.0 == name).count(),
-            "{name}: each QUOTED entry excuses exactly one diagnostic"
-        );
-        let texts: Vec<(String, bool)> = diagnostics
-            .iter()
-            .map(|d| (d.to_string(), quoted(&d)))
-            .collect();
+        let texts: Vec<String> = diagnostics.iter().map(ToString::to_string).collect();
         for original in &originals {
             let quoted = format!("{:?}", original.text);
-            for (text, excused) in &texts {
-                let known = *excused && QUOTED.iter().any(|e| e.0 == name && e.3 == original.text);
-                if known {
-                    continue;
-                }
+            for text in &texts {
                 let leaks = text.contains(&quoted)
                     || (original.text.len() >= 6 && text.contains(original.text.as_str()));
                 assert!(!leaks, "{name}: {:?} leaks in {text:?}", original.text);
@@ -789,22 +760,27 @@ fn shifted_dates_equal_their_own_date_plus_the_rows_offset() {
     assert!(seeded > 0, "some row has a seed to shift its dates by");
 }
 
+/// The diagnostics of `bytes` under its built-in spec, without and with `mask`.
+fn found_plain_and_masked(bytes: &[u8], mask: &Mask) -> (Vec<Diagnostic>, Vec<Diagnostic>) {
+    let (five, four) = common::builtins();
+    let delims = oxedi_core::delimiters::Delimiters::from_isa(bytes).unwrap();
+    let (_, _, plain) = common::run_builtin(&five, &four, bytes, delims, None);
+    let (_, _, masked) = common::run_builtin(&five, &four, bytes, delims, Some(mask));
+    (plain, masked)
+}
+
 /// The fixtures built to carry findings on flagged places: one finding each on
 /// a claim id, a member id, a group number, a statement date and a line item
 /// control number, under both versions.
 #[test]
 fn a_finding_on_a_flagged_place_has_its_datum_replaced() {
-    let (five, four) = common::builtins();
     for dates in [DateMode::Year, DateMode::Shift] {
         let mask = Mask::new(KEY, dates).unwrap();
         for (name, date) in [
             ("masked_findings_5010_sample.txt", "20241341"),
             ("masked_findings_4010_sample.txt", "241341"),
         ] {
-            let bytes = common::load_fixture(name);
-            let delims = oxedi_core::delimiters::Delimiters::from_isa(&bytes).unwrap();
-            let (_, _, plain) = common::run_builtin(&five, &four, &bytes, delims, None);
-            let (_, _, masked) = common::run_builtin(&five, &four, &bytes, delims, Some(&mask));
+            let (plain, masked) = found_plain_and_masked(&common::load_fixture(name), &mask);
             let datums = |found: &[Diagnostic]| -> Vec<String> {
                 found
                     .iter()
@@ -821,6 +797,39 @@ fn a_finding_on_a_flagged_place_has_its_datum_replaced() {
                 assert!(is_token(now), "{name} {dates:?}: {now:?}");
             }
         }
+    }
+}
+
+/// Edits of the balanced 5010 fixture that put a synthetic value where a
+/// clear column reads only another occurrence of the segment: a patient name
+/// without NM102, an insured's member id in NM108, a claim contact's PER03.
+#[test]
+fn a_datum_in_an_occurrence_no_clear_column_reads_is_masked() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let fixture = String::from_utf8(common::load_fixture("balanced_5010_sample.txt")).unwrap();
+    let patient = "NM1*QC*1*DOE*JANE****MI*MBR0001~";
+    for (from, to, value) in [
+        (
+            patient,
+            "NM1*QC*SYNTHSURNAME*JANE****MI*MBR0001~",
+            "SYNTHSURNAME",
+        ),
+        (
+            patient,
+            &format!("{patient}NM1*IL*1*DOE*JOHN****MEMBERX9876*MI~"),
+            "MEMBERX9876",
+        ),
+        (
+            "DTM*233*20240105~",
+            "DTM*233*20240105~PER*CX**5550001111~",
+            "5550001111",
+        ),
+    ] {
+        let (plain, masked) =
+            found_plain_and_masked(fixture.replacen(from, to, 1).as_bytes(), &mask);
+        let quotes = |found: &[Diagnostic]| found.iter().any(|d| d.to_string().contains(value));
+        assert!(quotes(&plain), "{to}: a diagnostic quotes the value");
+        assert!(!quotes(&masked), "{to}: masked, no diagnostic quotes it");
     }
 }
 

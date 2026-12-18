@@ -213,11 +213,12 @@ def test_a_rejected_file_with_leading_trivia_keeps_the_isa_as_datum():
     assert failure.datum.startswith(b"ISA*00*") and failure.datum.endswith(b"*P*>~")
 
 
-def test_a_masked_rejected_file_with_leading_trivia_keeps_only_the_isa_id_as_datum():
+def test_a_masked_rejected_file_with_leading_trivia_masks_its_isa_id_datum():
     data = b"\xef\xbb\xbf\r\n" + read("multi_claim_sample.txt")
     (failure,) = validate(data, mask=oxedi.Mask(MASK_KEY))
     assert failure.segment == 0
-    assert failure.datum == b"ISA"
+    # A finding that names no element quotes a token, 8 bytes in hex.
+    assert len(bytes.fromhex(failure.datum.decode())) == 8
 
 
 def test_validate_does_not_project(monkeypatch):
@@ -861,26 +862,11 @@ def assert_masked_like_plain(name, data, dates):
     masked = validate(data, mask=oxedi.Mask(MASK_KEY, dates=dates))
     assert [place(d) for d in masked] == [place(d) for d in plain]
     originals = [value for value in flagged_values(data) if len(value) >= 3]
-    unused = set(QUOTED_AT_NO_COLUMN_PLACE.get(name, ()))
     for finding in masked:
         quoted = finding.datum.decode("latin-1") + "\n" + finding.rule
         leaked = [value for value in originals if value in quoted]
-        for value in list(leaked):
-            if (finding.path, value) in unused:
-                unused.discard((finding.path, value))
-                leaked.remove(value)
         assert not leaked, (name, place(finding), leaked)
-    assert not unused, f"{name}: an exception is not used: {unused}"
     return plain, masked
-
-
-# Findings that quote a flagged value at a place no column reads: the
-# envelope's date equals a payment date. TODO: a datum at a place no column
-# declares clear must be masked; then this list goes away.
-QUOTED_AT_NO_COLUMN_PLACE = {
-    "multi_claim_sample.txt": {("interchange#1", "190316")},
-    "trizetto_sample.rmt": {("interchange#1", "240416")},
-}
 
 
 # Edits of the balanced 5010 fixture, in memory, that make pyx12 report
@@ -897,8 +883,8 @@ ON_FLAGGED = {
     ),
 }
 
-# Cases whose finding names no element: its datum is the segment id and stays
-# as written, the flagged value is quoted in the message only, and it is not
+# Cases whose finding names no element: its datum is the segment id, masked as
+# a token, the flagged value is quoted in the message only, and it is not
 # in any table, so the case names it.
 QUOTED_ONLY = {"claim out of place": "SECRETPCN77"}
 
@@ -1021,7 +1007,7 @@ def test_a_masked_rejection_hides_a_flagged_isa_value_its_message_quotes():
     assert masked.rule.startswith("could not finish validating: X12Error: ")
     assert sender.encode() in plain.datum
     assert sender.encode() not in masked.datum
-    assert masked.datum == b"ISA"
+    assert len(bytes.fromhex(masked.datum.decode())) == 8
 
 
 def test_a_mask_that_is_not_a_mask_is_refused():

@@ -109,6 +109,10 @@ pub enum TableKind {
     /// one per loop that repeats, with the loops that appear at most once
     /// inside it flattened into its columns.
     Automatic,
+    /// The automatic `parties` table: one row per segment an occurrence
+    /// marked as a party captures, with the columns of
+    /// [`super::PartyColumn::ALL`].
+    Parties,
 }
 
 /// Which tables a reading fills.
@@ -117,7 +121,8 @@ pub enum TableSet {
     /// The declared tables and `edges`, what a reading fills by default.
     #[default]
     Declared,
-    /// The declared tables and `edges`, then the automatic tables.
+    /// The declared tables and `edges`, then the automatic tables, then
+    /// `parties` when the spec marks a party.
     All,
 }
 

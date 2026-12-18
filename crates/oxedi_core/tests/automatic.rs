@@ -9,6 +9,7 @@ use std::sync::Arc;
 use oxedi_core::api::{
     BatchBy, Batches, DelimiterChoice, ReadOptions, Reading, Spec, TableSet, Tables, read_with,
 };
+use oxedi_core::spec::{TableDef, TableKind};
 
 /// `bytes` read with the spec they declare and every table.
 fn every_table(bytes: &[u8]) -> Reading<'_> {
@@ -68,7 +69,9 @@ fn every_automatic_loop_table_has_a_row_per_instance() {
             .segments()
             .filter(|s| s.id == b"ISA")
             .count();
-        for def in automatic.iter().filter(|def| def.segment.is_none()) {
+        let loop_table =
+            |def: &&TableDef| def.kind == TableKind::Automatic && def.segment.is_none();
+        for def in automatic.iter().filter(loop_table) {
             let table = reading.tables.get(&def.name).unwrap();
             let rows = column(&reading.tables, &def.name, "row");
             let children: Vec<_> = edges.iter().filter(|edge| edge.0 == def.name).collect();

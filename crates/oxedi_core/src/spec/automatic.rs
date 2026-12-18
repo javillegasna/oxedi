@@ -30,6 +30,11 @@ pub enum DerivedFrom {
         /// The occurrence's name.
         occurrence: String,
     },
+    /// The block whose marked occurrences give a table.
+    Block {
+        /// The block's name.
+        name: String,
+    },
 }
 
 /// Why the automatic tables of a spec cannot be derived.

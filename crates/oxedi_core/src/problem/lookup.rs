@@ -117,6 +117,7 @@ impl fmt::Display for DerivedFrom {
                 loop_name,
                 occurrence,
             } => write!(f, "occurrence {occurrence:?} of loop {loop_name:?}"),
+            DerivedFrom::Block { name } => write!(f, "the occurrences marked as block {name:?}"),
         }
     }
 }

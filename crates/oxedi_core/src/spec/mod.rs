@@ -14,7 +14,8 @@
 //!
 //! The schema is split by responsibility: `reserved` (the table names a binding gives a
 //! meaning of its own), `loops`, `occurrences`, `edges`
-//! (the automatic table that links each loop instance to its parent), `elements`
+//! (the automatic table that links each loop instance to its parent), `parties`
+//! (the automatic table of the occurrences marked as parties), `elements`
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
 //! `balance_rule` (a balancing rule and its text) and `blocks` (a compiled block
@@ -44,6 +45,7 @@ mod id_map;
 mod loops;
 mod occurrence_index;
 mod occurrences;
+mod parties;
 mod places;
 mod read_index;
 mod reserved;
@@ -69,6 +71,7 @@ pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
 pub use occurrence_index::OccurrenceId;
 pub use occurrences::{ElementEntry, OccurrenceDef, Qualifier, Setting, Usage};
+pub use parties::{PARTIES_TABLE, PARTY_BLOCK, PartyColumn};
 pub use reserved::{ReservedTable, TableSourceError, WholeRead};
 pub use schema::{
     ColumnKind, ColumnSchema, TableSchema, require_column, spec_schema, table_columns, table_schema,
@@ -86,6 +89,7 @@ pub(crate) use elements::{AUTOMATIC_COLUMNS, holds_code, rejects_code};
 pub(crate) use id_map::IdMap;
 pub(crate) use occurrence_index::OccurrenceIndex;
 pub(crate) use occurrences::element_def;
+pub(crate) use parties::parties_table;
 pub(crate) use places::{
     ColumnPlace, LoopRead, OccurrencePlace, Reading, Relation, Target, Unplaced,
 };
@@ -231,6 +235,13 @@ impl Spec {
     pub fn block(&self, name: &str) -> Option<&BlockDef> {
         let at = (self.blocks).binary_search_by(|block| block.name.as_str().cmp(name));
         at.ok().map(|index| &self.blocks[index])
+    }
+
+    /// Whether some occurrence of some loop is marked as a party, which gives
+    /// the spec the `parties` table among every table.
+    pub fn marks_parties(&self) -> bool {
+        (self.loops.iter().flat_map(|def| &def.occurrences))
+            .any(|occurrence| occurrence.block.as_deref() == Some(PARTY_BLOCK))
     }
 
     /// The definition of an element, or of one of its components; `None`

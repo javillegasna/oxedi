@@ -11,6 +11,7 @@ mod common;
 use oxedi_core::spec_load::derivation;
 use std::collections::{BTreeSet, HashMap};
 
+use oxedi_core::api::{ColumnState, MaskedAs, classification};
 use oxedi_core::value::{date_display, days_from_civil};
 use oxedi_core::{
     column::{Cell, Table, Tables},
@@ -945,4 +946,93 @@ fn a_mask_hides_the_eleven_newly_masked_columns() {
         assert!(was.is_some(), "{table}.{column}");
         assert_eq!(was, rendered(&masked, table, column, 0), "{table}.{column}");
     }
+}
+
+/// The masked columns of the classification and those that held a non-empty
+/// cell in some file, each as `spec table.column`.
+#[derive(Default)]
+struct Agreement {
+    masked: BTreeSet<String>,
+    filled: BTreeSet<String>,
+}
+
+impl Agreement {
+    /// Checks every cell of `plain` and `masked`, read with `spec` and the
+    /// tables of `set` under a mask that reduces dates to the year, against
+    /// the classification: a clear column is as read, a masked one differs
+    /// wherever it is not empty, as its kind says; a column by row is not
+    /// checked here.
+    fn check(&mut self, name: &str, spec: &Spec, set: TableSet, plain: &Tables, masked: &Tables) {
+        let rows = classification(spec, set).unwrap();
+        let mask = Mask::new(KEY, DateMode::Year).unwrap();
+        for (before, after) in plain.iter().zip(masked) {
+            for (column, was) in before.columns() {
+                let found = rows
+                    .iter()
+                    .find(|r| r.table == before.name() && r.column == *column);
+                let at = format!("{name} {}.{column}", before.name());
+                let state = found
+                    .unwrap_or_else(|| panic!("{at}: not classified"))
+                    .state;
+                let key = format!("{} {}.{column}", spec.name(), before.name());
+                if let ColumnState::Masked(_) = state {
+                    self.masked.insert(key.clone());
+                }
+                let now = after.column(column).unwrap();
+                for row in 0..before.len() {
+                    let (was, now) = (was.get(row).unwrap(), now.get(row).unwrap());
+                    let (at, filled) = (
+                        format!("{at} row {row}"),
+                        !matches!(was, Cell::Null | Cell::Binary(b"")),
+                    );
+                    match state {
+                        ColumnState::Clear => assert_eq!(was, now, "{at}"),
+                        ColumnState::ByRow => {}
+                        ColumnState::Masked(_) if !filled => assert_eq!(was, now, "{at}"),
+                        ColumnState::Masked(kind) => {
+                            self.filled.insert(key.clone());
+                            hidden(&mask, kind, was, now, &at);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Asserts `now` is how a mask hides `was`, a non-empty cell, as `kind`.
+fn hidden(mask: &Mask, kind: MaskedAs, was: Cell<'_>, now: Cell<'_>, at: &str) {
+    match (kind, was) {
+        (MaskedAs::Name, Cell::Binary(text)) => {
+            assert_eq!(now, Cell::Binary(&mask.text(Phi::Name, text)), "{at}")
+        }
+        (MaskedAs::Id, Cell::Binary(text)) => {
+            assert_eq!(now, Cell::Binary(&mask.text(Phi::Id, text)), "{at}")
+        }
+        (MaskedAs::Date, Cell::Date32(days)) => {
+            let year = year_start(days).map_or(Cell::Null, Cell::Date32);
+            assert_eq!(now, year, "{at}");
+            assert!(now != was || year_start(days) == Some(days), "{at}");
+            return;
+        }
+        (MaskedAs::Empty, _) => assert_eq!(now, Cell::Null, "{at}"),
+        _ => panic!("{at}: {kind:?} over {was:?}"),
+    }
+    assert_ne!(now, was, "{at}");
+}
+
+#[test]
+fn the_table_agrees_with_a_masked_reading() {
+    let mut agreement = Agreement::default();
+    runs(DateMode::Year, |name, spec, (plain, _), (masked, _)| {
+        agreement.check(name, spec, TableSet::Declared, plain, masked)
+    });
+    runs_837p(DateMode::Year, |name, spec, (plain, _), (masked, _)| {
+        agreement.check(name, spec, TableSet::All, plain, masked)
+    });
+    // Every masked column of the 835 holds a value in some file; the 837P
+    // fixtures leave most of its automatic columns empty.
+    let unfilled = agreement.masked.difference(&agreement.filled);
+    assert!(unfilled.into_iter().all(|key| key.starts_with("837 ")));
+    assert!(agreement.filled.iter().any(|key| key.starts_with("837 ")));
 }

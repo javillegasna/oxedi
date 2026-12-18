@@ -290,6 +290,7 @@ mod api_door {
     use oxedi_core::api::Batches;
     use oxedi_core::api::BatchesError;
     use oxedi_core::api::Builtin;
+    use oxedi_core::api::CLASSIFICATION_TABLE;
     use oxedi_core::api::Capability;
     use oxedi_core::api::CaseFault;
     use oxedi_core::api::CaseReport;
@@ -298,11 +299,15 @@ mod api_door {
     use oxedi_core::api::Change;
     use oxedi_core::api::ChangeKind;
     use oxedi_core::api::ChosenSpec;
+    use oxedi_core::api::ClassifiedBy;
     use oxedi_core::api::Column;
+    use oxedi_core::api::ColumnClass;
     use oxedi_core::api::ColumnData;
     use oxedi_core::api::ColumnSource;
+    use oxedi_core::api::ColumnState;
     use oxedi_core::api::ColumnType;
     use oxedi_core::api::DateMode;
+    use oxedi_core::api::Decider;
     use oxedi_core::api::DelimiterChoice;
     use oxedi_core::api::DelimiterLength;
     use oxedi_core::api::DelimiterRole;
@@ -333,6 +338,7 @@ mod api_door {
     use oxedi_core::api::LoopRef;
     use oxedi_core::api::Mask;
     use oxedi_core::api::MaskError;
+    use oxedi_core::api::MaskedAs;
     use oxedi_core::api::NamedTablesError;
     use oxedi_core::api::NestedType;
     use oxedi_core::api::OtherTransaction;
@@ -377,6 +383,8 @@ mod api_door {
     use oxedi_core::api::WriteError;
     use oxedi_core::api::builtin;
     use oxedi_core::api::check_transaction;
+    use oxedi_core::api::classification;
+    use oxedi_core::api::classification_table;
     use oxedi_core::api::date_from_midnight;
     use oxedi_core::api::date_from_millis;
     use oxedi_core::api::decimal_display;

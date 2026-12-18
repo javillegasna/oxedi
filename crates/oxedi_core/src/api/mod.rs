@@ -4,7 +4,7 @@
 //! benches and Rust tools.
 //!
 //! The folder holds: `choice.rs` (which spec, delimiters and segments a read
-//! uses),
+//! uses), `classification.rs` (what a mask does with each column of a spec),
 //! `read.rs` (the reads over a whole file), `batches.rs` (a stream cut into
 //! batches), `file.rs` (the `file` table), `segments.rs` (the `segments` table),
 //! `elements.rs` (the `elements` table), `every.rs` (the `*` table),
@@ -16,6 +16,7 @@
 
 mod batches;
 mod choice;
+mod classification;
 mod elements;
 mod every;
 mod file;
@@ -29,6 +30,10 @@ mod transaction;
 // This door's own reads, choices and batches.
 pub use batches::{Batch, BatchBy, Batches};
 pub use choice::{ChosenSpec, DelimiterChoice, SegmentChoice, SpecChoice};
+pub use classification::{
+    CLASSIFICATION_TABLE, ColumnClass, ColumnState, Decider, MaskedAs, classification,
+    classification_table,
+};
 pub use elements::{ELEMENTS_TABLE, elements_columns, elements_table};
 pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};
 pub use file::{FILE_TABLE, file_columns, file_table};
@@ -50,9 +55,10 @@ pub use crate::conformance::{
     CaseFault, CaseReport, Difference, KitReport, Line, Outcome, run_kit,
 };
 pub use crate::spec::{
-    AutomaticTablesError, BatchesError, ColumnSource, NamedTablesError, OtherTransaction,
-    ROW_COLUMN, Repeat, ReservedTable, Spec, TableDef, TableSet, TableSourceError, UnknownColumn,
-    UnknownTable, WholeRead, require_column, spec_schema, table_columns, table_schema,
+    AutomaticTablesError, BatchesError, ClassifiedBy, ColumnSource, NamedTablesError,
+    OtherTransaction, ROW_COLUMN, Repeat, ReservedTable, Spec, TableDef, TableSet,
+    TableSourceError, UnknownColumn, UnknownTable, WholeRead, require_column, spec_schema,
+    table_columns, table_schema,
 };
 pub use crate::spec_load::{
     Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,

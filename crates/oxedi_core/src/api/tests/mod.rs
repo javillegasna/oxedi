@@ -1,5 +1,6 @@
 mod batches;
 mod choice;
+mod classification;
 mod elements;
 mod every;
 mod file;

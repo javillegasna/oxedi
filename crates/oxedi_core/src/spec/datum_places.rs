@@ -205,19 +205,21 @@ impl Spec {
             .collect()
     }
 
-    /// The occurrences of `id` loop `at` declares, or the loop itself when it
-    /// holds the id without declaring one.
+    /// The occurrences of `id` loop `at` declares, and the loop itself when it
+    /// holds the id (also as its end) and a segment of it can match none of
+    /// them: none is declared, or each takes a qualifier.
     fn units_in(&self, at: LoopId, id: &[u8]) -> Vec<Unit> {
         let def = self.get(at);
-        let declared = def.occurrences.iter().enumerate();
-        let declared: Vec<Unit> = declared
+        let mut unmatched = true;
+        let mut units: Vec<Unit> = (def.occurrences.iter().enumerate())
             .filter(|(_, occurrence)| occurrence.segment == id)
+            .inspect(|(_, occurrence)| unmatched &= occurrence.qualifier.is_some())
             .map(|(index, _)| (at, Some(index)))
             .collect();
-        let holds = def.trigger.segment == id || def.segments.iter().any(|held| held == id);
-        match declared.is_empty() && holds {
-            true => vec![(at, None)],
-            false => declared,
+        let holds = def.trigger.segment == id || def.end.as_deref() == Some(id);
+        if unmatched && (holds || !units.is_empty() || def.segments.iter().any(|held| held == id)) {
+            units.push((at, None));
         }
+        units
     }
 }

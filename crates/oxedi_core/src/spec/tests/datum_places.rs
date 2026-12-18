@@ -36,6 +36,8 @@ const PLAIN: &str = r#","am":{"segment":"AM","pos":1}"#;
 /// A second loop that holds `AM` too.
 const B: &str = r#","B":{"parent":"ST","trigger":{"segment":"BB"},"occurrences":{
     "bb":{"segment":"BB","pos":0},"am":{"segment":"AM","pos":1}}}"#;
+/// A second loop that ends on `AM`.
+const END: &str = r#","C":{"parent":"ST","trigger":{"segment":"CC"},"end":"AM"}"#;
 
 /// A spec with an envelope and loop `A`, whose `AM` occurrences are `am`;
 /// `more` adds loops, and `columns` are those of a table on `A`.
@@ -93,13 +95,14 @@ fn a_clear_column_under_a_condition_does_not_clear_its_place() {
 }
 
 #[test]
-fn a_condition_on_the_only_code_of_the_only_occurrence_still_clears() {
+fn a_qualified_reading_leaves_unread_a_segment_no_occurrence_takes() {
     let x = r#""a":{"segment":"AM","where":{"1":"X"},"element":2,"phi":"clear"}"#;
     let named = r#""a":{"occurrence":"one","element":2,"phi":"clear"}"#;
     let two = format!("{ONE}{TWO}");
     assert_value_reads(&[
-        (ONE, "", x, PlaceRead::Clear),
-        (ONE, "", named, PlaceRead::Clear),
+        (ONE, "", x, PlaceRead::Partial),
+        (ONE, "", named, PlaceRead::Partial),
+        (ONE, "", &format!(r#""a":{CLEAR}"#), PlaceRead::Clear),
         (&two, "", x, PlaceRead::Partial),
         (&two, "", named, PlaceRead::Partial),
     ]);
@@ -111,6 +114,7 @@ fn a_column_clears_its_place_only_in_the_loops_it_reads() {
     assert_value_reads(&[
         (PLAIN, "", &column, PlaceRead::Clear),
         (PLAIN, B, &column, PlaceRead::Partial),
+        (PLAIN, END, &column, PlaceRead::Partial),
     ]);
 }
 

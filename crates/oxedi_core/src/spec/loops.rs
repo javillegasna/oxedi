@@ -1,6 +1,5 @@
 //! Loop identifiers, triggers, loop definitions and control declarations.
 
-#[cfg(doc)]
 use super::Spec;
 use super::elements::holds_code;
 use super::envelope_fields::EnvelopeFields;
@@ -161,5 +160,24 @@ impl LoopDef {
         let held = self.segments.iter().map(Vec::as_slice);
         let trigger = std::iter::once(self.trigger.segment.as_slice());
         trigger.chain(held).chain(self.end.as_deref())
+    }
+}
+
+impl Spec {
+    /// The segment id and 1-based element of every control number and count
+    /// of an envelope loop's trigger and end segment.
+    pub(crate) fn control_elements(&self) -> Vec<(&[u8], usize)> {
+        let mut controls = Vec::new();
+        for def in &self.loops {
+            let Some(control) = def.control else {
+                continue;
+            };
+            controls.push((def.trigger.segment.as_slice(), control.opener_element));
+            if let Some(end) = def.end.as_deref() {
+                controls.push((end, control.closer_element));
+                controls.push((end, control.count_element));
+            }
+        }
+        controls
     }
 }

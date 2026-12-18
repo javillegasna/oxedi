@@ -2,7 +2,7 @@
 
 use super::error::SpecError;
 use super::table_error::TableDefError;
-use crate::spec::{ClassifiedBy, ColumnKind, ColumnSource, Spec, TableDef};
+use crate::spec::{ClassifiedBy, ColumnKind, ColumnSource, Repeat, Spec, TableDef};
 use crate::value::ElementType;
 use crate::vocabulary::{Classified, Phi};
 
@@ -35,45 +35,33 @@ fn phi_fits(kind: Phi, found: ColumnKind) -> Result<(), TableDefError> {
 
 /// The segment id and 1-based element `source` reads when an envelope loop
 /// uses that element as a control number or count. A repeated group reads
-/// its element in every group, so each of those positions is checked.
+/// its element in every group, so each of those positions is checked; a
+/// single element is read as a repeat of one group.
 fn control_element(
     spec: &Spec,
     table: &TableDef,
     source: &ColumnSource,
 ) -> Option<(String, usize)> {
-    let (segment, first, step) = match source {
+    let (segment, repeat, offset) = match source {
         ColumnSource::Element {
             segment, element, ..
-        } => (segment, *element, 0),
+        } => (
+            segment.as_slice(),
+            Repeat {
+                from: *element,
+                step: 0,
+            },
+            0,
+        ),
         ColumnSource::GroupElement { offset, .. } => {
-            let repeat = table.repeat?;
-            (
-                table.segment.as_ref()?,
-                repeat.from.checked_add(*offset)?,
-                repeat.step,
-            )
+            (table.segment.as_deref()?, table.repeat?, *offset)
         }
         ColumnSource::SegmentIndex { .. } => return None,
     };
-    let reads = |position: usize| match position.checked_sub(first) {
-        Some(0) => true,
-        Some(distance) => step > 0 && distance % step == 0,
-        None => false,
-    };
-    let mut controls = Vec::new();
-    for def in spec.loops() {
-        let Some(control) = def.control else {
-            continue;
-        };
-        controls.push((def.trigger.segment.as_slice(), control.opener_element));
-        if let Some(end) = def.end.as_deref() {
-            controls.push((end, control.closer_element));
-            controls.push((end, control.count_element));
-        }
-    }
-    let (_, element) = controls
+    let (_, element) = spec
+        .control_elements()
         .into_iter()
-        .find(|&(id, position)| id == segment.as_slice() && reads(position))?;
+        .find(|&(id, position)| id == segment && repeat.holds(offset, position))?;
     Some((String::from_utf8_lossy(segment).into_owned(), element))
 }
 

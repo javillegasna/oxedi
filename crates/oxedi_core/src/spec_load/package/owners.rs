@@ -51,11 +51,13 @@ impl Key {
 }
 
 // The envelope is the complete base of every stack, so it owns every key the
-// dictionary, the transaction set and the guide own.
+// dictionary, the transaction set and the guide own; the blocks' key is not
+// its own.
 const TRANSACTION_SET: &[Layer] = &[Layer::Envelope, Layer::TransactionSet];
 const GUIDE: &[Layer] = &[Layer::Envelope, Layer::Guide];
 const DICTIONARY: &[Layer] = &[Layer::Envelope, Layer::Dictionary];
 const NARROWABLE: &[Layer] = &[Layer::Envelope, Layer::Dictionary, Layer::Guide];
+const BLOCKS: &[Layer] = &[Layer::Blocks];
 const VIEWS: &[Layer] = &[Layer::Views];
 
 const SPEC_KEYS: &[Key] = &[
@@ -73,6 +75,7 @@ const SPEC_KEYS: &[Key] = &[
         name: Name::Is("segments"),
         owner: Owner::Keys(SEGMENTS),
     },
+    Key::layers("blocks", BLOCKS),
     Key::layers("tables", VIEWS),
     Key::layers("default_table", VIEWS),
 ];

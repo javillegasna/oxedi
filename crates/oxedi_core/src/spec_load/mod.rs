@@ -78,9 +78,10 @@ pub use hierarchy::{HierarchyError, HierarchyRole};
 pub use kit::{Kit, KitCase, KitError, KitHeader, KitOutput, KitPath};
 pub use loaded::LoadedSpec;
 pub use model::{
-    BalanceModel, ColumnModel, ControlModel, ElementEntryModel, ElementModel, HierarchyModel,
-    LoopModel, OccurrenceModel, QualifierModel, RepeatModel, SegmentModel, SpecModel, TableModel,
-    TermModel, TextOrList, TriggerModel, UnderModel, VersionModel,
+    BalanceModel, BlockIdsModel, BlockModel, CodeNameModel, ColumnModel, ControlModel,
+    ElementEntryModel, ElementModel, HierarchyModel, LoopModel, OccurrenceModel, QualifierModel,
+    RepeatModel, SegmentModel, SpecModel, TableModel, TermModel, TextOrList, TriggerModel,
+    UnderModel, VersionModel,
 };
 pub use occurrence_error::OccurrenceError;
 pub use package::{

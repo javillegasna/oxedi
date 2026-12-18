@@ -396,6 +396,7 @@ use oxedi_core::api::{
 };
 use oxedi_core::delimiters::IsaError;
 use oxedi_core::spec::DeclaredVersion;
+use oxedi_core::spec_load::{BlockIdsModel, BlockModel, CodeNameModel};
 use oxedi_core::spec_load::{SpecModel, merge_patch};
 
 #[test]

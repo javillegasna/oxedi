@@ -17,13 +17,14 @@ use crate::spec_load::model::{
 };
 
 /// Every difference of `next` from `prev`, in a fixed order: the name, the segments in
-/// key order with their elements and components, the loops with their
-/// occurrences, the version, then the balancing rules, tables and
+/// key order with their elements and components, the blocks, the loops with
+/// their occurrences, the version, then the balancing rules, tables and
 /// the default table. What only `next` holds is an addition.
 pub(super) fn differences(package: &PackageId, prev: &SpecModel, next: &SpecModel) -> Vec<Change> {
     let mut walk = Walk::default();
     walk.at("name", |walk| walk.whole(&prev.name, &next.name));
     walk.entries("segments", &prev.segments, &next.segments, Walk::segment);
+    walk.entries("blocks", &prev.blocks, &next.blocks, Walk::whole);
     walk.entries("loops", &prev.loops, &next.loops, Walk::loop_def);
     walk.optional("version", &prev.version, &next.version, Walk::whole);
     walk.entries("balancing", &prev.balancing, &next.balancing, Walk::whole);

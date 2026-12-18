@@ -30,7 +30,7 @@ fn no_layer_is_refused() {
 
 #[test]
 fn a_layer_out_of_order_or_twice_is_refused() {
-    let expected = "\"layers\" must list each layer once, in layer order (\"envelope\", \"dictionary\", \"transaction-set\", \"guide\", \"views\", \"patch\"); found ";
+    let expected = "\"layers\" must list each layer once, in layer order (\"envelope\", \"dictionary\", \"blocks\", \"transaction-set\", \"guide\", \"views\", \"patch\"); found ";
     for (written, found) in [
         (json!(["guide", "dictionary"]), "\"guide\", \"dictionary\""),
         (json!(["guide", "guide"]), "\"guide\", \"guide\""),
@@ -40,4 +40,9 @@ fn a_layer_out_of_order_or_twice_is_refused() {
             format!("{expected}{found}")
         );
     }
+}
+
+#[test]
+fn the_blocks_layer_sits_between_the_dictionary_and_the_transaction_set() {
+    assert!(Layer::Dictionary < Layer::Blocks && Layer::Blocks < Layer::TransactionSet);
 }

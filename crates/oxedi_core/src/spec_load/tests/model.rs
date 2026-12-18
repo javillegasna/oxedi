@@ -290,6 +290,7 @@ fn a_built_model_loads() {
         version: None,
         loops: BTreeMap::from([("st".into(), first)]),
         segments: BTreeMap::new(),
+        blocks: BTreeMap::new(),
         tables: BTreeMap::new(),
         balancing: BTreeMap::new(),
         default_table: None,
@@ -469,4 +470,58 @@ fn the_element_model_lists_every_key_it_writes() {
     let listed: BTreeSet<&str> = ELEMENT_MODEL_KEYS.iter().copied().collect();
     assert_eq!(listed, written);
     assert_eq!(ELEMENT_MODEL_KEYS.len(), written.len());
+}
+
+const PARTY: &str = r#"{"name":"t","loops":{},"blocks":{"party":{
+    "forms":{"NM1":{"entity_code":"1","name":"3","first_name":"4","id_qualifier":"8","id":"9"},
+             "N1":{"entity_code":"1","name":"2","id_qualifier":"3","id":"4"}},
+    "ids":{"segment":"REF","qualifier":"1","value":"2"},
+    "roles":{"QC":{"name":"patient","patient":true},"85":{"name":"billing_provider"}},
+    "id_kinds":{"XX":{"name":"npi"},"SY":{"name":"ssn","patient":true}}}}}"#;
+
+#[test]
+fn a_block_reads_its_forms_ids_roles_and_kinds() {
+    let model = SpecModel::from_json(PARTY).unwrap();
+    let party = &model.blocks["party"];
+    assert_eq!(
+        party.forms["NM1"]["id"],
+        ElementPosition {
+            element: 9,
+            component: None
+        }
+    );
+    assert!(party.roles["QC"].patient);
+    assert!(!party.roles["85"].patient);
+    assert_eq!(party.ids.as_ref().unwrap().segment, "REF");
+    assert!(party.id_kinds["SY"].patient);
+}
+
+#[test]
+fn a_block_writes_back_as_it_was_read() {
+    let model = SpecModel::from_json(PARTY).unwrap();
+    let text = model.to_json().unwrap();
+    assert!(!text.contains("\"patient\": false"), "{text}");
+    assert_eq!(SpecModel::from_json(&text).unwrap(), model);
+}
+
+#[test]
+fn a_spec_without_blocks_writes_no_blocks_key() {
+    let text = Builtin::fallback().model().unwrap().to_json().unwrap();
+    assert!(!text.contains("\"blocks\""));
+}
+
+#[test]
+fn a_block_with_an_unknown_key_is_refused_at_its_path() {
+    let source = r#"{"name":"t","loops":{},"blocks":{"party":{"forms":{},"shape":1}}}"#;
+    let err = SpecModel::from_json(source).unwrap_err();
+    assert!(matches!(err, SpecError::Format { .. }), "{err:?}");
+    assert!(err.to_string().contains("blocks.party"), "{err}");
+}
+
+#[test]
+fn a_block_without_forms_is_refused() {
+    let source = r#"{"name":"t","loops":{},"blocks":{"party":{}}}"#;
+    let err = SpecModel::from_json(source).unwrap_err();
+    assert!(matches!(err, SpecError::Format { .. }), "{err:?}");
+    assert!(err.to_string().contains("forms"), "{err}");
 }

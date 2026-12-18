@@ -205,10 +205,38 @@ components are 1-based. The code names differ from the JSON in three places: a t
 | `name` | yes | The spec's name, shown in `Spec(name=...)`. A package does not write it: a stack takes it from its top package's id. | `Spec::name`, `spec_load/build.rs` |
 | `loops` | yes | The loop structure, by loop name; at least one loop. | `LoopDef`, `spec_load/build.rs`, `spec_load/build_loops.rs` |
 | `segments` | no | Names and types the elements of each segment id. | `SegmentDef`, `spec_load/segments.rs` |
+| `blocks` | no | The blocks of meaning, by name: where each concept sits in each segment, the extra ids and the codes a block reads. | `BlockModel`, `spec_load/model/blocks.rs` |
 | `tables` | no | The tables of the projection, by table name. | `TableDef`, `spec_load/compile.rs` |
 | `balancing` | no | Amounts that must add up inside a loop, by rule name. | `BalanceRule`, `spec_load/balance.rs` |
 | `version` | no | Which versions of the format the spec covers, used to choose a built-in spec. | `DeclaredVersion`, `spec/version.rs` |
 | `default_table` | no | The table a reader shows when the caller names none. | `Spec::default_table`, `spec_load/default_table.rs` |
+
+### `blocks.<name>`
+
+A block holds four keys. Each one is optional except `forms`.
+
+| Key | Required | Meaning |
+|-----|----------|---------|
+| `forms` | yes | The position of each concept, by segment id and then by concept name, such as `"NM1": {"id": "9"}`. |
+| `ids` | no | The segment that carries the block's extra ids, with `segment`, `qualifier` and `value` positions. |
+| `roles` | no | The entity codes the block names, by code: `{"name": "...", "patient": true}`. |
+| `id_kinds` | no | The id qualifiers the block names, by qualifier, with the same `name` and `patient` keys. |
+
+```json
+"blocks": {
+  "party": {
+    "forms": {
+      "NM1": {"entity_code": "1", "name": "3", "id": "9"},
+      "N1": {"entity_code": "1", "name": "2", "id": "4"}
+    },
+    "ids": {"segment": "REF", "qualifier": "1", "value": "2"},
+    "roles": {"QC": {"name": "patient", "patient": true}},
+    "id_kinds": {"SY": {"name": "ssn", "patient": true}}
+  }
+}
+```
+
+A block is read and kept; no table uses it yet.
 
 ### `version`
 

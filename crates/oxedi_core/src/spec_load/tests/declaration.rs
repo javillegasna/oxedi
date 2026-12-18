@@ -66,6 +66,7 @@ fn a_spec_model_writes_no_default_and_no_null() {
             },
         )]),
         segments: BTreeMap::new(),
+        blocks: BTreeMap::new(),
         tables: BTreeMap::new(),
         balancing: BTreeMap::new(),
         default_table: None,
@@ -74,7 +75,7 @@ fn a_spec_model_writes_no_default_and_no_null() {
     assert_eq!(serde_json::to_value(&model).unwrap(), written);
     let defaults = json!({
         "name": "n", "loops": {"A": {"trigger": {"segment": "ST"}}},
-        "segments": {}, "tables": {}, "balancing": {}
+        "segments": {}, "blocks": {}, "tables": {}, "balancing": {}
     });
     assert_eq!(from_value::<SpecModel>(defaults).unwrap(), model);
 }

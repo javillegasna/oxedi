@@ -30,29 +30,29 @@ fn tables_of(indexes: &[usize]) -> (String, Vec<crate::builtins::SchemaTable>) {
 
 #[test]
 fn the_shipped_5010_stack_loads_as_the_builtin() {
-    let (top, tables) = tables_of(&[0, 1, 2, 3, 4]);
+    let (top, tables) = tables_of(&[0, 1, 2, 3, 4, 5]);
     assert_eq!(top, "oxedi/views/005010/835/X221A1");
     assert_eq!(tables, builtin_tables(Identity::fallback()));
 }
 
 #[test]
 fn the_4010_stack_loads_with_its_top_last() {
-    let (top, tables) = tables_of(&[0, 1, 2, 3, 4, 5, 6, 7]);
+    let (top, tables) = tables_of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]);
     assert_eq!(top, "oxedi/guide/004010/835/X091A1");
     assert_eq!(tables, builtin_tables(Identity::at(Version::V4010)));
 }
 
 #[test]
 fn the_pool_order_does_not_matter() {
-    let (top, tables) = tables_of(&[0, 2, 1, 3, 4]);
+    let (top, tables) = tables_of(&[0, 3, 2, 1, 4, 5]);
     assert_eq!(top, "oxedi/views/005010/835/X221A1");
     assert_eq!(tables, builtin_tables(Identity::fallback()));
 }
 
 #[test]
 fn a_top_alone_names_the_missing_base() {
-    let views = Builtin::packages()[4];
-    let Err(error) = stack_of(texts(&[4])) else {
+    let views = Builtin::packages()[5];
+    let Err(error) = stack_of(texts(&[5])) else {
         panic!("the views package needs its bases");
     };
     let Validation::No(core) = validate(views, &[]) else {
@@ -61,7 +61,7 @@ fn a_top_alone_names_the_missing_base() {
     assert_eq!(
         error.to_string(),
         format!(
-            "packages [\"p4.json\"] do not load as a stack (the last file is the top, the \
+            "packages [\"p5.json\"] do not load as a stack (the last file is the top, the \
              others its bases): {core}"
         )
     );
@@ -146,7 +146,7 @@ fn every_text_in_full() {
 
 #[test]
 fn no_packages_error_chains_its_source() {
-    let Err(error) = stack_of(texts(&[4])) else {
+    let Err(error) = stack_of(texts(&[5])) else {
         panic!("the views package needs its bases");
     };
     assert!(std::error::Error::source(&error).is_none());

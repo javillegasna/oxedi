@@ -7,7 +7,7 @@
 require oxedi
 
 statement ok
-CREATE MACRO stack_5010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'];
+CREATE MACRO stack_5010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/blocks/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'];
 
 statement ok
 CREATE VIEW tables_5010 AS
@@ -35,7 +35,7 @@ statement ok
 COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/builtin_5010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
 
 statement ok
-COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/stack_5010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/stack_5010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/blocks/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
 
 query I
 SELECT (SELECT content FROM read_text('__TEST_DIR__/builtin_5010.835')) = (SELECT content FROM read_text('__TEST_DIR__/stack_5010.835'));
@@ -48,7 +48,7 @@ statement ok
 COPY (SELECT * FROM tables_4010) TO '__TEST_DIR__/builtin_4010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', version '4010');
 
 statement ok
-COPY (SELECT * FROM tables_4010) TO '__TEST_DIR__/stack_4010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json']);
+COPY (SELECT * FROM tables_4010) TO '__TEST_DIR__/stack_4010.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/blocks/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json']);
 
 query I
 SELECT (SELECT content FROM read_text('__TEST_DIR__/builtin_4010.835')) = (SELECT content FROM read_text('__TEST_DIR__/stack_4010.835'));
@@ -72,7 +72,7 @@ SELECT count(*) FROM (
 # Refusals.
 
 statement error
-COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', version '5010', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
+COPY (SELECT * FROM tables_5010) TO '__TEST_DIR__/refused.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', version '5010', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/blocks/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json']);
 ----
 edi835: packages and version both name the spec
 

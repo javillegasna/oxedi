@@ -113,7 +113,7 @@ fn a_named_version_reads_a_file_with_its_spec_whatever_the_file_declares() {
 
 #[test]
 fn a_given_stack_reads_a_file_as_its_builtin_does() {
-    let files = Builtin::packages()[..5]
+    let files = Builtin::packages()[..6]
         .iter()
         .enumerate()
         .map(|(index, text)| (format!("p{index}.json"), text.as_bytes().to_vec()))

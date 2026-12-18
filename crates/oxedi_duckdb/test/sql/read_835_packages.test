@@ -7,10 +7,10 @@ require oxedi
 # The shipped package files, bases first and the top last.
 
 statement ok
-CREATE MACRO stack_5010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'];
+CREATE MACRO stack_5010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/blocks/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json'];
 
 statement ok
-CREATE MACRO stack_4010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json'];
+CREATE MACRO stack_4010() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/specs/oxedi/dictionary/005010.json', '../oxedi_core/specs/oxedi/blocks/005010.json', '../oxedi_core/specs/oxedi/transaction-set/005010/835.json', '../oxedi_core/specs/oxedi/guide/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/views/005010/835/X221A1.json', '../oxedi_core/specs/oxedi/envelope/004010.json', '../oxedi_core/specs/oxedi/dictionary/004010.json', '../oxedi_core/specs/oxedi/guide/004010/835/X091A1.json'];
 
 query I
 SELECT count(*) FROM (

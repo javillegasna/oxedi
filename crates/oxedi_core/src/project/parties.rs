@@ -1,8 +1,11 @@
 //! The `parties` table: one row per segment an occurrence marked as a party
 //! captures; and the `party_ids` table: one row per such segment that holds an
-//! id. What a row needs from the spec is planned once per projector, by loop
+//! id, and one per ids segment of the block with an id kind as qualifier that
+//! a loop instance a party opened captures (the open instances keep it).
+//! What a row needs from the spec is planned once per projector, by loop
 //! and occurrence, so a captured segment costs one `Option` test when neither
-//! table is filled and one indexed lookup when one is.
+//! table is filled and one indexed lookup when one is, plus one compare with
+//! the ids segment when `party_ids` is.
 
 use std::collections::BTreeMap;
 
@@ -11,8 +14,8 @@ use crate::engine::Instance;
 use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
-    BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PARTY_ID_COLUMNS, PartyColumn,
-    Spec,
+    BlockIds, BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PARTY_ID_COLUMNS,
+    PartyColumn, Spec,
 };
 use crate::vocabulary::Phi;
 
@@ -47,6 +50,17 @@ pub(super) struct PartyPlans<'s> {
     roles: Option<&'s BTreeMap<String, CodeName>>,
     /// The names the party block gives the id qualifiers, by qualifier.
     id_kinds: Option<&'s BTreeMap<String, CodeName>>,
+    /// The party block's ids segment, when it has one and `party_ids` is filled.
+    pub(super) ids_segment: Option<&'s BlockIds>,
+}
+
+/// The party whose segment opened a loop instance: the ids segments the
+/// instance captures are its ids.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Opener<'s> {
+    function: &'s str,
+    /// The name the block gives the party's entity code, if it gives one.
+    role: Option<&'s CodeName>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -90,6 +104,7 @@ impl<'s> PartyPlans<'s> {
             by_loop,
             roles: block.map(|block| &block.roles),
             id_kinds: block.map(|block| &block.id_kinds),
+            ids_segment: ids.and(block.and_then(|block| block.ids.as_ref())),
         })
     }
 
@@ -98,6 +113,7 @@ impl<'s> PartyPlans<'s> {
     pub(super) fn kept(mut self, kept: impl Fn(usize) -> bool) -> Option<PartyPlans<'s>> {
         self.parties = self.parties.filter(|&table| kept(table));
         self.ids = self.ids.filter(|&table| kept(table));
+        self.ids_segment = self.ids.and(self.ids_segment);
         self.parties.or(self.ids)?;
         Some(self)
     }
@@ -168,16 +184,11 @@ fn text(value: &[u8]) -> Cell<'_> {
     }
 }
 
-impl Projector<'_> {
+impl<'s> Projector<'s> {
     /// Appends the row of `segment` to the `parties` table, and its id's row
     /// to the `party_ids` table when it holds an id, for each table filled,
     /// when the occurrence `found` the segment took in `instance` is marked
-    /// as a party. The id's row repeats the party row's cells, so both show
-    /// the id, or its token, alike.
-    /// The block places no concept on a composite element whole, so each is
-    /// read as one value: the first component when the file writes more.
-    /// Under a mask, the name, first name and id are tokens as [`hidden`]
-    /// decides: the token a column flagged with the same kind gives the value.
+    /// as a party; otherwise the row of an ids segment ([`Self::ids_captured`]).
     pub(super) fn party_captured(
         &mut self,
         instance: &Instance,
@@ -185,9 +196,21 @@ impl Projector<'_> {
         found: Option<OccurrenceId>,
     ) {
         let Some(plans) = &self.parties else { return };
-        let Some(plan) = found.and_then(|found| plans.plan(instance, found)) else {
-            return;
-        };
+        match found.and_then(|found| plans.plan(instance, found)) {
+            Some(plan) => self.party_row(plan, instance, segment),
+            None => self.ids_captured(instance, segment).unwrap_or_default(),
+        }
+    }
+
+    /// Appends the rows of `segment`, which `plan` reads in `instance`: the
+    /// id's row repeats the party row's cells, so both show the id, or its
+    /// token, alike. A party that opens `instance` is kept as its opener.
+    /// The block places no concept on a composite element whole, so each is
+    /// read as one value: the first component when the file writes more.
+    /// Under a mask, the name, first name and id are tokens as [`hidden`]
+    /// decides: the token a column flagged with the same kind gives the value.
+    fn party_row(&mut self, plan: PartyPlan<'s>, instance: &Instance, segment: &Segment<'_>) {
+        let Some(plans) = &self.parties else { return };
         let (spec, parties, ids) = (self.spec, plans.parties, plans.ids);
         let own = Some((instance.loop_id, instance.ordinal_in_stream));
         let of = if plan.opens { self.open.parent() } else { own };
@@ -197,6 +220,13 @@ impl Projector<'_> {
         });
         let role = named(plans.roles, code);
         let kind = named(plans.id_kinds, qualifier);
+        if plan.opens && plans.ids_segment.is_some() {
+            let opener = Opener {
+                function: plan.function,
+                role,
+            };
+            self.open.set_party(instance, segment.index, opener);
+        }
         let (mask, hide) = (self.mask, hidden(role, kind));
         let [mut last, mut first, mut number] = [[0; 16]; 3];
         let cells = [
@@ -218,6 +248,32 @@ impl Projector<'_> {
         // discriminant.
         let id_row = PARTY_ID_COLUMNS.map(|column| cells[column as usize]);
         self.push_party_row(ids.filter(|_| !id.is_empty()), &id_row, segment.index);
+    }
+
+    /// Appends the id `segment` holds to the `party_ids` table when the table
+    /// is filled, the segment is the block's ids segment, a party opened
+    /// `instance`, its qualifier is an id kind of the block and its value is
+    /// not empty. The row is keyed as that party's; under a mask the id is a
+    /// token as [`hidden`] decides from the party's role and this kind.
+    fn ids_captured(&mut self, instance: &Instance, segment: &Segment<'_>) -> Option<()> {
+        let plans = self.parties.as_ref()?;
+        let ids = plans.ids_segment.filter(|ids| ids.segment == segment.id)?;
+        let table = plans.ids?;
+        let party = self.open.party(instance)?;
+        let read = |at: BlockPlace| segment.leaf(at.element, at.component).unwrap_or_default();
+        let (qualifier, id) = (read(ids.qualifier), read(ids.value));
+        let kind = named(plans.id_kinds, qualifier).filter(|_| !id.is_empty())?;
+        let (mut number, hide) = ([0; 16], hidden(party.role, Some(kind)).id);
+        let cells = [
+            text(self.spec.get(instance.loop_id).name.as_bytes()),
+            ordinal(instance.ordinal_in_stream),
+            text(party.function.as_bytes()),
+            text(qualifier),
+            text(kind.name.as_bytes()),
+            shown(self.mask, hide, Phi::Id, id, &mut number),
+        ];
+        self.push_party_row(Some(table), &cells, segment.index);
+        Some(())
     }
 
     /// Appends `cells` to table `table` when it is filled; a row the table

@@ -9,7 +9,9 @@ use std::sync::Arc;
 use oxedi_core::api::{
     BatchBy, Batches, DelimiterChoice, ReadOptions, Reading, Spec, TableSet, Tables, read_with,
 };
-use oxedi_core::spec::{PARTIES_TABLE, PARTY_IDS_TABLE, PartyColumn, TableDef, TableKind};
+use oxedi_core::spec::{
+    PARTIES_TABLE, PARTY_ID_COLUMNS, PARTY_IDS_TABLE, PartyColumn, TableDef, TableKind,
+};
 
 /// `bytes` read with the spec they declare and every table.
 fn every_table(bytes: &[u8]) -> Reading<'_> {
@@ -198,9 +200,18 @@ fn every_cas_segment_is_a_row_of_an_adjustment_table() {
 
 /// The rows of the `parties` table, each as its rendered cells by column.
 fn parties(tables: &Tables) -> Vec<[String; 12]> {
-    let cells = PartyColumn::ALL.map(|at| column(tables, PARTIES_TABLE, at.name()));
+    party_rows(tables, PARTIES_TABLE, PartyColumn::ALL)
+}
+
+/// The rows of `table`, whose columns are `columns`, each as its cells.
+fn party_rows<const N: usize>(
+    tables: &Tables,
+    table: &str,
+    columns: [PartyColumn; N],
+) -> Vec<[String; N]> {
+    let cells = columns.map(|at| column(tables, table, at.name()));
     let row = |at: usize| cells.each_ref().map(|cells| cells[at].clone());
-    (0..cells[0].len()).map(row).collect()
+    (0..cells.first().map_or(0, Vec::len)).map(row).collect()
 }
 
 #[test]
@@ -241,6 +252,38 @@ fn the_837p_lists_the_billing_providers_id() {
     let npi =
         |(function, kind): (&String, &String)| function == "billing_provider_name" && kind == "npi";
     assert!(ids.any(npi), "{functions:?} {kinds:?}");
+}
+
+#[test]
+fn the_837p_lists_a_billing_providers_tax_id() {
+    let bytes = common::load_fixture_837p("subscriber_claims.837");
+    let tables = every_table(&bytes).tables;
+    let ids = party_rows(&tables, PARTY_IDS_TABLE, PARTY_ID_COLUMNS);
+    let at = |kind: &str| {
+        let provider = |id: &[String; 6]| id[2] == "billing_provider_name" && id[4] == kind;
+        ids.iter().position(provider).unwrap()
+    };
+    let (npi, tax_id) = (at("npi"), at("tax_id"));
+    assert_eq!((tax_id, &ids[tax_id][..3]), (npi + 1, &ids[npi][..3]));
+    assert_eq!(ids[tax_id][3..], ["EI", "tax_id", "990000001"]);
+}
+
+#[test]
+fn the_835_claim_loop_lists_no_ids_segment() {
+    // A rendering provider's license number in the claim loop, an id kind.
+    let bytes = common::load_fixture("balanced_5010_sample.txt");
+    let bytes = common::inserted(bytes, b"DTM*232", b"REF*0B*LIC0001~");
+    let tables = every_table(&bytes).tables;
+    let held = column(&tables, "2100_rendering_provider_identification", "ref02");
+    assert_eq!(held, ["LIC0001"]);
+    let (parties, ids) = (parties(&tables), PARTY_ID_COLUMNS);
+    let ids = party_rows(&tables, PARTY_IDS_TABLE, ids);
+    let claims: Vec<_> = ids.iter().filter(|id| id[0] == "2100").collect();
+    assert!(!claims.is_empty());
+    for id in claims {
+        let own = |party: &[String; 12]| party[..3] == id[..3] && party[9] == id[3];
+        assert!(parties.iter().any(own), "{id:?}");
+    }
 }
 
 #[test]

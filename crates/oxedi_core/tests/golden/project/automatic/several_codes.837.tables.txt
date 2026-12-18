@@ -207,11 +207,12 @@ loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 |
 2420F | 1 | referring_provider_name | 2400 | 1 | DN | referring_provider | SAMPLELINEREFER | UPSILON | XX | npi | 1999000106
 2420F | 2 | referring_provider_name | 2400 | 1 | P3 | primary_care_provider | SAMPLELINEPRIMARY | PHI | XX | npi | 1999000114
 
-## party_ids (rows: 11)
+## party_ids (rows: 12)
 loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: binary | id: binary
 1000A | 1 | submitter_name | 46 | etin | SUBMIT0001
 1000B | 1 | receiver_name | 46 | etin | RECEIVE0001
 2010AA | 1 | billing_provider_name | XX | npi | 1999000015
+2010AA | 1 | billing_provider_name | EI | tax_id | 990000001
 2010BA | 1 | subscriber_name | MI | member_id | MBR000006
 2010BB | 1 | payer_name | PI | payer_id | PAYER0001
 2310A | 1 | referring_provider_name | XX | npi | 1999000080

@@ -74,7 +74,9 @@
 //! columns the spec flags as patient data in every row it appends, and the
 //! datums of its diagnostics that come from a place such a column reads; the
 //! module notes of `mask.rs` say how. In the `parties` table it masks a
-//! name and an id by the entity code and id qualifier the block names.
+//! name and an id by the entity code and id qualifier the block names; in
+//! the `party_ids` table, an id of the block's ids segment by the entity
+//! code of the party that opened its loop instance and its own qualifier.
 //!
 //! The module is split by responsibility: `plan` holds the element checks
 //! and syntax rule tests built from the spec; `check` the element check, the
@@ -150,8 +152,9 @@ pub struct Projector<'s> {
     mask: Option<&'s Mask>,
     /// The positions flagged columns read, for masking diagnostic datums.
     datums: Option<mask::DatumMask<'s>>,
-    /// The loop instances open at this point of the stream, outermost first.
-    open: OpenInstances,
+    /// The loop instances open at this point of the stream, outermost first,
+    /// with the party that opened each when `party_ids` is filled.
+    open: OpenInstances<'s>,
     /// The index of the `edges` table in `defs`, when the spec has one.
     edges: Option<usize>,
     /// The plans of the occurrences marked as parties, when the `parties` or

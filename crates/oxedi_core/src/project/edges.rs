@@ -10,16 +10,44 @@ use crate::engine::Instance;
 use crate::spec::{EdgeColumn, EdgeKind, LOOP_COLUMN, LoopId, Spec, TableDef, table_columns};
 
 use super::Projector;
+use super::parties::Opener;
 
-/// The open loop instances, outermost first, each as its loop and its 1-based
-/// ordinal among the instances of its loop name. The engine closes instances
+/// The open loop instances, outermost first. The engine closes instances
 /// innermost first, so the top is always the instance a new one opens in.
 #[derive(Debug, Clone, Default)]
-pub(super) struct OpenInstances(Vec<(LoopId, usize)>);
+pub(super) struct OpenInstances<'s>(Vec<Open<'s>>);
 
-impl OpenInstances {
-    pub(super) fn push(&mut self, loop_id: LoopId, ordinal: usize) {
-        self.0.push((loop_id, ordinal));
+/// An open loop instance.
+#[derive(Debug, Clone, Copy)]
+struct Open<'s> {
+    loop_id: LoopId,
+    /// 1-based ordinal among the instances of its loop name.
+    ordinal: usize,
+    /// 0-based index of the segment that opened it.
+    trigger: usize,
+    /// The party that segment is, when one is recorded.
+    party: Option<Opener<'s>>,
+}
+
+impl Open<'_> {
+    fn key(&self) -> (LoopId, usize) {
+        (self.loop_id, self.ordinal)
+    }
+
+    fn is(&self, instance: &Instance) -> bool {
+        self.key() == (instance.loop_id, instance.ordinal_in_stream)
+    }
+}
+
+impl<'s> OpenInstances<'s> {
+    /// Records `instance`, opened by segment `trigger` (0-based), as open.
+    pub(super) fn push(&mut self, instance: &Instance, trigger: usize) {
+        self.0.push(Open {
+            loop_id: instance.loop_id,
+            ordinal: instance.ordinal_in_stream,
+            trigger,
+            party: None,
+        });
     }
 
     pub(super) fn pop(&mut self) {
@@ -28,13 +56,28 @@ impl OpenInstances {
 
     /// The innermost open instance, `None` at the root.
     pub(super) fn top(&self) -> Option<(LoopId, usize)> {
-        self.0.last().copied()
+        self.0.last().map(Open::key)
     }
 
     /// The instance the innermost one opened in, `None` when fewer than
     /// two are open.
     pub(super) fn parent(&self) -> Option<(LoopId, usize)> {
-        self.0.iter().rev().nth(1).copied()
+        self.0.iter().rev().nth(1).map(Open::key)
+    }
+
+    /// Records `party` as the party of `instance` when it is the innermost
+    /// open instance and segment `segment` (0-based) opened it.
+    pub(super) fn set_party(&mut self, instance: &Instance, segment: usize, party: Opener<'s>) {
+        let top = self.0.last_mut().filter(|top| top.is(instance));
+        if let Some(top) = top.filter(|top| top.trigger == segment) {
+            top.party = Some(party);
+        }
+    }
+
+    /// The party recorded for `instance` when it is the innermost open
+    /// instance.
+    pub(super) fn party(&self, instance: &Instance) -> Option<Opener<'s>> {
+        self.0.last().filter(|top| top.is(instance))?.party
     }
 
     pub(super) fn clear(&mut self) {
@@ -115,6 +158,6 @@ impl Projector<'_> {
                 self.report_row_dropped(error, trigger);
             }
         }
-        self.open.push(instance.loop_id, instance.ordinal_in_stream);
+        self.open.push(instance, trigger);
     }
 }

@@ -7,41 +7,52 @@ use crate::mask::Mask;
 use crate::project::Projector;
 use crate::spec::{PARTY_ID_COLUMNS, PartyColumn, Spec, TableSet};
 use crate::spec_load::derivation;
+use crate::tokenizer::Tokenizer;
 use crate::vocabulary::{DateMode, Phi};
 
 /// The segments and the block every spec of these tests shares: `NM1` and
 /// `N1` place the concepts apart, and the block names a patient and a
-/// provider role and a patient and a provider id kind.
+/// provider role, a patient and a provider id kind each, and `REF` as its
+/// ids segment.
 const PARTY: &str = r#""segments":{
     "NM1":{"elements":{"1":{"name":"entity","type":"ID"},"3":{"name":"last","type":"AN"},
         "4":{"name":"first","type":"AN"},"8":{"name":"qualifier","type":"ID"},"9":{"name":"id","type":"AN"}}},
     "N1":{"elements":{"1":{"name":"entity","type":"ID"},"2":{"name":"name","type":"AN"},
-        "3":{"name":"qualifier","type":"ID"},"4":{"name":"id","type":"AN"}}}},
+        "3":{"name":"qualifier","type":"ID"},"4":{"name":"id","type":"AN"}}},
+    "REF":{"elements":{"1":{"name":"qualifier","type":"ID"},"2":{"name":"id","type":"AN"}}}},
     "blocks":{"party":{"forms":{
         "NM1":{"entity_code":"1","name":"3","first_name":"4","id_qualifier":"8","id":"9"},
         "N1":{"entity_code":"1","name":"2","id_qualifier":"3","id":"4"}},
+    "ids":{"segment":"REF","qualifier":"1","value":"2"},
     "roles":{"QC":{"name":"patient","patient":true},"85":{"name":"billing_provider"}},
-    "id_kinds":{"MI":{"name":"member_id","patient":true},"XX":{"name":"npi"}}}}}"#;
+    "id_kinds":{"MI":{"name":"member_id","patient":true},"XX":{"name":"npi"},
+        "EI":{"name":"tax_id"},"SY":{"name":"ssn","patient":true}}}}}"#;
 
 /// The five name and id cells of a party that holds none.
 const NO_NAME: &str = " | ∅ | ∅ | ∅ | ∅ | ∅";
 
-/// `a` on `HDR`; under it `b`, opening on a marked `NM1`, and `c`, opening on
-/// `CLM` and holding two marked `NM1` told apart by their qualifier.
+/// `a` on `HDR`; under it `b`, opening on a marked `NM1`, holding a `REF`
+/// and a child `d` on `LX` that holds one too, and `c`, opening on `CLM`,
+/// holding two marked `NM1` told apart by their qualifier and a `REF`.
 fn nested() -> Spec {
     let loops = r#"{"name":"t","loops":{
         "a":{"trigger":{"segment":"HDR"}},
-        "b":{"parent":"a","trigger":{"segment":"NM1","where":{"1":"PR"}},
-            "occurrences":{"payer_name":{"segment":"NM1","pos":1,"block":"party"}}},
+        "b":{"parent":"a","trigger":{"segment":"NM1","where":{"1":"PR"}},"occurrences":{
+            "payer_name":{"segment":"NM1","pos":1,"block":"party"},"payer_ref":{"segment":"REF","pos":2},
+            "payer_contact":{"segment":"PER","pos":3}}},
+        "d":{"parent":"b","trigger":{"segment":"LX"},"occurrences":{
+            "line":{"segment":"LX","pos":1},"line_ref":{"segment":"REF","pos":2}}},
         "c":{"parent":"a","trigger":{"segment":"CLM"},"occurrences":{
             "claim":{"segment":"CLM","pos":1},
             "patient_name":{"segment":"NM1","pos":2,"block":"party","qualifier":{"element":1,"codes":["QC"]}},
-            "provider_name":{"segment":"NM1","pos":2,"block":"party","qualifier":{"element":1,"codes":["82"]}}}}
+            "provider_name":{"segment":"NM1","pos":2,"block":"party","qualifier":{"element":1,"codes":["82"]}},
+            "claim_ref":{"segment":"REF","pos":3}}}
     },"#;
     Spec::from_json(&format!("{loops}{PARTY}")).unwrap()
 }
 
-/// A root loop that opens on a marked `NM1` and holds a marked `N1`.
+/// A root loop that opens on a marked `NM1` and holds a marked `N1` and a
+/// `REF`.
 fn root() -> Spec {
     root_with("", PARTY)
 }
@@ -51,7 +62,7 @@ fn root() -> Spec {
 fn root_with(tables: &str, party: &str) -> Spec {
     let loops = r#"{"name":"t","loops":{"r":{"trigger":{"segment":"NM1"},"occurrences":{
         "name":{"segment":"NM1","pos":1,"block":"party"},
-        "place":{"segment":"N1","pos":2,"block":"party"}}}},"#;
+        "place":{"segment":"N1","pos":2,"block":"party"},"name_ref":{"segment":"REF","pos":3}}}},"#;
     Spec::from_json(&format!("{loops}{tables}{party}")).unwrap()
 }
 
@@ -287,6 +298,7 @@ fn party_ids_alone_fills_no_parties() {
         let plans = alone.parties.as_ref().unwrap();
         let filled = (plans.parties.is_some(), plans.ids.is_some());
         assert_eq!(filled, (name == "parties", name == "party_ids"));
+        assert_eq!(plans.ids_segment.is_some(), name == "party_ids");
         let tables = stream(&mut LoopEngine::new(&spec), &mut alone, input);
         let names: Vec<&str> = tables.iter().map(|table| table.name()).collect();
         assert_eq!(names, [name]);
@@ -314,4 +326,106 @@ fn a_mask_hides_a_party_id_by_role_and_kind() {
         let shown = (id == token(Phi::Id, "7"), id == "7");
         assert_eq!(shown, (hide, !hide), "{}", String::from_utf8_lossy(&input));
     }
+}
+
+/// The rows of the `party_ids` table `spec` gives for `input`, header left out.
+fn ids_of(spec: &Spec, input: &str) -> Vec<String> {
+    read(spec, all(spec), input, "party_ids").split_off(1)
+}
+
+#[test]
+fn an_ids_segment_of_the_loop_a_party_opens_is_its_id() {
+    let rows = ids_of(&nested(), "HDR~NM1*PR*2*CLINIC*****XX*123~REF*EI*999~");
+    let b = ["XX | npi | 123", "EI | tax_id | 999"].map(|id| format!("b | 1 | payer_name | {id}"));
+    assert_eq!(rows, b);
+}
+
+#[test]
+fn a_qualifier_that_is_no_id_kind_is_not_an_id() {
+    assert_eq!(ids_of(&nested(), "HDR~NM1*PR~REF*G1*555~"), [""; 0]);
+}
+
+#[test]
+fn an_ids_segment_in_a_loop_no_party_opens_is_not_an_id() {
+    assert_eq!(ids_of(&nested(), "HDR~CLM~NM1*QC~REF*EI*1~"), [""; 0]);
+}
+
+#[test]
+fn an_ids_segment_of_a_child_loop_is_not_the_partys() {
+    assert_eq!(ids_of(&nested(), "HDR~NM1*PR~LX~REF*EI*1~"), [""; 0]);
+}
+
+#[test]
+fn an_ids_segment_after_a_child_loop_closes_is_the_partys() {
+    let rows = ids_of(&nested(), "HDR~NM1*PR~LX~REF*EI*1~PER~REF*EI*2~");
+    assert_eq!(rows, ["b | 1 | payer_name | EI | tax_id | 2"]);
+}
+
+#[test]
+fn each_instance_gives_its_ids_to_its_own_party() {
+    let rows = ids_of(&nested(), "HDR~NM1*PR~REF*EI*1~NM1*PR~REF*EI*2~");
+    let b = [1, 2].map(|row| format!("b | {row} | payer_name | EI | tax_id | {row}"));
+    assert_eq!(rows, b);
+}
+
+#[test]
+fn an_ids_segment_without_a_value_is_not_an_id() {
+    assert_eq!(ids_of(&nested(), "HDR~NM1*PR~REF*EI~REF*EI*~"), [""; 0]);
+}
+
+#[test]
+fn a_block_without_ids_lists_only_the_segments_own_id() {
+    let ids = r#""ids":{"segment":"REF","qualifier":"1","value":"2"},"#;
+    let party = PARTY.replace(ids, "");
+    assert_ne!(party, PARTY);
+    let input = "NM1*85*2*CLINIC*****XX*123~REF*EI*999~";
+    let rows = ids_of(&root_with("", &party), input);
+    assert_eq!(rows, ["r | 1 | name | XX | npi | 123"]);
+}
+
+#[test]
+fn a_mask_hides_an_ids_segment_by_party_and_kind() {
+    // Entity code, id qualifier, whether a mask hides the id.
+    let cases = [
+        ("85", "EI", false),
+        ("85", "SY", true),
+        ("QC", "EI", true),
+        ("ZZ", "EI", true),
+        ("", "EI", true),
+    ];
+    for (code, qualifier, hide) in cases {
+        let input = format!("NM1*{code}*1*DOE~REF*{qualifier}*7~");
+        let rows = masked_in(&root(), input.as_bytes(), "party_ids");
+        let shown = (rows[0][5] == token(Phi::Id, "7"), rows[0][5] == "7");
+        assert_eq!((rows.len(), shown), (1, (hide, !hide)), "{input}");
+    }
+}
+
+#[test]
+fn a_reading_in_batches_lists_each_id_once() {
+    let spec = nested();
+    let input = "HDR~NM1*PR*2*X*****XX*1~REF*EI*2~LX~REF*EI*3~NM1*PR~REF*SY*4~CLM~REF*EI*5~";
+    let (mut engine, mut projector) = (LoopEngine::new(&spec), all(&spec));
+    let mut batched = Vec::new();
+    for segment in Tokenizer::with_delimiters(input.as_bytes(), delimiters()) {
+        let events = engine.feed(&segment).to_vec();
+        projector.on(&segment, &events, engine.path());
+        batched.extend(rows(&projector.take_tables(), "party_ids").split_off(1));
+    }
+    projector.finish(engine.finish());
+    batched.extend(rows(&projector.take_tables(), "party_ids").split_off(1));
+    assert_eq!((batched.len(), batched), (3, ids_of(&spec, input)));
+}
+
+#[test]
+fn a_masked_party_ids_alone_equals_its_rows_among_every_table() {
+    let spec = root();
+    let input = "NM1*QC*1*DOE*****MI*7~REF*EI*8~NM1*85*2*X*****XX*9~REF*SY*1~";
+    let mask = Mask::new(b"oxedi-test-key-0", DateMode::Shift).unwrap();
+    let alone = Projector::with_tables(&spec, &delimiters(), &["party_ids"], derivation());
+    let mut alone = alone.unwrap().with_mask(&mask);
+    let tables = stream(&mut LoopEngine::new(&spec), &mut alone, input);
+    let rows = split(rows(&tables, "party_ids"));
+    assert_eq!((rows.len(), &rows[1][5]), (4, &token(Phi::Id, "8")));
+    assert_eq!(rows, masked_in(&spec, input.as_bytes(), "party_ids"));
 }

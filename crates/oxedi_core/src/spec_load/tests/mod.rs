@@ -12,6 +12,7 @@ mod declaration;
 mod default_table;
 mod derive;
 mod display;
+mod exposure;
 mod hierarchy;
 mod loading;
 mod model;

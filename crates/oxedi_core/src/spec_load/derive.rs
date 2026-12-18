@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 
 use super::compile::link_automatic;
 use super::error::SpecError;
+use super::exposure::{exposures, take_exposures};
 use super::places::place_columns;
 use super::table_error::{LoopNameClash, TableDefError};
 use crate::spec::{
@@ -65,6 +66,8 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
     let places = place_columns(spec, &tables);
     for (table, places) in tables.iter_mut().zip(places) {
         table.places = places;
+        let said = exposures(spec, table);
+        take_exposures(table, said);
     }
     if spec.marks_parties() {
         let block_tables = [parties_table(), party_ids_table()];
@@ -337,8 +340,8 @@ impl Part<'_> {
     /// Adds the column that reads `def`, at `element` and `component`: of
     /// the occurrence in a loop table, of the anchor segment in a segment
     /// table, whose column names drop the occurrence.
-    /// Nothing classifies an automatic column yet, so each is masked: a date
-    /// as a date, any other value as an id.
+    /// Each is masked, a date as a date and any other value as an id, until
+    /// the party block says what it holds.
     fn push(
         &self,
         table: &mut TableDef,

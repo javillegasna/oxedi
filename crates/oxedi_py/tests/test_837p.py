@@ -132,6 +132,7 @@ TOKEN = re.compile(rb"[0-9a-f]{16}|")
 
 def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic_table():
     data = path_837p("two_subscribers.837").read_bytes()
+    plain = oxedi.parse(data, tables=oxedi.TableSet.ALL)
     result = oxedi.parse(data, tables=oxedi.TableSet.ALL, mask=oxedi.Mask(KEY))
     schemas = result.spec.schema(which=oxedi.TableSet.ALL)
     shown = []
@@ -147,10 +148,27 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
             values = [value for value in table.column(field.name).to_pylist() if value is not None]
             if clear and not kept and values:
                 shown.append(f"{name}.{field.name}")
-            # Text is a token, never the name as read.
+            # Text is a token, never the value as read, but where the block shows a party.
             if pa.types.is_binary(field.type) and not kept:
-                shown.extend(f"{name}.{field.name}" for value in values if not TOKEN.fullmatch(value))
+                rows = enumerate(table.column(field.name).to_pylist())
+                shown.extend(
+                    f"{name}.{field.name}"
+                    for row, value in rows
+                    if value is not None and not TOKEN.fullmatch(value) and not _shown_by_block(plain, name, field.name, row)
+                )
     assert shown == []
+
+
+def _shown_by_block(plain, table, column, row):
+    """Whether the party block shows `column` of `table` at `row`: an entity code or an id
+    qualifier, or the name of a party whose entity code the block names as not the patient's."""
+    occurrence, _, element = column.rpartition("_")
+    if element in ("nm101", "nm108"):
+        return True
+    if element not in ("nm103", "nm104"):
+        return False
+    code = _column(plain, table, f"{occurrence}_nm101")[row]
+    return code is not None and code.decode() in PROVIDER_CODES
 
 
 # The roles of the party block that name the patient or a place of the patient.
@@ -160,6 +178,12 @@ PATIENT_ROLES = {
     role["name"].encode()
     for role in json.loads(BLOCKS.read_text())["spec"]["blocks"]["party"]["roles"].values()
     if role.get("patient")
+}
+# The entity codes the shipped party block names as not the patient's.
+PROVIDER_CODES = {
+    code
+    for code, role in json.loads(BLOCKS.read_text())["spec"]["blocks"]["party"]["roles"].items()
+    if not role.get("patient")
 }
 PARTY_KEPT = ("loop", "row", "function", "of_loop", "of_row", "entity_code", "role", "id_qualifier", "id_kind")
 
@@ -186,9 +210,9 @@ def test_a_masked_party_hides_name_and_id_by_its_role():
     tax = [row for row in ids if row["id_kind"] == b"tax_id"]
     assert tax
     assert all(row["id"] not in (None, b"") and not TOKEN.fullmatch(row["id"]) for row in tax)
-    # A name in `parties` is masked as a name, so its token is not the automatic table's.
+    # A name is masked as a name in `parties` and in the automatic tables alike.
     automatic = set(_column(masked, "2000B", "subscriber_name_nm103"))
-    assert automatic.isdisjoint(row["name"] for row in hidden if row["name"] is not None)
+    assert automatic and automatic <= {row["name"] for row in hidden}
 
 
 # What pyx12 calls the two hierarchy faults oxedi reports as its own rules.

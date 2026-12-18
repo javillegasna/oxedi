@@ -3,8 +3,8 @@
 //! columns the spec does not flag unchanged, the flagged ones deterministic
 //! per key, and no original value of a flagged column left in any cell or
 //! diagnostic text. Every table of the 837P fixtures, the automatic ones
-//! included, keeps its identity masked, and an automatic column is a token or
-//! empty.
+//! included, keeps its identity masked, and a masked automatic column is a
+//! token or empty.
 
 mod common;
 
@@ -18,7 +18,7 @@ use oxedi_core::{
     document::Document,
     mask::Mask,
     process::Processor,
-    spec::{Spec, TableSet, table_schema},
+    spec::{PARTIES_TABLE, PARTY_IDS_TABLE, Spec, TableSet, table_schema},
     vocabulary::{DateMode, Phi},
 };
 
@@ -53,9 +53,27 @@ fn runs(
     }
 }
 
+/// Every 837P fixture with its spec and its unmasked and masked runs of
+/// every table, the automatic ones included.
+fn runs_837p(
+    dates: DateMode,
+    mut check: impl FnMut(&str, &Spec, (&Tables, &[Diagnostic]), (&Tables, &[Diagnostic])),
+) {
+    let mask = Mask::new(KEY, dates).unwrap();
+    for (name, bytes, delims) in common::fixtures_837p_all() {
+        let spec = common::builtin_837p(name, &bytes, delims);
+        let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+        let run = |mask| Processor::run_with(spec, &document, mask, TableSet::All, derivation());
+        let ((plain, plain_d), (masked, masked_d)) =
+            (run(None).unwrap(), run(Some(&mask)).unwrap());
+        check(name, spec, (&plain, &plain_d), (&masked, &masked_d));
+    }
+}
+
 /// The kind of patient data each column of `table` holds, by column name.
 fn flag(spec: &Spec, table: &Table, column: &str) -> Option<Phi> {
-    let def = spec.tables().iter().find(|def| def.name == table.name())?;
+    let every = spec.tables_of(TableSet::All).unwrap();
+    let def = every.iter().find(|def| def.name == table.name())?;
     let index = def.columns.iter().position(|(name, _)| name == column)?;
     def.phi(index)
 }
@@ -192,7 +210,7 @@ fn a_masked_automatic_column_is_a_token_or_empty() {
             .map(|row| data.render(row).unwrap())
             .collect::<Vec<_>>()
     };
-    let token = |value: &[u8]| String::from_utf8(mask.text(Phi::Id, value).to_vec()).unwrap();
+    let token = |value: &[u8]| String::from_utf8(mask.text(Phi::Name, value).to_vec()).unwrap();
     assert_eq!(
         cells("2000B", "subscriber_name_nm103"),
         [token(b"TESTPERSON"), token(b"SAMPLEPERSON")]
@@ -236,6 +254,31 @@ fn the_837p_parties_hide_the_subscriber_and_keep_the_billing_provider() {
                 "row {row} {column}"
             );
         }
+    }
+}
+
+#[test]
+fn the_837p_automatic_tables_and_parties_agree_on_a_masked_name() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let (plain, masked) = with_837p("patient_claims.837", |spec, document| {
+        let run = |mask| Processor::run_with(spec, document, mask, TableSet::All, derivation());
+        (run(None).unwrap().0, run(Some(&mask)).unwrap().0)
+    });
+    let pairs = |table: &str, column: &str| -> Vec<(String, String)> {
+        let rows = 0..named(&plain, table).len();
+        let cell = |tables: &Tables, row| rendered(tables, table, column, row).unwrap();
+        rows.map(|row| (cell(&plain, row), cell(&masked, row)))
+            .collect()
+    };
+    let parties = pairs("parties", "name");
+    let subscribers = pairs("2000B", "subscriber_name_nm103");
+    assert!(!subscribers.is_empty());
+    for (value, token) in &subscribers {
+        assert!(is_token(token), "{value}: {token}");
+        assert!(
+            parties.contains(&(value.clone(), token.clone())),
+            "{value}: {token}"
+        );
     }
 }
 
@@ -418,6 +461,14 @@ const COINCIDENCES: &[Coincidence] = &[
     same_city("masked_findings_4010_sample.txt"),
     same_city("masked_findings_5010_sample.txt"),
     same_city("payer_technical_contact_4010_sample.txt"),
+    Coincidence {
+        file: "two_billing_providers.837",
+        original: ("2320", "other_subscriber_name_nm104"),
+        cell: ("2420F", "referring_provider_name_nm104"),
+        rows: 1,
+        values: 1,
+        reason: "an other subscriber's first name is part of a referring provider's",
+    },
 ];
 
 /// The coincidence of a fixture whose payee and payer are in the same city.
@@ -444,7 +495,9 @@ const NAME_MIN: usize = 3;
 /// also holds positions and counts, so an original shorter than six bytes
 /// leaks there only as a whole quoted datum.
 ///
-/// Every cell of every table, flagged or not, is scanned for an `id`
+/// Every cell of every table, flagged or not, of the 835 files and of the
+/// 837P fixtures with their automatic tables, but `parties` and `party_ids`,
+/// which decide by each row's codes, is scanned for an `id`
 /// original of six or more characters and a `name` original of three or more
 /// (a patient control number can ride in an unflagged column, such as a
 /// provider adjustment reference): no cell contains it, but for the entries
@@ -611,11 +664,20 @@ fn record(name: &str, plain: &Tables, original: &Original, at: Place<'_>, used: 
 type Place<'a> = (&'a str, &'a str, usize, &'a str);
 
 fn no_original_survives(dates: DateMode, used: &mut Used) {
-    runs(dates, |name, spec, (plain, _), (masked, diagnostics)| {
+    let mut check = |name: &str,
+                     spec: &Spec,
+                     (plain, _): (&Tables, &[Diagnostic]),
+                     (masked, diagnostics): (&Tables, &[Diagnostic])| {
         let originals = originals(spec, plain);
         assert!(!originals.is_empty(), "{name} has patient data to mask");
         let mut cells = Vec::new();
-        for table in masked {
+        // `parties` and `party_ids` decide by each row's codes, which their
+        // own tests pin; the cells searched here are the other tables'.
+        let by_row = [PARTIES_TABLE, PARTY_IDS_TABLE];
+        for table in masked
+            .iter()
+            .filter(|table| !by_row.contains(&table.name()))
+        {
             for (column, data) in table.columns() {
                 let kind = flag(spec, table, column);
                 cells.extend((0..table.len()).filter_map(|row| {
@@ -638,7 +700,9 @@ fn no_original_survives(dates: DateMode, used: &mut Used) {
                 assert!(!leaks, "{name}: {:?} leaks in {text:?}", original.text);
             }
         }
-    });
+    };
+    runs(dates, &mut check);
+    runs_837p(dates, &mut check);
 }
 
 /// The text of the cell of `column` in `row` of the table `table`.

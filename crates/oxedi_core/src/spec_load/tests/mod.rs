@@ -3,6 +3,7 @@
 mod balancing;
 mod blocks;
 mod builtin;
+mod classified;
 mod codes;
 mod columns;
 mod controls;

@@ -109,6 +109,7 @@ pub(crate) fn edges_table() -> TableDef {
         ancestors: Vec::new(),
         kind: TableKind::Edges,
         phi: Vec::new(),
+        classified_by: Vec::new(),
         phi_seed: None,
         places: Vec::new(),
     }

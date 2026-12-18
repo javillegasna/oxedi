@@ -78,7 +78,7 @@ pub use schema::{
 };
 pub use selector::Selector;
 pub use syntax::{PositionSet, SyntaxKind, SyntaxRule, SyntaxTest};
-pub use tables::{ColumnSource, Repeat, TableDef, TableKind, TableSet};
+pub use tables::{ClassifiedBy, ColumnSource, Repeat, TableDef, TableKind, TableSet};
 pub use transaction::OtherTransaction;
 pub use unknown::{BatchLoopError, BatchesError, NamedTablesError, UnknownColumn, UnknownTable};
 pub use version::DeclaredVersion;

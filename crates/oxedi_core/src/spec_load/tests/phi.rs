@@ -106,14 +106,14 @@ fn bad_phi_declarations_are_refused() {
 }
 
 #[test]
-fn a_phi_outside_its_words_fails_at_its_path() {
+fn a_word_outside_the_four_fails_at_its_path() {
     let err = spec_with(
-        r#"{"t":{"loops":["A"],"columns":{"c":{"segment":"AA","element":1,"phi":"ssn"}}}}"#,
+        r#"{"t":{"loops":["A"],"columns":{"c":{"segment":"AA","element":1,"phi":"safe"}}}}"#,
     )
     .unwrap_err();
     assert_eq!(
         err.to_string(),
-        "spec: at tables.t.columns.c.phi: \"phi\" must be \"name\", \"id\" or \"date\"; found \"ssn\""
+        "spec: at tables.t.columns.c.phi: \"phi\" must be \"clear\", \"name\", \"id\" or \"date\"; found \"safe\""
     );
 }
 

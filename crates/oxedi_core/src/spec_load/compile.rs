@@ -106,6 +106,7 @@ impl<'a> TableBuild<'a> {
             ancestors: Vec::new(),
             kind: TableKind::Declared,
             phi: Vec::new(),
+            classified_by: Vec::new(),
             phi_seed: None,
             places: Vec::new(),
         };

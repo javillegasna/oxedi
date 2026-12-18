@@ -2,9 +2,9 @@
 
 use super::error::SpecError;
 use super::table_error::TableDefError;
-use crate::spec::{ColumnKind, ColumnSource, Spec, TableDef};
+use crate::spec::{ClassifiedBy, ColumnKind, ColumnSource, Spec, TableDef};
 use crate::value::ElementType;
-use crate::vocabulary::Phi;
+use crate::vocabulary::{Classified, Phi};
 
 impl ColumnKind {
     /// `true` for an element of a text type, or one the spec does not
@@ -77,12 +77,53 @@ fn control_element(
     Some((String::from_utf8_lossy(segment).into_owned(), element))
 }
 
-/// Fills `table.phi` from the `phi` each column wrote (in the order of
-/// `table.columns`) and `table.phi_seed` from the `phi_seed` column name.
+/// Whether a column may be flagged `kind`: it is not an envelope control
+/// element, and it reads what the kind masks.
+fn kind_fits(
+    spec: &Spec,
+    table: &TableDef,
+    source: &ColumnSource,
+    kind: Phi,
+) -> Result<(), TableDefError> {
+    if let Some((segment, element)) = control_element(spec, table, source) {
+        return Err(TableDefError::PhiOnControlElement { segment, element });
+    }
+    phi_fits(kind, spec.column_kind(table, source))
+}
+
+/// Whether a column holds structure: a segment index, or an envelope control
+/// number or count.
+fn holds_structure(spec: &Spec, table: &TableDef, source: &ColumnSource) -> bool {
+    matches!(source, ColumnSource::SegmentIndex { .. })
+        || control_element(spec, table, source).is_some()
+}
+
+/// How a mask treats a column and who decided it, from the word the column
+/// wrote: a word is the package's, checked against the column for a kind; no
+/// word leaves the column as read, by the structure when it holds one.
+fn classify(
+    spec: &Spec,
+    table: &TableDef,
+    source: &ColumnSource,
+    written: Option<Classified>,
+) -> Result<(Option<Phi>, ClassifiedBy), TableDefError> {
+    match written {
+        Some(Classified::Clear) => Ok((None, ClassifiedBy::Package)),
+        Some(Classified::Patient(kind)) => {
+            kind_fits(spec, table, source, kind).map(|()| (Some(kind), ClassifiedBy::Package))
+        }
+        None if holds_structure(spec, table, source) => Ok((None, ClassifiedBy::Structure)),
+        None => Ok((None, ClassifiedBy::Nobody)),
+    }
+}
+
+/// Fills `table.phi` and `table.classified_by` from the `phi` each column
+/// wrote (in the order of `table.columns`) and `table.phi_seed` from the
+/// `phi_seed` column name.
 pub(super) fn compile_phi(
     spec: &Spec,
     table: &mut TableDef,
-    flags_written: impl IntoIterator<Item = Option<Phi>>,
+    words_written: impl IntoIterator<Item = Option<Classified>>,
     seed: Option<&str>,
 ) -> Result<(), SpecError> {
     let fail = |column: Option<&str>, reason| SpecError::BadTable {
@@ -91,20 +132,12 @@ pub(super) fn compile_phi(
         reason,
     };
     let mut flags = Vec::with_capacity(table.columns.len());
-    for ((name, source), flag) in table.columns.iter().zip(flags_written) {
-        let Some(kind) = flag else {
-            flags.push(None);
-            continue;
-        };
-        if let Some((segment, element)) = control_element(spec, table, source) {
-            return Err(fail(
-                Some(name),
-                TableDefError::PhiOnControlElement { segment, element },
-            ));
-        }
-        phi_fits(kind, spec.column_kind(table, source))
-            .map_err(|reason| fail(Some(name), reason))?;
-        flags.push(Some(kind));
+    let mut classified_by = Vec::with_capacity(table.columns.len());
+    for ((name, source), written) in table.columns.iter().zip(words_written) {
+        let (flag, by) =
+            classify(spec, table, source, written).map_err(|reason| fail(Some(name), reason))?;
+        flags.push(flag);
+        classified_by.push(by);
     }
     let seed_index = match seed {
         None => None,
@@ -129,6 +162,7 @@ pub(super) fn compile_phi(
         }
     };
     table.phi = flags;
+    table.classified_by = classified_by;
     table.phi_seed = seed_index;
     Ok(())
 }

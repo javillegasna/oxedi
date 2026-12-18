@@ -478,7 +478,7 @@ A column has exactly one source: `element`, `group_element` or `segment_index`.
 | `occurrence` | Name of an occurrence of the reading loop, instead of `segment`; it excludes `segment` and `where`. |
 | `loop` | The loop to read from, inside the anchor or above it; the anchor loop when absent. |
 | `pick` | Which match to take: `"first"` (the default), `"last"` or a position counted from 1. Needs `occurrence`, on an occurrence that can repeat (not `max: 1`); a position cannot pass its `max`. |
-| `phi` | `"clear"`: the column holds no patient data, on any column. `"name"`, `"id"` or `"date"`: the column holds patient data, hidden by a mask. `name` and `id` need a text column, `date` a date column; refused on an envelope control or count element. Absent: the party block's state on a party's column, else hidden by the column's type. |
+| `phi` | `"clear"`: the column holds no patient data, on any column. `"name"`, `"id"` or `"date"`: the column holds patient data, hidden by a mask. `name` and `id` need a text column, `date` a date column; refused on an envelope control or count element. Absent: the party block's state on a party's column, else hidden by its type, except a segment index or an envelope control element, which stays as read. |
 
 In a table with `segment`, the column reads that segment only, so `segment`, `where`,
 `occurrence`, `loop` and `pick` are rejected. See [Choose where a column

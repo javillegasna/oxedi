@@ -721,8 +721,8 @@ class KitReport:
 @typing.final
 class Mask:
     r"""
-    Hides the patient data of a parse: the columns the spec flags as
-    patient data are replaced by keyed tokens or shifted dates, and the
+    Hides the patient data of a parse: the columns that are not clear are
+    replaced by keyed tokens, shifted dates or nulls, and the
     diagnostics that quote them are masked the same way. With a spec that
     flags no column (one with no tables), every value a diagnostic quotes is
     masked as a token. The same key always gives the same token, so rows still

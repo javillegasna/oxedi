@@ -5,7 +5,7 @@ use std::error::Error;
 use serde_json::{Value, json};
 
 use crate::spec::BlockPlace;
-use crate::spec_load::{Builtin, LoadedSpec, SpecError};
+use crate::spec_load::{LoadedSpec, SpecError};
 
 /// The spec `people`: loop `a` opens on `NM1`, which defines an entity, a name
 /// and an id; `REF` defines a qualifier, a value and the composite `extra`;
@@ -68,7 +68,11 @@ fn a_block_compiles_against_the_segments() {
 
 #[test]
 fn a_spec_without_blocks_holds_none() {
-    assert!(Builtin::fallback().spec.blocks().is_empty());
+    let loaded = LoadedSpec::from_json(
+        r#"{"name": "plain", "loops": {"a": {"trigger": {"segment": "NM1"}}}}"#,
+    )
+    .unwrap();
+    assert!(loaded.spec.blocks().is_empty());
 }
 
 #[test]

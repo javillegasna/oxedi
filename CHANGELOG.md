@@ -12,6 +12,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ### Added
 - An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.
 - Packages take the layer `blocks` and the spec key `blocks` (package format 7). Nothing a file reads into changes yet.
+- The crate ships the package `oxedi/blocks/005010` with the block `party`: where NM1 and N1 hold a party's name and id, the names of the entity codes and of the id qualifiers, and which of them name the patient. No table reads it yet.
 - `oxedi.read_table(data, table_name)` reads one table alone and builds no other, with the names,
   columns and rows of `read_835(table_name := …)` in DuckDB: a table of the spec, automatic ones
   included, or `file`, `segments` and `elements`, the tables about the file itself, which a file of
@@ -109,6 +110,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- The 835 and 837P transaction sets build on `oxedi/blocks/005010`. A list of package files for the built-in 5010 stack must include `blocks/005010.json`. `tools/packages` takes `--blocks`.
 - A block whose forms or ids name a segment, an element or a component the spec does not define is refused when the spec loads.
 - The refusal of a loop whose name would name a reserved table says which name it clashes with:
   an automatic column, the `edges` table or a table a binding reserves (`LoopNameClash`).

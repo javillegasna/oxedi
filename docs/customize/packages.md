@@ -66,25 +66,29 @@ These are the shipped packages:
 |---|---|---|
 | `oxedi/envelope/005010` | envelope | none |
 | `oxedi/dictionary/005010` | dictionary | `oxedi/envelope/005010` |
-| `oxedi/transaction-set/005010/835` | transaction-set | `oxedi/dictionary/005010` |
+| `oxedi/blocks/005010` | blocks | `oxedi/dictionary/005010` |
+| `oxedi/transaction-set/005010/835` | transaction-set | `oxedi/blocks/005010` |
 | `oxedi/guide/005010/835/X221A1` | guide | `oxedi/transaction-set/005010/835` |
 | `oxedi/views/005010/835/X221A1` | views | `oxedi/guide/005010/835/X221A1` |
 | `oxedi/envelope/004010` | envelope | `oxedi/envelope/005010` |
 | `oxedi/dictionary/004010` | dictionary | `oxedi/dictionary/005010`, `oxedi/envelope/004010` |
 | `oxedi/guide/004010/835/X091A1` | transaction-set, guide | `oxedi/views/005010/835/X221A1`, `oxedi/dictionary/004010` |
-| `oxedi/transaction-set/005010/837` | transaction-set | `oxedi/dictionary/005010` |
+| `oxedi/transaction-set/005010/837` | transaction-set | `oxedi/blocks/005010` |
 | `oxedi/guide/005010/837/X222A1` | guide | `oxedi/transaction-set/005010/837` |
 
 The 5010 spec is the stack topped by `oxedi/views/005010/835/X221A1`, and the 4010 spec the stack
 topped by `oxedi/guide/004010/835/X091A1`. The 837P is the stack topped by
-`oxedi/guide/005010/837/X222A1`, on the same 5010 envelope and dictionary as the 835. It has no
+`oxedi/guide/005010/837/X222A1`, on the same 5010 envelope, dictionary and blocks as the 835. It has no
 views package, so it has no tables yet. These two packages are generated from pyx12's 837P map and a
 supplement of two entries, each with its reason: the element that selects the guide, which no map
 declares, and the removal of the 4010 code list the map keeps for ISA11. The 5010 dictionary is
 generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
 package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
-`oxedi.Spec.builtin_packages()` returns the ten texts: the 835's five 5010 packages first, then the three 4010
+`oxedi.Spec.builtin_packages()` returns the eleven texts: the 835's six 5010 packages first, then the three 4010
 packages, then the two of the 837P.
+
+The blocks package names NM1 and N1, so a stack that builds on it needs a dictionary that defines both. A
+transaction set generated alone from a map without N1 keeps the dictionary as its base (no `--blocks`).
 
 ## The layers
 
@@ -183,6 +187,7 @@ So the 4010 stack reads, bases first. The last three are editions of the 5010 pa
 ```text
 oxedi/envelope/005010
 oxedi/dictionary/005010
+oxedi/blocks/005010
 oxedi/transaction-set/005010/835
 oxedi/guide/005010/835/X221A1
 oxedi/views/005010/835/X221A1
@@ -300,8 +305,8 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
   segment declare its [`hierarchy`](spec.md#segmentsidhierarchy). Format 7 lets a spec declare
   [`blocks`](spec.md#blocksname), in the layer of that name.
 - A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
-  declares 6 (its `HL` segment declares `hierarchy`), the 4010 dictionary 4, the 837P transaction
-  set and guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's transaction set and
+  declares 6 (its `HL` segment declares `hierarchy`), the blocks package and both transaction sets 7, the
+  4010 dictionary 4, the 837P guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's
   views, the 4010 envelope and the 835's 4010 guide 1.
 - A package with a higher number is refused before any other key is read, so a newer key never
   shows up as unknown. The error names both numbers: `package format 8 is newer than 7, the newest
@@ -327,7 +332,7 @@ print(report)
 
 ```text
 yes: stack "oxedi/views/005010/835/X221A1" loads as spec "835"
-packages, bases first: "oxedi/envelope/005010" (narrows), "oxedi/dictionary/005010" (narrows), "oxedi/transaction-set/005010/835" (narrows), "oxedi/guide/005010/835/X221A1" (narrows), "oxedi/views/005010/835/X221A1" (narrows)
+packages, bases first: "oxedi/envelope/005010" (narrows), "oxedi/dictionary/005010" (narrows), "oxedi/blocks/005010" (narrows), "oxedi/transaction-set/005010/835" (narrows), "oxedi/guide/005010/835/X221A1" (narrows), "oxedi/views/005010/835/X221A1" (narrows)
 can read
 can write
 can mask

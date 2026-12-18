@@ -521,8 +521,8 @@ fn a_block_writes_back_as_it_was_read() {
 
 #[test]
 fn a_spec_without_blocks_writes_no_blocks_key() {
-    let text = Builtin::fallback().model().unwrap().to_json().unwrap();
-    assert!(!text.contains("\"blocks\""));
+    let model = SpecModel::from_json(r#"{"name":"t","loops":{}}"#).unwrap();
+    assert!(!model.to_json().unwrap().contains("\"blocks\""));
 }
 
 #[test]

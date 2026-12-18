@@ -16,6 +16,8 @@ TRANSACTION = "transaction"
 LISTS_FORMAT = 5
 # The format number of a package that holds a segment's hierarchy declaration.
 HIERARCHY_FORMAT = 6
+# The format number of a package based on a blocks package.
+BLOCKS_FORMAT = 7
 _AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _RELEASE = re.compile(r"[0-9]{6}")
 _TRANSACTION_SET = re.compile(r"[0-9]{3}")

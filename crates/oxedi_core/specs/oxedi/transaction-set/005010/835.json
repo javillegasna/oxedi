@@ -1,9 +1,9 @@
 {
   "package": {
-    "format": 1,
+    "format": 7,
     "id": "oxedi/transaction-set/005010/835",
     "layers": ["transaction-set"],
-    "bases": ["oxedi/dictionary/005010"]
+    "bases": ["oxedi/blocks/005010"]
   },
   "spec": {
   "loops": {

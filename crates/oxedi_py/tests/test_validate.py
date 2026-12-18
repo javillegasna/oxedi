@@ -34,12 +34,18 @@ PATCH = json.dumps(
 )
 
 
+def test_builtin_packages_holds_the_blocks_package():
+    assert len(PACKAGES) == 11
+    assert json.loads(PACKAGES[2])["package"]["id"] == "oxedi/blocks/005010"
+
+
 def test_the_5010_stack_is_valid():
     report = oxedi.validate_stack(STACK_5010, PACKAGES)
     assert isinstance(report, Valid)
     assert report.packages == [
         "oxedi/envelope/005010",
         "oxedi/dictionary/005010",
+        "oxedi/blocks/005010",
         "oxedi/transaction-set/005010/835",
         "oxedi/guide/005010/835/X221A1",
         "oxedi/views/005010/835/X221A1",
@@ -52,7 +58,8 @@ def test_the_5010_stack_is_valid():
     assert str(report) == (
         'yes: stack "oxedi/views/005010/835/X221A1" loads as spec "835"\n'
         'packages, bases first: "oxedi/envelope/005010" (narrows), '
-        '"oxedi/dictionary/005010" (narrows), "oxedi/transaction-set/005010/835" (narrows), '
+        '"oxedi/dictionary/005010" (narrows), "oxedi/blocks/005010" (narrows), '
+        '"oxedi/transaction-set/005010/835" (narrows), '
         '"oxedi/guide/005010/835/X221A1" (narrows), "oxedi/views/005010/835/X221A1" (narrows)\n'
         "can read\ncan write\ncan mask\nchanges: none"
     )

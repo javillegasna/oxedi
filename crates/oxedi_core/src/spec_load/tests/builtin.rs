@@ -1,9 +1,11 @@
 //! The registry of built-in specs.
 
+use std::collections::BTreeMap;
 use std::error::Error;
 
 use super::{package_of, shipped};
 use crate::document::Document;
+use crate::spec::{BlockPlace, CodeName};
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::package::Stack;
 use crate::spec_load::{Builtin, Package, PackageId, UnknownVersion, Version};
@@ -224,7 +226,7 @@ fn get_finds_no_builtin_for_another_id() {
 #[test]
 fn the_shipped_packages_are_the_texts_of_the_built_ins_stacks() {
     let packages = Builtin::packages();
-    assert_eq!(packages.len(), 10);
+    assert_eq!(packages.len(), 11);
     for builtin in Builtin::all() {
         for text in builtin.chain() {
             assert!(packages.contains(text), "{}", builtin.id);
@@ -273,4 +275,39 @@ fn the_registry_keeps_its_order() {
         id.contains("/837")
     };
     assert!(!four.chain().iter().any(in_837));
+}
+
+#[test]
+fn every_builtin_holds_the_party_block() {
+    for builtin in Builtin::all() {
+        let party = builtin.spec.block("party").expect("the party block");
+        let at = |segment: &[u8], concept: &str| party.form(segment).unwrap().place(concept);
+        let place = |element| {
+            Some(BlockPlace {
+                element,
+                component: None,
+            })
+        };
+        assert_eq!(at(b"NM1", "id"), place(9), "{}", builtin.id);
+        assert_eq!(at(b"N1", "name"), place(2), "{}", builtin.id);
+        assert_eq!(party.roles.len(), 20, "{}", builtin.id);
+        assert_eq!(party.id_kinds.len(), 15, "{}", builtin.id);
+    }
+}
+
+#[test]
+fn the_party_block_marks_patient_data_by_code() {
+    let party = Builtin::fallback()
+        .spec
+        .block("party")
+        .expect("the party block");
+    fn patient(codes: &BTreeMap<String, CodeName>) -> Vec<&str> {
+        let marked = codes.iter().filter(|(_, name)| name.patient);
+        marked.map(|(code, _)| code.as_str()).collect()
+    }
+    assert_eq!(patient(&party.roles), ["45", "74", "GB", "IL", "PW", "QC"]);
+    assert_eq!(
+        patient(&party.id_kinds),
+        ["34", "HN", "II", "MI", "MR", "SY"]
+    );
 }

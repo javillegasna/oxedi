@@ -29,8 +29,8 @@ struct Part<'s> {
 
 /// The automatic tables of `spec`, in name order, each linked to the
 /// automatic tables above it, with the places of their columns, then the
-/// `parties` and `party_ids` tables when the spec marks a party; `spec.tables()` holds the
-/// tables before them.
+/// `parties` and `party_ids` tables when the spec marks a party;
+/// `spec.tables()` holds the tables before them.
 pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTablesError> {
     let holders = holders(spec);
     // The copies of a name share its occurrences, so each name gives its
@@ -68,9 +68,8 @@ pub(super) fn automatic_tables(spec: &Spec) -> Result<Vec<TableDef>, AutomaticTa
     }
     if spec.marks_parties() {
         let block_tables = [parties_table(), party_ids_table()];
-        for table in &block_tables {
-            check_block_table(spec, &tables, &table.name)?;
-        }
+        let check = |table: &TableDef| check_block_table(spec, &tables, &table.name);
+        block_tables.iter().try_for_each(check)?;
         tables.extend(block_tables);
     }
     Ok(tables)

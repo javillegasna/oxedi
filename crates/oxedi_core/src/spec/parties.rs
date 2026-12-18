@@ -103,57 +103,16 @@ impl PartyColumn {
     }
 }
 
-/// One column of the `party_ids` table: each equals the column of the same
-/// name in the party's row of `parties`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PartyIdColumn {
-    /// As [`PartyColumn::Loop`].
-    Loop,
-    /// As [`PartyColumn::Row`].
-    Row,
-    /// As [`PartyColumn::Function`].
-    Function,
-    /// As [`PartyColumn::IdQualifier`].
-    IdQualifier,
-    /// As [`PartyColumn::IdKind`].
-    IdKind,
-    /// As [`PartyColumn::Id`].
-    Id,
-}
-
-impl PartyIdColumn {
-    /// Every column, in the table's order.
-    pub const ALL: [PartyIdColumn; 6] = [
-        PartyIdColumn::Loop,
-        PartyIdColumn::Row,
-        PartyIdColumn::Function,
-        PartyIdColumn::IdQualifier,
-        PartyIdColumn::IdKind,
-        PartyIdColumn::Id,
-    ];
-
-    /// The column of `parties` this column equals.
-    pub fn party(self) -> PartyColumn {
-        match self {
-            PartyIdColumn::Loop => PartyColumn::Loop,
-            PartyIdColumn::Row => PartyColumn::Row,
-            PartyIdColumn::Function => PartyColumn::Function,
-            PartyIdColumn::IdQualifier => PartyColumn::IdQualifier,
-            PartyIdColumn::IdKind => PartyColumn::IdKind,
-            PartyIdColumn::Id => PartyColumn::Id,
-        }
-    }
-
-    /// The column's name, that of [`Self::party`].
-    pub fn name(self) -> &'static str {
-        self.party().name()
-    }
-
-    /// The column's type, that of [`Self::party`].
-    pub fn kind(self) -> ColumnType {
-        self.party().kind()
-    }
-}
+/// The columns of the `party_ids` table, in its order: each equals the
+/// column of `parties` it names, in the party's row.
+pub const PARTY_ID_COLUMNS: [PartyColumn; 6] = [
+    PartyColumn::Loop,
+    PartyColumn::Row,
+    PartyColumn::Function,
+    PartyColumn::IdQualifier,
+    PartyColumn::IdKind,
+    PartyColumn::Id,
+];
 
 /// The definition of the `parties` table: like `edges`, it anchors on no
 /// loop and declares no column, since its rows come from the marked
@@ -163,7 +122,7 @@ pub(crate) fn parties_table() -> TableDef {
 }
 
 /// The definition of the `party_ids` table, built as [`parties_table`]; its
-/// columns are [`PartyIdColumn::ALL`].
+/// columns are [`PARTY_ID_COLUMNS`].
 pub(crate) fn party_ids_table() -> TableDef {
     block_table(PARTY_IDS_TABLE, TableKind::PartyIds)
 }

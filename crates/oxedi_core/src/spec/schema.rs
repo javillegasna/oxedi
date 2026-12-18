@@ -5,8 +5,8 @@
 use std::fmt;
 
 use super::{
-    ColumnSource, EdgeColumn, LOOP_COLUMN, PartyColumn, PartyIdColumn, ROW_COLUMN, SEGMENT_COLUMN,
-    Spec, TableDef, TableKind, UnknownColumn,
+    ColumnSource, EdgeColumn, LOOP_COLUMN, PARTY_ID_COLUMNS, PartyColumn, ROW_COLUMN,
+    SEGMENT_COLUMN, Spec, TableDef, TableKind, UnknownColumn,
 };
 use crate::value::{ColumnType, ElementType};
 
@@ -93,7 +93,7 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
 /// each naming that table as its parent), then the declared columns in name
 /// order; for the `edges` table, the columns of [`EdgeColumn::ALL`]; for the
 /// `parties` table, those of [`PartyColumn::ALL`]; for the `party_ids` table,
-/// those of [`PartyIdColumn::ALL`].
+/// those of [`PARTY_ID_COLUMNS`].
 /// `table` is one of `spec`'s, as [`Spec::tables_of`] gives it: its
 /// `ancestors` index `spec`'s tables, and an index that names none panics.
 pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
@@ -104,7 +104,7 @@ pub fn table_schema(spec: &Spec, table: &TableDef) -> TableSchema {
             .map(|column| plain(column.name(), column.kind()))
             .collect(),
         TableKind::Parties => party_columns(&PartyColumn::ALL),
-        TableKind::PartyIds => party_columns(&PartyIdColumn::ALL.map(PartyIdColumn::party)),
+        TableKind::PartyIds => party_columns(&PARTY_ID_COLUMNS),
     };
     TableSchema {
         name: table.name.clone(),

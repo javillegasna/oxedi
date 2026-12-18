@@ -379,55 +379,47 @@ fn a_spec_that_marks_no_party_has_no_parties_table() {
     }
 }
 
-/// Asserts that the table `name` of a spec that marks a party has the
-/// columns `expected`, in order.
-fn assert_columns(name: &str, expected: &[(&str, ColumnType)]) {
+#[test]
+fn the_parties_table_has_its_twelve_columns() {
     let spec = parties_spec(MARKED, "");
-    let table = spec.table_in(TableSet::All, name).unwrap().unwrap();
+    let table = spec.table_in(TableSet::All, "parties").unwrap().unwrap();
     let schema = table_schema(&spec, table);
     let columns: Vec<(&str, ColumnType)> = (schema.columns.iter())
         .map(|column| (column.name.as_str(), column.kind))
         .collect();
-    assert_eq!(columns, expected);
-}
-
-const TEXT: ColumnType = ColumnType::Binary;
-const INTEGER: ColumnType = ColumnType::Int64 { scale: 0 };
-
-#[test]
-fn the_parties_table_has_its_twelve_columns() {
-    assert_columns(
-        "parties",
-        &[
-            ("loop", TEXT),
-            ("row", INTEGER),
-            ("function", TEXT),
-            ("of_loop", TEXT),
-            ("of_row", INTEGER),
-            ("entity_code", TEXT),
-            ("role", TEXT),
-            ("name", TEXT),
-            ("first_name", TEXT),
-            ("id_qualifier", TEXT),
-            ("id_kind", TEXT),
-            ("id", TEXT),
-        ],
+    let (text, integer) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
+    assert_eq!(
+        columns,
+        [
+            ("loop", text),
+            ("row", integer),
+            ("function", text),
+            ("of_loop", text),
+            ("of_row", integer),
+            ("entity_code", text),
+            ("role", text),
+            ("name", text),
+            ("first_name", text),
+            ("id_qualifier", text),
+            ("id_kind", text),
+            ("id", text),
+        ]
     );
 }
 
 #[test]
 fn the_party_ids_table_has_its_six_columns() {
-    assert_columns(
-        "party_ids",
-        &[
-            ("loop", TEXT),
-            ("row", INTEGER),
-            ("function", TEXT),
-            ("id_qualifier", TEXT),
-            ("id_kind", TEXT),
-            ("id", TEXT),
-        ],
+    let spec = parties_spec(MARKED, "");
+    let table = spec.table_in(TableSet::All, "party_ids").unwrap().unwrap();
+    let columns = table_schema(&spec, table).columns;
+    let names: Vec<&str> = columns.iter().map(|column| column.name.as_str()).collect();
+    assert_eq!(
+        names,
+        ["loop", "row", "function", "id_qualifier", "id_kind", "id"]
     );
+    let kinds: Vec<ColumnType> = columns.iter().map(|column| column.kind).collect();
+    let (text, integer) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
+    assert_eq!(kinds, [text, integer, text, text, text, text]);
 }
 
 #[test]

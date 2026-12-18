@@ -114,7 +114,7 @@ pub enum TableKind {
     /// [`super::PartyColumn::ALL`].
     Parties,
     /// The automatic `party_ids` table: the ids of the parties, one row per
-    /// id a party carries, with the columns of [`super::PartyIdColumn::ALL`].
+    /// id a party carries, with the columns of [`super::PARTY_ID_COLUMNS`].
     PartyIds,
 }
 

@@ -166,16 +166,25 @@ fn an_automatic_table_given_to_the_writer_is_refused() {
     );
 }
 
-#[test]
-fn writing_the_parties_table_is_refused_as_an_automatic_table() {
-    // The 835: the writer refuses the 837P as a whole before it binds a table.
+/// Asserts that the 835's writer (the 837P's refuses it whole) refuses `table` as automatic.
+fn assert_refused_as_automatic(table: &str) {
     let spec = Spec::builtin_835();
-    let tables = Tables::new(vec![Table::new("parties", Vec::new())]);
-    let table = "parties".to_string();
+    let tables = Tables::new(vec![Table::new(table, Vec::new())]);
+    let table = table.to_string();
     assert_eq!(
         write(&spec, &tables, &envelope()),
         Err(WriteError::AutomaticTable { table })
     );
+}
+
+#[test]
+fn writing_the_parties_table_is_refused_as_an_automatic_table() {
+    assert_refused_as_automatic("parties");
+}
+
+#[test]
+fn writing_party_ids_is_refused_as_an_automatic_table() {
+    assert_refused_as_automatic("party_ids");
 }
 
 #[test]

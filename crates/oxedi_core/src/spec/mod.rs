@@ -71,7 +71,7 @@ pub use envelope_fields::{EnvelopeField, EnvelopeFields};
 pub use loops::{Control, ControlCount, LoopDef, LoopId, Trigger};
 pub use occurrence_index::OccurrenceId;
 pub use occurrences::{ElementEntry, OccurrenceDef, Qualifier, Setting, Usage};
-pub use parties::{PARTIES_TABLE, PARTY_BLOCK, PARTY_IDS_TABLE, PartyColumn, PartyIdColumn};
+pub use parties::{PARTIES_TABLE, PARTY_BLOCK, PARTY_ID_COLUMNS, PARTY_IDS_TABLE, PartyColumn};
 pub use reserved::{ReservedTable, TableSourceError, WholeRead};
 pub use schema::{
     ColumnKind, ColumnSchema, TableSchema, require_column, spec_schema, table_columns, table_schema,

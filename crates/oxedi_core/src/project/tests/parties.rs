@@ -5,7 +5,7 @@ use super::{delimiters, rows, stream};
 use crate::engine::LoopEngine;
 use crate::mask::Mask;
 use crate::project::Projector;
-use crate::spec::{PartyColumn, Spec, TableSet};
+use crate::spec::{PARTY_ID_COLUMNS, PartyColumn, Spec, TableSet};
 use crate::spec_load::derivation;
 use crate::vocabulary::{DateMode, Phi};
 
@@ -43,15 +43,16 @@ fn nested() -> Spec {
 
 /// A root loop that opens on a marked `NM1` and holds a marked `N1`.
 fn root() -> Spec {
-    root_with("")
+    root_with("", PARTY)
 }
 
-/// [`root`] with `tables`, a `"tables"` entry and its comma, or nothing.
-fn root_with(tables: &str) -> Spec {
+/// [`root`] with `tables`, a `"tables"` entry and its comma, or nothing, and
+/// `party` in place of [`PARTY`].
+fn root_with(tables: &str, party: &str) -> Spec {
     let loops = r#"{"name":"t","loops":{"r":{"trigger":{"segment":"NM1"},"occurrences":{
         "name":{"segment":"NM1","pos":1,"block":"party"},
         "place":{"segment":"N1","pos":2,"block":"party"}}}},"#;
-    Spec::from_json(&format!("{loops}{tables}{PARTY}")).unwrap()
+    Spec::from_json(&format!("{loops}{tables}{party}")).unwrap()
 }
 
 const NESTED: &str = "HDR~NM1*PR~NM1*PR~CLM~NM1*QC~NM1*82~";
@@ -63,9 +64,14 @@ fn all(spec: &Spec) -> Projector<'_> {
 }
 
 /// The rows of the `parties` table `projector` fills from `input`, header first.
-fn parties(spec: &Spec, mut projector: Projector<'_>, input: &str) -> Vec<String> {
+fn parties(spec: &Spec, projector: Projector<'_>, input: &str) -> Vec<String> {
+    read(spec, projector, input, "parties")
+}
+
+/// The rows of table `table` `projector` fills from `input`, header first.
+fn read(spec: &Spec, mut projector: Projector<'_>, input: &str, table: &str) -> Vec<String> {
     let tables = stream(&mut LoopEngine::new(spec), &mut projector, input);
-    rows(&tables, "parties")
+    rows(&tables, table)
 }
 
 /// The rows of the `parties` table whose `loop` is `name`.
@@ -152,8 +158,15 @@ fn split(rows: Vec<String>) -> Vec<Vec<String>> {
 
 /// The `parties` rows `spec` gives for `input` under the test key.
 fn masked(spec: &Spec, input: &str) -> Vec<Vec<String>> {
+    masked_in(spec, input.as_bytes(), "parties")
+}
+
+/// The rows of table `table` `spec` gives for `input` under the test key.
+fn masked_in(spec: &Spec, input: &[u8], table: &str) -> Vec<Vec<String>> {
     let mask = Mask::new(b"oxedi-test-key-0", DateMode::Shift).unwrap();
-    split(parties(spec, all(spec).with_mask(&mask), input))
+    let mut projector = all(spec).with_mask(&mask);
+    let tables = stream(&mut LoopEngine::new(spec), &mut projector, input);
+    split(rows(&tables, table))
 }
 
 /// The token the test key gives `value` as `kind`, as a cell shows it.
@@ -162,19 +175,21 @@ fn token(kind: Phi, value: &str) -> String {
     String::from_utf8(mask.text(kind, value.as_bytes()).to_vec()).unwrap()
 }
 
+/// Entity code, id qualifier, whether a mask hides the name, whether it
+/// hides the id.
+const MASK_CASES: [(&str, &str, bool, bool); 7] = [
+    ("85", "XX", false, false),
+    ("QC", "MI", true, true),
+    ("85", "MI", false, true),
+    ("QC", "XX", true, true),
+    ("ZZ", "XX", true, true),
+    ("85", "ZZ", false, true),
+    ("85", "", false, true),
+];
+
 #[test]
 fn a_mask_hides_a_party_by_its_role_and_id_kind() {
-    // Entity code, id qualifier, whether the name is hidden, whether the id is.
-    let cases = [
-        ("85", "XX", false, false),
-        ("QC", "MI", true, true),
-        ("85", "MI", false, true),
-        ("QC", "XX", true, true),
-        ("ZZ", "XX", true, true),
-        ("85", "ZZ", false, true),
-        ("85", "", false, true),
-    ];
-    for (code, qualifier, name, id) in cases {
+    for (code, qualifier, name, id) in MASK_CASES {
         let rows = masked(&root(), &format!("NM1*{code}*1*DOE*JO****{qualifier}*7~"));
         let values = [
             (name, Phi::Name, "DOE"),
@@ -194,7 +209,7 @@ fn a_mask_hides_a_party_by_its_role_and_id_kind() {
 fn a_masked_name_is_the_token_any_table_gives_it() {
     let names = r#""tables":{"names":{"loops":["r"],"ref":"r","columns":{
         "last":{"occurrence":"name","element":3,"phi":"name"}}}},"#;
-    let spec = root_with(names);
+    let spec = root_with(names, PARTY);
     let mask = Mask::new(b"oxedi-test-key-0", DateMode::Shift).unwrap();
     let mut projector = all(&spec).with_mask(&mask);
     let tables = stream(&mut LoopEngine::new(&spec), &mut projector, "NM1*QC*1*DOE~");
@@ -222,4 +237,81 @@ fn a_mask_never_hides_the_codes() {
     let plain = codes(split(parties(&spec, all(&spec), input)));
     assert_eq!(plain.len(), 3);
     assert_eq!(codes(masked(&spec, input)), plain);
+}
+
+#[test]
+fn a_party_with_an_id_has_a_row_in_party_ids() {
+    let spec = root();
+    let input = "NM1*85*2*CLINIC*****XX*123~";
+    let rows = read(&spec, all(&spec), input, "party_ids");
+    let header = PARTY_ID_COLUMNS.map(PartyColumn::name).join(" | ");
+    assert_eq!(rows, [header, "r | 1 | name | XX | npi | 123".into()]);
+}
+
+#[test]
+fn a_party_without_an_id_has_no_row_in_party_ids() {
+    let spec = root();
+    let input = "NM1*85*2*CLINIC~N1*85*HOME*XX~NM1*QC*1*DOE*JO****MI~";
+    assert_eq!(read(&spec, all(&spec), input, "party_ids").len(), 1);
+}
+
+#[test]
+fn every_party_id_matches_its_party() {
+    let input = "NM1*QC*1*DOE*JO****MI*7~N1*ZZ*HOME*SY*8~NM1*85*2*CLINIC*****XX*9~\
+        NM1*85*2*X~N1*85*Y**5~";
+    let spec = root();
+    for mask in [false, true] {
+        let rows = |table| match mask {
+            true => masked_in(&spec, input.as_bytes(), table),
+            false => split(read(&spec, all(&spec), input, table)),
+        };
+        let (parties, ids) = (rows("parties"), rows("party_ids"));
+        let with_id = parties.iter().filter(|party| party[11] != "∅").count();
+        assert_eq!((ids.len(), with_id), (4, 4), "mask {mask}");
+        for id in &ids {
+            let same = |party: &&Vec<String>| party[..3] == id[..3];
+            let party: Vec<_> = parties.iter().filter(same).collect();
+            assert_eq!(party.len(), 1, "{id:?}");
+            assert_eq!(party[0][9..], id[3..], "mask {mask}");
+        }
+    }
+}
+
+#[test]
+fn party_ids_alone_fills_no_parties() {
+    let spec = root();
+    let input = "NM1*85*2*CLINIC*****XX*9~N1*QC*HOME*MI*8~";
+    for name in ["party_ids", "parties"] {
+        let mut alone =
+            Projector::with_tables(&spec, &delimiters(), &[name], derivation()).unwrap();
+        let plans = alone.parties.as_ref().unwrap();
+        let filled = (plans.parties.is_some(), plans.ids.is_some());
+        assert_eq!(filled, (name == "parties", name == "party_ids"));
+        let tables = stream(&mut LoopEngine::new(&spec), &mut alone, input);
+        let names: Vec<&str> = tables.iter().map(|table| table.name()).collect();
+        assert_eq!(names, [name]);
+        assert_eq!(rows(&tables, name), read(&spec, all(&spec), input, name));
+    }
+}
+
+#[test]
+fn a_mask_hides_a_party_id_by_role_and_kind() {
+    // The block without its roles and id kinds.
+    let cut = PARTY[..PARTY.find(r#""roles""#).unwrap()].trim_end();
+    let bare = format!("{}}}}}}}", cut.trim_end_matches(','));
+    let case = |code: &str, qualifier: &str| format!("NM1*{code}*1*DOE*JO****{qualifier}*7~");
+    let mut cases: Vec<(Spec, Vec<u8>, bool)> = (MASK_CASES.iter())
+        .map(|&(code, qualifier, _, id)| (root(), case(code, qualifier).into_bytes(), id))
+        .collect();
+    cases.extend([
+        (root(), case("", "XX").into_bytes(), true),
+        (root_with("", &bare), case("85", "XX").into_bytes(), true),
+        (root(), b"NM1*\xff*1*DOE*JO****XX*7~".to_vec(), true),
+        (root(), b"NM1*85*1*DOE*JO****\xff*7~".to_vec(), true),
+    ]);
+    for (spec, input, hide) in cases {
+        let id = masked_in(&spec, &input, "party_ids")[0][5].clone();
+        let shown = (id == token(Phi::Id, "7"), id == "7");
+        assert_eq!(shown, (hide, !hide), "{}", String::from_utf8_lossy(&input));
+    }
 }

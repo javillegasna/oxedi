@@ -182,3 +182,13 @@ loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 |
 2100 | 3 | service_provider_name | 2100 | 3 | 82 | rendering_provider | SUNRISE CLINIC | ∅ | XX | npi | 1234567893
 2100 | 4 | patient_name | 2100 | 4 | QC | patient | LOE | MARK | MI | member_id | MBR0004
 
+## party_ids (rows: 7)
+loop: binary | row: int64 | function: binary | id_qualifier: binary | id_kind: binary | id: binary
+1000B | 1 | payee_identification | XX | npi | 1234567893
+2100 | 1 | patient_name | MI | member_id | MBR0001
+2100 | 1 | service_provider_name | XX | npi | 1234567893
+2100 | 2 | patient_name | MI | member_id | MBR0002
+2100 | 3 | patient_name | MI | member_id | MBR0003
+2100 | 3 | service_provider_name | XX | npi | 1234567893
+2100 | 4 | patient_name | MI | member_id | MBR0004
+

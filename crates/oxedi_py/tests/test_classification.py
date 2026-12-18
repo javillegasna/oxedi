@@ -4,11 +4,13 @@ who decided, as a table that agrees with a masked reading."""
 import re
 
 import pyarrow as pa
+import pytest
 
 import oxedi
 from conftest import delimiters_for, read
 from oxedi.edi_835_parser._patch import spec as edi_835_parser
 from test_auto import builtin_837p
+from test_spec import UNDERIVABLE, UNDERIVABLE_TEXT
 
 KEY = b"oxedi-test-key-0"
 TOKEN = re.compile(rb"[0-9a-f]{16}")
@@ -39,6 +41,13 @@ def test_classification_of_every_table_lists_parties_by_row():
     for column in (b"name", b"first_name", b"id"):
         assert (column, b"by_row", b"row_codes") in parties
     assert (b"entity_code", b"clear", b"structure") in parties
+
+
+def test_classification_of_every_table_raises_when_they_cannot_be_derived():
+    with pytest.raises(oxedi.SpecError) as info:
+        UNDERIVABLE.classification(oxedi.TableSet.ALL)
+    assert str(info.value) == UNDERIVABLE_TEXT
+    assert len(UNDERIVABLE.classification()) > 0
 
 
 def test_edi_835_parser_classification_agrees_with_a_masked_reading(file_name):

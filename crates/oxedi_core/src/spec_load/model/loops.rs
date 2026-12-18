@@ -68,6 +68,8 @@ spec_object! {
     segment: String, required;
     /// The order of the occurrence among those of its loop.
     pos: usize, required;
+    /// The block this occurrence is an instance of, when it is one.
+    block: Option<String>, optional;
     /// Whether every instance of the loop holds it.
     usage: Usage, default_or_null;
     /// The most times it repeats in one instance, when the spec bounds it.

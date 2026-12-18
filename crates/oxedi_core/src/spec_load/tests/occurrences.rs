@@ -398,7 +398,7 @@ fn invalid_occurrences_are_rejected_naming_loop_occurrence_rule_and_datum() {
         ),
         (
             r#"{"loops":{"head":{"occurrences":{"note":{"maximum":2}}}}}"#,
-            "spec: at loops.head.occurrences.note.maximum: unknown field `maximum`, expected one of `segment`, `pos`, `usage`, `max`, `qualifier`, `elements`",
+            "spec: at loops.head.occurrences.note.maximum: unknown field `maximum`, expected one of `segment`, `pos`, `block`, `usage`, `max`, `qualifier`, `elements`",
         ),
         (
             r#"{"loops":{"head":{"occurrences":{"extra":{"segment":"EX"}}}}}"#,

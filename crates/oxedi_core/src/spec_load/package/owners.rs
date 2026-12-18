@@ -107,6 +107,7 @@ const OCCURRENCES: &[Key] = &[Key {
 const OCCURRENCE_KEYS: &[Key] = &[
     Key::layers("segment", TRANSACTION_SET),
     Key::layers("pos", TRANSACTION_SET),
+    Key::layers("block", TRANSACTION_SET),
     Key::layers("usage", GUIDE),
     Key::layers("max", GUIDE),
     Key::layers("qualifier", GUIDE),

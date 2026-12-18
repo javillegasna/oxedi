@@ -345,6 +345,11 @@ fn structure_is_changed_not_widened() {
             changed(r#""AA""#, r#""BB""#),
         ),
         (
+            occurrence("aa", json!({"block": "party"})),
+            "a.occurrences.aa.block",
+            changed("null", r#""party""#),
+        ),
+        (
             occurrence("ab", json!({"qualifier": {"element": 2}})),
             "a.occurrences.ab.qualifier.element",
             changed("1", "2"),

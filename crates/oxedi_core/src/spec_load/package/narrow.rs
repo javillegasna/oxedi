@@ -170,6 +170,7 @@ impl Walk {
     fn occurrence(&mut self, before: &OccurrenceModel, after: &OccurrenceModel) {
         self.plain("segment", &before.segment, &after.segment);
         self.plain("pos", &before.pos, &after.pos);
+        self.plain("block", &before.block, &after.block);
         self.usage(before.usage, after.usage);
         self.limit("max", Limit::Max, before.max, after.max);
         self.optional(

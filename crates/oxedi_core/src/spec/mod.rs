@@ -17,7 +17,8 @@
 //! (the automatic table that links each loop instance to its parent), `elements`
 //! (an element, a segment, a hierarchical level, the automatic column names), `envelope_fields` (the
 //! caller's fields an envelope loop's trigger carries), `tables` and
-//! `balance_rule` (a balancing rule and its text) hold the definitions;
+//! `balance_rule` (a balancing rule and its text) and `blocks` (a compiled block
+//! and where each concept sits) hold the definitions;
 //! `automatic` why the automatic tables cannot be derived;
 //! `occurrence_index` the occurrence a segment takes in a loop; `places` where each
 //! column reads, compiled once with the spec; `read_index` the tables, resets,
@@ -35,6 +36,7 @@
 
 mod automatic;
 mod balance_rule;
+mod blocks;
 mod edges;
 mod elements;
 mod envelope_fields;
@@ -60,6 +62,7 @@ mod version;
 
 pub use automatic::{AutomaticTablesError, DerivedFrom};
 pub use balance_rule::{BalanceRule, BalanceTerm, NamedTerm, Sign, Terms};
+pub use blocks::{BlockConcept, BlockDef, BlockForm, BlockPlace};
 pub use edges::{EDGES_TABLE, EdgeColumn, EdgeKind};
 pub use elements::{ElementDef, Hierarchy, LOOP_COLUMN, ROW_COLUMN, SEGMENT_COLUMN, SegmentDef};
 pub use envelope_fields::{EnvelopeField, EnvelopeFields};
@@ -124,6 +127,8 @@ pub struct Spec {
     pub(crate) segments: BTreeMap<Vec<u8>, SegmentDef>,
     /// The segments that declare a hierarchy, by segment id.
     pub(crate) hierarchies: BTreeMap<Vec<u8>, Hierarchy>,
+    /// The compiled blocks, in name order.
+    pub(crate) blocks: Vec<BlockDef>,
     /// The declared tables in name order, then `edges`.
     pub(crate) tables: Vec<TableDef>,
     /// `tables` then the automatic tables, with what reading the automatic
@@ -215,6 +220,17 @@ impl Spec {
     /// Every segment id that declares a hierarchy, with it, ordered by id.
     pub fn hierarchies(&self) -> impl Iterator<Item = (&[u8], Hierarchy)> {
         (self.hierarchies.iter()).map(|(id, hierarchy)| (id.as_slice(), *hierarchy))
+    }
+
+    /// Every block the spec defines, in name order.
+    pub fn blocks(&self) -> &[BlockDef] {
+        &self.blocks
+    }
+
+    /// The block called `name`; `None` when the spec defines none.
+    pub fn block(&self, name: &str) -> Option<&BlockDef> {
+        let at = (self.blocks).binary_search_by(|block| block.name.as_str().cmp(name));
+        at.ok().map(|index| &self.blocks[index])
     }
 
     /// The definition of an element, or of one of its components; `None`

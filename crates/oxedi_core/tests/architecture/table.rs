@@ -77,7 +77,7 @@ pub const TABLE: &[Row] = &[
     row("element", &["frame"]),
     row("engine", &["segment", "spec"]),
     row("frame", &["trivia"]),
-    row("mask", &["vocabulary"]),
+    row("mask", &["spec", "vocabulary"]),
     row("message", &[]),
     row(
         "problem",

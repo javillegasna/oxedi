@@ -5,11 +5,14 @@
 //! Dates are reduced to their year, shifted by a per-seed number of days, or
 //! kept.
 //!
-//! - `error.rs`: [`MaskError`].
+//! - `error.rs`: [`MaskError`] and [`ColumnListError`].
+//! - `columns.rs`: the columns a mask lists to show and to hide, checked
+//!   against a spec.
 //! - `Phi` and `DateMode` are defined in `vocabulary`; this module adds
 //!   `DateMode::parse`.
 //! - `tests.rs`: known answers for the digest and the date arithmetic.
 
+mod columns;
 mod error;
 #[cfg(test)]
 mod tests;
@@ -19,8 +22,10 @@ use std::fmt;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-pub use error::MaskError;
+use columns::{ColumnLists, Listed};
+pub use error::{ColumnListError, MaskError, Unlistable};
 
+use crate::spec::Spec;
 use crate::vocabulary::{DateMode, Phi, Vocabulary};
 
 impl DateMode {
@@ -32,20 +37,23 @@ impl DateMode {
     }
 }
 
-/// A key and a date mode.
+/// A key, a date mode and the columns listed to show and to hide.
 #[derive(Clone)]
 pub struct Mask {
     key: Vec<u8>,
     dates: DateMode,
+    columns: ColumnLists,
 }
 
 impl fmt::Debug for Mask {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "Mask {{ key: <{} bytes>, dates: {:?} }}",
+            "Mask {{ key: <{} bytes>, dates: {:?}, show: {}, hide: {} }}",
             self.key.len(),
-            self.dates
+            self.dates,
+            self.show_count(),
+            self.hide_count()
         )
     }
 }
@@ -70,12 +78,37 @@ impl Mask {
         Ok(Mask {
             key: key.to_vec(),
             dates,
+            columns: ColumnLists::default(),
         })
+    }
+
+    /// The same mask holding the lists of the columns to show and to hide,
+    /// checked against `spec`: each name is `table.column`, a column of a
+    /// declared or automatic table of `spec`; a name that is not, or that is
+    /// in both lists, is refused. A reading does not use the lists yet.
+    pub fn with_columns(
+        self,
+        spec: &Spec,
+        show: &[&str],
+        hide: &[&str],
+    ) -> Result<Mask, ColumnListError> {
+        let columns = ColumnLists::checked(spec, show, hide)?;
+        Ok(Mask { columns, ..self })
     }
 
     /// The date mode.
     pub fn dates(&self) -> DateMode {
         self.dates
+    }
+
+    /// How many columns the mask shows.
+    pub fn show_count(&self) -> usize {
+        self.columns.count(Listed::Show)
+    }
+
+    /// How many columns the mask hides.
+    pub fn hide_count(&self) -> usize {
+        self.columns.count(Listed::Hide)
     }
 
     /// The token for a text value: the first 8 bytes of

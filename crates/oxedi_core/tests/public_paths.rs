@@ -60,8 +60,10 @@ mod by_module {
     use oxedi_core::frame::find_unescaped;
     use oxedi_core::frame::first_frame;
     use oxedi_core::frame::next_frame;
+    use oxedi_core::mask::ColumnListError;
     use oxedi_core::mask::Mask;
     use oxedi_core::mask::MaskError;
+    use oxedi_core::mask::Unlistable;
     use oxedi_core::message::ElementRef;
     use oxedi_core::problem::Detail;
     use oxedi_core::problem::FilePosition;
@@ -304,6 +306,7 @@ mod api_door {
     use oxedi_core::api::Column;
     use oxedi_core::api::ColumnClass;
     use oxedi_core::api::ColumnData;
+    use oxedi_core::api::ColumnListError;
     use oxedi_core::api::ColumnSource;
     use oxedi_core::api::ColumnState;
     use oxedi_core::api::ColumnType;
@@ -377,6 +380,7 @@ mod api_door {
     use oxedi_core::api::UnknownColumn;
     use oxedi_core::api::UnknownTable;
     use oxedi_core::api::UnknownVersion;
+    use oxedi_core::api::Unlistable;
     use oxedi_core::api::Valid;
     use oxedi_core::api::Validation;
     use oxedi_core::api::Version;

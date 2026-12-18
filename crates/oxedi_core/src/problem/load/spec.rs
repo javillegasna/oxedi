@@ -64,6 +64,7 @@ impl fmt::Display for SpecError {
             SpecError::BadHierarchy { segment, reason } => {
                 write!(f, "segment {segment:?} hierarchy: {reason}")
             }
+            SpecError::BadBlock { key, reason } => write!(f, "{key}: {reason}"),
             SpecError::BadTable {
                 table,
                 column: None,

@@ -1,6 +1,7 @@
 //! The error returned when a spec fails to load.
 
 use super::balance_error::BalanceError;
+use super::blocks::BlockError;
 use super::build::VersionError;
 use super::build_loops::ControlError;
 use super::hierarchy::HierarchyError;
@@ -100,6 +101,13 @@ pub enum SpecError {
         segment: String,
         /// What is wrong with it.
         reason: HierarchyError,
+    },
+    /// A block is invalid.
+    BadBlock {
+        /// The path of the block, `blocks.<name>`.
+        key: String,
+        /// What is wrong with it.
+        reason: BlockError,
     },
     /// A table definition is invalid.
     BadTable {
@@ -351,6 +359,7 @@ impl std::error::Error for SpecError {
             | SpecError::BadElementDef { .. }
             | SpecError::BadSyntaxRule { .. }
             | SpecError::BadHierarchy { .. }
+            | SpecError::BadBlock { .. }
             | SpecError::BadTable { .. }
             | SpecError::BadHeader { .. }
             | SpecError::BadKit { .. }

@@ -18,7 +18,8 @@
 //! its control is rejected, `build_occurrences` that of its occurrences,
 //! `build_entries` that of their code lists, `segments` that of the segments,
 //! `syntax` that of a segment's syntax rules, `hierarchy` that of a
-//! segment's hierarchy, `balance` that of the balancing rules,
+//! segment's hierarchy, `blocks` that of the blocks and why one is rejected,
+//! `balance` that of the balancing rules,
 //! `default_table` that of the default table, `compile` that of the tables,
 //! `derive` the automatic tables a spec derives the first time they are asked for,
 //! `every` the methods that ask for every table with that derivation,
@@ -38,6 +39,7 @@
 
 mod balance;
 mod balance_error;
+mod blocks;
 mod build;
 mod build_copies;
 mod build_entries;
@@ -69,6 +71,7 @@ mod tests;
 mod vocabulary;
 
 pub use balance_error::BalanceError;
+pub use blocks::BlockError;
 pub use build::VersionError;
 pub use build_loops::ControlError;
 pub use builtin::{Builtin, UnknownVersion, Version};

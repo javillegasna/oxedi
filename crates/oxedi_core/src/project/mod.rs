@@ -85,7 +85,8 @@
 //! message so it no longer quotes flagged values; `row` the row and slot
 //! state and the opening and closing of a row; `edges` the stack of open
 //! instances and the rows of the `edges` table; `parties` the plans of the
-//! occurrences marked as parties and the rows of the `parties` table.
+//! occurrences marked as parties and the rows of the `parties` and
+//! `party_ids` tables.
 //! This file holds the projector and its event dispatch.
 
 mod carry;
@@ -110,13 +111,13 @@ use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
     AutomaticTablesError, Derivation, LoopDef, NamedTablesError, OccurrenceDef, OccurrenceId,
-    Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
+    PARTY_ID_COLUMNS, PartyColumn, Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
 };
 
 use carry::{Carried, carried};
 use check::Checked;
 use edges::{OpenInstances, declared_table, edges_table, loop_names};
-use parties::{PartyPlans, parties_table};
+use parties::{PartyPlans, party_table};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -153,8 +154,8 @@ pub struct Projector<'s> {
     open: OpenInstances,
     /// The index of the `edges` table in `defs`, when the spec has one.
     edges: Option<usize>,
-    /// The plans of the occurrences marked as parties, when the `parties`
-    /// table is among the tables filled.
+    /// The plans of the occurrences marked as parties, when the `parties` or
+    /// the `party_ids` table is among the tables filled.
     parties: Option<PartyPlans<'s>>,
 }
 
@@ -164,7 +165,8 @@ fn empty_table(spec: &Spec, def: &TableDef, loops: &Arc<[Box<[u8]>]>) -> Table {
     match def.kind {
         TableKind::Edges => edges_table(&def.name, loops),
         TableKind::Declared | TableKind::Automatic => declared_table(spec, def, loops),
-        TableKind::Parties => parties_table(&def.name),
+        TableKind::Parties => party_table(&def.name, &PartyColumn::ALL),
+        TableKind::PartyIds => party_table(&def.name, &PARTY_ID_COLUMNS),
     }
 }
 
@@ -230,8 +232,8 @@ impl<'s> Projector<'s> {
             });
         }
         let edges = defs.iter().position(|def| def.kind == TableKind::Edges);
-        let parties = (defs.iter().position(|def| def.kind == TableKind::Parties))
-            .map(|table| PartyPlans::new(spec, table));
+        let at = |kind| defs.iter().position(|def| def.kind == kind);
+        let parties = PartyPlans::new(spec, at(TableKind::Parties), at(TableKind::PartyIds));
         Self {
             spec,
             defs,
@@ -288,8 +290,9 @@ impl<'s> Projector<'s> {
             state.kept = names.contains(&def.name.as_str());
             state.collect = state.kept;
         }
-        let kept = |plans: &PartyPlans<'_>| projector.tables[plans.table].kept;
-        projector.parties = projector.parties.take().filter(kept);
+        let plans = projector.parties.take();
+        let tables = &projector.tables;
+        projector.parties = plans.and_then(|plans| plans.kept(|table| tables[table].kept));
         Ok(projector)
     }
 

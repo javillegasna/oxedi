@@ -1,12 +1,16 @@
 //! The automatic `parties` table: one row per segment that an occurrence
 //! marked as a party captures, naming the loop instance the party belongs to
-//! and the role its entity code takes in the `party` block.
+//! and the role its entity code takes in the `party` block; and the
+//! `party_ids` table: one row per such segment that holds an id.
 
 use super::{TableDef, TableKind};
 use crate::value::ColumnType;
 
 /// Name of the automatic table of parties.
 pub const PARTIES_TABLE: &str = "parties";
+
+/// Name of the automatic table of the parties' ids.
+pub const PARTY_IDS_TABLE: &str = "party_ids";
 
 /// Name of the block an occurrence takes to be read as a party.
 pub const PARTY_BLOCK: &str = "party";
@@ -99,13 +103,36 @@ impl PartyColumn {
     }
 }
 
+/// The columns of the `party_ids` table, in its order: each equals the
+/// column of `parties` it names, in the party's row.
+pub const PARTY_ID_COLUMNS: [PartyColumn; 6] = [
+    PartyColumn::Loop,
+    PartyColumn::Row,
+    PartyColumn::Function,
+    PartyColumn::IdQualifier,
+    PartyColumn::IdKind,
+    PartyColumn::Id,
+];
+
 /// The definition of the `parties` table: like `edges`, it anchors on no
 /// loop and declares no column, since its rows come from the marked
 /// occurrences and its columns are [`PartyColumn::ALL`].
 pub(crate) fn parties_table() -> TableDef {
+    block_table(PARTIES_TABLE, TableKind::Parties)
+}
+
+/// The definition of the `party_ids` table, built as [`parties_table`]; its
+/// columns are [`PARTY_ID_COLUMNS`].
+pub(crate) fn party_ids_table() -> TableDef {
+    block_table(PARTY_IDS_TABLE, TableKind::PartyIds)
+}
+
+/// A table named `name` of kind `kind` that anchors on no loop and declares
+/// no column.
+fn block_table(name: &str, kind: TableKind) -> TableDef {
     TableDef {
-        name: PARTIES_TABLE.to_string(),
-        reference: PARTIES_TABLE.to_string(),
+        name: name.to_string(),
+        reference: name.to_string(),
         loops: Vec::new(),
         segment: None,
         repeat: None,
@@ -113,7 +140,7 @@ pub(crate) fn parties_table() -> TableDef {
         columns: Vec::new(),
         parent: None,
         ancestors: Vec::new(),
-        kind: TableKind::Parties,
+        kind,
         phi: Vec::new(),
         phi_seed: None,
         places: Vec::new(),

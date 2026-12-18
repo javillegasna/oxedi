@@ -113,6 +113,9 @@ pub enum TableKind {
     /// marked as a party captures, with the columns of
     /// [`super::PartyColumn::ALL`].
     Parties,
+    /// The automatic `party_ids` table: the ids of the parties, one row per
+    /// id a party carries, with the columns of [`super::PARTY_ID_COLUMNS`].
+    PartyIds,
 }
 
 /// Which tables a reading fills.
@@ -122,7 +125,7 @@ pub enum TableSet {
     #[default]
     Declared,
     /// The declared tables and `edges`, then the automatic tables, then
-    /// `parties` when the spec marks a party.
+    /// `parties` and `party_ids` when the spec marks a party.
     All,
 }
 

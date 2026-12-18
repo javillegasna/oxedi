@@ -1,7 +1,8 @@
 //! The `parties` table: one row per segment an occurrence marked as a party
-//! captures. What a row needs from the spec is planned once per projector, by
-//! loop and occurrence, so a captured segment costs one `Option` test when
-//! the table is not filled and one indexed lookup when it is.
+//! captures; and the `party_ids` table: one row per such segment that holds an
+//! id. What a row needs from the spec is planned once per projector, by loop
+//! and occurrence, so a captured segment costs one `Option` test when neither
+//! table is filled and one indexed lookup when one is.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +11,8 @@ use crate::engine::Instance;
 use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
-    BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PartyColumn, Spec,
+    BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PARTY_ID_COLUMNS, PartyColumn,
+    Spec,
 };
 use crate::vocabulary::Phi;
 
@@ -24,17 +26,21 @@ const CONCEPTS: [&str; 5] = ["entity_code", "name", "first_name", "id_qualifier"
 /// Where an occurrence's segment holds each of [`CONCEPTS`], if it does.
 type Places = [Option<BlockPlace>; 5];
 
-/// The empty `parties` table named `name`.
-pub(super) fn parties_table(name: &str) -> Table {
-    let column = |column: PartyColumn| (column.name().to_string(), ColumnData::new(column.kind()));
-    Table::with_columns(name, PartyColumn::ALL.map(column))
+/// The empty table named `name` with the party columns `columns`.
+pub(super) fn party_table(name: &str, columns: &[PartyColumn]) -> Table {
+    let column =
+        |&column: &PartyColumn| (column.name().to_string(), ColumnData::new(column.kind()));
+    Table::with_columns(name, columns.iter().map(column))
 }
 
-/// The plan of each occurrence marked as a party, and the table they fill.
+/// The plan of each occurrence marked as a party, and the tables they fill.
 #[derive(Debug, Clone)]
 pub(super) struct PartyPlans<'s> {
-    /// The index of the `parties` table among the projector's tables.
-    pub(super) table: usize,
+    /// The index of the `parties` table among the projector's tables, when
+    /// it is filled.
+    pub(super) parties: Option<usize>,
+    /// The index of the `party_ids` table, when it is filled.
+    pub(super) ids: Option<usize>,
     /// By loop id, then occurrence index: the plan of a marked occurrence.
     by_loop: Vec<Vec<Option<PartyPlan<'s>>>>,
     /// The names the party block gives the entity codes, by code.
@@ -54,8 +60,15 @@ struct PartyPlan<'s> {
 }
 
 impl<'s> PartyPlans<'s> {
-    /// The plans of `spec`'s marked occurrences, filling table `table`.
-    pub(super) fn new(spec: &'s Spec, table: usize) -> PartyPlans<'s> {
+    /// The plans of `spec`'s marked occurrences, filling the `parties` table
+    /// at `parties` and the `party_ids` table at `ids`; none when neither is
+    /// filled.
+    pub(super) fn new(
+        spec: &'s Spec,
+        parties: Option<usize>,
+        ids: Option<usize>,
+    ) -> Option<PartyPlans<'s>> {
+        parties.or(ids)?;
         let block = spec.block(PARTY_BLOCK);
         let by_loop = (spec.loops().iter())
             .map(|def| {
@@ -71,12 +84,22 @@ impl<'s> PartyPlans<'s> {
                 def.occurrences.iter().enumerate().map(plan).collect()
             })
             .collect();
-        PartyPlans {
-            table,
+        Some(PartyPlans {
+            parties,
+            ids,
             by_loop,
             roles: block.map(|block| &block.roles),
             id_kinds: block.map(|block| &block.id_kinds),
-        }
+        })
+    }
+
+    /// The plans filling only the tables `kept` keeps, by index; none when
+    /// it keeps neither.
+    pub(super) fn kept(mut self, kept: impl Fn(usize) -> bool) -> Option<PartyPlans<'s>> {
+        self.parties = self.parties.filter(|&table| kept(table));
+        self.ids = self.ids.filter(|&table| kept(table));
+        self.parties.or(self.ids)?;
+        Some(self)
     }
 
     fn plan(&self, instance: &Instance, found: OccurrenceId) -> Option<PartyPlan<'s>> {
@@ -146,9 +169,11 @@ fn text(value: &[u8]) -> Cell<'_> {
 }
 
 impl Projector<'_> {
-    /// Appends the row of `segment` to the `parties` table when the table is
-    /// filled and the occurrence `found` the segment took in `instance` is
-    /// marked as a party; a row the table refuses is reported as dropped.
+    /// Appends the row of `segment` to the `parties` table, and its id's row
+    /// to the `party_ids` table when it holds an id, for each table filled,
+    /// when the occurrence `found` the segment took in `instance` is marked
+    /// as a party. The id's row repeats the party row's cells, so both show
+    /// the id, or its token, alike.
     /// The block places no concept on a composite element whole, so each is
     /// read as one value: the first component when the file writes more.
     /// Under a mask, the name, first name and id are tokens as [`hidden`]
@@ -163,7 +188,7 @@ impl Projector<'_> {
         let Some(plan) = found.and_then(|found| plans.plan(instance, found)) else {
             return;
         };
-        let (spec, table) = (self.spec, plans.table);
+        let (spec, parties, ids) = (self.spec, plans.parties, plans.ids);
         let own = Some((instance.loop_id, instance.ordinal_in_stream));
         let of = if plan.opens { self.open.parent() } else { own };
         let [code, name, first_name, qualifier, id] = plan.places.map(|at| {
@@ -188,8 +213,19 @@ impl Projector<'_> {
             text(kind.map_or(&[][..], |kind| kind.name.as_bytes())),
             shown(mask, hide.id, Phi::Id, id, &mut number),
         ];
-        if let Err(error) = self.tables[table].table.push_row(&cells) {
-            self.report_row_dropped(error, segment.index);
+        self.push_party_row(parties, &cells, segment.index);
+        // The cells are in the order of `PartyColumn::ALL`, whose index is the
+        // discriminant.
+        let id_row = PARTY_ID_COLUMNS.map(|column| cells[column as usize]);
+        self.push_party_row(ids.filter(|_| !id.is_empty()), &id_row, segment.index);
+    }
+
+    /// Appends `cells` to table `table` when it is filled; a row the table
+    /// refuses is reported as dropped at segment `segment`, 0-based.
+    fn push_party_row(&mut self, table: Option<usize>, cells: &[Cell<'_>], segment: usize) {
+        let Some(table) = table else { return };
+        if let Err(error) = self.tables[table].table.push_row(cells) {
+            self.report_row_dropped(error, segment);
         }
     }
 }

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use oxedi_core::api::{
     BatchBy, Batches, DelimiterChoice, ReadOptions, Reading, Spec, TableSet, Tables, read_with,
 };
-use oxedi_core::spec::{PARTIES_TABLE, PartyColumn, TableDef, TableKind};
+use oxedi_core::spec::{PARTIES_TABLE, PARTY_IDS_TABLE, PartyColumn, TableDef, TableKind};
 
 /// `bytes` read with the spec they declare and every table.
 fn every_table(bytes: &[u8]) -> Reading<'_> {
@@ -229,6 +229,18 @@ fn the_837p_lists_a_billing_provider() {
     // The provider's name opens 2010AA, so it belongs to the 2000A above.
     let place = [&provider[0], &provider[3], &provider[4]];
     assert_eq!(place, ["2010AA", "2000A", "1"]);
+}
+
+#[test]
+fn the_837p_lists_the_billing_providers_id() {
+    let bytes = common::load_fixture_837p("subscriber_claims.837");
+    let tables = every_table(&bytes).tables;
+    let [functions, kinds] =
+        ["function", "id_kind"].map(|name| column(&tables, PARTY_IDS_TABLE, name));
+    let mut ids = functions.iter().zip(&kinds);
+    let npi =
+        |(function, kind): (&String, &String)| function == "billing_provider_name" && kind == "npi";
+    assert!(ids.any(npi), "{functions:?} {kinds:?}");
 }
 
 #[test]

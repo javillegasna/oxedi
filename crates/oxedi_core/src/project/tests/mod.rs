@@ -42,9 +42,9 @@ pub(super) fn project(spec: &Spec, input: &str) -> (Tables, Vec<Diagnostic>) {
 pub(super) fn stream(
     engine: &mut LoopEngine,
     projector: &mut Projector<'_>,
-    input: &str,
+    input: impl AsRef<[u8]>,
 ) -> Tables {
-    for segment in Tokenizer::with_delimiters(input.as_bytes(), delimiters()) {
+    for segment in Tokenizer::with_delimiters(input.as_ref(), delimiters()) {
         let events = engine.feed(&segment).to_vec();
         projector.on(&segment, &events, engine.path());
     }

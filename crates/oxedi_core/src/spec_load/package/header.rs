@@ -35,7 +35,8 @@ impl PackageHeader {
     /// loop's `control` state `fields`. Format 4 lets a segment hold `syntax` rules.
     /// Format 5 lets a trigger's `where` list several codes, a loop's `parent` several loops,
     /// and a guide's loop `under`. Format 6 lets a segment declare its `hierarchy`.
-    /// Format 7 lets a spec declare `blocks`, in the layer of that name.
+    /// Format 7 lets a spec declare `blocks`, in the layer of that name, and an occurrence
+    /// name its `block`.
     pub const FORMAT: u32 = 7;
 }
 

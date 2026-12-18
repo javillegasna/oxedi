@@ -114,6 +114,24 @@ fn each_key_belongs_to_its_layers() {
     }
 }
 
+const BLOCK_OF_AN_OCCURRENCE: &str = "loops.a.occurrences.x.block";
+
+#[test]
+fn a_transaction_set_writes_the_block_of_an_occurrence() {
+    let spec = nested(BLOCK_OF_AN_OCCURRENCE, r#""party""#);
+    assert!(owned(&["transaction-set"], &spec));
+}
+
+#[test]
+fn a_guide_that_writes_the_block_of_an_occurrence_is_refused() {
+    let spec = nested(BLOCK_OF_AN_OCCURRENCE, r#""party""#);
+    let StackError::KeyNotOwned { path, owners, .. } = refusal(&["guide"], &spec) else {
+        panic!("the block of an occurrence was not refused as a key not owned");
+    };
+    assert!(path.ends_with("occurrences.x.block"), "{path}");
+    assert_eq!(owners, [Layer::Envelope, Layer::TransactionSet]);
+}
+
 #[test]
 fn a_guide_and_the_dictionary_both_own_what_narrows_an_element() {
     for path in [

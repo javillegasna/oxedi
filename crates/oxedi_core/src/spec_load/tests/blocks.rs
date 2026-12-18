@@ -119,7 +119,10 @@ fn a_faulty_block_is_refused_with_its_text() {
 
 #[test]
 fn the_ids_and_the_code_names_are_refused() {
-    let ids = |segment: &str, value: &str| json!({"ids": {"segment": segment, "qualifier": "1", "value": value}});
+    let ids = |segment: &str, value: &str| {
+        json!({"ids": {
+            "segment": segment, "qualifier": "1", "value": value}})
+    };
     let cases = [
         (
             ids("ZZ", "2"),
@@ -156,4 +159,95 @@ fn a_block_with_an_empty_name_is_refused() {
     let json = people(&json!({"forms": {"NM1": {"id": "9"}}})).replace("party", "");
     let text = LoadedSpec::from_json(&json).unwrap_err().to_string();
     assert_eq!(text, "blocks.: name has an empty name: give it a name");
+}
+
+/// The spec `people` with `blocks` as given and an occurrence `ref` on `REF`;
+/// each `(name, block)` of `marks` puts that block on the occurrence `name`,
+/// `a`'s trigger occurrence being `trigger`.
+fn marked(blocks: &Value, marks: &[(&str, &str)]) -> String {
+    let mut spec: Value = serde_json::from_str(&people(&json!({}))).unwrap();
+    spec["blocks"] = blocks.clone();
+    spec["loops"]["a"]["occurrences"] = json!({
+        "trigger": {"segment": "NM1", "pos": 0},
+        "ref": {"segment": "REF", "pos": 1}});
+    for (name, block) in marks {
+        spec["loops"]["a"]["occurrences"][name]["block"] = json!(block);
+    }
+    spec.to_string()
+}
+
+fn party() -> Value {
+    json!({"party": {"forms": {"NM1": {"id": "9"}}}})
+}
+
+#[test]
+fn an_occurrence_keeps_the_block_it_names() {
+    let loaded = LoadedSpec::from_json(&marked(&party(), &[("trigger", "party")])).unwrap();
+    let occurrences = &loaded.spec.loops[0].occurrences;
+    let block = |name: &str| {
+        occurrences
+            .iter()
+            .find(|o| o.name == name)
+            .unwrap()
+            .block
+            .clone()
+    };
+    assert_eq!(block("trigger"), Some("party".to_string()));
+    assert_eq!(block("ref"), None);
+}
+
+#[test]
+fn an_occurrence_naming_an_unknown_block_is_refused() {
+    let err = LoadedSpec::from_json(&marked(&party(), &[("trigger", "partie")])).unwrap_err();
+    assert!(matches!(err, SpecError::BadOccurrence { .. }), "{err:?}");
+    assert_eq!(
+        err.to_string(),
+        "loop \"a\" occurrence \"trigger\": its block \"partie\" is not one the spec declares: \
+         name one of \"party\", or declare it under \"blocks\""
+    );
+}
+
+#[test]
+fn an_occurrence_naming_a_block_in_a_spec_without_blocks_is_refused() {
+    let text = LoadedSpec::from_json(&marked(&json!({}), &[("trigger", "party")]))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        text.ends_with(
+            "its block \"party\" is not one the spec declares: declare it under \"blocks\""
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn an_occurrence_on_a_segment_the_block_lacks_is_refused() {
+    let text = LoadedSpec::from_json(&marked(&party(), &[("ref", "party")]))
+        .unwrap_err()
+        .to_string();
+    assert_eq!(
+        text,
+        "loop \"a\" occurrence \"ref\": its block \"party\" has no form for segment \"REF\": \
+         mark an occurrence of \"NM1\", or add the form to the block"
+    );
+}
+
+#[test]
+fn the_first_fault_across_the_sections_wins() {
+    let ids = |place: &str| json!({"segment": "REF", "qualifier": place, "value": "2"});
+    let ids_and_roles = json!({
+        "forms": {"NM1": {"id": "9"}},
+        "ids": ids("7"),
+        "roles": {"QC": {"name": ""}}});
+    assert_eq!(
+        refusal(ids_and_roles),
+        "blocks.party: ids.qualifier names REF07, which segment \"REF\" does not define: \
+         name one of its elements"
+    );
+    let form_and_ids = json!({"forms": {"NM1": {"x": "11"}}, "ids": ids("7")});
+    assert_eq!(
+        refusal(form_and_ids),
+        "blocks.party: forms.NM1.x names NM111, which segment \"NM1\" does not define: \
+         name one of its elements"
+    );
 }

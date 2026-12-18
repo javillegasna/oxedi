@@ -85,6 +85,22 @@ pub enum OccurrenceError {
         /// The element's own codes, sorted.
         allowed: Vec<String>,
     },
+    /// The block the occurrence names is not one the spec declares.
+    UnknownBlock {
+        /// The block as written.
+        block: String,
+        /// The names of the blocks the spec declares, sorted.
+        declared: Vec<String>,
+    },
+    /// The block the occurrence names has no form for the occurrence's segment.
+    BlockWithoutForm {
+        /// The block as written.
+        block: String,
+        /// The occurrence's segment id.
+        segment: String,
+        /// The segment ids the block has a form for, sorted.
+        forms: Vec<String>,
+    },
     /// Another occurrence holds the same segment and the two have no
     /// qualifier on one shared element or component to tell them apart.
     Indistinct {

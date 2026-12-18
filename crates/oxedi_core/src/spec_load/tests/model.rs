@@ -82,6 +82,19 @@ fn null_reads_as_absent_or_default() {
 }
 
 #[test]
+fn an_occurrence_writes_its_block_back() {
+    let mut spec: Value = serde_json::from_str(test_support::SPEC).unwrap();
+    let loops = spec["loops"].as_object_mut().unwrap();
+    let first = loops.values_mut().next().unwrap();
+    let occurrence = first["occurrences"].as_object_mut().unwrap();
+    occurrence.values_mut().next().unwrap()["block"] = json!("party");
+    let written = SpecModel::from_json(&spec.to_string()).unwrap().to_json();
+    assert_eq!(written.unwrap().matches("\"block\": \"party\"").count(), 1);
+    let fallback = Builtin::fallback().model().unwrap().to_json().unwrap();
+    assert!(!fallback.contains("\"block\":"), "{fallback}");
+}
+
+#[test]
 fn an_r_scale_is_written_only_when_not_the_default() {
     let r = |scale| ElementType::R { scale };
     for (kind, written) in [
@@ -190,6 +203,7 @@ fn a_trigger_and_occurrence_write_their_position_keys() {
     let occurrence = OccurrenceModel {
         segment: "NM1".into(),
         pos: 0,
+        block: None,
         usage: Usage::Situational,
         max: None,
         qualifier: None,
@@ -279,6 +293,7 @@ fn a_built_model_loads() {
         OccurrenceModel {
             segment: "ST".into(),
             pos: 0,
+            block: None,
             usage: Usage::Situational,
             max: None,
             qualifier: None,

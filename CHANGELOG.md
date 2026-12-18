@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.
 - Packages take the layer `blocks` and the spec key `blocks` (package format 7). Nothing a file reads into changes yet.
 - `oxedi.read_table(data, table_name)` reads one table alone and builds no other, with the names,
   columns and rows of `read_835(table_name := …)` in DuckDB: a table of the spec, automatic ones

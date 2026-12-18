@@ -12,7 +12,7 @@ use super::model::{OccurrenceModel, QualifierModel};
 use super::occurrence_error::OccurrenceError;
 use super::vocabulary::ElementPosition;
 use crate::message::{ElementRef, render_key};
-use crate::spec::{OccurrenceDef, Qualifier, SegmentDef, Selector, Trigger, holds_code};
+use crate::spec::{BlockDef, OccurrenceDef, Qualifier, SegmentDef, Selector, Trigger, holds_code};
 
 /// Checks the occurrence a loop's trigger opens on, when the loop declares
 /// occurrences: there is one, its qualifier accepts exactly the codes the
@@ -159,10 +159,11 @@ pub(super) fn compile_occurrences(
     loop_name: &str,
     raw: &BTreeMap<String, OccurrenceModel>,
     segments: &BTreeMap<Vec<u8>, SegmentDef>,
+    blocks: &[BlockDef],
 ) -> Result<Vec<OccurrenceDef>, SpecError> {
     let mut occurrences = raw
         .iter()
-        .map(|(name, def)| compile_occurrence(loop_name, name, def, segments))
+        .map(|(name, def)| compile_occurrence(loop_name, name, def, segments, blocks))
         .collect::<Result<Vec<_>, _>>()?;
     occurrences.sort_by_key(|occurrence| occurrence.pos);
     check_distinct(loop_name, &occurrences)?;
@@ -190,6 +191,30 @@ fn empty_segment(loop_name: &str, name: &str, def: &OccurrenceModel) -> Option<S
 
 fn zero_max(loop_name: &str, name: &str, def: &OccurrenceModel) -> Option<SpecError> {
     (def.max == Some(0)).then(|| bad_occurrence(loop_name, name, OccurrenceError::ZeroMax))
+}
+
+/// The block an occurrence names: one the spec declares, with a form for the
+/// occurrence's segment.
+fn check_block(blocks: &[BlockDef], segment: &str, block: &str) -> Result<(), OccurrenceError> {
+    let Some(declared) = blocks.iter().find(|declared| declared.name == block) else {
+        return Err(OccurrenceError::UnknownBlock {
+            block: block.to_string(),
+            declared: blocks
+                .iter()
+                .map(|declared| declared.name.clone())
+                .collect(),
+        });
+    };
+    if declared.form(segment.as_bytes()).is_some() {
+        return Ok(());
+    }
+    Err(OccurrenceError::BlockWithoutForm {
+        block: block.to_string(),
+        segment: segment.to_string(),
+        forms: (declared.forms.iter())
+            .map(|form| String::from_utf8_lossy(&form.segment).into_owned())
+            .collect(),
+    })
 }
 
 /// The qualifier: its code list, then no code its element's own `codes`
@@ -223,6 +248,7 @@ fn compile_occurrence(
     name: &str,
     def: &OccurrenceModel,
     segments: &BTreeMap<Vec<u8>, SegmentDef>,
+    blocks: &[BlockDef],
 ) -> Result<OccurrenceDef, SpecError> {
     if let Some(error) = OCCURRENCE_RULES
         .iter()
@@ -239,10 +265,14 @@ fn compile_occurrence(
         .map_err(fail)?;
     let elements =
         compile_entries(segments, &def.segment, &def.elements, qualifier.as_ref()).map_err(fail)?;
+    if let Some(block) = &def.block {
+        check_block(blocks, &def.segment, block).map_err(fail)?;
+    }
     Ok(OccurrenceDef {
         name: name.to_string(),
         segment: def.segment.as_bytes().to_vec(),
         pos: def.pos,
+        block: def.block.clone(),
         usage: def.usage,
         max: def.max,
         qualifier,

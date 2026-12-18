@@ -296,6 +296,7 @@ opens on has the lowest `pos` of its loop.
 |-----|----------|---------|------|
 | `segment` | yes | Segment id. | `OccurrenceDef::segment` |
 | `pos` | yes | Order inside the loop; see "how positions are numbered" above. | `OccurrenceDef::pos` |
+| `block` | no | The block this occurrence is an instance of, e.g. `"party"`. The block must be declared under `blocks` and have a form for the occurrence's segment. No table uses it yet. | `OccurrenceDef::block` |
 | `usage` | no | `required` or `situational` (the default). | `OccurrenceDef::usage` |
 | `max` | no | Most times it may repeat in one instance. | `OccurrenceDef::max` |
 | `qualifier` | no | Tells this occurrence apart from others of the same segment in the loop. | `Qualifier` |

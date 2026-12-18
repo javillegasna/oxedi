@@ -332,7 +332,8 @@ fn compile_loop_occurrences(build: &mut Build<'_>) -> Result<(), SpecError> {
     let spec = &mut build.spec;
     for compiled in &mut spec.loops {
         let (name, def) = (&compiled.name, &build.model.loops[&compiled.name]);
-        compiled.occurrences = compile_occurrences(name, &def.occurrences, &spec.segments)?;
+        compiled.occurrences =
+            compile_occurrences(name, &def.occurrences, &spec.segments, &spec.blocks)?;
         check_trigger(name, &compiled.occurrences, &compiled.trigger)?;
         compiled.segments = held_segments(compiled);
     }

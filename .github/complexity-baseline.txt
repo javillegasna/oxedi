@@ -12,7 +12,7 @@ crates/oxedi_core/src/diagnostic/rule.rs	kind	25	0	flat
 crates/oxedi_core/src/element/mod.rs	unescape	6	4
 crates/oxedi_core/src/problem/diagnostic/rule.rs	fmt	25	0	flat
 crates/oxedi_core/src/problem/load/element.rs	fmt	13	0	flat
-crates/oxedi_core/src/problem/load/occurrence.rs	fmt	14	0	flat
+crates/oxedi_core/src/problem/load/occurrence.rs	fmt	16	0	flat
 crates/oxedi_core/src/problem/load/rules.rs	fmt	9	0	flat
 crates/oxedi_core/src/problem/load/spec.rs	fmt	38	0	flat
 crates/oxedi_core/src/problem/load/table.rs	fmt	35	0	flat

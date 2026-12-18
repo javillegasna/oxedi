@@ -205,16 +205,16 @@ fn check_block(blocks: &[BlockDef], segment: &str, block: &str) -> Result<(), Oc
                 .collect(),
         });
     };
-    match declared.form(segment.as_bytes()) {
-        Some(_) => Ok(()),
-        None => Err(OccurrenceError::BlockWithoutForm {
-            block: block.to_string(),
-            segment: segment.to_string(),
-            forms: (declared.forms.iter())
-                .map(|form| String::from_utf8_lossy(&form.segment).into_owned())
-                .collect(),
-        }),
+    if declared.form(segment.as_bytes()).is_some() {
+        return Ok(());
     }
+    Err(OccurrenceError::BlockWithoutForm {
+        block: block.to_string(),
+        segment: segment.to_string(),
+        forms: (declared.forms.iter())
+            .map(|form| String::from_utf8_lossy(&form.segment).into_owned())
+            .collect(),
+    })
 }
 
 /// The qualifier: its code list, then no code its element's own `codes`

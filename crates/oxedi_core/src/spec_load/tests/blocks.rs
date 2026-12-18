@@ -119,7 +119,10 @@ fn a_faulty_block_is_refused_with_its_text() {
 
 #[test]
 fn the_ids_and_the_code_names_are_refused() {
-    let ids = |segment: &str, value: &str| json!({"ids": {"segment": segment, "qualifier": "1", "value": value}});
+    let ids = |segment: &str, value: &str| {
+        json!({"ids": {
+            "segment": segment, "qualifier": "1", "value": value}})
+    };
     let cases = [
         (
             ids("ZZ", "2"),

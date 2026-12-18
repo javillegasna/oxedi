@@ -432,14 +432,15 @@ const fn same_city(file: &'static str) -> Coincidence {
     }
 }
 
-/// A diagnostic known to quote an original: its file, segment index and
-/// element, and why. Each entry must match exactly one diagnostic of its file;
-/// every other diagnostic text is searched for originals.
+/// A diagnostic known to quote an original: its file, segment index, element,
+/// the quoted value and why. Each entry must match exactly one diagnostic of
+/// its file; that diagnostic is searched for every original but the value.
 // TODO: mask a datum at a place no column declares clear, then empty this list.
-const QUOTED: &[(&str, usize, usize, &str)] = &[(
+const QUOTED: &[(&str, usize, usize, &str, &str)] = &[(
     "multi_claim_sample.txt",
     3,
     17,
+    "20190316",
     "BPR17 holds the payment date one element late, equal to the production date; no column reads BPR17",
 )];
 
@@ -641,7 +642,7 @@ fn no_original_survives(dates: DateMode, used: &mut Used) {
             }
         }
         let quoted = |d: &&Diagnostic| {
-            QUOTED.iter().any(|&(file, segment, element, _)| {
+            QUOTED.iter().any(|&(file, segment, element, ..)| {
                 (file, Some(segment), Some(element)) == (name, d.segment, d.element)
             })
         };
@@ -650,14 +651,17 @@ fn no_original_survives(dates: DateMode, used: &mut Used) {
             QUOTED.iter().filter(|entry| entry.0 == name).count(),
             "{name}: each QUOTED entry excuses exactly one diagnostic"
         );
-        let texts: Vec<String> = diagnostics
+        let texts: Vec<(String, bool)> = diagnostics
             .iter()
-            .filter(|d| !quoted(d))
-            .map(ToString::to_string)
+            .map(|d| (d.to_string(), quoted(&d)))
             .collect();
         for original in &originals {
             let quoted = format!("{:?}", original.text);
-            for text in &texts {
+            for (text, excused) in &texts {
+                let known = *excused && QUOTED.iter().any(|e| e.0 == name && e.3 == original.text);
+                if known {
+                    continue;
+                }
                 let leaks = text.contains(&quoted)
                     || (original.text.len() >= 6 && text.contains(original.text.as_str()));
                 assert!(!leaks, "{name}: {:?} leaks in {text:?}", original.text);

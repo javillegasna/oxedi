@@ -94,6 +94,13 @@ impl PyParseResult {
         self.diagnostics.clone_ref(py)
     }
 
+    /// The columns a mask's lists showed that the spec masks, as sorted
+    /// `"table.column"` names; empty without a mask or without lists.
+    #[getter]
+    fn shown(&self, py: Python<'_>) -> Vec<String> {
+        self.tables.bind(py).get().shown().to_vec()
+    }
+
     fn __repr__(&self, py: Python<'_>) -> String {
         format!(
             "Result(segments={}, tables={}, diagnostics={})",
@@ -191,7 +198,10 @@ impl PyParseResult {
                     inner: reading.document,
                 },
             )?,
-            tables: Py::new(py, PyTables::projected(reading.tables, spec))?,
+            tables: Py::new(
+                py,
+                PyTables::projected(reading.tables, spec, reading.shown.into()),
+            )?,
             diagnostics: diagnostic::to_list(py, reading.diagnostics)?.unbind(),
         })
     }

@@ -106,5 +106,19 @@ pub fn read_tables(
     names: &[&str],
     mask: Option<&Mask>,
 ) -> Result<Tables, NamedTablesError> {
-    Processor::run_tables(spec, document, names, mask, derivation())
+    read_tables_shown(document, spec, names, mask).map(|(tables, _)| tables)
+}
+
+/// [`read_tables`], with the columns of those tables the mask shows on
+/// purpose (see [`Reading::shown`]).
+pub fn read_tables_shown(
+    document: &Document<'_>,
+    spec: &Spec,
+    names: &[&str],
+    mask: Option<&Mask>,
+) -> Result<(Tables, Vec<String>), NamedTablesError> {
+    let processor = Processor::with_tables(spec, document.delimiters(), names, derivation())?;
+    let processor = processor.with_mask(mask);
+    let shown = processor.shown().to_vec();
+    Ok((processor.run_document_tables(document), shown))
 }

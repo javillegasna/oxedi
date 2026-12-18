@@ -147,6 +147,7 @@ def test_adapter_helpers_and_date_mode_have_their_stub_docs():
 
     for runtime, node in [
         (oxedi.Mask.diagnostics, stub_node("Mask", "diagnostics")),
+        (oxedi.Mask.with_columns, stub_node("Mask", "with_columns")),
         (oxedi.Diagnostic.external, stub_node("Diagnostic", "external")),
         (oxedi.DateMode, stub_node("DateMode")),
     ]:
@@ -246,3 +247,83 @@ def test_a_payment_trace_number_is_a_token_only_under_a_mask():
         assert re.fullmatch("[0-9a-f]{16}", as_text(now["trace_number"]))
         assert as_text(now["trace_number"]) != as_text(was["trace_number"])
         assert now["payer_identifier"] == was["payer_identifier"]
+
+
+SPEC = oxedi.Spec.builtin()
+BALANCED = "balanced_5010_sample.txt"
+
+
+def listing(show=(), hide=()):
+    return oxedi.Mask(KEY).with_columns(SPEC, show=show, hide=hide)
+
+
+@pytest.mark.parametrize(
+    ("show", "hide", "text"),
+    [
+        (["claims"], [], 'mask column "claims" is not written as table.column; write its table, a dot and its column, as "'),
+        (["clams.patient_id"], [], 'mask column "clams.patient_id": the spec has no table "clams"; name one of its tables: "adjustments", "claims"'),
+        (["claims.patient"], [], 'mask column "claims.patient": table "claims" has no column "patient"; name one of its columns: '),
+        ([], ["parties.name"], 'mask column "parties.name": table "parties" cannot be listed, as the codes of each row decide what a mask does with its columns; list a column of a declared or automatic table'),
+        (["claims.patient_id"], ["claims.patient_id"], 'mask column "claims.patient_id" is listed both to show and to hide; keep it in one list'),
+    ],
+)
+def test_mask_with_columns_refuses_a_bad_name(show, hide, text):
+    with pytest.raises(ValueError) as info:
+        listing(show, hide)
+    assert str(info.value).startswith(text)
+
+
+def test_shown_lists_the_columns_unmasked_on_purpose():
+    plain = oxedi.parse(read(BALANCED)).tables["claims"]
+    hidden = oxedi.parse(read(BALANCED), mask=oxedi.Mask(KEY)).tables["claims"]
+    result = oxedi.parse(read(BALANCED), mask=listing(show=["claims.patient_id"]))
+    claims = result.tables["claims"]
+    assert result.shown == result.tables.shown == claims.shown == ["claims.patient_id"]
+    assert result.tables["payments"].shown == []
+    for column, kept in [("patient_id", plain), ("patient_last_name", hidden)]:
+        assert rows(claims) and [r[column] for r in rows(claims)] == [r[column] for r in rows(kept)]
+    assert [r["patient_id"] for r in rows(hidden)] != [r["patient_id"] for r in rows(plain)]
+
+
+def test_show_of_a_clear_column_is_not_reported():
+    result = oxedi.parse(read(BALANCED), mask=listing(show=["payments.payer_name"]))
+    assert result.shown == []
+    assert oxedi.parse(read(BALANCED), mask=oxedi.Mask(KEY)).shown == []
+    assert oxedi.parse(read(BALANCED)).shown == []
+
+
+def test_read_table_and_stream_report_shown():
+    mask = listing(show=["claims.patient_id", "services.service_date"])
+    data = read(BALANCED)
+    assert oxedi.read_table(data, "claims", mask=mask).shown == ["claims.patient_id"]
+    assert oxedi.read_table(data, "segments", mask=mask).shown == []
+    stream = oxedi.stream(data, mask=mask)
+    assert stream.shown == ["claims.patient_id", "services.service_date"]
+    batches = list(stream)
+    assert batches and all(b.tables.shown == stream.shown for b in batches)
+    assert all(b.tables["services"].shown == ["services.service_date"] for b in batches)
+
+
+def test_mask_repr_hides_the_key_and_counts_the_lists():
+    mask = listing(show=["claims.patient_id"], hide=["claims.charge_amount", "payments.payer_name"])
+    assert repr(mask) == "Mask(key=<hidden>, dates=DateMode.YEAR, show=1, hide=2)"
+    with pytest.raises(ValueError) as info:
+        listing(show=["claims.nope"])
+    assert all(KEY.decode() not in text for text in [repr(mask), str(info.value)])
+    assert oxedi.Mask.with_columns.__text_signature__ == "($self, spec, show=(), hide=())"
+
+
+@pytest.mark.parametrize("dates", [oxedi.DateMode.YEAR, oxedi.DateMode.SHIFT])
+def test_a_list_applies_only_where_the_column_reads_what_it_read(dates):
+    columns = {"patient_id": {"element": 3}, "charge_amount": {"element": 4}}
+    patched = SPEC.patch({"tables": {"claims": {"columns": columns}}})
+    data = read(BALANCED)
+    listed = oxedi.Mask(KEY, dates).with_columns(
+        SPEC, show=["claims.patient_id"], hide=["claims.charge_amount"]
+    )
+    plain = oxedi.parse(data, spec=patched).tables["claims"]
+    assert [r["patient_id"] for r in rows(plain)][0] == b"DOE"
+    base = oxedi.parse(data, spec=patched, mask=oxedi.Mask(KEY, dates))
+    result = oxedi.parse(data, spec=patched, mask=listed)
+    assert result.shown == []
+    assert rows(result.tables["claims"]) == rows(base.tables["claims"])

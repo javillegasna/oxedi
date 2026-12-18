@@ -406,6 +406,7 @@ mod api_door {
     use oxedi_core::api::mask_diagnostics;
     use oxedi_core::api::read;
     use oxedi_core::api::read_tables;
+    use oxedi_core::api::read_tables_shown;
     use oxedi_core::api::read_with;
     use oxedi_core::api::require_column;
     use oxedi_core::api::rescale;

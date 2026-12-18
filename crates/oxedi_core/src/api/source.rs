@@ -4,7 +4,7 @@
 use super::choice::SegmentChoice;
 use super::elements::{elements_columns, elements_table};
 use super::file::{file_columns, file_table};
-use super::read::read_tables;
+use super::read::read_tables_shown;
 use super::segments::{segments_columns, segments_table};
 use crate::column::Table;
 use crate::document::Document;
@@ -84,30 +84,47 @@ impl TableSource {
         document: &Document<'_>,
         mask: Option<&Mask>,
     ) -> Result<Table, TableReadError> {
+        let read = self.read_shown(spec, builtin, document, mask);
+        read.map(|(table, _)| table)
+    }
+
+    /// [`TableSource::read`], with the columns of the table the mask shows
+    /// on purpose (see [`Reading::shown`](super::Reading::shown)); none for
+    /// a table about the file itself.
+    pub fn read_shown(
+        &self,
+        spec: &Spec,
+        builtin: Option<&Builtin>,
+        document: &Document<'_>,
+        mask: Option<&Mask>,
+    ) -> Result<(Table, Vec<String>), TableReadError> {
+        let alone = |table: Table| (table, Vec::new());
         match self {
             TableSource::Spec(name) => spec_table(spec, document, name, mask).map_err(Into::into),
-            TableSource::File => file_table(builtin, document).map_err(Into::into),
-            TableSource::Segments(chosen) => {
-                segments_table(spec, document, *chosen, mask).map_err(Into::into)
-            }
-            TableSource::Elements(chosen) => {
-                elements_table(spec, document, *chosen, mask).map_err(Into::into)
-            }
+            TableSource::File => file_table(builtin, document).map(alone).map_err(Into::into),
+            TableSource::Segments(chosen) => (segments_table(spec, document, *chosen, mask))
+                .map(alone)
+                .map_err(Into::into),
+            TableSource::Elements(chosen) => (elements_table(spec, document, *chosen, mask))
+                .map(alone)
+                .map_err(Into::into),
         }
     }
 }
 
-/// The table `name` of `spec`, filled alone from `document`.
+/// The table `name` of `spec`, filled alone from `document`, with the
+/// columns the mask shows on purpose.
 fn spec_table(
     spec: &Spec,
     document: &Document<'_>,
     name: &str,
     mask: Option<&Mask>,
-) -> Result<Table, NamedTablesError> {
-    let mut tables = read_tables(document, spec, &[name], mask)?;
-    tables.remove(name).ok_or_else(|| {
+) -> Result<(Table, Vec<String>), NamedTablesError> {
+    let (mut tables, shown) = read_tables_shown(document, spec, &[name], mask)?;
+    let table = tables.remove(name).ok_or_else(|| {
         let tables = tables.iter().map(|table| table.name().to_owned()).collect();
         let name = name.to_owned();
         NamedTablesError::Unknown(UnknownTable { name, tables })
-    })
+    })?;
+    Ok((table, shown))
 }

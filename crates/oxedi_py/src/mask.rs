@@ -123,9 +123,43 @@ impl PyMask {
         found.into_iter().map(PyDiagnostic::from).collect()
     }
 
+    /// A copy of this mask that also shows the columns `show` names and hides
+    /// the columns `hide` names, each `"table.column"` of a declared or
+    /// automatic table of `spec`. A shown column reads as without a mask; a
+    /// hidden one is masked by its type (text a token, a date by the date
+    /// mode, any other value null), and so is every column that reads the same
+    /// element, in the tables and in the diagnostics. A column that holds
+    /// structure is accepted and changes nothing. A name that is not such a
+    /// column, or that is in both lists, raises `ValueError`. A list applies
+    /// only where a column reads what it read in `spec`: read with another
+    /// spec, a name it lacks or reads elsewhere changes nothing.
+    #[pyo3(
+        signature = (spec, show = Vec::new(), hide = Vec::new()),
+        text_signature = "($self, spec, show=(), hide=())"
+    )]
+    #[gen_stub(skip)]
+    fn with_columns(
+        &self,
+        spec: &Bound<'_, PySpec>,
+        show: Vec<String>,
+        hide: Vec<String>,
+    ) -> PyResult<PyMask> {
+        let [show, hide] =
+            [&show, &hide].map(|names| names.iter().map(String::as_str).collect::<Vec<_>>());
+        let inner = (self
+            .inner
+            .clone()
+            .with_columns(&spec.get().inner, &show, &hide))
+        .map_err(|err| PyValueError::new_err(err.to_string()))?;
+        Ok(PyMask { inner })
+    }
+
     fn __repr__(&self) -> String {
-        let dates = PyDateMode::from(self.inner.dates());
-        format!("Mask(key=<hidden>, dates={})", dates.__repr__())
+        let dates = PyDateMode::from(self.inner.dates()).__repr__();
+        match (self.inner.show_count(), self.inner.hide_count()) {
+            (0, 0) => format!("Mask(key=<hidden>, dates={dates})"),
+            (show, hide) => format!("Mask(key=<hidden>, dates={dates}, show={show}, hide={hide})"),
+        }
     }
 }
 
@@ -134,6 +168,22 @@ pyo3_stub_gen::inventory::submit! {
         r#"
         class PyMask:
             def __new__(cls, key: builtins.bytes | builtins.str, dates: DateMode = DateMode.YEAR) -> Mask: ...
+            def with_columns(
+                self,
+                spec: Spec,
+                show: typing.Sequence[builtins.str] = (),
+                hide: typing.Sequence[builtins.str] = (),
+            ) -> Mask:
+                """A copy of this mask that also shows the columns `show` names and hides
+                the columns `hide` names, each `"table.column"` of a declared or
+                automatic table of `spec`. A shown column reads as without a mask; a
+                hidden one is masked by its type (text a token, a date by the date
+                mode, any other value null), and so is every column that reads the same
+                element, in the tables and in the diagnostics. A column that holds
+                structure is accepted and changes nothing. A name that is not such a
+                column, or that is in both lists, raises `ValueError`. A list applies
+                only where a column reads what it read in `spec`: read with another
+                spec, a name it lacks or reads elsewhere changes nothing."""
             def diagnostics(
                 self,
                 diagnostics: typing.Sequence[Diagnostic],

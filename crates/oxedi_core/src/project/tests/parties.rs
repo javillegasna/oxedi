@@ -7,7 +7,7 @@ use crate::mask::Mask;
 use crate::project::Projector;
 use crate::spec::{PartyColumn, Spec, TableSet};
 use crate::spec_load::derivation;
-use crate::vocabulary::DateMode;
+use crate::vocabulary::{DateMode, Phi};
 
 /// The segments and the block every spec of these tests shares: `NM1` and
 /// `N1` place the concepts apart, and the block names a patient and a
@@ -144,11 +144,82 @@ fn a_default_reading_builds_no_parties() {
     }
 }
 
-#[test]
-fn a_mask_leaves_the_parties_table_as_read() {
-    let spec = nested();
+/// The rows of a `parties` table, header left out, each split into its cells.
+fn split(rows: Vec<String>) -> Vec<Vec<String>> {
+    let split = |row: &String| row.split(" | ").map(str::to_string).collect();
+    rows.iter().skip(1).map(split).collect()
+}
+
+/// The `parties` rows `spec` gives for `input` under the test key.
+fn masked(spec: &Spec, input: &str) -> Vec<Vec<String>> {
     let mask = Mask::new(b"oxedi-test-key-0", DateMode::Shift).unwrap();
-    let masked = parties(&spec, all(&spec).with_mask(&mask), NESTED);
-    assert_eq!(masked, parties(&spec, all(&spec), NESTED));
-    assert!(masked.iter().any(|row| row == PATIENT));
+    split(parties(spec, all(spec).with_mask(&mask), input))
+}
+
+/// The token the test key gives `value` as `kind`, as a cell shows it.
+fn token(kind: Phi, value: &str) -> String {
+    let mask = Mask::new(b"oxedi-test-key-0", DateMode::Shift).unwrap();
+    String::from_utf8(mask.text(kind, value.as_bytes()).to_vec()).unwrap()
+}
+
+#[test]
+fn a_mask_hides_a_party_by_its_role_and_id_kind() {
+    // Entity code, id qualifier, whether the name is hidden, whether the id is.
+    let cases = [
+        ("85", "XX", false, false),
+        ("QC", "MI", true, true),
+        ("85", "MI", false, true),
+        ("QC", "XX", true, true),
+        ("ZZ", "XX", true, true),
+        ("85", "ZZ", false, true),
+        ("85", "", false, true),
+    ];
+    for (code, qualifier, name, id) in cases {
+        let rows = masked(&root(), &format!("NM1*{code}*1*DOE*JO****{qualifier}*7~"));
+        let values = [
+            (name, Phi::Name, "DOE"),
+            (name, Phi::Name, "JO"),
+            (id, Phi::Id, "7"),
+        ];
+        let shown = values.map(|(hide, kind, value)| match hide {
+            true => token(kind, value),
+            false => value.to_string(),
+        });
+        let cells = [7, 8, 11].map(|at| rows[0][at].clone());
+        assert_eq!(cells, shown, "{code} {qualifier}");
+    }
+}
+
+#[test]
+fn a_masked_name_is_the_token_any_table_gives_it() {
+    let names = r#""tables":{"names":{"loops":["r"],"ref":"r","columns":{
+        "last":{"occurrence":"name","element":3,"phi":"name"}}}},"#;
+    let spec = root_with(names);
+    let mask = Mask::new(b"oxedi-test-key-0", DateMode::Shift).unwrap();
+    let mut projector = all(&spec).with_mask(&mask);
+    let tables = stream(&mut LoopEngine::new(&spec), &mut projector, "NM1*QC*1*DOE~");
+    let doe = token(Phi::Name, "DOE");
+    assert!(rows(&tables, "names")[1].ends_with(&format!(" | {doe}")));
+    assert_eq!(masked(&spec, "NM1*QC*1*DOE~")[0][7], doe);
+}
+
+#[test]
+fn an_empty_name_stays_null_under_a_mask() {
+    let rows = masked(&root(), "NM1*QC*1~N1*QC**MI~");
+    for row in rows {
+        assert_eq!([&row[7], &row[8], &row[11]], ["∅"; 3]);
+    }
+}
+
+#[test]
+fn a_mask_never_hides_the_codes() {
+    let input = "NM1*QC*1*DOE*JO****MI*7~N1*ZZ*HOME*SY*8~NM1*85*2*CLINIC*****XX*9~";
+    let spec = root();
+    let codes = |rows: Vec<Vec<String>>| -> Vec<_> {
+        let codes = |row: &Vec<String>| [0, 1, 2, 3, 4, 5, 6, 9, 10].map(|at| row[at].clone());
+        rows.iter().map(codes).collect()
+    };
+    let plain = codes(split(parties(&spec, all(&spec), input)));
+    assert_eq!(plain.len(), 3);
+    assert_eq!(codes(masked(&spec, input)), plain);
 }

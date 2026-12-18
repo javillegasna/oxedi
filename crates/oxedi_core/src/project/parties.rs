@@ -7,10 +7,12 @@ use std::collections::BTreeMap;
 
 use crate::column::{Cell, ColumnData, Table};
 use crate::engine::Instance;
+use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
     BlockPlace, CodeName, OccurrenceDef, OccurrenceId, PARTY_BLOCK, PartyColumn, Spec,
 };
+use crate::vocabulary::Phi;
 
 use super::Projector;
 
@@ -94,6 +96,46 @@ fn named<'s>(names: Option<&'s BTreeMap<String, CodeName>>, code: &[u8]) -> Opti
     names?.get(std::str::from_utf8(code).ok()?)
 }
 
+/// Which of a party's values a mask hides.
+#[derive(Debug, Clone, Copy)]
+struct Hidden {
+    /// The name and the first name.
+    name: bool,
+    /// The id.
+    id: bool,
+}
+
+/// What a mask hides of a party whose entity code the block names `role`
+/// and whose id qualifier it names `kind`: only a code the block names as
+/// not the patient's is kept, so an unnamed one hides, and a hidden name
+/// hides the id too, as a patient's id is patient data whatever its kind.
+fn hidden(role: Option<&CodeName>, kind: Option<&CodeName>) -> Hidden {
+    let kept = |code: Option<&CodeName>| code.is_some_and(|code| !code.patient);
+    let name = !kept(role);
+    Hidden {
+        name,
+        id: name || !kept(kind),
+    }
+}
+
+/// `value` as a cell, replaced by its token as `phi` in `token` when `mask`
+/// is set and `hide` holds; empty text is null either way.
+fn shown<'a>(
+    mask: Option<&Mask>,
+    hide: bool,
+    phi: Phi,
+    value: &'a [u8],
+    token: &'a mut [u8; 16],
+) -> Cell<'a> {
+    match mask.filter(|_| hide && !value.is_empty()) {
+        Some(mask) => {
+            *token = mask.text(phi, value);
+            Cell::Binary(token)
+        }
+        None => text(value),
+    }
+}
+
 /// Text as a cell, null when empty.
 fn text(value: &[u8]) -> Cell<'_> {
     if value.is_empty() {
@@ -109,6 +151,8 @@ impl Projector<'_> {
     /// marked as a party; a row the table refuses is reported as dropped.
     /// The block places no concept on a composite element whole, so each is
     /// read as one value: the first component when the file writes more.
+    /// Under a mask, the name, first name and id are tokens as [`hidden`]
+    /// decides, the same token any masked table gives the same value.
     pub(super) fn party_captured(
         &mut self,
         instance: &Instance,
@@ -128,6 +172,8 @@ impl Projector<'_> {
         });
         let role = named(plans.roles, code);
         let kind = named(plans.id_kinds, qualifier);
+        let (mask, hide) = (self.mask, hidden(role, kind));
+        let [mut last, mut first, mut number] = [[0; 16]; 3];
         let cells = [
             text(spec.get(instance.loop_id).name.as_bytes()),
             ordinal(instance.ordinal_in_stream),
@@ -136,11 +182,11 @@ impl Projector<'_> {
             of.map_or(Cell::Null, |(_, row)| ordinal(row)),
             text(code),
             text(role.map_or(&[][..], |role| role.name.as_bytes())),
-            text(name),
-            text(first_name),
+            shown(mask, hide.name, Phi::Name, name, &mut last),
+            shown(mask, hide.name, Phi::Name, first_name, &mut first),
             text(qualifier),
             text(kind.map_or(&[][..], |kind| kind.name.as_bytes())),
-            text(id),
+            shown(mask, hide.id, Phi::Id, id, &mut number),
         ];
         if let Err(error) = self.tables[table].table.push_row(&cells) {
             self.report_row_dropped(error, segment.index);

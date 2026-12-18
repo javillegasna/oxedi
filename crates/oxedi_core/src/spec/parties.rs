@@ -62,20 +62,23 @@ impl PartyColumn {
 
     /// The column's name.
     pub fn name(self) -> &'static str {
-        match self {
-            PartyColumn::Loop => "loop",
-            PartyColumn::Row => "row",
-            PartyColumn::Function => "function",
-            PartyColumn::OfLoop => "of_loop",
-            PartyColumn::OfRow => "of_row",
-            PartyColumn::EntityCode => "entity_code",
-            PartyColumn::Role => "role",
-            PartyColumn::Name => "name",
-            PartyColumn::FirstName => "first_name",
-            PartyColumn::IdQualifier => "id_qualifier",
-            PartyColumn::IdKind => "id_kind",
-            PartyColumn::Id => "id",
-        }
+        // The names in the order the variants are declared, so a variant's
+        // discriminant is its index.
+        const NAMES: [&str; 12] = [
+            "loop",
+            "row",
+            "function",
+            "of_loop",
+            "of_row",
+            "entity_code",
+            "role",
+            "name",
+            "first_name",
+            "id_qualifier",
+            "id_kind",
+            "id",
+        ];
+        NAMES[self as usize]
     }
 
     /// The column's type: an integer for the ordinals, text for the rest.

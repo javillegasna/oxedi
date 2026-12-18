@@ -172,13 +172,13 @@ row: int64 | segment: int64 | interchange: int64 | group: int64 | transaction: i
 1 | 58 | 1 | 1 | 1 | 1234567893 | 2024-12-31 | WO | OVERPAY01 | 25.00 | L6 | INTEREST01 | -5.00 | FB | BALANCE01 | 10.00 | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅ | ∅
 
 ## parties (rows: 8)
-loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary
-1000A | 1 | payer_identification | transaction | 1 | PR | payer
-1000B | 1 | payee_identification | transaction | 1 | PE | payee
-2100 | 1 | patient_name | 2100 | 1 | QC | patient
-2100 | 1 | service_provider_name | 2100 | 1 | 82 | rendering_provider
-2100 | 2 | patient_name | 2100 | 2 | QC | patient
-2100 | 3 | patient_name | 2100 | 3 | QC | patient
-2100 | 3 | service_provider_name | 2100 | 3 | 82 | rendering_provider
-2100 | 4 | patient_name | 2100 | 4 | QC | patient
+loop: binary | row: int64 | function: binary | of_loop: binary | of_row: int64 | entity_code: binary | role: binary | name: binary | first_name: binary | id_qualifier: binary | id_kind: binary | id: binary
+1000A | 1 | payer_identification | transaction | 1 | PR | payer | ACME HEALTH PLAN | ∅ | ∅ | ∅ | ∅
+1000B | 1 | payee_identification | transaction | 1 | PE | payee | SUNRISE CLINIC | ∅ | XX | npi | 1234567893
+2100 | 1 | patient_name | 2100 | 1 | QC | patient | DOE | JANE | MI | member_id | MBR0001
+2100 | 1 | service_provider_name | 2100 | 1 | 82 | rendering_provider | SMITH | JOHN | XX | npi | 1234567893
+2100 | 2 | patient_name | 2100 | 2 | QC | patient | ROE | RICHARD | MI | member_id | MBR0002
+2100 | 3 | patient_name | 2100 | 3 | QC | patient | POE | ANNA | MI | member_id | MBR0003
+2100 | 3 | service_provider_name | 2100 | 3 | 82 | rendering_provider | SUNRISE CLINIC | ∅ | XX | npi | 1234567893
+2100 | 4 | patient_name | 2100 | 4 | QC | patient | LOE | MARK | MI | member_id | MBR0004
 

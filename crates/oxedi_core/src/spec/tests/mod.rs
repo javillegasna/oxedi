@@ -2,6 +2,7 @@
 
 mod codes;
 mod copies;
+mod datum_places;
 mod envelope_fields;
 mod id_map;
 mod occurrence_index;

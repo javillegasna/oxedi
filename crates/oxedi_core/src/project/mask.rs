@@ -232,7 +232,8 @@ impl<'s> Projector<'s> {
     /// data in every row it appends and the datums of its diagnostics read
     /// from them, or every datum when the spec flags no place to read. With dates shifted, a table left out by
     /// [`Projector::with_tables`] that declares a seed column still reads
-    /// its rows, so the tables below it shift as in a full projection.
+    /// its rows, so the tables below it shift as in a full projection. The
+    /// `parties` table masks a name and an id by the codes the block names.
     pub fn with_mask(mut self, mask: &'s Mask) -> Self {
         let (spec, defs) = (self.spec, self.defs);
         for (index, (state, def)) in self.tables.iter_mut().zip(defs).enumerate() {

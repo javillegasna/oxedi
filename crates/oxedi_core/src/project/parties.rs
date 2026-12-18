@@ -152,7 +152,7 @@ impl Projector<'_> {
     /// The block places no concept on a composite element whole, so each is
     /// read as one value: the first component when the file writes more.
     /// Under a mask, the name, first name and id are tokens as [`hidden`]
-    /// decides, the same token any masked table gives the same value.
+    /// decides: the token a column flagged with the same kind gives the value.
     pub(super) fn party_captured(
         &mut self,
         instance: &Instance,

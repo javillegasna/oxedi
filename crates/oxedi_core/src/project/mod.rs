@@ -73,7 +73,8 @@
 //! A projector given a [`Mask`] with [`Projector::with_mask`] masks the
 //! columns the spec flags as patient data in every row it appends, and the
 //! datums of its diagnostics that come from a place such a column reads; the
-//! module notes of `mask.rs` say how.
+//! module notes of `mask.rs` say how. In the `parties` table it masks a
+//! name and an id by the entity code and id qualifier the block names.
 //!
 //! The module is split by responsibility: `plan` holds the element checks
 //! and syntax rule tests built from the spec; `check` the element check, the

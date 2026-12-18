@@ -1,9 +1,13 @@
 //! What the party block says of a column: clear, masked as a name or an id,
 //! or nothing, by the role the matching of the occurrences it reads fixes.
 
+use crate::delimiters::Delimiters;
+use crate::document::Document;
+use crate::mask::Mask;
+use crate::process::Processor;
 use crate::spec::*;
 use crate::spec_load::*;
-use crate::vocabulary::Phi;
+use crate::vocabulary::{DateMode, Phi};
 
 /// `NM1` and the party block: a patient role `QC`, a provider role `85`, a
 /// patient id kind `MI` and a provider id kind `XX`.
@@ -123,6 +127,25 @@ fn the_block_decides_by_role_and_id_kind() {
 }
 
 #[test]
+fn a_patient_in_a_loop_opened_without_its_trigger_is_masked() {
+    // The `PER` opens `r` without its trigger; the patient's `NM1` takes `n`.
+    let spec = automatic(trigger("85", true, true));
+    let input = b"PER*IC*X~NM1*QC*2*SECL*SECF~";
+    let delimiters = Delimiters::new(b'*', b':', b'~');
+    let document = Document::with_delimiters(&input[..], delimiters).unwrap();
+    let mask = Mask::new(b"oxedi-test-key-0", DateMode::Year).unwrap();
+    let read = |mask| {
+        let (tables, _) =
+            Processor::run_with(&spec, &document, mask, TableSet::All, derivation()).unwrap();
+        let table = tables.iter().find(|table| table.name() == "r").unwrap();
+        table.column("n_nm103").unwrap().render(0).unwrap()
+    };
+    assert_eq!(read(None), "SECL");
+    let token = mask.text(Phi::Name, b"SECL");
+    assert_eq!(read(Some(&mask)).as_bytes(), token.as_slice());
+}
+
+#[test]
 fn the_837p_automatic_columns_of_a_party_take_the_blocks_state() {
     let professional = &Builtin::find("837", Version::V5010).unwrap().spec;
     let automatic = professional.automatic_tables().unwrap();
@@ -137,4 +160,121 @@ fn the_837p_automatic_columns_of_a_party_take_the_blocks_state() {
     assert_eq!(state("2000A", "billing_provider_name_nm109"), ID);
     assert_eq!(state("2000B", "subscriber_name_nm103"), NAME);
     assert_eq!(state("2000B", "subscriber_name_nm109"), ID);
+}
+
+#[test]
+fn no_built_in_column_is_refused() {
+    let professional = Builtin::find("837", Version::V5010).unwrap();
+    let (five, four) = (Spec::builtin_835(), Spec::builtin_835_4010());
+    for spec in [&five, &four, &*professional.spec] {
+        assert!(
+            spec.automatic_tables()
+                .is_ok_and(|tables| !tables.is_empty())
+        );
+    }
+}
+
+/// A spec whose loops `a` and `b` each hold the occurrence `n` (`a`'s with
+/// the roles `a`, `b`'s with `b`'s, of the party block unless `b_block` is
+/// false); table `t`, on both loops, has the column `c` written `column`.
+fn declared(a: Roles, (b, b_block): (Roles, bool), column: &str) -> Result<Spec, SpecError> {
+    let (a, b) = (
+        party_loop("a", "HA", a, true),
+        party_loop("b", "HB", b, b_block),
+    );
+    Spec::from_json(&format!(
+        r#"{{"name":"t","loops":{{{a},{b}}},"tables":{{"t":{{"loops":["a","b"],"columns":{{"c":{column}}}}}}},{PARTY}}}"#
+    ))
+}
+
+/// How the mask treats column `c` and who classified it.
+fn state(spec: &Spec) -> (Option<Phi>, ClassifiedBy) {
+    let table = spec.table("t").unwrap();
+    (table.phi(0), table.classified_by(0))
+}
+
+/// Column `c` reading element `element` of occurrence `n`, with `word` as
+/// its `phi` when given.
+fn column(element: usize, word: Option<&str>) -> String {
+    let phi = word.map_or(String::new(), |word| format!(r#","phi":"{word}""#));
+    format!(r#"{{"occurrence":"n","element":{element}{phi}}}"#)
+}
+
+const PROVIDER: Roles = Roles::Qualifier(&["85"]);
+const PATIENT: Roles = Roles::Qualifier(&["QC"]);
+
+#[test]
+fn a_column_reading_one_uncovered_occurrence_gets_nothing_from_the_block() {
+    let spec = declared(PROVIDER, (PROVIDER, false), &column(3, None)).unwrap();
+    assert_eq!(state(&spec), (None, ClassifiedBy::Nobody));
+}
+
+#[test]
+fn a_column_reading_a_patient_and_a_provider_is_masked() {
+    let spec = declared(PROVIDER, (PATIENT, true), &column(3, None)).unwrap();
+    assert_eq!(state(&spec), NAME);
+}
+
+#[test]
+fn clear_against_the_block_is_refused_with_its_text() {
+    let refused = declared(PROVIDER, (PATIENT, true), &column(3, Some("clear")));
+    assert_eq!(
+        refused.unwrap_err().to_string(),
+        "table \"t\" column \"c\": \"phi\": \"clear\" shows what block \"party\" masks as \"name\": \
+         occurrence \"n\" of loop \"b\" reads a party whose entity code may be \"QC\", so the party \
+         may be a patient; remove \"phi\" to take the block's state, or write \"phi\": \"name\""
+    );
+    let free = declared(PROVIDER, (Roles::Free, true), &column(9, Some("clear")));
+    let text = free.unwrap_err().to_string();
+    let why = "entity code no qualifier, \"where\" or trigger fixes, so";
+    assert!(text.contains(why), "{text}");
+}
+
+/// A spec of the loop `r`, written `r`, with table `t` on it holding the
+/// column `c` written `column`.
+fn on_r(r: &str, column: &str) -> Result<Spec, SpecError> {
+    let t = format!(r#""t":{{"loops":["r"],"columns":{{"c":{column}}}}}"#);
+    Spec::from_json(&format!(
+        r#"{{"name":"t","loops":{{{r}}},"tables":{{{t}}},{PARTY}}}"#
+    ))
+}
+
+#[test]
+fn a_trigger_fixes_the_role_of_its_first_segment_in_a_loop_it_opens() {
+    let r = r#""r":{"trigger":{"segment":"NM1","where":{"1":"85"}},
+        "occurrences":{"n":{"segment":"NM1","pos":1,"block":"party"}}}"#;
+    assert_eq!(state(&on_r(r, &column(3, None)).unwrap()), CLEAR);
+    let later = |phi| format!(r#"{{"occurrence":"n","element":3,"pick":"last"{phi}}}"#);
+    assert_eq!(state(&on_r(r, &later("")).unwrap()), NAME);
+    let text = on_r(r, &later(r#","phi":"clear""#))
+        .unwrap_err()
+        .to_string();
+    let why = "entity code only its loop's trigger fixes, and the column's \"pick\" takes a later segment";
+    assert!(text.contains(why), "{text}");
+    let below = party_loop("r", "HDR", trigger("85", true, true), true);
+    let text = on_r(&below, &column(3, Some("clear")))
+        .unwrap_err()
+        .to_string();
+    let why = "child loop \"c\" can open the loop without it and the loop holds \"NM1\" again";
+    assert!(text.contains(why), "{text}");
+}
+
+#[test]
+fn a_package_clear_on_a_providers_id_is_kept() {
+    let spec = declared(PROVIDER, (PROVIDER, true), &column(9, Some("clear"))).unwrap();
+    assert_eq!(state(&spec), (None, ClassifiedBy::Package));
+}
+
+#[test]
+fn a_kind_written_over_a_block_clear_is_kept() {
+    let spec = declared(PROVIDER, (PROVIDER, true), &column(3, Some("id"))).unwrap();
+    assert_eq!(state(&spec), (Some(Phi::Id), ClassifiedBy::Package));
+}
+
+#[test]
+fn a_declared_party_column_with_no_word_is_classified_by_the_block() {
+    let name = declared(PROVIDER, (PROVIDER, true), &column(3, None)).unwrap();
+    assert_eq!(state(&name), CLEAR);
+    let id = declared(PROVIDER, (PROVIDER, true), &column(9, None)).unwrap();
+    assert_eq!(state(&id), ID);
 }

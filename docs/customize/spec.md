@@ -133,7 +133,18 @@ part of the spec. A column carries a `phi` key with one of four words:
   one the spec does not type).
 - `"date"` shifts or reduces a date. It needs a date (`DT`) column.
 
-Today a column with no `phi` also prints as read under a mask; this will change, so write
+A column with no `phi` that reads a party's `NM1` or `N1` (an occurrence the spec marks
+`"block": "party"`) takes what the party block says: its entity code and id qualifier print as
+read, its name and first name as read when the spec fixes the party's role to one the block names
+as not the patient's, and as a `name` token otherwise; its id is always an `id` token, as the file,
+not the spec, says which kind of id it is. The role is fixed by the occurrence's qualifier, by the
+column's `where`, or by the trigger of the loop that opens on the occurrence, when the column reads
+its first segment and the loop has no child loop or holds no other segment of the trigger's id.
+A word you write wins, but `"clear"` on the name or the id of a party that may be a patient is
+refused at load, with why its role is not fixed and what to write instead. `"clear"` on the id of
+a provider or a payer is kept.
+
+Today any other column with no `phi` also prints as read under a mask; this will change, so write
 `"clear"` on a column you know holds no patient data.
 
 A table can also carry `phi_seed`, the name of one `id` column. With `dates=oxedi.DateMode.SHIFT`

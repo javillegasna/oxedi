@@ -120,13 +120,14 @@ impl<'s> DatumPlaces<'s> {
 }
 
 impl Spec {
-    /// How column `column` of `table` reads its places: its kind, clear when
-    /// written `clear`, and `None` otherwise.
+    /// How column `column` of `table` reads its places: the kind or `clear`
+    /// the package wrote, and `None` otherwise: what a block says of a
+    /// column opens no place and changes no datum.
     fn column_read(&self, table: &TableDef, column: usize) -> Option<PlaceRead> {
-        match (table.phi(column), table.classified_by(column)) {
-            (Some(kind), _) => Some(PlaceRead::Kind(kind)),
-            (None, ClassifiedBy::Package) => Some(PlaceRead::Clear),
-            (None, ClassifiedBy::Block | ClassifiedBy::Structure | ClassifiedBy::Nobody) => None,
+        match (table.classified_by(column), table.phi(column)) {
+            (ClassifiedBy::Package, Some(kind)) => Some(PlaceRead::Kind(kind)),
+            (ClassifiedBy::Package, None) => Some(PlaceRead::Clear),
+            (ClassifiedBy::Block | ClassifiedBy::Structure | ClassifiedBy::Nobody, _) => None,
         }
     }
 

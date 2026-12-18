@@ -1,7 +1,45 @@
 //! Why a table definition is rejected, with the context its message needs.
 
 use crate::spec::{ColumnKind, ReservedTable};
-use crate::vocabulary::Pick;
+use crate::vocabulary::{Phi, Pick};
+
+/// Why the party block refuses to show a value an occurrence holds: the
+/// occurrence may be a patient's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockMask {
+    /// The kind the block masks the value as.
+    pub kind: Phi,
+    /// The block's name.
+    pub block: String,
+    /// The loop of the occurrence.
+    pub loop_name: String,
+    /// The occurrence.
+    pub occurrence: String,
+    /// What the matching of the occurrence fixes of its entity code.
+    pub roles: PartyRoles,
+}
+
+/// What fixes, or fails to fix, the entity code of a party a block refuses
+/// to show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PartyRoles {
+    /// The codes its matching fixes; one is not a role the block names as
+    /// not the patient's.
+    Fixed(Vec<String>),
+    /// No qualifier, `where` or trigger fixes it.
+    Free,
+    /// Only its loop's trigger would, but the column does not take the first
+    /// segment of the occurrence in an instance.
+    NotFirst,
+    /// Only its loop's trigger would, but child loop `child` can open the loop
+    /// without it, and the loop holds `segment` again after its trigger.
+    OpensWithout {
+        /// The first child loop.
+        child: String,
+        /// The trigger's segment id.
+        segment: String,
+    },
+}
 
 /// An occurrence's segment in two anchor loops of one table.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -243,6 +281,11 @@ pub enum TableDefError {
         segment: String,
         /// The 1-based element position.
         element: usize,
+    },
+    /// `phi` is `clear` on a column whose value the party block masks.
+    ClearAgainstBlock {
+        /// Why the block masks it.
+        mask: Box<BlockMask>,
     },
     /// `phi_seed` names a column the table does not have.
     UnknownPhiSeed {

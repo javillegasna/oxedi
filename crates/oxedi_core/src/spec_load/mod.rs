@@ -27,7 +27,7 @@
 //! a column names; `places` the type, target and the loops and occurrences each
 //! column reads; `phi` the check of the columns flagged as patient data and of
 //! the seed column; `exposure` what the party block says of a column that reads
-//! a party; `error` the load error and its `source`;
+//! a party, and the refusal of `clear` where it masks; `error` the load error and its `source`;
 //! `occurrence_error`, `table_error` and `balance_error`
 //! why an occurrence, a table or a balancing rule
 //! is rejected (the text of each is in `problem/load/`); `loaded` the spec as a loader keeps it, its model beside its
@@ -96,5 +96,7 @@ pub use package::{
 pub use patch::merge_patch;
 pub use segments::ElementDefError;
 pub use syntax::{SyntaxRuleError, read_syntax_rule};
-pub use table_error::{AnchorPositions, LoopNameClash, LoopSegments, TableDefError};
+pub use table_error::{
+    AnchorPositions, BlockMask, LoopNameClash, LoopSegments, PartyRoles, TableDefError,
+};
 pub use vocabulary::ElementPosition;

@@ -143,6 +143,7 @@ mod by_module {
     use oxedi_core::spec_load::BalanceError;
     use oxedi_core::spec_load::BalanceModel;
     use oxedi_core::spec_load::BlockError;
+    use oxedi_core::spec_load::BlockMask;
     use oxedi_core::spec_load::Builtin;
     use oxedi_core::spec_load::Change;
     use oxedi_core::spec_load::ChangeKind;
@@ -178,6 +179,7 @@ mod by_module {
     use oxedi_core::spec_load::Package;
     use oxedi_core::spec_load::PackageHeader;
     use oxedi_core::spec_load::PackageId;
+    use oxedi_core::spec_load::PartyRoles;
     use oxedi_core::spec_load::QualifierModel;
     use oxedi_core::spec_load::Release;
     use oxedi_core::spec_load::RepeatModel;

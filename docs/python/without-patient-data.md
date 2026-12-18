@@ -74,8 +74,10 @@ of the file, and the spec says which of them is patient data only where a party 
 reads a party's entity code or id qualifier, or the name and first name of a party whose role the
 spec fixes, by the way its row is matched, to one the block names as not the patient (a provider,
 a payer, the submitter), is read as written; the name
-of any other party is masked as a name, and every party's id is masked. A mask treats every other
-automatic column as sensitive:
+of any other party is masked as a name, and every party's id is masked, since the file, not the
+spec, writes which kind of id it is. The 837P's diagnostics stay fully hidden: what the block says
+of a column opens no place a diagnostic may quote. A mask treats every other automatic column as
+sensitive:
 
 | Column holds | Masked as |
 |---|---|

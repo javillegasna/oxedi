@@ -3,11 +3,13 @@
 //! occurrence the column reads, from the entity codes the matching of that
 //! occurrence guarantees, and folded over them.
 
+use super::error::SpecError;
+use super::table_error::{BlockMask, PartyRoles, TableDefError};
 use crate::spec::{
     BlockPlace, ClassifiedBy, ColumnSource, LoopId, OccurrenceDef, OccurrencePlace, PARTY_BLOCK,
     Reading, Spec, TableDef,
 };
-use crate::vocabulary::Phi;
+use crate::vocabulary::{Phi, Pick};
 
 /// What the block says of a column it covers.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,25 +17,47 @@ pub(super) enum Exposure {
     /// Every occurrence the column reads holds a code, or the name of a party
     /// whose role the block names as not the patient.
     Clear,
-    /// Masked as this kind: a name of a party that may be a patient, or any
+    /// Masked as `kind`: a name of a party that may be a patient, or any
     /// party's id, as the file, not the spec, writes which kind of id it is.
-    Masked(Phi),
+    /// With `refused`, the party may be a patient, so a package's `clear` is
+    /// refused there; the id of a party the block names as not the patient's
+    /// a package may show.
+    Masked {
+        kind: Phi,
+        refused: Option<Box<BlockMask>>,
+    },
 }
 
 impl Exposure {
-    /// Masked beats clear; of two masked, the first is kept.
+    /// What the block says of a value it would mask as `kind`, `refused`
+    /// when the party may be a patient: the name of one that is not is clear.
+    fn of(kind: Phi, refused: Option<Box<BlockMask>>) -> Exposure {
+        match (kind, refused) {
+            (Phi::Name, None) => Exposure::Clear,
+            (kind, refused) => Exposure::Masked { kind, refused },
+        }
+    }
+
+    /// Masked beats clear; of two masked, the first's kind is kept, and the
+    /// first refusal.
     fn and(self, other: Exposure) -> Exposure {
-        match self {
-            Exposure::Clear => other,
-            Exposure::Masked(_) => self,
+        match (self, other) {
+            (Exposure::Clear, other) => other,
+            (masked, Exposure::Clear) => masked,
+            (Exposure::Masked { kind, refused }, Exposure::Masked { refused: then, .. }) => {
+                let refused = refused.or(then);
+                Exposure::Masked { kind, refused }
+            }
         }
     }
 }
 
-/// One occurrence a column reads, in its loop.
+/// One occurrence a column reads, in its loop, and whether the column takes
+/// only the first segment that takes it in an instance.
 struct Read<'s> {
     loop_id: LoopId,
     occurrence: &'s OccurrenceDef,
+    first: bool,
 }
 
 /// One place the codes a segment that takes an occurrence holds can be
@@ -83,9 +107,9 @@ fn qualifier(
     at.then(|| qualifier.codes.clone())
 }
 
-/// The trigger's codes at `place`, when the occurrence is its loop's trigger and
+/// The trigger's codes at `place`, when the occurrence is its loop's trigger,
 /// no other segment takes it (the loop has no child, so it never opens without
-/// its trigger, or holds no segment of its id after it): an automatic column reads the first.
+/// its trigger, or holds no segment of its id after it) and the column reads the first.
 fn opener(
     read: &Read<'_>,
     spec: &Spec,
@@ -93,15 +117,27 @@ fn opener(
     _: &[(usize, Vec<u8>)],
 ) -> Option<Vec<String>> {
     let def = spec.get(read.loop_id);
-    let opens = def.trigger_entry().map(|entry| &entry.name) == Some(&read.occurrence.name);
-    let alone = spec.children(Some(read.loop_id)).is_empty();
-    let only = alone || !def.accepts(&def.trigger.segment);
-    let taken = opens && only && place.component.is_none();
-    let codes = taken.then(|| def.trigger.codes_at(place.element))??;
+    let taken = read.first && read.opens(spec) && only_on_trigger(spec, read.loop_id);
+    let codes =
+        (taken && place.component.is_none()).then(|| def.trigger.codes_at(place.element))??;
     Some(codes.into_iter().map(text).collect())
 }
 
+/// Whether a segment of loop `id`'s trigger id is taken in an instance only
+/// as its trigger: the loop has no child (it never opens without its
+/// trigger), or it holds no segment of that id after it.
+fn only_on_trigger(spec: &Spec, id: LoopId) -> bool {
+    let def = spec.get(id);
+    spec.children(Some(id)).is_empty() || !def.accepts(&def.trigger.segment)
+}
+
 impl Read<'_> {
+    /// Whether the occurrence is the one its loop's trigger opens on.
+    fn opens(&self, spec: &Spec) -> bool {
+        let entry = spec.get(self.loop_id).trigger_entry();
+        entry.map(|entry| &entry.name) == Some(&self.occurrence.name)
+    }
+
     /// The codes a segment that takes the occurrence holds at `place` when
     /// the column reads it with `conditions`, from the first of [`SOURCES`]
     /// that fixes them.
@@ -134,10 +170,43 @@ impl Read<'_> {
         };
         let place = form.place("entity_code");
         let roles = place.and_then(|place| self.admitted(spec, place, conditions));
-        let hidden = block.name_hidden_over(roles.as_deref());
-        match (kind, hidden) {
-            (Phi::Name, false) => Some(Exposure::Clear),
-            (kind, _) => Some(Exposure::Masked(kind)),
+        let refused = (block.name_hidden_over(roles.as_deref()))
+            .then(|| self.refusal(spec, &block.name, kind, roles));
+        Some(Exposure::of(kind, refused))
+    }
+
+    /// Why block `block` refuses a package's `clear` on a value it masks as
+    /// `kind` in the occurrence, whose entity codes are `roles`.
+    fn refusal(
+        &self,
+        spec: &Spec,
+        block: &str,
+        kind: Phi,
+        roles: Option<Vec<String>>,
+    ) -> Box<BlockMask> {
+        Box::new(BlockMask {
+            kind,
+            block: block.to_string(),
+            loop_name: spec.loop_name(self.loop_id).to_string(),
+            occurrence: self.occurrence.name.clone(),
+            roles: roles.map_or_else(|| self.unfixed(spec), PartyRoles::Fixed),
+        })
+    }
+
+    /// Why nothing fixes the occurrence's entity code: when it opens its
+    /// loop, the column reads a later segment, or a child loop can open the
+    /// loop without its trigger, which it holds again.
+    fn unfixed(&self, spec: &Spec) -> PartyRoles {
+        let def = spec.get(self.loop_id);
+        let child = spec.children(Some(self.loop_id)).first();
+        match (self.opens(spec), self.first, child) {
+            (false, ..) => PartyRoles::Free,
+            (true, false, _) => PartyRoles::NotFirst,
+            (true, true, Some(&child)) => PartyRoles::OpensWithout {
+                child: spec.loop_name(child).to_string(),
+                segment: text(&def.trigger.segment),
+            },
+            (true, true, None) => PartyRoles::Free,
         }
     }
 }
@@ -145,7 +214,12 @@ impl Read<'_> {
 /// The occurrences column `column` of `table` reads, with their loops; `None`
 /// when one of its reads takes no one occurrence.
 fn read_occurrences<'s>(spec: &'s Spec, table: &TableDef, column: usize) -> Option<Vec<Read<'s>>> {
-    let in_loop = |loop_id: LoopId, at: Option<usize>, name: Option<&str>| {
+    let pick = |source: &ColumnSource| matches!(source, ColumnSource::Element { pick, .. } if *pick == Pick::First);
+    let first = table
+        .columns
+        .get(column)
+        .is_some_and(|(_, source)| pick(source));
+    let in_loop = |loop_id: LoopId, at: Option<usize>, name: Option<&str>, first| {
         let occurrences = &spec.get(loop_id).occurrences;
         let found = match (at, name) {
             (Some(at), _) => occurrences.get(at),
@@ -154,16 +228,18 @@ fn read_occurrences<'s>(spec: &'s Spec, table: &TableDef, column: usize) -> Opti
         found.map(|occurrence| Read {
             loop_id,
             occurrence,
+            first,
         })
     };
     match &table.places.get(column)?.reading {
+        // A segment table takes every segment of its occurrence.
         Reading::Anchor => (table.loops.iter())
-            .map(|&id| in_loop(id, None, Some(table.occurrence.as_deref()?)))
+            .map(|&id| in_loop(id, None, Some(table.occurrence.as_deref()?), false))
             .collect(),
         Reading::Watch { reads, .. } => (reads.iter())
             .map(|read| match read.place {
                 OccurrencePlace::Named(at) | OccurrencePlace::Chosen(at) => {
-                    in_loop(read.loop_id, Some(at.index()), None)
+                    in_loop(read.loop_id, Some(at.index()), None, first)
                 }
                 OccurrencePlace::Unplaced(_) => None,
             })
@@ -216,7 +292,33 @@ pub(super) fn take_exposures(table: &mut TableDef, exposures: Vec<Option<Exposur
         *by = ClassifiedBy::Block;
         *phi = match exposure {
             Exposure::Clear => None,
-            Exposure::Masked(kind) => Some(kind),
+            Exposure::Masked { kind, .. } => Some(kind),
         };
     }
+}
+
+/// Refuses the first column of `table` the package wrote `clear` where an
+/// occurrence it reads may be a patient's, `exposures` in column order.
+pub(super) fn refuse_clear(
+    table: &TableDef,
+    exposures: &[Option<Exposure>],
+) -> Result<(), SpecError> {
+    let clear = |column: usize| {
+        table.classified_by(column) == ClassifiedBy::Package && table.phi(column).is_none()
+    };
+    let refused = (exposures.iter().enumerate()).find_map(|(column, exposure)| match exposure {
+        Some(Exposure::Masked {
+            refused: Some(mask),
+            ..
+        }) if clear(column) => Some((column, mask)),
+        Some(Exposure::Masked { .. } | Exposure::Clear) | None => None,
+    });
+    let Some((column, mask)) = refused else {
+        return Ok(());
+    };
+    Err(SpecError::BadTable {
+        table: table.name.clone(),
+        column: table.columns.get(column).map(|(name, _)| name.clone()),
+        reason: TableDefError::ClearAgainstBlock { mask: mask.clone() },
+    })
 }

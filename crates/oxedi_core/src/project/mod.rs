@@ -110,13 +110,13 @@ use crate::mask::Mask;
 use crate::segment::Segment;
 use crate::spec::{
     AutomaticTablesError, Derivation, LoopDef, NamedTablesError, OccurrenceDef, OccurrenceId,
-    Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
+    PartyColumn, PartyIdColumn, Reads, Spec, TableDef, TableKind, TableSet, UnknownTable,
 };
 
 use carry::{Carried, carried};
 use check::Checked;
 use edges::{OpenInstances, declared_table, edges_table, loop_names};
-use parties::{PartyPlans, parties_table};
+use parties::{PartyPlans, party_table};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
 
@@ -164,7 +164,10 @@ fn empty_table(spec: &Spec, def: &TableDef, loops: &Arc<[Box<[u8]>]>) -> Table {
     match def.kind {
         TableKind::Edges => edges_table(&def.name, loops),
         TableKind::Declared | TableKind::Automatic => declared_table(spec, def, loops),
-        TableKind::Parties => parties_table(&def.name),
+        TableKind::Parties => party_table(&def.name, &PartyColumn::ALL),
+        TableKind::PartyIds => {
+            party_table(&def.name, &PartyIdColumn::ALL.map(PartyIdColumn::party))
+        }
     }
 }
 

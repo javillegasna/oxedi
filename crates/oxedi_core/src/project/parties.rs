@@ -24,10 +24,11 @@ const CONCEPTS: [&str; 5] = ["entity_code", "name", "first_name", "id_qualifier"
 /// Where an occurrence's segment holds each of [`CONCEPTS`], if it does.
 type Places = [Option<BlockPlace>; 5];
 
-/// The empty `parties` table named `name`.
-pub(super) fn parties_table(name: &str) -> Table {
-    let column = |column: PartyColumn| (column.name().to_string(), ColumnData::new(column.kind()));
-    Table::with_columns(name, PartyColumn::ALL.map(column))
+/// The empty table named `name` with the party columns `columns`.
+pub(super) fn party_table(name: &str, columns: &[PartyColumn]) -> Table {
+    let column =
+        |&column: &PartyColumn| (column.name().to_string(), ColumnData::new(column.kind()));
+    Table::with_columns(name, columns.iter().map(column))
 }
 
 /// The plan of each occurrence marked as a party, and the table they fill.

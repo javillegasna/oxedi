@@ -73,10 +73,11 @@ fn each_segment_that_repeats_gets_a_table() {
     assert_eq!(ancestors(&spec, "claim_aj"), "head claim");
     assert_eq!(ancestors(&spec, "line_aj"), "head claim line");
     let built = |transaction| &Builtin::find(transaction, Version::V5010).unwrap().spec;
-    // Each count includes the `parties` table, since both mark their parties.
+    // Each count includes the `parties` and `party_ids` tables, since both
+    // mark their parties.
     for (transaction, count, name) in [
-        ("837", 52, "1000A_submitter_edi_contact_information"),
-        ("835", 26, "2100_claim_adjustment"),
+        ("837", 53, "1000A_submitter_edi_contact_information"),
+        ("835", 27, "2100_claim_adjustment"),
     ] {
         let spec = built(transaction);
         assert_eq!(
@@ -351,49 +352,91 @@ fn parties_spec(mark: &str, extra: &str) -> Spec {
 const MARKED: &str = r#","block":"party""#;
 
 #[test]
-fn a_spec_that_marks_a_party_has_the_parties_table_last_among_every_table() {
+fn a_spec_that_marks_a_party_has_parties_then_party_ids_last() {
     let spec = parties_spec(MARKED, "");
-    let last = spec.tables_of(TableSet::All).unwrap().last().unwrap();
+    let every = spec.tables_of(TableSet::All).unwrap();
+    let last: Vec<_> = (every[every.len() - 2..].iter())
+        .map(|table| (table.name.as_str(), table.kind))
+        .collect();
     assert_eq!(
-        (last.name.as_str(), last.kind),
-        ("parties", TableKind::Parties)
+        last,
+        [
+            ("parties", TableKind::Parties),
+            ("party_ids", TableKind::PartyIds)
+        ]
     );
     assert!(spec.table("parties").is_none());
+    assert!(spec.table("party_ids").is_none());
 }
 
 #[test]
 fn a_spec_that_marks_no_party_has_no_parties_table() {
     let spec = parties_spec("", "");
     for set in [TableSet::Declared, TableSet::All] {
-        assert!(spec.table_in(set, "parties").unwrap().is_none(), "{set:?}");
+        for name in ["parties", "party_ids"] {
+            assert!(spec.table_in(set, name).unwrap().is_none(), "{set:?}");
+        }
     }
 }
 
-#[test]
-fn the_parties_table_has_its_twelve_columns() {
+/// Asserts that the table `name` of a spec that marks a party has the
+/// columns `expected`, in order.
+fn assert_columns(name: &str, expected: &[(&str, ColumnType)]) {
     let spec = parties_spec(MARKED, "");
-    let table = spec.table_in(TableSet::All, "parties").unwrap().unwrap();
+    let table = spec.table_in(TableSet::All, name).unwrap().unwrap();
     let schema = table_schema(&spec, table);
     let columns: Vec<(&str, ColumnType)> = (schema.columns.iter())
         .map(|column| (column.name.as_str(), column.kind))
         .collect();
-    let (text, integer) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
+    assert_eq!(columns, expected);
+}
+
+const TEXT: ColumnType = ColumnType::Binary;
+const INTEGER: ColumnType = ColumnType::Int64 { scale: 0 };
+
+#[test]
+fn the_parties_table_has_its_twelve_columns() {
+    assert_columns(
+        "parties",
+        &[
+            ("loop", TEXT),
+            ("row", INTEGER),
+            ("function", TEXT),
+            ("of_loop", TEXT),
+            ("of_row", INTEGER),
+            ("entity_code", TEXT),
+            ("role", TEXT),
+            ("name", TEXT),
+            ("first_name", TEXT),
+            ("id_qualifier", TEXT),
+            ("id_kind", TEXT),
+            ("id", TEXT),
+        ],
+    );
+}
+
+#[test]
+fn the_party_ids_table_has_its_six_columns() {
+    assert_columns(
+        "party_ids",
+        &[
+            ("loop", TEXT),
+            ("row", INTEGER),
+            ("function", TEXT),
+            ("id_qualifier", TEXT),
+            ("id_kind", TEXT),
+            ("id", TEXT),
+        ],
+    );
+}
+
+#[test]
+fn a_declared_table_named_party_ids_clashes_when_the_spec_marks_a_party() {
+    let spec = parties_spec(MARKED, r#","tables":{"party_ids":{"loops":["b"]}}"#);
+    let err = spec.tables_of(TableSet::All).unwrap_err();
     assert_eq!(
-        columns,
-        [
-            ("loop", text),
-            ("row", integer),
-            ("function", text),
-            ("of_loop", text),
-            ("of_row", integer),
-            ("entity_code", text),
-            ("role", text),
-            ("name", text),
-            ("first_name", text),
-            ("id_qualifier", text),
-            ("id_kind", text),
-            ("id", text),
-        ]
+        err.to_string(),
+        "table \"party_ids\": the name \"party_ids\" is taken by the automatic table the occurrences marked as block \"party\" give; choose another name"
     );
 }
 

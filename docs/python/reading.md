@@ -287,7 +287,7 @@ print(claims_837.tables.keys()[:4], len(claims_837.tables.keys()))
 ```
 
 ```text
-['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 53
+['edges', '1000A_submitter_edi_contact_information', '2000A', '2000B'] 54
 ```
 
 The default is `tables=oxedi.TableSet.DECLARED`. `parse`, `parse_file` and `stream` take the
@@ -296,8 +296,9 @@ argument, and so do `Spec.tables` and `Spec.schema`, which list the tables witho
 every table is also what derives the automatic ones, the first time, and keeps them in the spec.
 A custom spec that cannot derive them raises `oxedi.SpecError` with the name to change. A table
 a reading did not fill is a `KeyError` that says to parse with `TableSet.ALL`. The 835 and the 837P
-add `parties` and `party_ids` after them, one row per party and one per id (see
-[the `parties` table](../reference/tables.md#the-parties-table)); read it alone with
+add `parties` and `party_ids` after them: one row per party, and one per party whose own segment
+holds an id (see [the `parties` table](../reference/tables.md#the-parties-table) and
+[the `party_ids` table](../reference/tables.md#the-party_ids-table)); read one alone with
 `oxedi.read_table(data, "parties")`.
 
 Which loops get a table, and how the tables and columns are named, are in

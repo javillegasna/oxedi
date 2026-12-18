@@ -1,5 +1,5 @@
-//! The `parties` table: one row per segment an occurrence marked as a party
-//! captures.
+//! The `parties` and `party_ids` tables: one row per segment an occurrence
+//! marked as a party captures, and per such segment that holds an id.
 
 use super::{delimiters, rows, stream};
 use crate::engine::LoopEngine;

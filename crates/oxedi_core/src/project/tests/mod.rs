@@ -1,7 +1,7 @@
 //! Unit tests of the projector, with the helpers the topic files share: the
 //! automatic tables (`automatic.rs`), the edges table (`edges.rs`), masking (`mask.rs`),
 //! the tables' schema (`schema.rs`), column sources (`source.rs`), syntax rules
-//! (`syntax.rs`) and elements no column reads (`unread.rs`).
+//! (`syntax.rs`), elements no column reads (`unread.rs`) and parties (`parties.rs`).
 
 use super::*;
 use crate::column::Table;
@@ -18,6 +18,7 @@ pub(super) use crate::delimiters::test_support::plain as delimiters;
 mod automatic;
 mod edges;
 mod mask;
+mod parties;
 mod schema;
 mod source;
 mod syntax;

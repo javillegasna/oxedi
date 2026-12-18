@@ -260,7 +260,7 @@ A table has `row` and `segment` first, then a reference column for every table a
 first, then its columns in the order of the segments in the loop. `row` counts a loop table's instances in the
 file from 1, and a segment table's rows from 1; `edges` lists no row of a segment table.
 `segment` is the index of the segment the row starts at. Automatic tables come after `edges`, in name
-order, then `parties`, which has no rows yet.
+order, then `parties`.
 
 Ask the spec for the list, without a file:
 
@@ -277,7 +277,7 @@ print(len(automatic), automatic[:6])
 ```
 
 The 835 has 6 loop tables (`interchange`, `group`, `transaction`, `2000`, `2100` and `2110`) and 19
-segment tables. The 837P has 14 loop tables and 37 segment tables.
+segment tables. The 837P has 14 loop tables and 37 segment tables. Each is followed by `parties`.
 
 A custom spec can fail to derive them. A declared table with the name of an automatic one, two
 automatic tables with one name, or two columns of a table with one name are refused with the
@@ -287,6 +287,17 @@ refused when the spec loads. See [Customizing the spec](../customize/spec.md#tab
 Under a mask, every automatic column is hidden until the spec says what it holds: see
 [Sharing data without patient information](../python/without-patient-data.md#what-is-masked).
 Writing does not read them: [`oxedi.write`](../python/writing.md) refuses an automatic table.
+
+### The `parties` table
+
+A spec that marks its parties (the 835 and the 837P do) has one more table, `parties`, after the
+automatic ones, with one row per `NM1` or `N1` segment that holds a party. Its columns are `loop`
+and `row` (the loop instance that captured the segment), `function` (the occurrence), `of_loop`
+and `of_row`, `entity_code` and `role` (the name the block gives the entity code, or null).
+`of_loop` and `of_row` are the loop instance the party belongs to: the loop above when the party
+opens its own loop, its own loop otherwise, and null at the root.
+It is read by name, `oxedi.read_table(data, "parties")`, or with every table. Under a mask its
+cells are written as read, because these seven columns hold no patient data.
 
 ## diagnostics (DuckDB only)
 

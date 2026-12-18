@@ -135,7 +135,8 @@ def test_a_masked_reading_of_every_table_shows_no_number_or_time_in_an_automatic
     schemas = result.spec.schema(which=oxedi.TableSet.ALL)
     shown = []
     for name in result.tables:
-        if name in result.spec.tables():
+        # `parties` holds no patient data: entity codes and role names, whole.
+        if name in result.spec.tables() or name == "parties":
             continue
         table = pa.table(result.tables[name])
         for field in schemas[name]:

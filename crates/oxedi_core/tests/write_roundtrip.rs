@@ -167,6 +167,18 @@ fn an_automatic_table_given_to_the_writer_is_refused() {
 }
 
 #[test]
+fn writing_the_parties_table_is_refused_as_an_automatic_table() {
+    // The 835: the writer refuses the 837P as a whole before it binds a table.
+    let spec = Spec::builtin_835();
+    let tables = Tables::new(vec![Table::new("parties", Vec::new())]);
+    let table = "parties".to_string();
+    assert_eq!(
+        write(&spec, &tables, &envelope()),
+        Err(WriteError::AutomaticTable { table })
+    );
+}
+
+#[test]
 fn a_name_no_table_has_given_to_the_writer_stays_unknown() {
     let spec = Spec::builtin_835();
     let tables = Tables::new(vec![Table::new("nope", Vec::new())]);

@@ -899,6 +899,11 @@ fn a_batches_error_names_its_kind_and_place() {
         (taken.kind(), taken.place()),
         ("NameOfAutomaticTable", table)
     );
+    let block = AutomaticTablesError::NameOfBlockTable {
+        name: "claim".into(),
+        block: "party".into(),
+    };
+    assert_eq!((block.kind(), block.place()), ("NameOfBlockTable", table));
     let from = |name: &str| Box::new(crate::spec::DerivedFrom::Loop { name: name.into() });
     let twice = AutomaticTablesError::DerivedTwice {
         table: "claim".into(),

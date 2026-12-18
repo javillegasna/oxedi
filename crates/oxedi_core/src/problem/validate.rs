@@ -27,8 +27,9 @@ impl Reasons for CannotWrite {
 impl fmt::Display for NoPatientData {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(
-            "no column of any table is flagged \"phi\"; flag the columns that hold names, ids \
-             or dates with \"phi\": \"name\", \"id\" or \"date\"",
+            "no column of any table holds patient data: each is written \"phi\": \"clear\", \
+             shown by a block or holds structure; write \"phi\": \"name\", \"id\" or \"date\" on \
+             the columns that hold names, ids or dates, or leave them with no word to mask them",
         )
     }
 }

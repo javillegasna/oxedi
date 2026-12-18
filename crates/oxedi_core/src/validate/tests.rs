@@ -209,13 +209,14 @@ fn a_guide_top_cannot_write_or_mask() {
     assert_eq!(
         valid.mask.reasons(),
         vec![
-            "no column of any table is flagged \"phi\"; flag the columns that hold names, ids \
-             or dates with \"phi\": \"name\", \"id\" or \"date\""
+            "no column of any table holds patient data: each is written \"phi\": \"clear\", \
+             shown by a block or holds structure; write \"phi\": \"name\", \"id\" or \"date\" on \
+             the columns that hold names, ids or dates, or leave them with no word to mask them"
         ]
     );
     let text = valid.to_string();
     assert!(
-        text.contains("\ncannot mask (1 reason):\n1. no column of any table is flagged"),
+        text.contains("\ncannot mask (1 reason):\n1. no column of any table holds patient data"),
         "{text}"
     );
     assert!(

@@ -260,7 +260,8 @@ impl Spec {
         occurrences::element_def(&self.segments, segment, element, component)
     }
 
-    /// Whether any column of any table is flagged as patient data.
+    /// Whether a mask hides some column of a declared table: one that is not
+    /// clear.
     pub fn masks_anything(&self) -> bool {
         self.tables
             .iter()

@@ -69,7 +69,7 @@ pub enum CannotWrite {
     Refused(PlanError),
 }
 
-/// The spec flags no column as patient data, so there is nothing to mask.
+/// Every column of the spec is clear, so a mask has nothing to hide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NoPatientData;
 

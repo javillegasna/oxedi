@@ -206,7 +206,7 @@ const PATIENT: Roles = Roles::Qualifier(&["QC"]);
 #[test]
 fn a_column_reading_one_uncovered_occurrence_gets_nothing_from_the_block() {
     let spec = declared(PROVIDER, (PROVIDER, false), &column(3, None)).unwrap();
-    assert_eq!(state(&spec), (None, ClassifiedBy::Nobody));
+    assert_eq!(state(&spec), (Some(Phi::Id), ClassifiedBy::Nobody));
 }
 
 #[test]

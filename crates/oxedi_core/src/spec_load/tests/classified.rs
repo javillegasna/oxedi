@@ -1,10 +1,16 @@
 //! Who classified each column: the package with a word, the structure for a
-//! segment index or an envelope control element, nobody otherwise.
+//! segment index or an envelope control element, nobody otherwise; a mask
+//! hides a column nobody classified by its type.
 
+use crate::column::Table;
+use crate::delimiters::Delimiters;
+use crate::document::Document;
+use crate::mask::Mask;
+use crate::process::Processor;
 use crate::spec::*;
 use crate::spec_load::*;
 use crate::value::ElementType;
-use crate::vocabulary::Phi;
+use crate::vocabulary::{DateMode, Phi};
 
 /// A spec whose table `t` reads the `ST` of an enveloped transaction, one
 /// column per element type plus its segment index and its control number;
@@ -110,31 +116,102 @@ fn a_kind_written_by_the_package_is_classified_by_the_package() {
 }
 
 #[test]
-fn a_column_nobody_wrote_is_classified_by_nobody_and_reads_as_before() {
+fn a_column_nobody_wrote_is_classified_by_nobody_and_masked_by_its_type() {
+    let spec = envelope_spec("");
+    let found = classes(spec.table("t").unwrap());
+    let expected = COLUMNS.map(|name| match name {
+        "b_control" | "g_index" => (name, None, ClassifiedBy::Structure),
+        "c_date" => (name, Some(Phi::Date), ClassifiedBy::Nobody),
+        _ => (name, Some(Phi::Id), ClassifiedBy::Nobody),
+    });
+    assert_eq!(found, expected);
     let spec = single_column(r#"{"segment":"AA","element":1}"#, "").unwrap();
-    let table = spec.table("t").unwrap();
     assert_eq!(
-        (table.phi(0), table.classified_by(0)),
-        (None, ClassifiedBy::Nobody)
+        spec.table("t").unwrap().classified_by(9),
+        ClassifiedBy::Nobody
     );
-    assert_eq!(table.classified_by(9), ClassifiedBy::Nobody);
-    assert!(!spec.masks_anything());
+    assert!(spec.masks_anything());
+}
+
+/// The `ST` of `envelope_spec` in a group, and each column of table `t`
+/// read from it, unmasked and under a mask that reduces dates to the year.
+fn read_envelope(word: &str) -> Vec<(String, String, String)> {
+    let spec = envelope_spec(word);
+    let input =
+        b"GS*HP*A*B*20240315*1230*7*X*005010~ST*TXT*0001*20240315*12*3.5*1230~SE*2*0001~GE*1*7~";
+    let delimiters = Delimiters::new(b'*', b':', b'~');
+    let document = Document::with_delimiters(&input[..], delimiters).unwrap();
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let (plain, _) = Processor::run(&spec, &document, None);
+    let (masked, _) = Processor::run(&spec, &document, Some(&mask));
+    let (plain, masked) = (plain.get("t").unwrap(), masked.get("t").unwrap());
+    let cell = |table: &Table, name: &str| table.column(name).unwrap().render(0).unwrap();
+    COLUMNS
+        .iter()
+        .map(|&name| (name.to_string(), cell(plain, name), cell(masked, name)))
+        .collect()
+}
+
+const KEY: &[u8] = b"oxedi-test-key-0";
+
+#[test]
+fn an_unclassified_column_is_masked_by_its_type() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let token = String::from_utf8(mask.text(Phi::Id, b"TXT").to_vec()).unwrap();
+    let index = read_envelope("")[6].1.clone();
+    let expected = [
+        ("a_text", "TXT", token.as_str()),
+        ("b_control", "0001", "0001"),
+        ("c_date", "2024-03-15", "2024-01-01"),
+        ("d_integer", "12", "∅"),
+        ("e_decimal", "3.50", "∅"),
+        ("f_time", "12:30:00", "∅"),
+        ("g_index", index.as_str(), index.as_str()),
+    ];
+    let expected = expected.map(|(name, read, masked)| (name.into(), read.into(), masked.into()));
+    assert_eq!(read_envelope(""), expected);
 }
 
 #[test]
-fn a_segment_index_or_control_column_is_classified_by_structure() {
-    let spec = envelope_spec("");
-    let found = classes(spec.table("t").unwrap());
-    let by = |name| {
-        let structure = matches!(name, "b_control" | "g_index");
-        let by = if structure {
-            ClassifiedBy::Structure
-        } else {
-            ClassifiedBy::Nobody
-        };
-        (name, None, by)
+fn an_unclassified_column_reads_as_before_without_a_mask() {
+    let unclassified = read_envelope("");
+    let clear = read_envelope("clear");
+    let as_read = |rows: &[(String, String, String)]| -> Vec<(String, String)> {
+        rows.iter()
+            .map(|(name, read, _)| (name.clone(), read.clone()))
+            .collect()
     };
-    assert_eq!(found, COLUMNS.map(by));
+    assert_eq!(as_read(&unclassified), as_read(&clear));
+    assert!(clear.iter().all(|(_, read, masked)| read == masked));
+}
+
+#[test]
+fn a_spec_with_partial_flags_masks_the_rest() {
+    // `c` flagged `name`; `d` reads the same text and `e` a date, both with no word.
+    let columns = r#"{"segment":"AA","element":1,"phi":"name"},
+        "d":{"segment":"AA","element":1},"e":{"segment":"AA","element":2}"#;
+    let spec = single_column(columns, "").unwrap();
+    let delimiters = Delimiters::new(b'*', b':', b'~');
+    let document = Document::with_delimiters(&b"AA*SMITH*20240315~"[..], delimiters).unwrap();
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let (tables, _) = Processor::run(&spec, &document, Some(&mask));
+    let table = tables.get("t").unwrap();
+    let row = ["c", "d", "e"].map(|name| table.column(name).unwrap().render(0).unwrap());
+    let token = |kind| String::from_utf8(mask.text(kind, b"SMITH").to_vec()).unwrap();
+    assert_eq!(row, [token(Phi::Name), token(Phi::Id), "2024-01-01".into()]);
+}
+
+#[test]
+fn no_built_in_declared_column_is_classified_by_nobody() {
+    for builtin in Builtin::all() {
+        for table in builtin.spec.tables() {
+            for (index, (column, _)) in table.columns.iter().enumerate() {
+                let by = table.classified_by(index);
+                let at = format!("{} {}.{column}", builtin.transaction.as_str(), table.name);
+                assert_ne!(by, ClassifiedBy::Nobody, "{at}");
+            }
+        }
+    }
 }
 
 #[test]

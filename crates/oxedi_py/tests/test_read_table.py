@@ -118,7 +118,10 @@ def test_a_name_only_a_whole_read_gives_points_to_parse(name, what, where):
 def test_parties_is_read_by_name():
     data = path_837p("two_subscribers.837").read_bytes()
     table = alone("parties", data)
-    assert table.column_names == ["loop", "row", "function", "of_loop", "of_row", "entity_code", "role"]
+    assert table.column_names == [
+        "loop", "row", "function", "of_loop", "of_row", "entity_code", "role",
+        "name", "first_name", "id_qualifier", "id_kind", "id",
+    ]
     assert b"billing_provider" in table.column("role").to_pylist()
     assert "parties" not in oxedi.parse(data).tables
 

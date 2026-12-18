@@ -1,9 +1,13 @@
 //! What the party block says of a column: clear, masked as a name or an id,
 //! or nothing, by the role the matching of the occurrences it reads fixes.
 
+use crate::delimiters::Delimiters;
+use crate::document::Document;
+use crate::mask::Mask;
+use crate::process::Processor;
 use crate::spec::*;
 use crate::spec_load::*;
-use crate::vocabulary::Phi;
+use crate::vocabulary::{DateMode, Phi};
 
 /// `NM1` and the party block: a patient role `QC`, a provider role `85`, a
 /// patient id kind `MI` and a provider id kind `XX`.
@@ -120,6 +124,25 @@ fn the_block_decides_by_role_and_id_kind() {
         let found = (table.phi(index), table.classified_by(index));
         assert_eq!(found, expected, "{roles:?} {name}");
     }
+}
+
+#[test]
+fn a_patient_in_a_loop_opened_without_its_trigger_is_masked() {
+    // The `PER` opens `r` without its trigger; the patient's `NM1` takes `n`.
+    let spec = automatic(trigger("85", true, true));
+    let input = b"PER*IC*X~NM1*QC*2*SECL*SECF~";
+    let delimiters = Delimiters::new(b'*', b':', b'~');
+    let document = Document::with_delimiters(&input[..], delimiters).unwrap();
+    let mask = Mask::new(b"oxedi-test-key-0", DateMode::Year).unwrap();
+    let read = |mask| {
+        let (tables, _) =
+            Processor::run_with(&spec, &document, mask, TableSet::All, derivation()).unwrap();
+        let table = tables.iter().find(|table| table.name() == "r").unwrap();
+        table.column("n_nm103").unwrap().render(0).unwrap()
+    };
+    assert_eq!(read(None), "SECL");
+    let token = mask.text(Phi::Name, b"SECL");
+    assert_eq!(read(Some(&mask)).as_bytes(), token.as_slice());
 }
 
 #[test]

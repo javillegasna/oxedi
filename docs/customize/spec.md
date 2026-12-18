@@ -224,7 +224,7 @@ A block holds four keys. Each one is optional except `forms`.
 
 Under a mask, `parties` hides the name and id of a party whose role has `"patient": true`, and the id
 of a party whose id kind has it. A role or id kind written without the key counts as not patient
-data, so a block of your own must mark every code that names a patient. See
+data, so a block of your own must mark every code that names a patient. A code the block does not name at all is hidden. See
 [Parties](../python/without-patient-data.md#parties).
 
 ```json
@@ -440,7 +440,7 @@ tables it declares.
 The core also derives an [automatic table](../reference/tables.md#automatic-tables) from the loops
 and occurrences of the spec and the segments of its dictionary, the first time something asks for
 every table. A declared table may not take the name of an automatic table: the loop's name, or
-the loop's name, `_` and an occurrence's name, or `parties` when the spec marks a party. A loop that gets an automatic table (a root, or one that
+the loop's name, `_` and an occurrence's name, or `parties` or `party_ids` when the spec marks a party. A loop that gets an automatic table (a root, or one that
 repeats) may not be named `row`, `loop`, `segment` or `edges`, which the spec refuses when it
 loads. Two automatic tables of one name, or two columns of one automatic table with one name, are
 refused when the tables are first asked for, with the names to change. The rows of a table are built by `oxedi_core::project`.

@@ -91,7 +91,7 @@ text is a token too, until the spec says it is a date.
 ### Parties
 
 The `parties` table hides a party's `name`, `first_name` and `id` by what the block says its entity
-code and id qualifier are. Its other columns stay as read.
+code and id qualifier are. Its other columns stay as read. `party_ids` hides `id` by the same rule.
 
 | Entity code | Id qualifier | `name`, `first_name` | `id` |
 |---|---|---|---|

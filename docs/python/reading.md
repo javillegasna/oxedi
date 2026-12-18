@@ -296,7 +296,7 @@ argument, and so do `Spec.tables` and `Spec.schema`, which list the tables witho
 every table is also what derives the automatic ones, the first time, and keeps them in the spec.
 A custom spec that cannot derive them raises `oxedi.SpecError` with the name to change. A table
 a reading did not fill is a `KeyError` that says to parse with `TableSet.ALL`. The 835 and the 837P
-add `parties` after them, one row per party (see
+add `parties` and `party_ids` after them, one row per party and one per id (see
 [the `parties` table](../reference/tables.md#the-parties-table)); read it alone with
 `oxedi.read_table(data, "parties")`.
 

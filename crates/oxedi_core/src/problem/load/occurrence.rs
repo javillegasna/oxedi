@@ -65,16 +65,7 @@ impl fmt::Display for OccurrenceError {
                 allowed.join(", ")
             ),
             OccurrenceError::UnknownBlock { block, declared } => {
-                write!(f, "its block {block:?} is not one the spec declares: ")?;
-                if declared.is_empty() {
-                    write!(f, "declare it under \"blocks\"")
-                } else {
-                    write!(
-                        f,
-                        "name one of {}, or declare it under \"blocks\"",
-                        render_names(declared)
-                    )
-                }
+                write_unknown_block(f, block, declared)
             }
             OccurrenceError::BlockWithoutForm {
                 block,
@@ -111,5 +102,23 @@ impl fmt::Display for OccurrenceError {
                  accept code {code:?}"
             ),
         }
+    }
+}
+
+/// The text of a block the spec does not declare, with the names it does.
+fn write_unknown_block(
+    f: &mut fmt::Formatter<'_>,
+    block: &str,
+    declared: &[String],
+) -> fmt::Result {
+    write!(f, "its block {block:?} is not one the spec declares: ")?;
+    if declared.is_empty() {
+        write!(f, "declare it under \"blocks\"")
+    } else {
+        write!(
+            f,
+            "name one of {}, or declare it under \"blocks\"",
+            render_names(declared)
+        )
     }
 }

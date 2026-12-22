@@ -128,7 +128,7 @@ fn typed_date_and_time_and_a_bare_line_break() {
 fn an_unknown_option_lists_the_options() {
     assert!(
         error(vec![("header", value(Kind::Bool(true), "BOOLEAN true"))])
-            .starts_with("edi835: unknown option \"header\"; the options are \"sender_id\"")
+            .starts_with("x12: unknown option \"header\"; the options are \"sender_id\"")
     );
 }
 
@@ -136,7 +136,7 @@ fn an_unknown_option_lists_the_options() {
 fn compression_does_not_apply() {
     assert_eq!(
         error(vec![("compression", varchar("gzip"))]),
-        "edi835: the option \"compression\" does not apply: the format writes one uncompressed \
+        "x12: the option \"compression\" does not apply: the format writes one uncompressed \
          file; compress it afterwards"
     );
 }
@@ -147,7 +147,7 @@ fn a_required_option_must_be_given() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"receiver_id\" is required; every one of \"sender_id\", \
+            "x12: the option \"receiver_id\" is required; every one of \"sender_id\", \
              \"receiver_id\", \"date\", \"time\" must be given"
                 .to_owned()
         )
@@ -158,7 +158,7 @@ fn a_required_option_must_be_given() {
 fn a_bare_text_option_needs_a_value() {
     assert_eq!(
         error(vec![("usage_indicator", value(Kind::Null, "NULL"))]),
-        "edi835: the option \"usage_indicator\" needs a value"
+        "x12: the option \"usage_indicator\" needs a value"
     );
 }
 
@@ -169,31 +169,31 @@ fn wrong_types_name_the_option_value_and_form() {
             "sender_qualifier",
             value(Kind::Integer(1), "INTEGER 1")
         )]),
-        "edi835: the option \"sender_qualifier\" is INTEGER 1; it must be text (VARCHAR)"
+        "x12: the option \"sender_qualifier\" is INTEGER 1; it must be text (VARCHAR)"
     );
     assert_eq!(
         error(vec![(
             "control_number",
             value(Kind::Integer(-1), "INTEGER -1")
         )]),
-        "edi835: the option \"control_number\" is INTEGER -1; it must be a whole number from 0 \
+        "x12: the option \"control_number\" is INTEGER -1; it must be a whole number from 0 \
          to 18446744073709551615"
     );
     assert_eq!(
         error(vec![("line_break", varchar("yes"))]),
-        "edi835: the option \"line_break\" is VARCHAR \"yes\"; it must be a BOOLEAN"
+        "x12: the option \"line_break\" is VARCHAR \"yes\"; it must be a BOOLEAN"
     );
     assert_eq!(
         error(vec![(
             "version",
             value(Kind::Integer(5010), "INTEGER 5010")
         )]),
-        "edi835: the option \"version\" is INTEGER 5010; it must be text (VARCHAR) naming a \
+        "x12: the option \"version\" is INTEGER 5010; it must be text (VARCHAR) naming a \
          version"
     );
     assert_eq!(
         error(vec![("delimiters", varchar("|"))]),
-        "edi835: the option \"delimiters\" is VARCHAR \"|\"; it must be a STRUCT of one-byte \
+        "x12: the option \"delimiters\" is VARCHAR \"|\"; it must be a STRUCT of one-byte \
          texts with any of the fields element, component, segment, repetition and release, such \
          as {'element': '|'}"
     );
@@ -208,7 +208,7 @@ fn a_date_is_a_date_or_iso_text() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"date\" is VARCHAR \"2024-02-30\": date 2024-02-30 is not a \
+            "x12: the option \"date\" is VARCHAR \"2024-02-30\": date 2024-02-30 is not a \
              calendar date"
                 .to_owned()
         )
@@ -230,7 +230,7 @@ fn a_time_is_whole_seconds() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of \
+            "x12: the option \"time\" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of \
              a second; the envelope holds whole seconds"
                 .to_owned()
         )
@@ -247,7 +247,7 @@ fn a_time_is_whole_seconds() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME 24:00:00: time 24:00:00 is out of range; it \
+            "x12: the option \"time\" is TIME 24:00:00: time 24:00:00 is out of range; it \
              must be from 00:00:00 to 23:59:59"
                 .to_owned()
         )
@@ -258,7 +258,7 @@ fn a_time_is_whole_seconds() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is VARCHAR \"25:00\": time 25:00:00 is out of range; \
+            "x12: the option \"time\" is VARCHAR \"25:00\": time 25:00:00 is out of range; \
              it must be from 00:00:00 to 23:59:59"
                 .to_owned()
         )
@@ -288,7 +288,7 @@ fn a_time_ns_is_whole_seconds_too() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME_NS 10:30:00.5: time 10:30:00.5 has a fraction \
+            "x12: the option \"time\" is TIME_NS 10:30:00.5: time 10:30:00.5 has a fraction \
              of a second; the envelope holds whole seconds"
                 .to_owned()
         )
@@ -299,7 +299,7 @@ fn a_time_ns_is_whole_seconds_too() {
     assert_eq!(
         Settings::parse(&all).map_err(|error| error.to_string()),
         Err(
-            "edi835: the option \"time\" is TIME_NS 24:00:00: time 24:00:00 is out of range; \
+            "x12: the option \"time\" is TIME_NS 24:00:00: time 24:00:00 is out of range; \
              it must be from 00:00:00 to 23:59:59"
                 .to_owned()
         )
@@ -317,11 +317,11 @@ fn delimiters(field: &str, given: OptionValue) -> OptionValue {
 fn delimiters_are_one_byte_each() {
     assert_eq!(
         error(vec![("delimiters", delimiters("element", varchar("**")))]),
-        "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
+        "x12: delimiter element must be exactly one byte, got 2 bytes: \"**\""
     );
     assert_eq!(
         error(vec![("delimiters", delimiters("sub", varchar("|")))]),
-        "edi835: delimiters has no field \"sub\"; its fields are \"element\", \"component\", \
+        "x12: delimiters has no field \"sub\"; its fields are \"element\", \"component\", \
          \"segment\", \"repetition\", \"release\""
     );
     assert_eq!(
@@ -329,7 +329,7 @@ fn delimiters_are_one_byte_each() {
             "delimiters",
             delimiters("segment", value(Kind::Integer(7), "INTEGER 7"))
         )]),
-        "edi835: the option \"delimiters\" is INTEGER 7 in the field \"segment\"; it must be a \
+        "x12: the option \"delimiters\" is INTEGER 7 in the field \"segment\"; it must be a \
          one-byte VARCHAR or BLOB"
     );
 }
@@ -356,7 +356,7 @@ fn a_field_left_out_keeps_the_envelopes_default() {
 }
 
 #[test]
-fn the_struct_alone_is_what_read_835_reads_with() {
+fn the_struct_alone_is_what_read_x12_reads_with() {
     assert_eq!(
         struct_delimiters(&delimiters("release", varchar("?"))),
         Ok(Delimiters {
@@ -439,7 +439,7 @@ fn packages_and_version_are_refused_together() {
         ("version", varchar("4010")),
     ]);
     assert!(
-        both.starts_with("edi835: packages and version both name the spec (version \"4010\")"),
+        both.starts_with("x12: packages and version both name the spec (version \"4010\")"),
         "{both}"
     );
 }
@@ -451,18 +451,18 @@ fn packages_names_a_null_path_and_a_wrong_type() {
             "packages",
             list(vec![varchar("a.json"), value(Kind::Null, "NULL")])
         )]),
-        "edi835: every path of packages must be a string; path 2 is NULL"
+        "x12: every path of packages must be a string; path 2 is NULL"
     );
     assert_eq!(
         error(vec![("packages", varchar("a.json"))]),
-        "edi835: packages must be a list of VARCHAR; found VARCHAR \"a.json\""
+        "x12: packages must be a list of VARCHAR; found VARCHAR \"a.json\""
     );
     assert_eq!(
         error(vec![(
             "packages",
             list(vec![value(Kind::Integer(1), "INTEGER 1")])
         )]),
-        "edi835: packages must be a list of VARCHAR; found INTEGER 1"
+        "x12: packages must be a list of VARCHAR; found INTEGER 1"
     );
 }
 
@@ -470,10 +470,10 @@ fn packages_names_a_null_path_and_a_wrong_type() {
 fn packages_must_hold_a_path_and_a_value() {
     assert_eq!(
         error(vec![("packages", list(Vec::new()))]),
-        "edi835: packages must not be empty; give the package files, bases first and the top last"
+        "x12: packages must not be empty; give the package files, bases first and the top last"
     );
     assert_eq!(
         error(vec![("packages", value(Kind::Null, "NULL"))]),
-        "edi835: the option \"packages\" needs a value"
+        "x12: the option \"packages\" needs a value"
     );
 }

@@ -178,7 +178,7 @@ impl Builtins {
     }
 
     /// The schema of every built-in of the default built-in's transaction
-    /// set: the ones `read_835` binds.
+    /// set: the ones `read_x12` binds.
     #[cfg(test)]
     pub fn of_the_fallback_set(&self) -> impl Iterator<Item = &SpecSchema> {
         let set = Identity::fallback().transaction;

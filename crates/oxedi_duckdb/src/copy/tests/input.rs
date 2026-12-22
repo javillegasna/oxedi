@@ -144,7 +144,7 @@ fn the_query_must_return_one_column() {
     let one = InputColumn::Tables(vec![whole("claims")]);
     assert_eq!(
         message(&[one.clone(), one]),
-        "edi835: the query returns 2 columns; it must return one, a STRUCT with one field per \
+        "x12: the query returns 2 columns; it must return one, a STRUCT with one field per \
          table, such as SELECT {'claims': (SELECT list(c ORDER BY c.\"row\") FROM claims c)}"
     );
     assert!(matches!(
@@ -157,7 +157,7 @@ fn the_query_must_return_one_column() {
 fn the_column_must_be_a_struct() {
     assert_eq!(
         message(&[InputColumn::Other("STRUCT(\"row\" BIGINT)[]".to_owned())]),
-        "edi835: the query's column is STRUCT(\"row\" BIGINT)[]; it must be a STRUCT with one \
+        "x12: the query's column is STRUCT(\"row\" BIGINT)[]; it must be a STRUCT with one \
          field per table, such as SELECT {'claims': (SELECT list(c ORDER BY c.\"row\") FROM claims c)}"
     );
 }
@@ -169,7 +169,7 @@ fn an_unknown_table_reads_as_python() {
             whole("claims"),
             ("nope".to_owned(), InputTable::Rows(Vec::new()))
         ])),
-        "edi835: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
+        "x12: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
          \"claims\", \"payments\", \"provider_adjustments\", \"services\", \"edges\""
     );
 }
@@ -181,7 +181,7 @@ fn a_table_must_be_a_list_of_structs() {
             "claims".to_owned(),
             InputTable::Other("VARCHAR[]".to_owned())
         )])),
-        "edi835: table \"claims\" is VARCHAR[]; it must be a list of structs holding the table's \
+        "x12: table \"claims\" is VARCHAR[]; it must be a list of structs holding the table's \
          rows, such as (SELECT list(c ORDER BY c.\"row\") FROM claims c)"
     );
 }
@@ -195,7 +195,7 @@ fn an_unknown_column_reads_as_python() {
     assert_eq!(
         message(&input(vec![("claims".to_owned(), claims)])),
         format!(
-            "edi835: table \"claims\" has no column \"nope\" in the spec; its columns are {}",
+            "x12: table \"claims\" has no column \"nope\" in the spec; its columns are {}",
             quoted_columns("claims")
         )
     );
@@ -216,12 +216,12 @@ fn a_field_of_the_wrong_type() {
     };
     assert_eq!(
         message(&field("charge_amount", FieldType::Varchar, "VARCHAR")),
-        "edi835: table \"claims\" field \"charge_amount\" is VARCHAR; the spec's column is \
+        "x12: table \"claims\" field \"charge_amount\" is VARCHAR; the spec's column is \
          decimal128(38, 2), which takes DECIMAL or an integer type"
     );
     assert_eq!(
         message(&field("charge_amount", FieldType::Double, "DOUBLE")),
-        "edi835: table \"claims\" field \"charge_amount\" is DOUBLE: a float may not hold the \
+        "x12: table \"claims\" field \"charge_amount\" is DOUBLE: a float may not hold the \
          spec's decimal128(38, 2) values exactly; give decimal values; cast it to DECIMAL"
     );
     assert_eq!(
@@ -230,17 +230,17 @@ fn a_field_of_the_wrong_type() {
             FieldType::Integer(Integer::I32),
             "INTEGER"
         )),
-        "edi835: table \"claims\" field \"claim_id\" is INTEGER; the spec's column is binary, \
+        "x12: table \"claims\" field \"claim_id\" is INTEGER; the spec's column is binary, \
          which takes VARCHAR, ENUM or BLOB"
     );
     assert_eq!(
         message(&field("row", FieldType::Varchar, "VARCHAR")),
-        "edi835: table \"claims\" field \"row\" is VARCHAR; the spec's column is int64, which \
+        "x12: table \"claims\" field \"row\" is VARCHAR; the spec's column is int64, which \
          takes an integer type or a FLOAT or DOUBLE holding whole numbers"
     );
     assert_eq!(
         message(&field("statement_from", FieldType::Time, "TIME")),
-        "edi835: table \"claims\" field \"statement_from\" is TIME; the spec's column is \
+        "x12: table \"claims\" field \"statement_from\" is TIME; the spec's column is \
          date32, which takes DATE, or TIMESTAMP at midnight"
     );
     assert_eq!(
@@ -249,7 +249,7 @@ fn a_field_of_the_wrong_type() {
             FieldType::Other,
             "TIMESTAMP WITH TIME ZONE"
         )),
-        "edi835: table \"claims\" field \"statement_from\" is TIMESTAMP WITH TIME ZONE; the \
+        "x12: table \"claims\" field \"statement_from\" is TIMESTAMP WITH TIME ZONE; the \
          spec's column is date32, which takes DATE, or TIMESTAMP at midnight"
     );
     assert!(bound(&field("claim_id", FieldType::Null, "NULL")).is_ok());
@@ -283,7 +283,7 @@ fn an_enum_is_text_with_its_dictionary() {
     );
     assert_eq!(
         message(&field("charge_amount")),
-        "edi835: table \"claims\" field \"charge_amount\" is ENUM; the spec's column is \
+        "x12: table \"claims\" field \"charge_amount\" is ENUM; the spec's column is \
          decimal128(38, 2), which takes DECIMAL or an integer type"
     );
 }

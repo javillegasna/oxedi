@@ -8,6 +8,11 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_x12` is the table function's name and `x12` the `COPY` format's (`FORMAT x12`), since the
+  core reads more than one transaction set. `read_835` and `FORMAT edi835` stay as the same
+  function and format under their earlier names, with the same result, and an error names the
+  one the statement used. What is read does not change: a file of another transaction set, such
+  as an 837, is still refused.
 - `read_835(…, segment_range := {'first': 24, 'count': 1})` builds only the rows of the chosen
   segments of the `segments` and `elements` tables, the rows a `WHERE` on `segment` gives, without
   building the rest of the file's; a range past the file's last segment stops there, and any other
@@ -45,6 +50,9 @@ and the extension has its own version.
   as before.
 
 ### Changed
+- The `diagnostics` row of a file that is not an X12 interchange (`ignore_errors := true`) has
+  `origin` `read_x12`, and its `rule` starts with `read_x12:`, whichever name the query called.
+  A filter on `origin = 'read_835'` now matches nothing.
 - With a mask, the automatic tables `read_835(…, table_name := …)` reads show a party's entity code and id qualifier, and the name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter); any other party's name is a name token, and every id of a party stays a token.
 - With `mask_key`, `read_835` hides eleven more columns of the 835 tables that may identify a person (the list is in the [Python changelog](../../CHANGELOG.md)); the other 48 are declared clear.
 - A `packages` list for the built-in 5010 stack must include `blocks/005010.json`.

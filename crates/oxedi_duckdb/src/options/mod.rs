@@ -1,4 +1,4 @@
-//! The arguments of `read_835`, read from the bind info.
+//! The arguments of `read_x12`, read from the bind info.
 //!
 //! - `mod.rs`: the named parameters and the options a call gives.
 //! - `segment_range.rs`: the segments `segment_range` names.
@@ -58,7 +58,7 @@ pub const NAMED: [(&str, ParamType); 10] = [
     ("segment_range", ParamType::Any),
 ];
 
-/// What one call of `read_835` asked for.
+/// What one call of `read_x12` asked for.
 #[derive(Debug, Clone)]
 pub struct Options {
     /// The paths as given: plain paths or glob patterns.
@@ -82,7 +82,7 @@ pub struct Options {
     pub segments: SegmentChoice,
 }
 
-/// Which table `read_835` returns.
+/// Which table `read_x12` returns.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TableChoice {
     /// `table_name` was not given: the default table of the chosen spec.
@@ -94,7 +94,7 @@ pub enum TableChoice {
 /// Which spec version a call names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VersionOption {
-    /// `version` was not given (for `read_835`, also NULL): `read_835` reads
+    /// `version` was not given (for `read_x12`, also NULL): `read_x12` reads
     /// each file with the version it declares, `COPY` writes the default
     /// built-in.
     FromFile,

@@ -1,24 +1,27 @@
 # Reading with SQL
 
-`read_835` reads 835 files into a table: one file, a folder, a list or a remote bucket. This
+`read_x12` reads 835 files into a table: one file, a folder, a list or a remote bucket. This
 page covers its parameters, how it handles bad files and how it types text.
+
+`read_835` is the same function under its earlier name. It stays, with the same parameters and
+the same result, so a query that calls it needs no change.
 
 ## Read one table of many files
 
-`read_835(path, ...)` takes a path, a glob pattern or a list of them. It returns one table per
+`read_x12(path, ...)` takes a path, a glob pattern or a list of them. It returns one table per
 call:
 
 ```sql
-FROM read_835('remittance.835');                                   -- claims (the default table)
-FROM read_835('remits/*.835', table_name := 'services', filename := true);
-FROM read_835(['a.835', 'b.835'], table_name := 'payments');
+FROM read_x12('remittance.835');                                   -- claims (the default table)
+FROM read_x12('remits/*.835', table_name := 'services', filename := true);
+FROM read_x12(['a.835', 'b.835'], table_name := 'payments');
 ```
 
 Add `filename := true` to know which file each row came from:
 
 ```sql
 SELECT filename, count(*) AS services
-FROM read_835('remits/*.835', table_name := 'services', filename := true)
+FROM read_x12('remits/*.835', table_name := 'services', filename := true)
 GROUP BY filename
 ORDER BY filename;
 ```
@@ -48,8 +51,8 @@ the table's rows, and `edges` lists no row of those tables. A reference column (
 
 ```sql
 SELECT c."row" AS claim, count(*) AS services
-FROM read_835('remittance.835', table_name := 'claims') c
-JOIN read_835('remittance.835', table_name := 'services') s ON s.claim = c."row"
+FROM read_x12('remittance.835', table_name := 'claims') c
+JOIN read_x12('remittance.835', table_name := 'services') s ON s.claim = c."row"
 GROUP BY ALL
 ORDER BY 1;
 ```
@@ -83,7 +86,7 @@ The interchange is the root and has no row. The envelope loops (`group`, `transa
 every other loop of the spec have one. Ordinals and edges are never masked.
 
 ```sql
-SELECT * FROM read_835('remittance.835', table_name := 'edges')
+SELECT * FROM read_x12('remittance.835', table_name := 'edges')
 WHERE child_loop IN ('2100', '2110')
 ORDER BY child_loop, child_ordinal;
 ```
@@ -112,13 +115,13 @@ parent loop is `2000`, the header number group, so a claim has no single edge to
 [the columns without a file](#see-the-columns-without-a-file)):
 
 ```sql
-SELECT count(*) FROM read_835('remittance.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+SELECT count(*) FROM read_x12('remittance.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
 ```
 
 To save a table as Parquet, wrap the query in DuckDB's `COPY`:
 
 ```sql
-COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims.parquet';
+COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims.parquet';
 ```
 
 ## Parameters
@@ -136,7 +139,7 @@ COPY (SELECT * FROM read_835('remits/*.835', table_name := 'claims')) TO 'claims
 | `delimiters` | the ISA's | the delimiters to read every file with, the struct [`COPY`](writing.md#options) takes, such as `{'release': '?'}`: a field left out is `*`, `:`, `~`, repetition `^`, no release. NULL is refused. Give it for a file written with a release character, which the ISA cannot declare |
 | `segment_range` | every segment | with `table_name := 'segments'` or `'elements'`, build only the rows of these segments: `{'first': 24, 'count': 1}` ([below](#read-chosen-segments)). An error with any other table. NULL is refused |
 
-`read_835` refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
+`read_x12` refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
 the file, the segment and the codes: its first `GS08` declares no version of the spec it is checked
 against and its `ST01` holds a code outside that spec's. Without `version`, the spec is the 835
 built-in the file's `GS08` chooses, or the default 835 when it chooses none, as for an 837P. A
@@ -147,26 +150,26 @@ with a glob that matches only the 835s.
 !!! note "Forwarding a macro parameter"
     Inside a macro with a literal path, forward the parameter with `=`, as in
     `table_name = tbl`; it works in every DuckDB version. Newer versions also substitute a
-    parameter given with `:=` or `=>`; older ones do not, and `read_835` refuses it when the
+    parameter given with `:=` or `=>`; older ones do not, and `read_x12` refuses it when the
     macro is created.
 
     ```sql
     CREATE MACRO remit_table(tbl) AS TABLE
-        SELECT * FROM read_835('remits/a.835', table_name = tbl);
+        SELECT * FROM read_x12('remits/a.835', table_name = tbl);
     SELECT count(*) FROM remit_table('payments');
     ```
 
 To see the columns of a table, describe it on any file:
 
 ```sql
-DESCRIBE SELECT * FROM read_835('remittance.835', table_name := 'claims');
+DESCRIBE SELECT * FROM read_x12('remittance.835', table_name := 'claims');
 ```
 
 [Tables and columns](../reference/tables.md) lists them all.
 
 ## See the columns without a file
 
-`oxedi_schema` lists every table `read_835` returns, one row per column, without a file:
+`oxedi_schema` lists every table `read_x12` returns, one row per column, without a file:
 
 ```sql
 FROM oxedi_schema(version := '5010', binary := false);
@@ -176,13 +179,13 @@ FROM oxedi_schema(version := '5010', binary := false);
 |---|---|---|
 | `table_name` | `VARCHAR` | The table, as `table_name :=` names it. `diagnostics`, `file`, `segments` and `elements` come last. |
 | `column_name` | `VARCHAR` | The column. |
-| `column_type` | `VARCHAR` | The type `read_835` gives it, as `DESCRIBE` writes it. |
+| `column_type` | `VARCHAR` | The type `read_x12` gives it, as `DESCRIBE` writes it. |
 | `parent` | `VARCHAR` | For a reference column (`payment`, `claim`, `service`), the table whose `row` it holds; `NULL` otherwise. |
 | `position` | `INTEGER` | The column's place in its table, from 1. |
 
 `version` picks the built-in spec, `'5010'` or `'4010'`; left out or `NULL`, it is `'5010'`.
 `binary := true` turns text columns into `BLOB`; `binary` must not be `NULL`. The types are the
-ones `DESCRIBE` gives for `read_835` with the same `version` and `binary`.
+ones `DESCRIBE` gives for `read_x12` with the same `version` and `binary`.
 
 ```sql
 SELECT table_name, column_name, parent
@@ -206,7 +209,7 @@ ORDER BY table_name, position;
 └──────────────────────┴─────────────┴──────────┘
 ```
 
-`diagnostics`, `file`, `segments` and `elements` are listed because `read_835` returns them; `COPY` does not take them. `segments` and `elements` are described as an unmasked read returns them; a masked read has no `raw` column in `segments` and no `start`, `end` or `value` column in `elements`. `*` is not listed: its one column holds the tables listed here.
+`diagnostics`, `file`, `segments` and `elements` are listed because `read_x12` returns them; `COPY` does not take them. `segments` and `elements` are described as an unmasked read returns them; a masked read has no `raw` column in `segments` and no `start`, `end` or `value` column in `elements`. `*` is not listed: its one column holds the tables listed here.
 
 `packages` describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
@@ -272,7 +275,7 @@ for each of its components.
 
 ```sql
 SELECT kind, element, component, start, "end", value, name
-FROM read_835('remittance.835', table_name := 'elements')
+FROM read_x12('remittance.835', table_name := 'elements')
 WHERE segment = 24;
 ```
 
@@ -313,7 +316,7 @@ segments of a large file, name them with `segment_range`, a struct of the 0-base
 
 ```sql
 SELECT kind, element, component, value, name
-FROM read_835('remittance.835', table_name := 'elements',
+FROM read_x12('remittance.835', table_name := 'elements',
               segment_range := {'first': 24, 'count': 1});
 ```
 
@@ -338,14 +341,14 @@ holds the rows its separate table returns, masked the same way with `mask_key`.
 
 ```sql
 SELECT filename, len(tables.claims), tables.claims[1].claim_id
-FROM read_835('remits/*.835', table_name := '*', filename := true);
+FROM read_x12('remits/*.835', table_name := '*', filename := true);
 ```
 
 The column is the shape [`COPY`](writing.md) takes, so a read goes straight back out:
 
 ```sql
-COPY (SELECT tables FROM read_835('remittance.835', table_name := '*'))
-TO 'every.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+COPY (SELECT tables FROM read_x12('remittance.835', table_name := '*'))
+TO 'every.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                 date DATE '2024-01-10', time TIME '09:00');
 ```
 
@@ -358,7 +361,7 @@ With `ignore_errors`, a file that is not an interchange gives no row. In DuckDB-
 
 ```sql
 SELECT filename, level, kind, datum
-FROM read_835('remits/*.835', table_name := 'diagnostics', filename := true, ignore_errors := true);
+FROM read_x12('remits/*.835', table_name := 'diagnostics', filename := true, ignore_errors := true);
 ```
 
 The example files are clean, so this returns no rows.
@@ -396,4 +399,4 @@ The other columns are typed as in the Python tables: decimals, dates and times.
   `CREATE SECRET` ones.
 - Plain paths and lists are read through your own file system and secrets.
 - DuckDB-WASM expands no pattern: its file system cannot list the files a page registered, so
-  `read_835` refuses a pattern there with that reason. List the files instead.
+  `read_x12` refuses a pattern there with that reason. List the files instead.

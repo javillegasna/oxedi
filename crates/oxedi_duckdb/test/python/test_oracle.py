@@ -250,17 +250,18 @@ def test_the_unparsable_inputs_are_pinned() -> None:
 def test_an_unparsable_file(con: duckdb.DuckDBPyConnection, path: pathlib.Path) -> None:
     with pytest.raises(oxedi.ParseError) as raised:
         oxedi.parse_file(str(path))
-    message = f'read_835: "{path}" is not an X12 interchange: {raised.value}'
+    refusal = f'"{path}" is not an X12 interchange: {raised.value}'
     with pytest.raises(duckdb.Error) as failed:
         con.execute("SELECT * FROM read_835(?)", [str(path)]).fetchall()
-    assert message in str(failed.value)
+    assert f"read_835: {refusal}" in str(failed.value)
+    message = f"read_x12: {refusal}"
     rows = con.execute(
         "SELECT * FROM read_835(?, table_name := 'diagnostics', ignore_errors := true)",
         [str(path)],
     ).fetchall()
     datum = UNPARSABLE[file_id(path)]
     assert rows == [
-        (1, "NotAnInterchange", message, None, None, None, "", datum, "read_835", None)
+        (1, "NotAnInterchange", message, None, None, None, "", datum, "read_x12", None)
     ]
     raw = con.execute(
         "SELECT datum FROM read_835(?, table_name := 'diagnostics', ignore_errors := true,"

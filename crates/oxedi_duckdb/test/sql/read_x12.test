@@ -1,0 +1,86 @@
+# name: test/sql/read_x12.test
+# description: read_x12 and read_835 are one function under two names: the same tables, the same
+#              masked rows and the same refusals, which name the function the statement called
+# group: [oxedi]
+
+require oxedi
+
+query T
+SELECT DISTINCT function_name FROM duckdb_functions() WHERE function_name IN ('read_x12', 'read_835') ORDER BY 1;
+----
+read_835
+read_x12
+
+# A table of the spec.
+
+query TRR
+SELECT claim_id, charge_amount, payment_amount
+FROM read_x12('../oxedi_core/tests/fixtures/multi_claim_sample.txt')
+ORDER BY "row";
+----
+33344555510	800.00	500.00
+44455666610	1200.00	600.00
+
+# Every table of the spec at once, and the reserved tables.
+
+query I
+SELECT (SELECT tables FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*'))
+     = (SELECT tables FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*'));
+----
+true
+
+foreach reserved file segments elements diagnostics
+
+query I
+SELECT count(*) FROM (
+    (SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '${reserved}')
+     EXCEPT ALL
+     SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '${reserved}'))
+    UNION ALL
+    (SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '${reserved}')
+     EXCEPT ALL
+     SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '${reserved}')));
+----
+0
+
+endloop
+
+# A masked read: the same key gives the same tokens under both names.
+
+query II
+SELECT bool_and(regexp_matches(x.patient_id, '^[0-9a-f]{16}$')), bool_and(x.patient_id = o.patient_id)
+FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0') x
+JOIN read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0') o USING ("row");
+----
+true	true
+
+# The row of a file that could not be parsed names the reader, whichever name was called.
+
+foreach name read_x12 read_835
+
+query TTT
+SELECT kind, rule, origin
+FROM ${name}('test/data/not_an_interchange.835', table_name := 'diagnostics', ignore_errors := true);
+----
+NotAnInterchange	read_x12: "test/data/not_an_interchange.835" is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])	read_x12
+
+endloop
+
+# A refusal names read_x12 when the statement called it: at the bind, and during the scan.
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/samples/*.nope');
+----
+read_x12: no file matches the pattern "../oxedi_core/tests/samples/*.nope"
+
+statement error
+SELECT * FROM read_x12('test/data/not_an_interchange.835');
+----
+read_x12: "test/data/not_an_interchange.835" is not an X12 interchange
+
+# A file of another transaction set is refused.
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/patient_claims.837');
+----
+<REGEX>:.*read_x12: ".*patient_claims\.837".*it is another transaction set or guide than the spec reads.*

@@ -16,7 +16,7 @@ fn path_type() {
         text(ReadError::PathType {
             found: "INTEGER".to_owned()
         }),
-        "read_835: the path must be a VARCHAR or a list of VARCHAR; found INTEGER"
+        "read_x12: the path must be a VARCHAR or a list of VARCHAR; found INTEGER"
     );
 }
 
@@ -24,7 +24,7 @@ fn path_type() {
 fn null_path() {
     assert_eq!(
         text(ReadError::NullPath { position: None }),
-        "read_835: the path must not be NULL"
+        "read_x12: the path must not be NULL"
     );
 }
 
@@ -32,7 +32,7 @@ fn null_path() {
 fn null_path_in_list() {
     assert_eq!(
         text(ReadError::NullPath { position: Some(2) }),
-        "read_835: every path of the list must be a string; path 2 is NULL"
+        "read_x12: every path of the list must be a string; path 2 is NULL"
     );
 }
 
@@ -40,7 +40,7 @@ fn null_path_in_list() {
 fn empty_path_list() {
     assert_eq!(
         text(ReadError::EmptyPathList),
-        "read_835: the list of paths must not be empty"
+        "read_x12: the list of paths must not be empty"
     );
 }
 
@@ -52,7 +52,7 @@ fn macro_parameter() {
             parameter: Some("tbl".to_owned()),
             value: "0_macro_parametersone.tbl".to_owned(),
         }),
-        "read_835: table_name must be a constant string; a table macro passed its parameter \
+        "read_x12: table_name must be a constant string; a table macro passed its parameter \
          \"tbl\" as \"0_macro_parametersone.tbl\"; this DuckDB version does not substitute a macro \
          parameter given with := or =>, so write table_name = tbl"
     );
@@ -66,7 +66,7 @@ fn macro_parameter_without_a_name() {
             parameter: None,
             value: "0_macro_parametersm.a.b".to_owned(),
         }),
-        "read_835: table_name must be a constant string; a table macro passed a parameter as \
+        "read_x12: table_name must be a constant string; a table macro passed a parameter as \
          \"0_macro_parametersm.a.b\"; this DuckDB version does not substitute a macro parameter given with \
          := or =>, so write table_name = <the parameter>"
     );
@@ -80,7 +80,7 @@ fn macro_parameter_that_needs_quoting() {
             parameter: Some("My \"Ver\"".to_owned()),
             value: "0_macro_parametersone.My \"Ver\"".to_owned(),
         }),
-        "read_835: version must be a constant string; a table macro passed its parameter \
+        "read_x12: version must be a constant string; a table macro passed its parameter \
          \"My \\\"Ver\\\"\" as \"0_macro_parametersone.My \\\"Ver\\\"\"; this DuckDB version does not \
          substitute a macro parameter given with := or =>, so write version = \"My \"\"Ver\"\"\""
     );
@@ -110,7 +110,7 @@ fn unknown_table() {
                 tables: vec!["a".to_owned(), "b".to_owned()],
             },
         }),
-        "read_835: table \"nope\" is not a table of the spec; its tables are \"a\", \"b\"; \
+        "read_x12: table \"nope\" is not a table of the spec; its tables are \"a\", \"b\"; \
          table_name may also be \"diagnostics\", \"file\", \"segments\", \"elements\" or \"*\""
     );
 }
@@ -121,7 +121,7 @@ fn unknown_version() {
         text(ReadError::UnknownVersion {
             source: Builtin::find_text("835", "3070").unwrap_err(),
         }),
-        "read_835: unknown version \"3070\"; version must be one of \"5010\", \"4010\""
+        "read_x12: unknown version \"3070\"; version must be one of \"5010\", \"4010\""
     );
 }
 
@@ -132,7 +132,7 @@ fn open() {
             file: "a.835".to_owned(),
             message: "No such file or directory".to_owned(),
         }),
-        "read_835: \"a.835\" could not be opened: No such file or directory"
+        "read_x12: \"a.835\" could not be opened: No such file or directory"
     );
 }
 
@@ -143,7 +143,7 @@ fn read() {
             file: "a.835".to_owned(),
             message: "connection reset".to_owned(),
         }),
-        "read_835: \"a.835\" could not be read: connection reset"
+        "read_x12: \"a.835\" could not be read: connection reset"
     );
 }
 
@@ -159,7 +159,7 @@ fn parse_names_the_file_and_does_not_chain_the_core_error() {
     };
     assert_eq!(
         error.to_string(),
-        format!("read_835: \"a.835\" is not an X12 interchange: {core}")
+        format!("read_x12: \"a.835\" is not an X12 interchange: {core}")
     );
     assert!(error.source().is_none());
 }
@@ -175,7 +175,7 @@ fn invalid_utf8() {
             index: 2,
             bytes: b"M\xfcLLER".to_vec(),
         }),
-        "read_835: \"a.835\", table \"claims\", column \"patient_last_name\", \"row\" 3: \
+        "read_x12: \"a.835\", table \"claims\", column \"patient_last_name\", \"row\" 3: \
          a VARCHAR must be valid UTF-8; found b\"M\\xfcLLER\"; \
          pass binary := true to read text columns as BLOB"
     );
@@ -190,7 +190,7 @@ fn schema_mismatch() {
             version: "4010",
             bound: "5010",
         }),
-        "read_835: \"a.835\" declares version 4010, whose table \"claims\" has other columns \
+        "read_x12: \"a.835\" declares version 4010, whose table \"claims\" has other columns \
          than version 5010, which the query was bound with; pass version := '4010' to read \
          such files on their own"
     );
@@ -207,7 +207,7 @@ fn unsupported_type() {
                 scale: 2
             },
         }),
-        "read_835: table \"claims\", column \"charge_amount\": the core type \
+        "read_x12: table \"claims\", column \"charge_amount\": the core type \
          decimal128(9, 2) has no DuckDB type"
     );
 }
@@ -219,7 +219,7 @@ fn delimiters() {
             name: "escape".to_owned(),
             known: ["element", "component", "segment", "repetition", "release"],
         })),
-        "read_835: delimiters has no field \"escape\"; its fields are \"element\", \
+        "read_x12: delimiters has no field \"escape\"; its fields are \"element\", \
          \"component\", \"segment\", \"repetition\", \"release\""
     );
 }
@@ -230,7 +230,7 @@ fn internal() {
         text(ReadError::Internal {
             message: "boom".to_owned()
         }),
-        "read_835: internal error: boom"
+        "read_x12: internal error: boom"
     );
 }
 
@@ -252,7 +252,7 @@ fn other_transaction_error() -> ReadError {
 fn other_transaction() {
     assert_eq!(
         text(other_transaction_error()),
-        "read_835: \"a.837\": segment #2 ST01 holds \"837\", not a code the spec reads there \
+        "read_x12: \"a.837\": segment #2 ST01 holds \"837\", not a code the spec reads there \
          (\"835\"), and the file declares no version the spec covers at GS08 (\"005010X221A1\"): \
          it is another transaction set or guide than the spec reads; read it with a spec of its \
          own, or leave it out of the paths"
@@ -309,7 +309,7 @@ fn no_files() {
         text(ReadError::NoFiles {
             pattern: "data/*.835".to_owned()
         }),
-        "read_835: no file matches the pattern \"data/*.835\""
+        "read_x12: no file matches the pattern \"data/*.835\""
     );
 }
 
@@ -319,7 +319,7 @@ fn pattern_in_wasm() {
         text(ReadError::PatternInWasm {
             pattern: "fixtures/*.txt".to_owned()
         }),
-        "read_835: the pattern \"fixtures/*.txt\" is not expanded in DuckDB-WASM, whose file \
+        "read_x12: the pattern \"fixtures/*.txt\" is not expanded in DuckDB-WASM, whose file \
          system cannot list the files a page registered; list the files instead"
     );
 }
@@ -331,7 +331,7 @@ fn glob() {
             pattern: "s3://bucket/*.835".to_owned(),
             message: "HTTP 403".to_owned(),
         }),
-        "read_835: the pattern \"s3://bucket/*.835\" could not be expanded: HTTP 403"
+        "read_x12: the pattern \"s3://bucket/*.835\" could not be expanded: HTTP 403"
     );
 }
 
@@ -346,7 +346,7 @@ fn invalid_utf8_without_a_row_column() {
             index: 2,
             bytes: b"\xff".to_vec(),
         }),
-        "read_835: \"a.835\", table \"t\", column \"c\", row index 2: \
+        "read_x12: \"a.835\", table \"t\", column \"c\", row index 2: \
          a VARCHAR must be valid UTF-8; found b\"\\xff\"; \
          pass binary := true to read text columns as BLOB"
     );
@@ -361,7 +361,7 @@ fn packages_error_is_the_stacks_text() {
     };
     assert_eq!(
         text(error),
-        "read_835: packages and version both name the spec (version \"4010\"); give packages \
+        "read_x12: packages and version both name the spec (version \"4010\"); give packages \
          for a stack of your own or version for a built-in, not both"
     );
 }
@@ -370,11 +370,11 @@ fn packages_error_is_the_stacks_text() {
 fn null_option() {
     assert_eq!(
         text(ReadError::NullOption { name: "table_name" }),
-        "read_835: table_name must not be NULL; leave it out to use its default"
+        "read_x12: table_name must not be NULL; leave it out to use its default"
     );
     assert_eq!(
         text(ReadError::NullOption { name: "mask_key" }),
-        "read_835: mask_key must not be NULL; leave it out to read without masking, \
+        "read_x12: mask_key must not be NULL; leave it out to read without masking, \
          or give a key of at least 16 bytes (a NULL often means a variable is not set)"
     );
 }
@@ -385,7 +385,7 @@ fn pattern_without_external_access() {
         text(ReadError::PatternWithoutExternalAccess {
             pattern: "data/*.835".to_owned()
         }),
-        "read_835: the pattern \"data/*.835\" cannot be expanded while \
+        "read_x12: the pattern \"data/*.835\" cannot be expanded while \
          enable_external_access is false; list the files instead"
     );
 }
@@ -397,7 +397,7 @@ fn mask_key_too_short() {
             name: "mask_key",
             source: MaskError::ShortKey { length: 5 },
         }),
-        "read_835: mask_key: the mask key must be at least 16 bytes long; got 5"
+        "read_x12: mask_key: the mask key must be at least 16 bytes long; got 5"
     );
 }
 
@@ -410,7 +410,7 @@ fn mask_dates_unknown() {
                 given: "month".to_owned()
             },
         }),
-        "read_835: mask_dates: the mask date mode must be \"year\", \"shift\" or \"keep\"; \
+        "read_x12: mask_dates: the mask date mode must be \"year\", \"shift\" or \"keep\"; \
          got \"month\""
     );
 }
@@ -421,7 +421,7 @@ fn segment_range() {
         text(ReadError::SegmentRange {
             given: "STRUCT(\"first\" INTEGER) {'first': -1}".to_owned()
         }),
-        "read_835: segment_range is STRUCT(\"first\" INTEGER) {'first': -1}, which names no \
+        "read_x12: segment_range is STRUCT(\"first\" INTEGER) {'first': -1}, which names no \
          range of segments; give the 0-based index of the first segment and how many to read, \
          each a whole number from 0 to 4294967295, as segment_range := {'first': 24, 'count': 1}"
     );
@@ -433,7 +433,7 @@ fn segment_range_table() {
         text(ReadError::SegmentRangeTable {
             table: "claims".to_owned()
         }),
-        "read_835: segment_range chooses segments, and the table \"claims\" has no row per \
+        "read_x12: segment_range chooses segments, and the table \"claims\" has no row per \
          segment; give it with table_name := 'segments' or 'elements', or leave it out and \
          filter the rows with WHERE"
     );
@@ -445,7 +445,7 @@ fn mask_dates_without_key() {
         text(ReadError::MaskDatesWithoutKey {
             dates: "year".to_owned()
         }),
-        "read_835: mask_dates \"year\" was given without mask_key; mask_dates only chooses how \
+        "read_x12: mask_dates \"year\" was given without mask_key; mask_dates only chooses how \
          a mask treats dates, so give mask_key as well"
     );
 }

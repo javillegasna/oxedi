@@ -124,7 +124,7 @@ fn an_unparsable_file_is_one_row() {
     assert_eq!(cell("segment"), Some(Cell::Null));
     assert_eq!(cell("path"), Some(Cell::Binary(b"")));
     assert_eq!(cell("datum"), Some(Cell::Binary(b"hello")));
-    assert_eq!(cell("origin"), Some(Cell::Binary(b"read_835")));
+    assert_eq!(cell("origin"), Some(Cell::Binary(b"read_x12")));
     assert_eq!(cell("code"), Some(Cell::Null));
 }
 

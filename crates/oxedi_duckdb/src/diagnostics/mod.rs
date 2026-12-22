@@ -6,14 +6,14 @@ use oxedi_core::api::{
     Cell, ColumnType, Detail, Diagnostic, LoopPath, Place, Problem, ReservedTable, Table,
 };
 
-use crate::error::ReadError;
+use crate::error::{FUNCTION, ReadError};
 use crate::types::SqlType;
 
 /// The name `table_name` gives the table.
 pub const TABLE: &str = ReservedTable::Diagnostics.name();
 
 /// Who reports a file that could not be parsed.
-const READER_ORIGIN: &str = "read_835";
+const READER_ORIGIN: &str = FUNCTION;
 
 /// The kind of the row of a file that could not be parsed.
 const UNPARSABLE_KIND: &str = "NotAnInterchange";
@@ -128,7 +128,7 @@ pub fn of_diagnostics(diagnostics: &[Diagnostic]) -> Result<Table, ReadError> {
 /// The one-row table of a file that could not be parsed: level 1, kind
 /// `NotAnInterchange`, the error's full text (file included) as the rule,
 /// no position or path, the offending bytes as the datum, origin
-/// `read_835` and no code. The datum is the bytes themselves with `binary`;
+/// `read_x12` and no code. The datum is the bytes themselves with `binary`;
 /// otherwise it is their `escape_ascii` text, which is always valid UTF-8
 /// (the bytes of a binary file are rarely so).
 pub fn of_unparsable(error: &ReadError, datum: &[u8], binary: bool) -> Result<Table, ReadError> {

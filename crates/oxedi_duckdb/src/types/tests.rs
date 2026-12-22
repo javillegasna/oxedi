@@ -51,7 +51,7 @@ fn a_decimal_not_stored_as_hugeint_is_refused() {
             },
             false
         ),
-        Err("read_835: table \"t\", column \"c\": the core type decimal128(18, 2) has no DuckDB type".to_owned())
+        Err("read_x12: table \"t\", column \"c\": the core type decimal128(18, 2) has no DuckDB type".to_owned())
     );
 }
 

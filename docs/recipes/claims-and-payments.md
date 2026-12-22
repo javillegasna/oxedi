@@ -5,18 +5,13 @@ the 837P in `CLM01` and the 835 in `CLP01`. Join on it to see, claim by claim, w
 
 ## The example
 
-A clinic sent two claims in `claims.837` on March 1. On March 15 the payer answered with
-`payments.835`. It pays one of the two, and it also pays a claim the clinic sent in an earlier
-file:
+A clinic sent two claims in `billed.837` on March 1. On March 15 the payer answered both in
+`payments.835`:
 
-| Claim | In `claims.837` | In `payments.835` |
+| Claim | In `billed.837` | In `payments.835` |
 |---|---|---|
-| `CLAIM0904A` | billed 140.00 | paid 100.00, and the patient owes 20.00 |
-| `CLAIM0904B` | billed 1220.00 | not there: the payer has not answered it yet |
-| `CLAIM0850C` | not there: it was sent in another file | paid 50.00 |
-
-Three questions follow: which claims were paid, which are still open, and which payments are for
-a claim this file does not hold.
+| `CLAIM0901A` | billed 150.00 | paid 110.00, and the patient owes 20.00 |
+| `CLAIM0901B` | billed 80.00 | paid 80.00 |
 
 ## Read both files
 
@@ -28,98 +23,105 @@ the same number in `claim_id`. Text columns are bytes in the tables; cast them t
 import oxedi
 import polars as pl
 
-billed = oxedi.parse_file("claims.837", tables=oxedi.TableSet.ALL)
-paid = oxedi.parse_file("payments.835")
 
-claims = billed.tables["2300"].to_polars().select(
-    claim_id=pl.col("claim_information_clm01").cast(pl.String),
-    billed=pl.col("claim_information_clm02"),
-)
-payments = paid.tables["claims"].to_polars().select(
-    claim_id=pl.col("claim_id").cast(pl.String),
-    status=pl.col("claim_status").cast(pl.String),
-    paid=pl.col("payment_amount"),
-    patient_owes=pl.col("patient_responsibility"),
-)
+def billed_claims(path):
+    """The claims of an 837P: their number and what was billed."""
+    tables = oxedi.parse_file(path, tables=oxedi.TableSet.ALL).tables
+    return tables["2300"].to_polars().select(
+        claim_id=pl.col("claim_information_clm01").cast(pl.String),
+        billed=pl.col("claim_information_clm02"),
+    )
+
+
+def paid_claims(path):
+    """The claims of an 835: their number and what the payer answered."""
+    return oxedi.parse_file(path).tables["claims"].to_polars().select(
+        claim_id=pl.col("claim_id").cast(pl.String),
+        status=pl.col("claim_status").cast(pl.String),
+        paid=pl.col("payment_amount"),
+        patient_owes=pl.col("patient_responsibility"),
+    )
+
+
+claims = billed_claims("billed.837")
+payments = paid_claims("payments.835")
 ```
 
-## Every claim with what was paid
-
-A left join keeps the claims no payment answers yet.
+## Every claim with its payment
 
 ```python
 matched = claims.join(payments, on="claim_id", how="left")
 print(matched)
+assert matched["paid"].to_list() == [110, 80]
 ```
 
 ```text
-┌────────────┬─────────┬────────┬────────┬──────────────┐
-│ claim_id   ┆ billed  ┆ status ┆ paid   ┆ patient_owes │
-╞════════════╪═════════╪════════╪════════╪══════════════╡
-│ CLAIM0904A ┆ 140.00  ┆ 1      ┆ 100.00 ┆ 20.00        │
-│ CLAIM0904B ┆ 1220.00 ┆ null   ┆ null   ┆ null         │
-└────────────┴─────────┴────────┴────────┴──────────────┘
+┌────────────┬────────┬────────┬────────┬──────────────┐
+│ claim_id   ┆ billed ┆ status ┆ paid   ┆ patient_owes │
+╞════════════╪════════╪════════╪════════╪══════════════╡
+│ CLAIM0901A ┆ 150.00 ┆ 1      ┆ 110.00 ┆ 20.00        │
+│ CLAIM0901B ┆ 80.00  ┆ 1      ┆ 80.00  ┆ 0.00         │
+└────────────┴────────┴────────┴────────┴──────────────┘
 ```
 
-The two rows are the two cases:
+Every claim found its payment. `status` is the payer's answer (`1` is processed as primary),
+`paid` is what it paid and `patient_owes` is what it left to the patient.
 
-- **A claim the payer answered** (`CLAIM0904A`): the payment's columns are filled. `status` is
-  the payer's answer (`1` is processed as primary), `paid` is what it paid, and `patient_owes` is
-  what it left to the patient. The 20.00 that is neither paid nor owed by the patient is an
-  adjustment, in the 835's `adjustments` table.
-- **A claim with no answer yet** (`CLAIM0904B`): the 835 has no row for it, so the join leaves
-  the payment's columns empty (`null`). Empty is not zero. A `paid` of 0.00 is a payer that
-  answered and paid nothing, a denial, with its `status` and its adjustments; an empty `paid` is
-  a payer that has not answered.
-
-## Claims that were paid
-
-The claims the payer answered are the ones whose payment is filled:
+`CLAIM0901A` was billed 150.00 and 130.00 is accounted for (110.00 paid, 20.00 owed by the
+patient). The other 20.00 is an adjustment, in the 835's `adjustments` table.
 
 ```python
-answered = matched.filter(pl.col("paid").is_not_null())
-print(answered["claim_id"].to_list())
-assert answered["claim_id"].to_list() == ["CLAIM0904A"]
+print(matched.select(billed=pl.sum("billed"), paid=pl.sum("paid")))
 ```
 
 ```text
-['CLAIM0904A']
+┌────────┬────────┐
+│ billed ┆ paid   │
+╞════════╪════════╡
+│ 230.00 ┆ 190.00 │
+└────────┴────────┘
 ```
 
-## Claims still open
+## When the files do not line up
 
-The open claims are the ones whose payment is empty:
+A payer does not always answer a whole file at once. `payments-partial.835` answers
+`CLAIM0901A` only, and it also pays `CLAIM0850C`, a claim the clinic sent in an earlier file.
 
 ```python
-open_claims = matched.filter(pl.col("paid").is_null())
-print(open_claims["claim_id"].to_list())
-assert open_claims["claim_id"].to_list() == ["CLAIM0904B"]
+partial = paid_claims("payments-partial.835")
+print(claims.join(partial, on="claim_id", how="left"))
 ```
 
 ```text
-['CLAIM0904B']
+┌────────────┬────────┬────────┬────────┬──────────────┐
+│ claim_id   ┆ billed ┆ status ┆ paid   ┆ patient_owes │
+╞════════════╪════════╪════════╪════════╪══════════════╡
+│ CLAIM0901A ┆ 150.00 ┆ 1      ┆ 110.00 ┆ 20.00        │
+│ CLAIM0901B ┆ 80.00  ┆ null   ┆ null   ┆ null         │
+└────────────┴────────┴────────┴────────┴──────────────┘
 ```
 
-## A payment with no claim
+`CLAIM0901B` has no row in this 835, so the join leaves its payment empty (`null`): the payer has
+not answered it yet. Empty is not zero. A `paid` of 0.00 is a payer that answered and paid
+nothing, a denial, with its `status` and its adjustments.
 
-The other direction finds the payments whose claim is not in this 837P: here `CLAIM0850C`,
-which the clinic sent in an earlier file.
+The claims still open are the ones whose payment is empty:
 
 ```python
-unknown = payments.join(claims, on="claim_id", how="anti")
-print(unknown)
+still_open = claims.join(partial, on="claim_id", how="anti")
+print(still_open["claim_id"].to_list())
+assert still_open["claim_id"].to_list() == ["CLAIM0901B"]
+```
+
+The other direction gives the payments whose claim is not in this 837P:
+
+```python
+unknown = partial.join(claims, on="claim_id", how="anti")
+print(unknown["claim_id"].to_list())
 assert unknown["claim_id"].to_list() == ["CLAIM0850C"]
 ```
 
-```text
-┌────────────┬────────┬───────┬──────────────┐
-│ claim_id   ┆ status ┆ paid  ┆ patient_owes │
-╞════════════╪════════╪═══════╪══════════════╡
-│ CLAIM0850C ┆ 1      ┆ 50.00 ┆ 0.00         │
-└────────────┴────────┴───────┴──────────────┘
-```
-
-Load the 837P that holds it and it joins like the first one.
+Load the 837P that holds `CLAIM0850C` and it joins like the others.
 
 ## Several files
 

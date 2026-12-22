@@ -6,7 +6,7 @@ import pytest
 
 import oxedi
 from conftest import LARGEST, read
-from oxedi import Spec, SpecError, Version
+from oxedi import Spec, SpecError, TableSet, TransactionSet, Version
 from oxedi.edi_835_parser._patch import PACKAGE
 
 PATCH = {"loops": {"ZZ": {"parent": "2100", "trigger": {"segment": "ZZ1"}}}}
@@ -222,6 +222,46 @@ def test_every_listed_version_is_a_member_of_the_class():
         assert getattr(Version, repr(version).split(".")[1]) == version
 
 
+def test_a_transaction_set_names_its_three_digits():
+    assert str(TransactionSet.T837) == "837"
+    assert TransactionSet.T835.text == "835"
+    assert repr(TransactionSet.T837) == "TransactionSet.T837"
+    assert TransactionSet.T835 != TransactionSet.T837
+    assert TransactionSet.T837 != "837"
+    assert len({TransactionSet.T835, TransactionSet.T835, TransactionSet.T837}) == 2
+
+
+def test_every_listed_transaction_set_is_a_member_of_the_class_and_has_a_builtin():
+    listed = TransactionSet.all()
+    assert listed == [TransactionSet.T835, TransactionSet.T837]
+    for transaction in listed:
+        assert getattr(TransactionSet, repr(transaction).split(".")[1]) == transaction
+        assert Spec.builtin(transaction=transaction).to_json()
+
+
+def test_the_builtin_of_a_transaction_set():
+    claims = Spec.builtin(transaction=TransactionSet.T837)
+    codes = json.loads(claims.to_json())["segments"]["GS"]["elements"]["8"]["codes"]
+    assert codes == ["005010X222A1"]
+    assert Spec.builtin(Version.V5010, TransactionSet.T837).to_json() == claims.to_json()
+    assert Spec.builtin(transaction=TransactionSet.T835).to_json() == Spec.builtin().to_json()
+    assert "2300" in claims.schema(TableSet.ALL)
+
+
+def test_a_version_no_builtin_of_the_transaction_set_covers_is_refused():
+    with pytest.raises(ValueError) as info:
+        Spec.builtin(Version.V4010, TransactionSet.T837)
+    assert str(info.value) == (
+        'Spec.builtin(version="4010", transaction="837"): '
+        'unknown version "4010"; version must be one of "5010"'
+    )
+
+
+def test_builtin_takes_only_a_transaction_set():
+    with pytest.raises(TypeError, match="TransactionSet"):
+        Spec.builtin(transaction="837")  # type: ignore[arg-type]
+
+
 @pytest.mark.parametrize("given, shown, kind", [(4010, "4010", "int"), ("4010", "'4010'", "str")])
 def test_builtin_takes_only_a_version(given, shown, kind):
     assert Spec.builtin(Version.V5010).to_json() == Spec.builtin().to_json()
@@ -249,8 +289,9 @@ def test_a_version_whose_repr_fails_is_still_named_by_its_type():
 def test_builtin_runtime_parameters_are_pinned():
     # The stub test allows the default's runtime text (`...`); the parameters stay pinned here.
     parameters = inspect.signature(Spec.builtin).parameters
-    assert list(parameters) == ["version"]
-    assert parameters["version"].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
+    assert list(parameters) == ["version", "transaction"]
+    for parameter in parameters.values():
+        assert parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
     assert Spec.builtin().to_json() == Spec.builtin(Spec.DEFAULT_VERSION).to_json()
 
 

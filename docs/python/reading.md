@@ -303,6 +303,18 @@ add `parties` and `party_ids` after them: one row per party, and one per id of a
 [the `party_ids` table](../reference/tables.md#the-party_ids-table)); read one alone with
 `oxedi.read_table(data, "parties")`.
 
+To see the 837P's tables without a file, or to patch its spec, ask for the built-in by its
+transaction set:
+
+```python
+spec_837 = oxedi.Spec.builtin(transaction=oxedi.TransactionSet.T837)
+print(len(spec_837.schema(oxedi.TableSet.ALL)))
+```
+
+```text
+54
+```
+
 Which loops get a table, and how the tables and columns are named, are in
 [Automatic tables](../reference/tables.md#automatic-tables). The short form:
 

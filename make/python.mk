@@ -7,6 +7,9 @@
 # The sed program that turns README.md's relative links into absolute ones.
 README_PY_RENDER := sed -E 's\#\]\(([^):\\\#][^):]*)\)\#](https://github.com/javillegasna/oxedi/blob/master/\1)\#g' README.md
 PY_TOOLS := maturin --group $(PY_PYPROJECT):test
+# One worker per core the machine grants (nproc follows the sandbox's CPU limit; xdist's auto does
+# not). UPDATE_GOLDEN=1 rewrites goldens, so it runs in one process.
+PY_WORKERS ?= $(if $(UPDATE_GOLDEN),0,$(shell nproc 2>/dev/null || sysctl -n hw.ncpu))
 venv: ## create .venv with uv and the dev tools
 	uv venv $(VENV) --python 3.13
 	uv pip install --python $(PYTHON) --group $(PY_PYPROJECT):contributor
@@ -15,14 +18,14 @@ py-dev: ## build the extension into .venv (debug)
 	VIRTUAL_ENV=$(VENV) $(MATURIN) develop --uv --manifest-path $(PY_MANIFEST)
 
 py-test: py-dev ## build and run the Python suite
-	$(PYTEST) -q $(PY_TESTS)
+	$(PYTEST) -q -n $(PY_WORKERS) --dist worksteal $(PY_TESTS)
 
 py-test-nopyx12: ## build into a venv without pyx12 and run the Python suite (pyx12 tests skip)
 	uv venv --clear $(NOPYX12_VENV) --python 3.13
 	uv pip install --python $(NOPYX12_VENV)/bin/python $(PY_TOOLS)
 	VIRTUAL_ENV=$(CURDIR)/$(NOPYX12_VENV) $(NOPYX12_VENV)/bin/maturin develop --uv --manifest-path $(PY_MANIFEST)
 	$(NOPYX12_VENV)/bin/python -c "import importlib.util, sys; sys.exit(1 if importlib.util.find_spec('pyx12') else 0)"
-	$(NOPYX12_VENV)/bin/python -m pytest -q -rs $(PY_TESTS)
+	$(NOPYX12_VENV)/bin/python -m pytest -q -rs -n $(PY_WORKERS) --dist worksteal $(PY_TESTS)
 
 # The stub generator formats defaults through the interpreter, so it links libpython, which the
 # extension build leaves to the interpreter that loads it. It builds in its own target directory.

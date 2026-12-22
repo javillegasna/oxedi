@@ -3180,8 +3180,8 @@ because a row is added when its loop closes: the edges that name the payment com
 batches and its row in the last. See <a href="../../python/large-files/">Reading large files</a>.</p>
 <h2 id="automatic-tables">Automatic tables<a class="headerlink" href="#automatic-tables" title="Permanent link">&para;</a></h2>
 <p>The tables above are declared by the spec. Every spec also has automatic tables, which put every
-element of the file in a column, so a transaction set with no curated tables, such as the 837P, is
-readable today. A reading fills them only when you ask: <code>tables=oxedi.TableSet.ALL</code> in Python (see
+element of the file in a column, so a transaction set whose spec declares no tables, such as the 837P, reads
+into tables too. A reading fills them only when you ask: <code>tables=oxedi.TableSet.ALL</code> in Python (see
 <a href="../../python/reading/#read-every-element-automatic-tables">Read every element</a>). The default reads the
 declared tables. DuckDB and the viewer read the declared tables only.</p>
 <p>Which loops get a table:</p>

@@ -2343,8 +2343,10 @@ as described below. Any other file parses, and its problems come back as
 <p><code>parse</code>, <code>parse_file</code> and <code>stream</code> read the version the file declares and use the matching
 built-in spec. To choose another one or extend it, see <a href="../../customize/spec/">the spec</a>.</p>
 <p>A file whose first <code>GS08</code> is <code>005010X222A1</code> reads with the built-in 837 professional claim: its
-own loops and diagnostics, and no curated tables yet (<code>result.tables</code> holds <code>edges</code> only; read its
-data with <a href="#read-every-element-automatic-tables">automatic tables</a>). Its hierarchical (<code>HL</code>) ids
+own loops and diagnostics. Its tables are the <a href="#read-every-element-automatic-tables">automatic tables</a>,
+which a reading fills when asked (<code>result.tables</code> holds <code>edges</code> only by default): <code>2300</code> holds the
+claims, <code>2400</code> the service lines and <code>parties</code> who each claim is for. To join them with the
+payments of an 835, see <a href="../../recipes/claims-and-payments/">Match claims with their payments</a>. Its hierarchical (<code>HL</code>) ids
 and parent pointers are checked against the nesting of the file: ids count up from 1 in each
 transaction, and a pointer names the level the order of the file nests the level under. A file of another
 transaction set than the spec reads is refused with <code>oxedi.ParseError</code> when its first <code>GS08</code>

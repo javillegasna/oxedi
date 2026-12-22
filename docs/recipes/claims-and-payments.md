@@ -6,12 +6,17 @@ the 837P in `CLM01` and the 835 in `CLP01`. Join on it to see, claim by claim, w
 ## The example
 
 A clinic sent two claims in `claims.837` on March 1. On March 15 the payer answered with
-`payments.835`, which covers only one of them:
+`payments.835`. It pays one of the two, and it also pays a claim the clinic sent in an earlier
+file:
 
 | Claim | In `claims.837` | In `payments.835` |
 |---|---|---|
 | `CLAIM0904A` | billed 140.00 | paid 100.00, and the patient owes 20.00 |
 | `CLAIM0904B` | billed 1220.00 | not there: the payer has not answered it yet |
+| `CLAIM0850C` | not there: it was sent in another file | paid 50.00 |
+
+Three questions follow: which claims were paid, which are still open, and which payments are for
+a claim this file does not hold.
 
 ## Read both files
 
@@ -67,21 +72,54 @@ The two rows are the two cases:
   answered and paid nothing, a denial, with its `status` and its adjustments; an empty `paid` is
   a payer that has not answered.
 
-So the open claims are the ones whose payment is empty:
+## Claims that were paid
+
+The claims the payer answered are the ones whose payment is filled:
+
+```python
+answered = matched.filter(pl.col("paid").is_not_null())
+print(answered["claim_id"].to_list())
+assert answered["claim_id"].to_list() == ["CLAIM0904A"]
+```
+
+```text
+['CLAIM0904A']
+```
+
+## Claims still open
+
+The open claims are the ones whose payment is empty:
 
 ```python
 open_claims = matched.filter(pl.col("paid").is_null())
 print(open_claims["claim_id"].to_list())
+assert open_claims["claim_id"].to_list() == ["CLAIM0904B"]
+```
+
+```text
+['CLAIM0904B']
 ```
 
 ## A payment with no claim
 
-The other direction finds payments for claims you did not send, or sent in another file.
+The other direction finds the payments whose claim is not in this 837P: here `CLAIM0850C`,
+which the clinic sent in an earlier file.
 
 ```python
 unknown = payments.join(claims, on="claim_id", how="anti")
-assert unknown.is_empty()
+print(unknown)
+assert unknown["claim_id"].to_list() == ["CLAIM0850C"]
 ```
+
+```text
+┌────────────┬────────┬───────┬──────────────┐
+│ claim_id   ┆ status ┆ paid  ┆ patient_owes │
+╞════════════╪════════╪═══════╪══════════════╡
+│ CLAIM0850C ┆ 1      ┆ 50.00 ┆ 0.00         │
+└────────────┴────────┴───────┴──────────────┘
+```
+
+Load the 837P that holds it and it joins like the first one.
 
 ## Several files
 

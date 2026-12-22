@@ -2105,6 +2105,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransactionSet
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TransactionSet">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.T835" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        T835
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.T837" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        T837
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        all
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.JsonValue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3676,6 +3737,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TransactionSet
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TransactionSet">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.T835" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        T835
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.T837" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        T837
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.TransactionSet.all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        all
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.JsonValue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4405,14 +4527,18 @@
   </span>
 
 <a href="#oxedi.Spec.builtin" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">builtin</span><span class="p">(</span><span class="n">version</span><span class="p">:</span> <span class="n">Version</span> <span class="o">=</span> <span class="n">Version</span><span class="o">.</span><span class="n">V5010</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Spec</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">builtin</span><span class="p">(</span>
+    <span class="n">version</span><span class="p">:</span> <span class="n">Version</span> <span class="o">=</span> <span class="n">Version</span><span class="o">.</span><span class="n">V5010</span><span class="p">,</span>
+    <span class="n">transaction</span><span class="p">:</span> <span class="n">TransactionSet</span> <span class="o">=</span> <span class="n">TransactionSet</span><span class="o">.</span><span class="n">T835</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Spec</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The built-in spec of <code>version</code>; it defaults to <code>Spec.DEFAULT_VERSION</code>.
+        <p>The built-in spec of <code>transaction</code> at <code>version</code>; they default to the
+first of <code>TransactionSet.all()</code> and to <code>Spec.DEFAULT_VERSION</code>.
 Raises <code>TypeError</code> for a <code>version</code> that is not a <code>Version</code>, its text
-included, and <code>ValueError</code> for a version no built-in covers.</p>
+included, and <code>ValueError</code> for a version no built-in of the set covers.</p>
 
 
     </div>
@@ -5417,6 +5543,148 @@ IEA01.</p>
     <div class="doc doc-contents ">
 
         <p>Every version a built-in spec covers, the default first.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.TransactionSet" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">TransactionSet</span>
+
+
+<a href="#oxedi.TransactionSet" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A transaction set a built-in spec covers.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.TransactionSet.T835" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">T835</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.TransactionSet.T835" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">T835</span><span class="p">:</span> <span class="n">TransactionSet</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The 835, a payment and its remittance advice.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.TransactionSet.T837" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">T837</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.TransactionSet.T837" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">T837</span><span class="p">:</span> <span class="n">TransactionSet</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The 837, a health care claim.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.TransactionSet.text" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">text</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#oxedi.TransactionSet.text" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">text</span><span class="p">:</span> <span class="nb">str</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The set's three digits as text.</p>
+
+    </div>
+
+</div>
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="oxedi.TransactionSet.all" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">all</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-staticmethod"><code>staticmethod</code></small>
+  </span>
+
+<a href="#oxedi.TransactionSet.all" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">all</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">builtins</span><span class="o">.</span><span class="n">list</span><span class="p">[</span><span class="n">TransactionSet</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every transaction set a built-in spec covers, the default first.</p>
 
 
     </div>

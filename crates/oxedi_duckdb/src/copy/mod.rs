@@ -1,5 +1,6 @@
-//! The `edi835` copy format: `COPY (query) TO 'file' (FORMAT edi835, …)`
+//! The `x12` copy format: `COPY (query) TO 'file' (FORMAT x12, …)`
 //! writes the query's tables as one 835 interchange with the core's writer.
+//! `edi835` is the same format under its other name.
 //!
 //! The query returns one STRUCT column whose fields are tables of the spec,
 //! each a list of structs with the table's columns (`SELECT {'claims':
@@ -16,7 +17,7 @@
 //! - `mod.rs`: registration and the bind, init, sink and finalize callbacks.
 //! - `error.rs`: the errors the format reports.
 //! - `options.rs`: the options and the envelope they make; its `delimiters`
-//!   STRUCT is `read_835`'s too.
+//!   STRUCT is `read_x12`'s too.
 //! - `read.rs`: the options read from DuckDB's value.
 //! - `input.rs`: the query's column bound to the spec's tables.
 //! - `sink.rs`: the rows of one input chunk.
@@ -37,10 +38,10 @@ use oxedi_core::api::{Envelope, Table, Tables, write};
 
 use crate::builtins::{Builtins, SpecSchema};
 use crate::files::ClientContext;
-use crate::function::{c_message, drop_box, guarded};
+use crate::function::{Registered, drop_box, guarded};
 use crate::options::SpecOption;
 use crate::types::LogicalType;
-use error::{CopyError, FORMAT};
+use error::{ALIAS, CopyError, FORMAT};
 use input::BoundTable;
 use options::Settings;
 
@@ -48,8 +49,24 @@ pub(crate) use error::DelimitersError;
 pub(crate) use options::{Kind, OptionValue, delimiters};
 pub(crate) use read::option_value;
 
-/// Registers the `edi835` copy format on `connection`, with `builtins` as
-/// the function's extra info.
+/// The format under its own name.
+struct X12;
+
+impl Registered for X12 {
+    const NAME: &'static str = FORMAT;
+    const WRITTEN: &'static str = FORMAT;
+}
+
+/// The format under its other name.
+struct Edi835;
+
+impl Registered for Edi835 {
+    const NAME: &'static str = ALIAS;
+    const WRITTEN: &'static str = FORMAT;
+}
+
+/// Registers the `x12` copy format on `connection` under both of its names,
+/// with `builtins` as the function's extra info.
 ///
 /// # Safety
 ///
@@ -58,7 +75,22 @@ pub unsafe fn register(
     connection: ffi::duckdb_connection,
     builtins: Arc<Builtins>,
 ) -> Result<(), String> {
-    let name = CString::new(FORMAT).map_err(|err| err.to_string())?;
+    // SAFETY: `connection` is live (caller contract).
+    unsafe { register_as::<X12>(connection, Arc::clone(&builtins)) }?;
+    // SAFETY: as above.
+    unsafe { register_as::<Edi835>(connection, builtins) }
+}
+
+/// Registers the format under the name `N`.
+///
+/// # Safety
+///
+/// `connection` must be a live connection; the C API must be initialized.
+unsafe fn register_as<N: Registered>(
+    connection: ffi::duckdb_connection,
+    builtins: Arc<Builtins>,
+) -> Result<(), String> {
+    let name = CString::new(N::NAME).map_err(|err| err.to_string())?;
     let function = CopyFunction::new();
     // SAFETY: `function` is the live handle created above; DuckDB copies the
     // name, and owns the extra info from here, freeing it with `drop_box`.
@@ -70,10 +102,10 @@ pub unsafe fn register(
             extra.cast(),
             Some(drop_box::<Arc<Builtins>>),
         );
-        ffi::duckdb_copy_function_set_bind(function.0, Some(bind));
-        ffi::duckdb_copy_function_set_global_init(function.0, Some(global_init));
-        ffi::duckdb_copy_function_set_sink(function.0, Some(sink));
-        ffi::duckdb_copy_function_set_finalize(function.0, Some(finalize));
+        ffi::duckdb_copy_function_set_bind(function.0, Some(bind::<N>));
+        ffi::duckdb_copy_function_set_global_init(function.0, Some(global_init::<N>));
+        ffi::duckdb_copy_function_set_sink(function.0, Some(sink::<N>));
+        ffi::duckdb_copy_function_set_finalize(function.0, Some(finalize::<N>));
     }
     // SAFETY: both handles are live; DuckDB copies the function into the
     // catalog, extra info included.
@@ -81,7 +113,7 @@ pub unsafe fn register(
     if state == ffi::duckdb_state_DuckDBSuccess {
         Ok(())
     } else {
-        Err(format!("the copy format {FORMAT} could not be registered"))
+        Err(format!("the format {} could not be registered", N::NAME))
     }
 }
 
@@ -111,6 +143,41 @@ struct Bound {
     /// is what per-thread and partitioned output do; running the same
     /// statement again asks for the same file.
     target: Mutex<Option<String>>,
+}
+
+impl Bound {
+    /// Takes `path` as the one file of this bind; a different one is refused.
+    fn claim(&self, path: &str) -> Result<(), CopyError> {
+        let mut target = self.target.lock().map_err(|_| CopyError::Internal {
+            message: "the target was poisoned by an earlier panic".to_owned(),
+        })?;
+        match target.as_deref() {
+            Some(first) if first != path => Err(CopyError::SecondFile {
+                path: path.to_owned(),
+            }),
+            Some(_) => Ok(()),
+            None => {
+                *target = Some(path.to_owned());
+                Ok(())
+            }
+        }
+    }
+
+    /// The bound tables with their columns and no rows.
+    fn empty_tables(&self) -> Vec<Table> {
+        self.tables
+            .iter()
+            .map(|table| {
+                Table::new(
+                    table.table.clone(),
+                    table
+                        .fields
+                        .iter()
+                        .map(|field| (field.name.clone(), field.kind)),
+                )
+            })
+            .collect()
+    }
 }
 
 /// The state of one `COPY`: the target and the tables built so far.
@@ -144,10 +211,10 @@ fn missing(what: &str) -> CopyError {
     }
 }
 
-unsafe extern "C" fn bind(info: ffi::duckdb_copy_function_bind_info) {
+unsafe extern "C" fn bind<N: Registered>(info: ffi::duckdb_copy_function_bind_info) {
     // SAFETY: DuckDB passes a live bind info to the bind callback.
     if let Err(error) = guarded(|| unsafe { bind_with(info) }) {
-        let message = c_message(&error);
+        let message = N::message(&error);
         // SAFETY: as above; DuckDB copies the message.
         unsafe { ffi::duckdb_copy_function_bind_set_error(info, message.as_ptr()) };
     }
@@ -157,7 +224,7 @@ unsafe extern "C" fn bind(info: ffi::duckdb_copy_function_bind_info) {
 ///
 /// # Safety
 ///
-/// `info` must be the live bind info of the `edi835` copy format.
+/// `info` must be the live bind info of the copy format.
 unsafe fn input_columns(
     info: ffi::duckdb_copy_function_bind_info,
 ) -> Result<Vec<input::InputColumn>, CopyError> {
@@ -183,7 +250,7 @@ unsafe fn input_columns(
 ///
 /// # Safety
 ///
-/// `info` must be the live bind info of the `edi835` copy format.
+/// `info` must be the live bind info of the copy format.
 unsafe fn schema_of(
     info: ffi::duckdb_copy_function_bind_info,
     spec: &SpecOption,
@@ -202,7 +269,7 @@ unsafe fn schema_of(
 
 /// # Safety
 ///
-/// `info` must be the live bind info of the `edi835` copy format.
+/// `info` must be the live bind info of the copy format.
 unsafe fn bind_with(info: ffi::duckdb_copy_function_bind_info) -> Result<(), CopyError> {
     // SAFETY: the extra info is the `Arc<Builtins>` set at registration,
     // alive as long as the function.
@@ -238,7 +305,7 @@ unsafe fn bind_with(info: ffi::duckdb_copy_function_bind_info) -> Result<(), Cop
     Ok(())
 }
 
-unsafe extern "C" fn global_init(info: ffi::duckdb_copy_function_global_init_info) {
+unsafe extern "C" fn global_init<N: Registered>(info: ffi::duckdb_copy_function_global_init_info) {
     let result = guarded(|| -> Result<(), CopyError> {
         // SAFETY: the bind data is the `Bound` set by `bind_with`, alive
         // until the copy ends; the path is a C string DuckDB owns during the
@@ -259,34 +326,10 @@ unsafe extern "C" fn global_init(info: ffi::duckdb_copy_function_global_init_inf
         let path = unsafe { CStr::from_ptr(path) }
             .to_string_lossy()
             .into_owned();
-        {
-            let mut target = bound.target.lock().map_err(|_| CopyError::Internal {
-                message: "the target was poisoned by an earlier panic".to_owned(),
-            })?;
-            match target.as_deref() {
-                Some(first) if first != path => {
-                    return Err(CopyError::SecondFile { path });
-                }
-                Some(_) => {}
-                None => *target = Some(path.clone()),
-            }
-        }
-        let tables = bound
-            .tables
-            .iter()
-            .map(|table| {
-                Table::new(
-                    table.table.clone(),
-                    table
-                        .fields
-                        .iter()
-                        .map(|field| (field.name.clone(), field.kind)),
-                )
-            })
-            .collect();
+        bound.claim(&path)?;
         let state = State {
             path,
-            tables: Mutex::new(tables),
+            tables: Mutex::new(bound.empty_tables()),
         };
         // SAFETY: `info` is live; DuckDB owns the box from here and frees
         // it with `drop_box::<State>`.
@@ -300,13 +343,13 @@ unsafe extern "C" fn global_init(info: ffi::duckdb_copy_function_global_init_inf
         Ok(())
     });
     if let Err(error) = result {
-        let message = c_message(&error);
+        let message = N::message(&error);
         // SAFETY: DuckDB passes a live info and copies the message.
         unsafe { ffi::duckdb_copy_function_global_init_set_error(info, message.as_ptr()) };
     }
 }
 
-unsafe extern "C" fn sink(
+unsafe extern "C" fn sink<N: Registered>(
     info: ffi::duckdb_copy_function_sink_info,
     input: ffi::duckdb_data_chunk,
 ) {
@@ -329,16 +372,16 @@ unsafe extern "C" fn sink(
         unsafe { sink::append(input, &bound.tables, &mut tables) }
     });
     if let Err(error) = result {
-        let message = c_message(&error);
+        let message = N::message(&error);
         // SAFETY: DuckDB passes a live info and copies the message.
         unsafe { ffi::duckdb_copy_function_sink_set_error(info, message.as_ptr()) };
     }
 }
 
-unsafe extern "C" fn finalize(info: ffi::duckdb_copy_function_finalize_info) {
+unsafe extern "C" fn finalize<N: Registered>(info: ffi::duckdb_copy_function_finalize_info) {
     // SAFETY: DuckDB passes a live finalize info.
     if let Err(error) = guarded(|| unsafe { finalize_with(info) }) {
-        let message = c_message(&error);
+        let message = N::message(&error);
         // SAFETY: as above; DuckDB copies the message.
         unsafe { ffi::duckdb_copy_function_finalize_set_error(info, message.as_ptr()) };
     }
@@ -346,7 +389,7 @@ unsafe extern "C" fn finalize(info: ffi::duckdb_copy_function_finalize_info) {
 
 /// # Safety
 ///
-/// `info` must be the live finalize info of the `edi835` copy format.
+/// `info` must be the live finalize info of the copy format.
 unsafe fn finalize_with(info: ffi::duckdb_copy_function_finalize_info) -> Result<(), CopyError> {
     // SAFETY: the bind data and global state are the `Bound` and `State`
     // set above, alive until the copy ends.
@@ -372,7 +415,7 @@ unsafe fn finalize_with(info: ffi::duckdb_copy_function_finalize_info) -> Result
 ///
 /// # Safety
 ///
-/// `info` must be the live finalize info of the `edi835` copy format.
+/// `info` must be the live finalize info of the copy format.
 unsafe fn write_file(
     info: ffi::duckdb_copy_function_finalize_info,
     path: &str,

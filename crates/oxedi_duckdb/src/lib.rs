@@ -3,7 +3,7 @@
 //! It registers two table functions and a copy format. The first:
 //!
 //! ```sql
-//! read_835(path, table_name := <the spec's default table>, filename := false, version := NULL,
+//! read_x12(path, table_name := <the spec's default table>, filename := false, version := NULL,
 //!          binary := false, ignore_errors := false, mask_key := <no mask>, mask_dates := 'year',
 //!          packages := <a built-in>, delimiters := <the ISA's>,
 //!          segment_range := <every segment>)
@@ -19,7 +19,8 @@
 //! format takes, reads every file with those delimiters instead of its ISA's,
 //! so a file written with a release character reads back. `mask_key` hides
 //! patient data in the rows, and `mask_dates` (`'year'`, `'shift'` or
-//! `'keep'`) says how a masked date changes.
+//! `'keep'`) says how a masked date changes. `read_835` is the same function
+//! under its other name.
 //!
 //! `table_name := 'diagnostics'` returns the core's diagnostics instead, one
 //! row per diagnostic (`level`, `kind`, `rule`, `segment`, `element`,
@@ -47,19 +48,19 @@
 //!
 //! The second needs no file:
 //! `oxedi_schema(version := '5010', binary := false, packages := [...])`
-//! returns one row per column of every table `read_835` returns for that
+//! returns one row per column of every table `read_x12` returns for that
 //! version or stack (`diagnostics`, `file`, `segments` and `elements`
 //! included, `*` not): `table_name`, `column_name`,
-//! `column_type` (the DuckDB type `read_835` gives it with the same
+//! `column_type` (the DuckDB type `read_x12` gives it with the same
 //! `binary`), `parent` (the table a reference column points at, else NULL)
 //! and `position` (1-based, in the table).
 //!
-//! The copy format `edi835` writes the tables of the spec back into an 835:
+//! The copy format `x12` writes the tables of the spec back into an 835:
 //!
 //! ```sql
 //! COPY (SELECT {'payments': (SELECT list(p ORDER BY p."row") FROM payments p),
 //!               'claims': (SELECT list(c ORDER BY c."row") FROM claims c)})
-//! TO 'out.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER',
+//! TO 'out.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER',
 //!               date '2024-01-02', time '10:30')
 //! ```
 //!
@@ -68,17 +69,18 @@
 //! table's columns; the lists of several query rows concatenate. The
 //! options are the fields of `oxedi.Envelope` and `version` (`'5010'` by
 //! default, `'4010'`). The file is written with the core's writer in strict
-//! mode: any finding fails the `COPY` and nothing is written.
+//! mode: any finding fails the `COPY` and nothing is written. `FORMAT edi835`
+//! is the same format under its other name.
 //!
 //! The extension is built on DuckDB's stable C API; it keeps no process-wide
 //! state of its own: the built-in specs live in the functions' extra info.
 //!
 //! - `builtins`: the built-in specs and the schema of their tables.
-//! - `copy`: the `edi835` copy format.
+//! - `copy`: the `x12` copy format.
 //! - `diagnostics`: the `diagnostics` table.
-//! - `error`: the errors `read_835` reports.
+//! - `error`: the errors `read_x12` reports.
 //! - `files`: reading and writing files through DuckDB's file system.
-//! - `function`: `read_835`'s registration and callbacks, and the panic
+//! - `function`: `read_x12`'s registration and callbacks, and the panic
 //!   guard every callback uses.
 //! - `options`: the arguments of a call.
 //! - `oxedi_schema`: the `oxedi_schema` table function.

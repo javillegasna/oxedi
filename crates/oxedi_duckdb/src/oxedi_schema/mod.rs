@@ -1,15 +1,15 @@
 //! `oxedi_schema(version := '5010', binary := false, packages := [...])`: one
-//! row per column of every table `read_835` returns for a built-in spec or a
+//! row per column of every table `read_x12` returns for a built-in spec or a
 //! stack of package files, without a data file.
 //!
 //! Each row names the table, the column, its DuckDB type (the type
-//! `read_835` gives it with the same `version` and `binary`), the table a
+//! `read_x12` gives it with the same `version` and `binary`), the table a
 //! reference column points at (NULL for the other columns) and the column's
 //! 1-based position in its table. The spec's tables come first, in the
 //! spec's order, then the tables of the extension itself (`diagnostics`,
 //! `file`, `segments` and `elements`, the last two as a read without a mask
 //! returns them).
-//! `version` follows `read_835`: NULL or left out is the default built-in.
+//! `version` follows `read_x12`: NULL or left out is the default built-in.
 //! `packages` is the stack's files, the last the top and the others its
 //! bases; it cannot be given with `version`. Every callback catches panics,
 //! so none unwinds into DuckDB.
@@ -131,7 +131,7 @@ fn reserved_rows(spec: &Spec, binary: bool) -> Result<Vec<Row>, SchemaError> {
     Ok(rows)
 }
 
-/// Every column of every table `read_835` returns for `builtin`: the spec's
+/// Every column of every table `read_x12` returns for `builtin`: the spec's
 /// tables, then the tables the extension returns itself.
 pub fn rows(builtin: &SpecSchema, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = builtin

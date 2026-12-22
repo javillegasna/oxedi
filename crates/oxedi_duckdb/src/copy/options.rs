@@ -1,4 +1,4 @@
-//! The options of `COPY … (FORMAT edi835, …)`: the envelope, with the names
+//! The options of `COPY … (FORMAT x12, …)`: the envelope, with the names
 //! and defaults of `oxedi.Envelope`, and the spec: a version or a stack of
 //! package files.
 //!
@@ -399,7 +399,7 @@ fn delimiter_byte(
         .map_err(DelimitersError::Length)
 }
 
-/// The delimiters of a STRUCT, as `COPY` writes with and `read_835` reads
+/// The delimiters of a STRUCT, as `COPY` writes with and `read_x12` reads
 /// with; a field left out keeps the default of
 /// [`Envelope::DEFAULT_DELIMITERS`], and a NULL repetition or release means none.
 pub fn delimiters(value: &OptionValue) -> Result<Delimiters, DelimitersError> {

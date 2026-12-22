@@ -24,7 +24,7 @@ fn find<'r>(rows: &'r [Row], column: &str) -> &'r Row {
 }
 
 #[test]
-fn every_table_of_read_835_is_described_in_order() {
+fn every_table_of_read_x12_is_described_in_order() {
     let builtins = Builtins::load();
     for built in builtins.iter() {
         let Ok(rows) = rows(built, false) else {
@@ -78,7 +78,7 @@ fn reference_columns_name_their_table() {
 }
 
 #[test]
-fn types_are_the_ones_read_835_gives() {
+fn types_are_the_ones_read_x12_gives() {
     let claims = of("claims", false);
     assert_eq!(find(&claims, "row").sql, SqlType::Bigint);
     assert_eq!(find(&claims, "claim_id").sql, SqlType::Varchar);

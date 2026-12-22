@@ -1,4 +1,4 @@
-//! The scan of `read_835`: one file at a time is read, parsed and kept
+//! The scan of `read_x12`: one file at a time is read, parsed and kept
 //! until all its rows of the bound table have been emitted, in chunks of at
 //! most DuckDB's vector size.
 //!

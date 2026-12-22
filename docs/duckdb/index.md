@@ -24,7 +24,7 @@ LOAD oxedi;
 
 ```sql
 SELECT claim_id, claim_status, charge_amount, payment_amount
-FROM read_835('remittance.835');
+FROM read_x12('remittance.835');
 ```
 
 ```text
@@ -39,11 +39,11 @@ FROM read_835('remittance.835');
 └──────────┴──────────────┴───────────────┴────────────────┘
 ```
 
-`read_835` returns the claims by default. Pick another table with `table_name`:
+`read_x12` returns the claims by default. Pick another table with `table_name`:
 
 ```sql
 SELECT procedure_code, charge_amount, payment_amount, service_date
-FROM read_835('remittance.835', table_name := 'services');
+FROM read_x12('remittance.835', table_name := 'services');
 ```
 
 ```text

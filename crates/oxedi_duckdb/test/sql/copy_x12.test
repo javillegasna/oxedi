@@ -1,0 +1,54 @@
+# name: test/sql/copy_x12.test
+# description: FORMAT x12 and FORMAT edi835 are one copy format under two names: the same file,
+#              a round trip through read_x12, and refusals that name the format the statement gave
+# group: [oxedi]
+
+require oxedi
+
+statement ok
+CREATE VIEW every_table AS
+SELECT tables FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*');
+
+statement ok
+COPY (SELECT tables FROM every_table) TO '__TEST_DIR__/copy_x12.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+
+statement ok
+COPY (SELECT tables FROM every_table) TO '__TEST_DIR__/copy_x12_alias.835' (FORMAT edi835, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+
+# Both names write the same bytes.
+
+query I
+SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_x12.835'))
+     = (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_x12_alias.835'));
+----
+true
+
+# The round trip: read_x12 -> COPY -> read_x12 gives the same tables, apart from segment.
+
+foreach table payments claims services adjustments provider_adjustments
+
+query I
+SELECT count(*) FROM (
+    (SELECT * EXCLUDE (segment) FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '${table}')
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_x12('__TEST_DIR__/copy_x12.835', table_name := '${table}'))
+    UNION ALL
+    (SELECT * EXCLUDE (segment) FROM read_x12('__TEST_DIR__/copy_x12.835', table_name := '${table}')
+     EXCEPT ALL
+     SELECT * EXCLUDE (segment) FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '${table}')));
+----
+0
+
+endloop
+
+# A refusal names x12 when the statement gave it: at the bind, and when the file is written.
+
+statement error
+COPY (SELECT tables FROM every_table) TO '__TEST_DIR__/copy_x12_refused.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', nope 1);
+----
+x12: unknown option "nope"
+
+statement error
+COPY (SELECT tables FROM read_x12('../oxedi_core/tests/fixtures/multi_claim_sample.txt', table_name := '*')) TO '__TEST_DIR__/copy_x12_refused.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+----
+x12: the tables do not make a valid file (5 findings); nothing was written

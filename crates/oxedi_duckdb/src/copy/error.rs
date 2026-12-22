@@ -1,4 +1,4 @@
-//! The errors the `edi835` copy format reports. Each message names the rule
+//! The errors the `x12` copy format reports. Each message names the rule
 //! that failed, where it failed (the option, the input column, or the
 //! table, column and row) and the offending value.
 
@@ -16,9 +16,12 @@ use crate::packages::PackagesError;
 use super::options::OptionValue;
 
 /// The name every message starts with: the format's name in `COPY`.
-pub const FORMAT: &str = "edi835";
+pub const FORMAT: &str = "x12";
 
-/// Why `COPY … (FORMAT edi835)` could not bind, read its rows or write.
+/// The other name the format is registered under, with the same result.
+pub const ALIAS: &str = "edi835";
+
+/// Why `COPY … (FORMAT x12)` could not bind, read its rows or write.
 #[derive(Debug)]
 pub enum CopyError {
     /// An option the format does not know.
@@ -158,7 +161,7 @@ pub enum CopyError {
 }
 
 /// Why a `delimiters` STRUCT gives no delimiters, shared by `COPY` and
-/// `read_835`, whose errors put their own name first.
+/// `read_x12`, whose errors put their own name first.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DelimitersError {
     /// The value is not a STRUCT.

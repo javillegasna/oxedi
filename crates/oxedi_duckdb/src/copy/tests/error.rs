@@ -27,7 +27,7 @@ fn unknown_option() {
             name: "header".to_owned(),
             known: OPTIONS,
         }),
-        "edi835: unknown option \"header\"; the options are \"sender_id\", \"receiver_id\", \
+        "x12: unknown option \"header\"; the options are \"sender_id\", \"receiver_id\", \
          \"date\", \"time\", \"sender_qualifier\", \"receiver_qualifier\", \"usage_indicator\", \
          \"control_number\", \"application_sender\", \"application_receiver\", \"delimiters\", \
          \"line_break\", \"version\", \"packages\""
@@ -41,7 +41,7 @@ fn file_option() {
             name: "compression".to_owned(),
             reason: "the format writes one uncompressed file; compress it afterwards",
         }),
-        "edi835: the option \"compression\" does not apply: the format writes one uncompressed \
+        "x12: the option \"compression\" does not apply: the format writes one uncompressed \
          file; compress it afterwards"
     );
 }
@@ -53,7 +53,7 @@ fn missing_option() {
             name: "date",
             required: REQUIRED,
         }),
-        "edi835: the option \"date\" is required; every one of \"sender_id\", \"receiver_id\", \
+        "x12: the option \"date\" is required; every one of \"sender_id\", \"receiver_id\", \
          \"date\", \"time\" must be given"
     );
 }
@@ -62,7 +62,7 @@ fn missing_option() {
 fn no_value() {
     assert_eq!(
         text(CopyError::NoValue { name: "sender_id" }),
-        "edi835: the option \"sender_id\" needs a value"
+        "x12: the option \"sender_id\" needs a value"
     );
 }
 
@@ -74,7 +74,7 @@ fn option_value() {
             value: "INTEGER -1".to_owned(),
             expected: "a whole number from 0 to 18446744073709551615",
         }),
-        "edi835: the option \"control_number\" is INTEGER -1; it must be a whole number from 0 \
+        "x12: the option \"control_number\" is INTEGER -1; it must be a whole number from 0 \
          to 18446744073709551615"
     );
 }
@@ -88,7 +88,7 @@ fn envelope() {
             value: "TIME 10:30:00.5".to_owned(),
             source,
         }),
-        "edi835: the option \"time\" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of a \
+        "x12: the option \"time\" is TIME 10:30:00.5: time 10:30:00.5 has a fraction of a \
          second; the envelope holds whole seconds"
     );
 }
@@ -101,7 +101,7 @@ fn output_when_the_size_cannot_be_measured() {
             step: "measured",
             message: "the file size is unknown".to_owned(),
         }),
-        "edi835: \"s3://bucket/out.835\" could not be measured: the file size is unknown"
+        "x12: \"s3://bucket/out.835\" could not be measured: the file size is unknown"
     );
 }
 
@@ -112,7 +112,7 @@ fn packages_wraps_the_packages_error() {
     };
     assert_eq!(
         text(error),
-        "edi835: packages must not be empty; give the package files, bases first and the top last"
+        "x12: packages must not be empty; give the package files, bases first and the top last"
     );
 }
 
@@ -131,7 +131,7 @@ fn unknown_version() {
     };
     assert_eq!(
         error.to_string(),
-        "edi835: unknown version \"3070\"; version must be one of \"5010\", \"4010\""
+        "x12: unknown version \"3070\"; version must be one of \"5010\", \"4010\""
     );
     assert!(error.source().is_none());
 }
@@ -144,7 +144,7 @@ fn delimiters() {
     }));
     assert_eq!(
         text(error),
-        "edi835: delimiter element must be exactly one byte, got 2 bytes: \"**\""
+        "x12: delimiter element must be exactly one byte, got 2 bytes: \"**\""
     );
 }
 
@@ -160,7 +160,7 @@ fn no_delimiters_error_chains_its_source() {
 fn column_count() {
     assert_eq!(
         text(CopyError::ColumnCount { found: 2 }),
-        "edi835: the query returns 2 columns; it must return one, a STRUCT with one field per \
+        "x12: the query returns 2 columns; it must return one, a STRUCT with one field per \
          table, such as SELECT {'claims': (SELECT list(c ORDER BY c.\"row\") FROM claims c)}"
     );
 }
@@ -171,7 +171,7 @@ fn not_struct() {
         text(CopyError::NotStruct {
             found: "STRUCT(row BIGINT)[]".to_owned(),
         }),
-        "edi835: the query's column is STRUCT(row BIGINT)[]; it must be a STRUCT with one field \
+        "x12: the query's column is STRUCT(row BIGINT)[]; it must be a STRUCT with one field \
          per table, such as SELECT {'claims': (SELECT list(c ORDER BY c.\"row\") FROM claims c)}"
     );
 }
@@ -183,7 +183,7 @@ fn not_rows() {
             table: "claims".to_owned(),
             found: "VARCHAR[]".to_owned(),
         }),
-        "edi835: table \"claims\" is VARCHAR[]; it must be a list of structs holding the \
+        "x12: table \"claims\" is VARCHAR[]; it must be a list of structs holding the \
          table's rows, such as (SELECT list(c ORDER BY c.\"row\") FROM claims c)"
     );
 }
@@ -196,7 +196,7 @@ fn unknown_table_reads_as_python() {
     }));
     assert_eq!(
         error.to_string(),
-        "edi835: table \"nope\" is not a table of the spec; its tables are \"claims\", \
+        "x12: table \"nope\" is not a table of the spec; its tables are \"claims\", \
          \"payments\""
     );
     assert!(error.source().is_none());
@@ -211,7 +211,7 @@ fn field_type() {
             found: "VARCHAR".to_owned(),
             expected: DECIMAL,
         }),
-        "edi835: table \"claims\" field \"charge_amount\" is VARCHAR; the spec's column is \
+        "x12: table \"claims\" field \"charge_amount\" is VARCHAR; the spec's column is \
          decimal128(38, 2), which takes DECIMAL or an integer type"
     );
     assert_eq!(
@@ -221,7 +221,7 @@ fn field_type() {
             found: "VARCHAR".to_owned(),
             expected: ColumnType::Time32,
         }),
-        "edi835: table \"synthetic_table\" field \"transmission_time\" is VARCHAR; the spec's \
+        "x12: table \"synthetic_table\" field \"transmission_time\" is VARCHAR; the spec's \
          column is time32 (seconds), which takes TIME or TIME_NS in whole seconds"
     );
 }
@@ -238,12 +238,12 @@ fn field_type_names_a_type_outside_the_common_ones() {
     };
     assert_eq!(
         field_type(primitive_name(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIT)),
-        "edi835: table \"claims\" field \"charge_amount\" is BIT; the spec's column is \
+        "x12: table \"claims\" field \"charge_amount\" is BIT; the spec's column is \
          decimal128(38, 2), which takes DECIMAL or an integer type"
     );
     assert_eq!(
         field_type(primitive_name(9999)),
-        "edi835: table \"claims\" field \"charge_amount\" is an unknown DuckDB type (id 9999); \
+        "x12: table \"claims\" field \"charge_amount\" is an unknown DuckDB type (id 9999); \
          the spec's column is decimal128(38, 2), which takes DECIMAL or an integer type"
     );
 }
@@ -257,7 +257,7 @@ fn float_for_decimal() {
             sql: "DOUBLE".to_owned(),
             source: FloatForDecimal { column: DECIMAL },
         }),
-        "edi835: table \"claims\" field \"charge_amount\" is DOUBLE: a float may not hold the \
+        "x12: table \"claims\" field \"charge_amount\" is DOUBLE: a float may not hold the \
          spec's decimal128(38, 2) values exactly; give decimal values; cast it to DECIMAL"
     );
 }
@@ -271,7 +271,7 @@ fn value() {
             row: 4,
             reason: "1234 at scale 3 has more decimals than the column's scale 2".to_owned(),
         }),
-        "edi835: table \"claims\" column \"charge_amount\" row index 4: 1234 at scale 3 has more \
+        "x12: table \"claims\" column \"charge_amount\" row index 4: 1234 at scale 3 has more \
          decimals than the column's scale 2"
     );
 }
@@ -287,7 +287,7 @@ fn row_does_not_chain_its_source() {
     });
     assert_eq!(
         error.to_string(),
-        "edi835: table \"claims\" column \"claim_id\": a binary column holds at most 2147483647 \
+        "x12: table \"claims\" column \"claim_id\": a binary column holds at most 2147483647 \
          bytes; this value would bring it to 2147483648"
     );
     assert!(error.source().is_none());
@@ -302,7 +302,7 @@ fn write_does_not_chain_its_source() {
     }));
     assert_eq!(
         error.to_string(),
-        "edi835: table \"claims\" has no column \"nope\" in the spec; its columns are \"row\", \
+        "x12: table \"claims\" has no column \"nope\" in the spec; its columns are \"row\", \
          \"segment\""
     );
     assert!(error.source().is_none());
@@ -314,7 +314,7 @@ fn second_file() {
         text(CopyError::SecondFile {
             path: "out/p=2/data_0.".to_owned(),
         }),
-        "edi835: the COPY asks for a second file, \"out/p=2/data_0.\", but the format writes all \
+        "x12: the COPY asks for a second file, \"out/p=2/data_0.\", but the format writes all \
          the rows as one interchange in one file; PARTITION_BY and PER_THREAD_OUTPUT do not apply"
     );
 }
@@ -328,7 +328,7 @@ fn output() {
     };
     assert_eq!(
         error.to_string(),
-        "edi835: \"s3://bucket/out.835\" could not be written: access denied"
+        "x12: \"s3://bucket/out.835\" could not be written: access denied"
     );
     assert!(error.source().is_none());
 }
@@ -339,6 +339,6 @@ fn internal() {
         text(CopyError::Internal {
             message: "boom".to_owned(),
         }),
-        "edi835: internal error: boom"
+        "x12: internal error: boom"
     );
 }

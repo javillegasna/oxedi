@@ -1,5 +1,5 @@
-//! Registration of `read_835` on the C API, and its bind, init and scan
-//! callbacks. Every callback catches panics, so none unwinds into DuckDB;
+//! Registration of `read_x12` on the C API, also as `read_835`, and its bind,
+//! init and scan callbacks. Every callback catches panics, so none unwinds into DuckDB;
 //! errors are reported through the callback's info. The panic guard and the
 //! message conversion are shared with the copy format.
 //!
@@ -10,6 +10,7 @@ mod shape;
 
 use std::any::Any;
 use std::ffi::{CString, c_void};
+use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
@@ -17,7 +18,7 @@ use libduckdb_sys as ffi;
 use oxedi_core::api::{EVERY_TABLE, TABLES_COLUMN};
 
 use crate::builtins::Builtins;
-use crate::error::{FUNCTION, ReadError};
+use crate::error::{ALIAS, FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
 use crate::options::{NAMED, Options};
 use crate::scan::{Bound, Scan, Source};
@@ -28,8 +29,42 @@ pub(crate) use shape::Shape;
 /// The name of the output column that holds each row's file.
 const FILENAME_COLUMN: &str = "filename";
 
-/// Registers `read_835` on `connection`, with `builtins` as the function's
-/// extra info.
+/// One name a table function or a copy format is registered under. Each
+/// name has its own callbacks, so an error names what the statement called.
+pub(crate) trait Registered {
+    /// The registered name.
+    const NAME: &'static str;
+    /// The name the errors' own text starts with.
+    const WRITTEN: &'static str;
+
+    /// The error's message as a C string, starting with `NAME`.
+    fn message(error: &impl fmt::Display) -> CString {
+        let text = error.to_string();
+        match text.strip_prefix(Self::WRITTEN) {
+            Some(rest) => c_text(&format!("{}{rest}", Self::NAME)),
+            None => c_text(&text),
+        }
+    }
+}
+
+/// `read_x12` under its own name.
+struct ReadX12;
+
+impl Registered for ReadX12 {
+    const NAME: &'static str = FUNCTION;
+    const WRITTEN: &'static str = FUNCTION;
+}
+
+/// `read_x12` under its other name.
+struct Read835;
+
+impl Registered for Read835 {
+    const NAME: &'static str = ALIAS;
+    const WRITTEN: &'static str = FUNCTION;
+}
+
+/// Registers `read_x12` on `connection` under both of its names, with
+/// `builtins` as the function's extra info.
 ///
 /// # Safety
 ///
@@ -38,7 +73,22 @@ pub unsafe fn register(
     connection: ffi::duckdb_connection,
     builtins: Arc<Builtins>,
 ) -> Result<(), String> {
-    let name = CString::new(FUNCTION).map_err(|err| err.to_string())?;
+    // SAFETY: `connection` is live (caller contract).
+    unsafe { register_as::<ReadX12>(connection, Arc::clone(&builtins)) }?;
+    // SAFETY: as above.
+    unsafe { register_as::<Read835>(connection, builtins) }
+}
+
+/// Registers the function under the name `N`.
+///
+/// # Safety
+///
+/// `connection` must be a live connection; the C API must be initialized.
+unsafe fn register_as<N: Registered>(
+    connection: ffi::duckdb_connection,
+    builtins: Arc<Builtins>,
+) -> Result<(), String> {
+    let name = CString::new(N::NAME).map_err(|err| err.to_string())?;
     let function = TableFunction::new();
     let any = types::any_type();
     // SAFETY: `function` is the live handle created above; every logical
@@ -61,9 +111,9 @@ pub unsafe fn register(
             extra.cast(),
             Some(drop_box::<Arc<Builtins>>),
         );
-        ffi::duckdb_table_function_set_bind(function.0, Some(bind));
-        ffi::duckdb_table_function_set_init(function.0, Some(init));
-        ffi::duckdb_table_function_set_function(function.0, Some(scan));
+        ffi::duckdb_table_function_set_bind(function.0, Some(bind::<N>));
+        ffi::duckdb_table_function_set_init(function.0, Some(init::<N>));
+        ffi::duckdb_table_function_set_function(function.0, Some(scan::<N>));
     }
     // SAFETY: both handles are live; DuckDB copies the function into the
     // catalog, extra info included.
@@ -71,7 +121,7 @@ pub unsafe fn register(
     if state == ffi::duckdb_state_DuckDBSuccess {
         Ok(())
     } else {
-        Err(format!("{FUNCTION} could not be registered"))
+        Err(format!("{} could not be registered", N::NAME))
     }
 }
 
@@ -130,15 +180,19 @@ fn panic_message(payload: &(dyn Any + Send)) -> String {
 }
 
 /// The error's message as a C string; a NUL byte is written `\0`.
-pub(crate) fn c_message(error: &impl std::fmt::Display) -> CString {
-    let text = error.to_string().replace('\0', "\\0");
-    CString::new(text).unwrap_or_default()
+pub(crate) fn c_message(error: &impl fmt::Display) -> CString {
+    c_text(&error.to_string())
 }
 
-unsafe extern "C" fn bind(info: ffi::duckdb_bind_info) {
+/// `text` as a C string; a NUL byte is written `\0`.
+fn c_text(text: &str) -> CString {
+    CString::new(text.replace('\0', "\\0")).unwrap_or_default()
+}
+
+unsafe extern "C" fn bind<N: Registered>(info: ffi::duckdb_bind_info) {
     // SAFETY: DuckDB passes a live bind info to the bind callback.
     if let Err(error) = guarded(|| unsafe { bind_with(info) }) {
-        let message = c_message(&error);
+        let message = N::message(&error);
         // SAFETY: as above; DuckDB copies the message.
         unsafe { ffi::duckdb_bind_set_error(info, message.as_ptr()) };
     }
@@ -176,7 +230,7 @@ pub(crate) fn file_system_of<E: FromPanic>(context: &ClientContext) -> Result<Fi
 
 /// # Safety
 ///
-/// `info` must be the live bind info of `read_835`.
+/// `info` must be the live bind info of `read_x12`.
 unsafe fn bind_with(info: ffi::duckdb_bind_info) -> Result<(), ReadError> {
     // SAFETY: `info` is the live bind info (caller contract).
     let builtins = unsafe { extra_info::<ReadError>(info) }?;
@@ -273,7 +327,7 @@ unsafe fn add_column(
     Ok(())
 }
 
-unsafe extern "C" fn init(info: ffi::duckdb_init_info) {
+unsafe extern "C" fn init<N: Registered>(info: ffi::duckdb_init_info) {
     let result = guarded(|| -> Result<(), ReadError> {
         let state = Box::new(Mutex::new(Scan::default()));
         // SAFETY: DuckDB passes a live init info; it owns the box from here
@@ -289,15 +343,18 @@ unsafe extern "C" fn init(info: ffi::duckdb_init_info) {
         Ok(())
     });
     if let Err(error) = result {
-        let message = c_message(&error);
+        let message = N::message(&error);
         // SAFETY: as above; DuckDB copies the message.
         unsafe { ffi::duckdb_init_set_error(info, message.as_ptr()) };
     }
 }
 
-unsafe extern "C" fn scan(info: ffi::duckdb_function_info, output: ffi::duckdb_data_chunk) {
+unsafe extern "C" fn scan<N: Registered>(
+    info: ffi::duckdb_function_info,
+    output: ffi::duckdb_data_chunk,
+) {
     // SAFETY: DuckDB passes the live function info and output chunk of a
-    // `read_835` scan.
+    // `read_x12` scan.
     let result = guarded(|| unsafe { scan_with(info, output) });
     match result {
         Ok(len) => {
@@ -305,7 +362,7 @@ unsafe extern "C" fn scan(info: ffi::duckdb_function_info, output: ffi::duckdb_d
             unsafe { ffi::duckdb_data_chunk_set_size(output, len as ffi::idx_t) };
         }
         Err(error) => {
-            let message = c_message(&error);
+            let message = N::message(&error);
             // SAFETY: as above; DuckDB copies the message.
             unsafe { ffi::duckdb_function_set_error(info, message.as_ptr()) };
         }
@@ -315,7 +372,7 @@ unsafe extern "C" fn scan(info: ffi::duckdb_function_info, output: ffi::duckdb_d
 /// # Safety
 ///
 /// `info` and `output` must be the live function info and chunk of a
-/// `read_835` scan.
+/// `read_x12` scan.
 unsafe fn scan_with(
     info: ffi::duckdb_function_info,
     output: ffi::duckdb_data_chunk,
@@ -323,7 +380,7 @@ unsafe fn scan_with(
     let missing = |what: &str| ReadError::Internal {
         message: format!("the scan has no {what}"),
     };
-    // SAFETY: the bind data of `read_835` is the `Bound` set by `bind_with`
+    // SAFETY: the bind data of `read_x12` is the `Bound` set by `bind_with`
     // and its init data the `Mutex<Scan>` set by `init`; both live until the
     // scan ends.
     let (bound, state) = unsafe {

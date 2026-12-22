@@ -1,8 +1,11 @@
 # Writing with COPY
 
-`COPY ... TO ... (FORMAT edi835, ...)` writes an 835 from SQL. It uses the same writer as the
+`COPY ... TO ... (FORMAT x12, ...)` writes an 835 from SQL. It uses the same writer as the
 Python package's `oxedi.write`. For the same tables and envelope, the file is byte for byte
 what `oxedi.write` gives.
+
+`FORMAT edi835` is the same format under its earlier name. It stays, with the same options and
+the same file, so a statement that gives it needs no change.
 
 ## Write a file
 
@@ -14,12 +17,12 @@ The query you copy returns **one `STRUCT` column**:
 This example reads the tables of a file into temporary tables:
 
 ```sql
-CREATE TEMP TABLE payments AS FROM read_835('remittance.835', table_name := 'payments');
-CREATE TEMP TABLE claims AS FROM read_835('remittance.835', table_name := 'claims');
-CREATE TEMP TABLE services AS FROM read_835('remittance.835', table_name := 'services');
-CREATE TEMP TABLE adjustments AS FROM read_835('remittance.835', table_name := 'adjustments');
+CREATE TEMP TABLE payments AS FROM read_x12('remittance.835', table_name := 'payments');
+CREATE TEMP TABLE claims AS FROM read_x12('remittance.835', table_name := 'claims');
+CREATE TEMP TABLE services AS FROM read_x12('remittance.835', table_name := 'services');
+CREATE TEMP TABLE adjustments AS FROM read_x12('remittance.835', table_name := 'adjustments');
 CREATE TEMP TABLE provider_adjustments AS
-  FROM read_835('remittance.835', table_name := 'provider_adjustments');
+  FROM read_x12('remittance.835', table_name := 'provider_adjustments');
 ```
 
 Then it writes them back:
@@ -33,14 +36,14 @@ COPY (
     'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
     'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t)
   }
-) TO 'out.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+) TO 'out.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                 date DATE '2024-01-10', time TIME '09:00');
 ```
 
 The new file reads back like any other:
 
 ```sql
-SELECT count(*) AS claims, sum(payment_amount) AS paid FROM read_835('out.835');
+SELECT count(*) AS claims, sum(payment_amount) AS paid FROM read_x12('out.835');
 ```
 
 ```text
@@ -82,7 +85,7 @@ The options are those of [`oxedi.Envelope`](../python/writing.md#fill-in-the-env
 same defaults.
 
 `packages` writes with a stack of package files of your own, as
-[`read_835`](reading.md#parameters) reads with one. This writes the tables of
+[`read_x12`](reading.md#parameters) reads with one. This writes the tables of
 `payments`, `claims`, `services`, `adjustments` and `provider_adjustments` (read above) with the
 five files of the 5010 stack, then reads the result back with the same stack:
 
@@ -95,10 +98,10 @@ COPY (
     'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
     'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t)
   }
-) TO 'stacked.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+) TO 'stacked.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                     date DATE '2024-01-10', time TIME '09:00',
                     packages ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
-SELECT count(*) AS claims FROM read_835('stacked.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
+SELECT count(*) AS claims FROM read_x12('stacked.835', packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);
 ```
 
 ??? note "Details: the `delimiters` struct"
@@ -114,7 +117,7 @@ SELECT count(*) AS claims FROM read_835('stacked.835', packages := ['packages/ox
     interchange header and a value holding the repetition separator are still findings.
 
 The ISA has no place for a release character, so a file written with one reads back only when
-`read_835` is given the same `delimiters`. This writes every claim id as `A*B`, which the file
+`read_x12` is given the same `delimiters`. This writes every claim id as `A*B`, which the file
 holds as `A?*B`, and reads it back:
 
 ```sql
@@ -127,10 +130,10 @@ COPY (
     'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
     'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t)
   }
-) TO 'released.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+) TO 'released.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                      date DATE '2024-01-10', time TIME '09:00',
                      delimiters {'repetition': '^', 'release': '?'});
-SELECT DISTINCT claim_id FROM read_835('released.835', delimiters := {'release': '?'});
+SELECT DISTINCT claim_id FROM read_x12('released.835', delimiters := {'release': '?'});
 ```
 
 ```text
@@ -142,7 +145,7 @@ SELECT DISTINCT claim_id FROM read_835('released.835', delimiters := {'release':
 └──────────┘
 ```
 
-Without `delimiters`, `read_835` takes the delimiters from the ISA, and `A?*B` splits at the `*`.
+Without `delimiters`, `read_x12` takes the delimiters from the ISA, and `A?*B` splits at the `*`.
 
 ## Write with the edges
 
@@ -163,9 +166,9 @@ COPY (
     'services':             (SELECT list(t ORDER BY t."row") FROM services t),
     'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
     'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t),
-    'edges':                (SELECT list(t) FROM read_835('remittance.835', table_name := 'edges') t)
+    'edges':                (SELECT list(t) FROM read_x12('remittance.835', table_name := 'edges') t)
   }
-) TO 'out.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+) TO 'out.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                 date DATE '2024-01-10', time TIME '09:00');
 ```
 

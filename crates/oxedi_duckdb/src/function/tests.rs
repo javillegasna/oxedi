@@ -1,7 +1,7 @@
 use oxedi_core::api::{DelimiterChoice, SegmentChoice, TableSource};
 
 use super::shape::table_name;
-use super::{Shape, c_message, guarded, panic_message};
+use super::{Read835, ReadX12, Registered, Shape, c_message, guarded, panic_message};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
 use crate::options::{Options, SpecOption, TableChoice, VersionOption};
@@ -12,7 +12,7 @@ fn a_panic_becomes_an_internal_error() {
     let result: Result<(), ReadError> = guarded(|| panic!("boom {}", 1));
     assert_eq!(
         result.map_err(|error| error.to_string()),
-        Err("read_835: internal error: boom 1".to_owned())
+        Err("read_x12: internal error: boom 1".to_owned())
     );
 }
 
@@ -35,7 +35,33 @@ fn nul_bytes_are_written_out() {
     };
     assert_eq!(
         c_message(&error).to_str().ok(),
+        Some("read_x12: internal error: a\\0b")
+    );
+}
+
+#[test]
+fn each_registered_name_starts_its_own_messages() {
+    let error = ReadError::Internal {
+        message: "a\0b".to_owned(),
+    };
+    assert_eq!((ReadX12::NAME, Read835::NAME), ("read_x12", "read_835"));
+    assert_eq!(
+        ReadX12::message(&error).to_str().ok(),
+        Some("read_x12: internal error: a\\0b")
+    );
+    assert_eq!(
+        Read835::message(&error).to_str().ok(),
         Some("read_835: internal error: a\\0b")
+    );
+}
+
+#[test]
+fn a_message_that_does_not_start_with_the_written_name_is_kept() {
+    assert_eq!(
+        Read835::message(&"oxedi_schema: read_x12 is named later")
+            .to_str()
+            .ok(),
+        Some("oxedi_schema: read_x12 is named later")
     );
 }
 
@@ -90,7 +116,7 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
     };
     assert_eq!(
         error.to_string(),
-        "read_835: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
+        "read_x12: table \"nope\" is not a table of the spec; its tables are \"adjustments\", \
          \"claims\", \"payments\", \"provider_adjustments\", \"services\", \"edges\"; table_name may \
          also be \"diagnostics\", \"file\", \"segments\", \"elements\" or \"*\""
     );

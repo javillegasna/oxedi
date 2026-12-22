@@ -1,5 +1,5 @@
 //! The options of a `COPY` read from DuckDB's STRUCT value into
-//! [`OptionValue`]s, and any one value, such as `read_835`'s `delimiters`.
+//! [`OptionValue`]s, and any one value, such as `read_x12`'s `delimiters`.
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::TimeUnit;

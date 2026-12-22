@@ -75,9 +75,9 @@ SELECT *
 FROM read_835(['test/data/not_an_interchange.835',
                '../oxedi_core/tests/fixtures/multi_claim_sample.txt'],
               table_name := 'diagnostics', ignore_errors := true, filename := true)
-WHERE origin = 'read_835';
+WHERE origin = 'read_x12';
 ----
-1	NotAnInterchange	read_835: "test/data/not_an_interchange.835" is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])	NULL	NULL	NULL	(empty)	hello, t	read_835	NULL	test/data/not_an_interchange.835
+1	NotAnInterchange	read_x12: "test/data/not_an_interchange.835" is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])	NULL	NULL	NULL	(empty)	hello, t	read_x12	NULL	test/data/not_an_interchange.835
 
 query TI
 SELECT origin, count(*)
@@ -86,7 +86,7 @@ GROUP BY origin
 ORDER BY origin;
 ----
 oxedi	27
-read_835	2
+read_x12	2
 
 # A binary file: VARCHAR mode escapes the bytes found instead of ISA, so the row survives;
 # binary := true keeps them raw.

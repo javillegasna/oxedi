@@ -1,4 +1,4 @@
-//! The errors `read_835` reports. Each message names the rule that failed,
+//! The errors `read_x12` reports. Each message names the rule that failed,
 //! where it failed (the parameter, or the file, table, column and row) and
 //! the offending value.
 
@@ -14,7 +14,10 @@ use crate::copy::DelimitersError;
 use crate::packages::PackagesError;
 
 /// The name every message starts with, as DuckDB shows it to the user.
-pub const FUNCTION: &str = "read_835";
+pub const FUNCTION: &str = "read_x12";
+
+/// The other name the function is registered under, with the same result.
+pub const ALIAS: &str = "read_835";
 
 /// The reserved tables `table_name` may name, quoted and joined as a
 /// sentence: `"a", "b" or "c"`.
@@ -28,7 +31,7 @@ fn reserved_tables() -> String {
     }
 }
 
-/// Why `read_835` could not bind or scan.
+/// Why `read_x12` could not bind or scan.
 #[derive(Debug)]
 pub enum ReadError {
     /// The path argument is neither a string nor a list of strings.
@@ -57,7 +60,7 @@ pub enum ReadError {
     /// A text parameter received a table macro's parameter, which DuckDB
     /// passed as the parameter's qualified name instead of a value.
     MacroParameter {
-        /// The `read_835` parameter.
+        /// The `read_x12` parameter.
         name: &'static str,
         /// The macro parameter forwarded to it, when its name can be told
         /// from the macro's.
@@ -67,7 +70,7 @@ pub enum ReadError {
     },
     /// `mask_key` or `mask_dates` does not build a mask.
     Mask {
-        /// The `read_835` parameter at fault.
+        /// The `read_x12` parameter at fault.
         name: &'static str,
         /// The core's error.
         source: MaskError,

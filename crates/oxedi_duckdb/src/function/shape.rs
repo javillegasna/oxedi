@@ -1,4 +1,4 @@
-//! The table a call of `read_835` returns: its name, its columns with their
+//! The table a call of `read_x12` returns: its name, its columns with their
 //! DuckDB types and where its rows come from.
 
 use oxedi_core::api::{
@@ -13,7 +13,7 @@ use crate::options::{Options, TableChoice};
 use crate::scan::Source;
 use crate::types::SqlType;
 
-/// The table `read_835` returns and its columns, settled by the options.
+/// The table `read_x12` returns and its columns, settled by the options.
 pub(crate) struct Shape {
     pub(crate) table: String,
     /// The columns of a flat table; none for `*`, typed by its source.

@@ -186,7 +186,7 @@ fn a_wrong_transaction_code_under_the_bound_version_is_read() {
     assert!(bound_check(&bound, "a.835", &document).is_ok());
 }
 
-/// The transaction check of `read_835` bound with `bound`, over the built-in
+/// The transaction check of `read_x12` bound with `bound`, over the built-in
 /// the file chooses.
 fn bound_check(bound: &BoundSpec, file: &str, document: &Document<'_>) -> Result<(), ReadError> {
     let chosen = bound.choice().choose(document.segments());

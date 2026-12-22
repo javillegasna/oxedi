@@ -2665,9 +2665,7 @@ as not the patient's, and as a <code>name</code> token otherwise; its id is alwa
 not the spec, says which kind of id it is. The role is fixed by the occurrence's qualifier, by the
 column's <code>where</code>, or by the trigger of the loop that opens on the occurrence, when the column reads
 its first segment and the loop has no child loop or holds no other segment of the trigger's id.
-A word you write wins, but <code>"clear"</code> on the name or the id of a party that may be a patient is
-refused at load, with why its role is not fixed and what to write instead. <code>"clear"</code> on the id of
-a provider or a payer is kept.</p>
+A word you write wins: <code>"clear"</code> on the name or the id of any party is kept, a patient's included.</p>
 <p>Any other column with no <code>phi</code> is hidden under a mask, by its type: text becomes an <code>id</code> token,
 a date follows the mask's date mode, and a number or a time comes out null. Only a segment index
 and an envelope control number or count print as read, as they hold the file's structure. Write

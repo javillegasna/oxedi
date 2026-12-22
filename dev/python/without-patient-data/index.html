@@ -2679,10 +2679,10 @@ the tables and each table have <code>shown</code>; without a mask or without lis
 before you share what you read.</p>
 <p>A name with no dot, a table or a column the spec does not have, a column of <code>parties</code>,
 <code>party_ids</code> or <code>edges</code> (each row's codes decide those, or they hold the structure), and a name in
-both lists raise <code>ValueError</code> when the mask is built. A list keeps what each column read in
-<code>spec</code>; read with another spec, a column that is missing or reads something else under the same
-name changes nothing, without an error: it stays as that spec classifies it and <code>shown</code> does not
-list it. Hides are not reported anywhere.</p>
+both lists raise <code>ValueError</code> when the mask is built. A list applies by table and column name:
+read with another spec, it applies to that spec's column of the same name, whatever it reads
+there, and a name that spec lacks changes nothing, without an error. Hides are not reported
+anywhere.</p>
 <h2 id="choose-what-happens-to-dates">Choose what happens to dates<a class="headerlink" href="#choose-what-happens-to-dates" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

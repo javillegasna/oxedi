@@ -37,19 +37,13 @@ the few changes the changelog lists.
   values instead of `None`, and SQL reads and writes a stack of package files you give
   (`packages :=`).
 
-## Next: specs for any X12 transaction set
+## Specs for other X12 transaction sets
 
 Writing a spec by hand takes hundreds of lines, while the open source
 [pyx12](https://github.com/azoner/pyx12) project already maps the 270/271, 276/277, 820, 834, 837
-and 999. The plan:
-
-- `oxedi.pyx12.spec_from_map(...)` turns an installed pyx12 map into oxedi packages, with
-  automatic tables (one per loop, one per repeating segment) that a merge patch can rename or
-  reshape.
-- Patient data columns are flagged from the guide; a generated spec with no words hides every
-  column a mask can hide.
-- Proven first on the 835 (the generated spec must match today's), then the 277, the 271 and
-  the 837P.
+and 999. The 837P's packages are generated from its pyx12 map, and every spec gets automatic
+tables (one per loop, one per repeating segment), so a further transaction set is a generated
+pair of packages, not new code. None is scheduled: open an issue to say which one you need.
 
 ## Available now
 
@@ -68,9 +62,9 @@ and 999. The plan:
 - **Read an 837P**: a file declaring `005010X222A1` reads with its own built-in, generated from
   pyx12's map, into loops and diagnostics.
 - **Every spec has automatic tables** with every element of the file, and an 837P reads into them
-  with `tables=oxedi.TableSet.ALL`. A mask hides every value in them. For the 837P, next come
-  writing it from its tables, curated claim and service-line tables, and a classification of its
-  patient data. See [Reading](python/reading.md#read-every-element-automatic-tables).
+  with `tables=oxedi.TableSet.ALL`: `2300` holds its claims and `2400` its service lines. A mask
+  hides every value in them but what a party's block says is not the patient's. See
+  [Reading](python/reading.md#read-every-element-automatic-tables).
 - **Syntax rules between elements**: a spec declares the five X12 kinds (paired, required,
   exclusion, conditional and list conditional) per segment. Reading reports a broken rule as a
   diagnostic, and writing refuses a spec that cannot keep one. The 835 declares its own. See
@@ -100,6 +94,8 @@ and 999. The plan:
 
 ## Being considered
 
+- **Write an 837P** from its tables, as an 835 is written today.
+- **Read an 837P in SQL**: the DuckDB extension reads the 835 only.
 - **Ask an AI assistant about your remittances**: a local tool server that answers questions
   such as totals by payer or denied claims, over a file, a folder or cloud storage, with patient
   fields masked by default.

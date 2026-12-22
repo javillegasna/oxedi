@@ -85,7 +85,7 @@ id), which are not patient data in the built-in specs, and a `LengthOutOfRange` 
 length of the original value. With
 `dates=oxedi.DateMode.SHIFT`, a date inside a diagnostic is reduced to its year.
 
-A spec that flags no column, such as the 837P built-in, which has no curated tables yet, says nothing
+A spec that flags no column, such as the 837P built-in, says nothing
 about where patient data sits. With a mask, every datum its diagnostics quote is then a token,
 codes, amounts and the envelope's control numbers and counts included; a rule's text still states what it compares.
 

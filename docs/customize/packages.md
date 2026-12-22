@@ -79,7 +79,7 @@ These are the shipped packages:
 The 5010 spec is the stack topped by `oxedi/views/005010/835/X221A1`, and the 4010 spec the stack
 topped by `oxedi/guide/004010/835/X091A1`. The 837P is the stack topped by
 `oxedi/guide/005010/837/X222A1`, on the same 5010 envelope, dictionary and blocks as the 835. It has no
-views package, so it has no tables yet. These two packages are generated from pyx12's 837P map and a
+views package, so its tables are the automatic ones. These two packages are generated from pyx12's 837P map and a
 supplement of two entries, each with its reason: the element that selects the guide, which no map
 declares, and the removal of the 4010 code list the map keeps for ISA11. The 5010 dictionary is
 generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch

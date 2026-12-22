@@ -169,7 +169,7 @@ print(segments.columns)
 | `dates` | Result |
 |---|---|
 | `DateMode.YEAR` (default) | January 1 of the same year. |
-| `DateMode.SHIFT` | A claim and its service lines move by the same number of days, between -182 and +182, derived from the key and the claim's patient id. Intervals inside a claim are kept. |
+| `DateMode.SHIFT` | A claim and its service lines move by the same number of days, between -182 and +183 and never 0, derived from the key and the claim's patient id. Intervals inside a claim are kept. |
 | `DateMode.KEEP` | The date is unchanged. |
 
 A claim with no patient id cannot be shifted: its dates and those of its service lines fall back

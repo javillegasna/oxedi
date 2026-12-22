@@ -207,6 +207,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   gives the loop tree, and `Problem::kind`, `place` and `detail` what a record held.
 - **Breaking:** Rust: `element::split_raw` is removed.
 
+### Fixed
+- A mask with `DateMode.SHIFT` no longer keeps a patient's dates as written: a patient whose shift
+  was 0 days now moves by 183, so masked output with `SHIFT` changes for those patients only.
+
 ## [0.7.0] - 2026-12-04
 
 This release breaks the Python API in a few places and changes the format of a custom spec once;

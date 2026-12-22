@@ -86,12 +86,17 @@ impl Mask {
         out
     }
 
-    /// The days a row's dates move by, in `-182..=182`, from a seed.
+    /// The days a row's dates move by, in `-182..=183` and never 0, from a
+    /// seed.
     pub fn shift_days(&self, seed: &[u8]) -> i32 {
         let digest = self.digest(b"shift", seed);
         let head = [digest[0], digest[1], digest[2], digest[3]];
         // Remainder is below 365, so the conversion cannot fail.
-        i32::try_from(u32::from_be_bytes(head) % 365).unwrap_or(0) - 182
+        match i32::try_from(u32::from_be_bytes(head) % 365).unwrap_or(0) - 182 {
+            // A draw of 0 would keep every date as written.
+            0 => 183,
+            days => days,
+        }
     }
 
     fn digest(&self, tag: &[u8], value: &[u8]) -> [u8; 32] {

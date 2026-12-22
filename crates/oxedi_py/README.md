@@ -1,12 +1,14 @@
 # oxedi
 
-A fast, lossless parser and writer for X12 EDI 835 files (electronic remittance advice). The
-core is written in Rust and is available from Python and from DuckDB.
+A fast, lossless parser for X12 EDI health care files. It reads and writes the 835 (electronic
+remittance advice) and reads the 837P (professional claims). The core is written in Rust and is
+available from Python and from DuckDB.
 
 - **Lossless.** Every byte of the file is kept. Nothing is silently dropped, and the file can
   be written back exactly as it was read.
-- **Ready-made tables.** Payments, claims, service lines and adjustments come out as typed
-  tables that open in Polars, pandas, pyarrow or DuckDB.
+- **Ready-made tables.** The payments, claims, service lines and adjustments of an 835 come out
+  as typed tables that open in Polars, pandas, pyarrow or DuckDB. Every file also reads into
+  tables derived from its structure, one per loop.
 - **Problems are reported, not raised.** Questionable data still parses. Each issue is a
   diagnostic that names the rule, the position and the value.
 

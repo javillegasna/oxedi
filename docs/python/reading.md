@@ -42,8 +42,10 @@ A count is the height of a table, and a sum is the `sum()` of a column. The paye
 built-in spec. To choose another one or extend it, see [the spec](../customize/spec.md).
 
 A file whose first `GS08` is `005010X222A1` reads with the built-in 837 professional claim: its
-own loops and diagnostics, and no curated tables yet (`result.tables` holds `edges` only; read its
-data with [automatic tables](#read-every-element-automatic-tables)). Its hierarchical (`HL`) ids
+own loops and diagnostics. Its tables are the [automatic tables](#read-every-element-automatic-tables),
+which a reading fills when asked (`result.tables` holds `edges` only by default): `2300` holds the
+claims, `2400` the service lines and `parties` who each claim is for. To join them with the
+payments of an 835, see [Match claims with their payments](../recipes/claims-and-payments.md). Its hierarchical (`HL`) ids
 and parent pointers are checked against the nesting of the file: ids count up from 1 in each
 transaction, and a pointer names the level the order of the file nests the level under. A file of another
 transaction set than the spec reads is refused with `oxedi.ParseError` when its first `GS08`

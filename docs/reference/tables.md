@@ -233,8 +233,8 @@ batches and its row in the last. See [Reading large files](../python/large-files
 ## Automatic tables
 
 The tables above are declared by the spec. Every spec also has automatic tables, which put every
-element of the file in a column, so a transaction set with no curated tables, such as the 837P, is
-readable today. A reading fills them only when you ask: `tables=oxedi.TableSet.ALL` in Python (see
+element of the file in a column, so a transaction set whose spec declares no tables, such as the 837P, reads
+into tables too. A reading fills them only when you ask: `tables=oxedi.TableSet.ALL` in Python (see
 [Read every element](../python/reading.md#read-every-element-automatic-tables)). The default reads the
 declared tables. DuckDB and the viewer read the declared tables only.
 

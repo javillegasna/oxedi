@@ -80,6 +80,11 @@ and the extension has its own version.
   reference column for every table above any of its anchors, empty on the rows that do not sit
   under that table.
 
+### Fixed
+- `read_835(…, mask_dates := 'shift')` no longer keeps a patient's dates as written: a patient
+  whose shift was 0 days now moves by 183, so masked output with `shift` changes for those
+  patients only.
+
 ## [0.3.2] - 2026-12-04
 
 ### Fixed

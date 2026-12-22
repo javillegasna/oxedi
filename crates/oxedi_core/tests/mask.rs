@@ -782,8 +782,8 @@ fn seed<'t>(spec: &Spec, plain: &'t Tables, index: usize, row: usize) -> Option<
 }
 
 /// In `shift` mode every masked date of a flagged column is its unmasked date
-/// plus the days its row's seed gives, or January 1 of its year when the row
-/// has no seed.
+/// plus the days its row's seed gives, never the unmasked date itself, or
+/// January 1 of its year when the row has no seed.
 #[test]
 fn shifted_dates_equal_their_own_date_plus_the_rows_offset() {
     let mask = Mask::new(KEY, DateMode::Shift).unwrap();
@@ -809,6 +809,11 @@ fn shifted_dates_equal_their_own_date_plus_the_rows_offset() {
                     let expected = match seed(spec, plain, index, row) {
                         Some(seed) => {
                             seeded += 1;
+                            assert_ne!(
+                                now, was,
+                                "{name} {}.{column} row {row}: a shifted date kept its value",
+                                def.name
+                            );
                             was + mask.shift_days(seed)
                         }
                         None => year_start(was).unwrap(),

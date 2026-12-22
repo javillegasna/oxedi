@@ -72,8 +72,9 @@ fn text_is_deterministic_and_key_sensitive() {
     assert_ne!(a.text(Phi::Id, b"x"), b.text(Phi::Id, b"x"));
 }
 
-/// The shift worked out here from the formula, with the crates directly.
-fn expected_shift(key: &[u8], seed: &[u8]) -> i32 {
+/// The draw in `-182..=182` worked out here from the formula, with the
+/// crates directly.
+fn drawn(key: &[u8], seed: &[u8]) -> i32 {
     use hmac::{Hmac, KeyInit, Mac};
     let mut mac = Hmac::<sha2::Sha256>::new_from_slice(key).unwrap();
     mac.update(b"shift\0");
@@ -81,6 +82,14 @@ fn expected_shift(key: &[u8], seed: &[u8]) -> i32 {
     let digest = mac.finalize().into_bytes();
     let head = u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]);
     i32::try_from(head % 365).unwrap() - 182
+}
+
+/// The shift from the draw: a draw of 0 days moves by 183 instead.
+fn expected_shift(key: &[u8], seed: &[u8]) -> i32 {
+    match drawn(key, seed) {
+        0 => 183,
+        days => days,
+    }
 }
 
 #[test]
@@ -94,14 +103,25 @@ fn shift_days_matches_the_formula_for_two_known_pairs() {
     }
 }
 
+/// `SEED-266` is the first `SEED-<n>` whose draw under `KEY` is 0, found by
+/// counting `n` up from 0 with [`drawn`].
+#[test]
+fn a_seed_that_draws_zero_moves_by_183_days() {
+    let mask = Mask::new(KEY, DateMode::Shift).unwrap();
+    assert_eq!(drawn(KEY, b"SEED-266"), 0);
+    assert_eq!(mask.shift_days(b"SEED-266"), 183);
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(4096))]
     #[test]
-    fn shift_stays_in_range(seed in proptest::collection::vec(any::<u8>(), 0..32)) {
+    fn shift_stays_in_range_and_is_never_zero(seed in proptest::collection::vec(any::<u8>(), 0..32)) {
         let mask = Mask::new(KEY, DateMode::Shift).unwrap();
         let d = mask.shift_days(&seed);
-        prop_assert!((-182..=182).contains(&d));
+        prop_assert!((-182..=183).contains(&d));
+        prop_assert_ne!(d, 0);
         prop_assert_eq!(d, mask.shift_days(&seed));
+        prop_assert_eq!(d, expected_shift(KEY, &seed));
     }
 }
 

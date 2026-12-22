@@ -741,8 +741,8 @@ class Mask:
         element, in the tables and in the diagnostics. A column that holds
         structure is accepted and changes nothing. A name that is not such a
         column, or that is in both lists, raises `ValueError`. A list applies
-        only where a column reads what it read in `spec`: read with another
-        spec, a name it lacks or reads elsewhere changes nothing.
+        by table and column name: read with another spec, a name it lacks
+        changes nothing.
         """
     def diagnostics(self, diagnostics: typing.Sequence[Diagnostic], document: Document, spec: Spec, own_text: typing.Sequence[builtins.bool] = ()) -> builtins.list[Diagnostic]:
         r"""

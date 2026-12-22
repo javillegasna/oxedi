@@ -312,18 +312,3 @@ def test_mask_repr_hides_the_key_and_counts_the_lists():
     assert all(KEY.decode() not in text for text in [repr(mask), str(info.value)])
     assert oxedi.Mask.with_columns.__text_signature__ == "($self, spec, show=(), hide=())"
 
-
-@pytest.mark.parametrize("dates", [oxedi.DateMode.YEAR, oxedi.DateMode.SHIFT])
-def test_a_list_applies_only_where_the_column_reads_what_it_read(dates):
-    columns = {"patient_id": {"element": 3}, "charge_amount": {"element": 4}}
-    patched = SPEC.patch({"tables": {"claims": {"columns": columns}}})
-    data = read(BALANCED)
-    listed = oxedi.Mask(KEY, dates).with_columns(
-        SPEC, show=["claims.patient_id"], hide=["claims.charge_amount"]
-    )
-    plain = oxedi.parse(data, spec=patched).tables["claims"]
-    assert [r["patient_id"] for r in rows(plain)][0] == b"DOE"
-    base = oxedi.parse(data, spec=patched, mask=oxedi.Mask(KEY, dates))
-    result = oxedi.parse(data, spec=patched, mask=listed)
-    assert result.shown == []
-    assert rows(result.tables["claims"]) == rows(base.tables["claims"])

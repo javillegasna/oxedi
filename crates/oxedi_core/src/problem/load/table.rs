@@ -6,7 +6,7 @@ use super::table_chain::Declared;
 use crate::message::ElementRef;
 use crate::problem::text::render_names;
 use crate::spec::ReservedTable;
-use crate::spec_load::{LoopNameClash, PartyRoles, TableDefError};
+use crate::spec_load::{LoopNameClash, TableDefError};
 
 impl fmt::Display for TableDefError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -170,18 +170,6 @@ impl fmt::Display for TableDefError {
                     ElementRef::simple(segment.as_bytes(), *element)
                 )
             }
-            TableDefError::ClearAgainstBlock { mask } => {
-                write!(
-                    f,
-                    "\"phi\": \"clear\" shows what block {:?} masks as {:?}: occurrence {:?} of loop {:?} reads a party whose entity code {}, so the party may be a patient; remove \"phi\" to take the block's state, or write \"phi\": {:?}",
-                    mask.block,
-                    mask.kind.word(),
-                    mask.occurrence,
-                    mask.loop_name,
-                    roles(&mask.roles),
-                    mask.kind.word()
-                )
-            }
             TableDefError::UnknownPhiSeed { name } => {
                 write!(
                     f,
@@ -195,22 +183,6 @@ impl fmt::Display for TableDefError {
                 )
             }
         }
-    }
-}
-
-/// What fixes a refused party's entity code, as a clause after "whose
-/// entity code": the codes, or why nothing fixes them.
-fn roles(roles: &PartyRoles) -> String {
-    match roles {
-        PartyRoles::Fixed(codes) => format!("may be {}", render_names(codes)),
-        PartyRoles::Free => "no qualifier, \"where\" or trigger fixes".to_string(),
-        PartyRoles::NotFirst => {
-            "only its loop's trigger fixes, and the column's \"pick\" takes a later segment"
-                .to_string()
-        }
-        PartyRoles::OpensWithout { child, segment } => format!(
-            "only its loop's trigger fixes, but child loop {child:?} can open the loop without it and the loop holds {segment:?} again"
-        ),
     }
 }
 

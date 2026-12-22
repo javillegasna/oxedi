@@ -16,7 +16,7 @@ use super::compile::compile_tables;
 use super::default_table::compile_default_table;
 use super::derive::check_loop_names;
 use super::error::SpecError;
-use super::exposure::{exposures, refuse_clear, take_exposures};
+use super::exposure::{exposures, take_exposures};
 use super::hierarchy::compile_hierarchy;
 use super::model::{SegmentModel, SpecModel, VersionModel};
 use super::places::place_columns;
@@ -384,15 +384,12 @@ fn compile_place_section(build: &mut Build<'_>) -> Result<(), SpecError> {
 }
 
 /// Gives the declared columns no one classified what the party block says
-/// of them, after refusing a `clear` the package wrote where the block masks.
+/// of them.
 fn classify_by_block_section(build: &mut Build<'_>) -> Result<(), SpecError> {
     let spec = &build.spec;
     let said: Vec<_> = (spec.tables().iter())
         .map(|table| exposures(spec, table))
         .collect();
-    for (table, said) in spec.tables().iter().zip(&said) {
-        refuse_clear(table, said)?;
-    }
     for (table, said) in build.spec.tables.iter_mut().zip(said) {
         take_exposures(table, said);
     }

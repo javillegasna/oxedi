@@ -96,7 +96,5 @@ pub use package::{
 pub use patch::merge_patch;
 pub use segments::ElementDefError;
 pub use syntax::{SyntaxRuleError, read_syntax_rule};
-pub use table_error::{
-    AnchorPositions, BlockMask, LoopNameClash, LoopSegments, PartyRoles, TableDefError,
-};
+pub use table_error::{AnchorPositions, LoopNameClash, LoopSegments, TableDefError};
 pub use vocabulary::ElementPosition;

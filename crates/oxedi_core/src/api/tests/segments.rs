@@ -115,7 +115,7 @@ fn a_masked_read_has_no_raw_column_and_the_other_columns_are_unchanged() {
 fn every_child_instance_of_the_edges_table_is_a_loop_and_ordinal_of_a_segment() {
     let spec = Spec::builtin_835();
     let document = Document::parse(SAMPLE).unwrap();
-    let edges = read_tables(&document, &spec, &["edges"], None).unwrap();
+    let (edges, _) = read_tables(&document, &spec, &["edges"], None).unwrap();
     let edges = edges.get("edges").unwrap();
     let table = segments_table(&spec, &document, SegmentChoice::Every, None).unwrap();
     let (names, ordinals) = (table.column("loop"), table.column("loop_ordinal"));

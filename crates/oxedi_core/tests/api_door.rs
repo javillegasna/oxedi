@@ -83,7 +83,7 @@ fn read_tables_fills_only_the_named_table() {
     let bytes = load_fixture("multi_claim_sample.txt");
     let document = Document::parse(bytes.as_slice()).unwrap();
     let spec = &Builtin::fallback().spec;
-    let tables = read_tables(&document, spec, &["claims"], None).unwrap();
+    let (tables, _) = read_tables(&document, spec, &["claims"], None).unwrap();
     assert_eq!(
         tables,
         Processor::run_tables(spec, &document, &["claims"], None, derivation()).unwrap()

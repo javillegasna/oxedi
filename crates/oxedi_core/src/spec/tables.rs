@@ -1,6 +1,5 @@
 //! Table definitions: repeats and column sources.
 
-use super::Spec;
 use super::UnknownColumn;
 use super::loops::LoopId;
 use super::places::ColumnPlace;
@@ -179,7 +178,7 @@ pub struct TableDef {
     pub columns: Vec<(String, ColumnSource)>,
     /// The last of `ancestors`: the nearest table above this one when its
     /// anchors sit under one chain of tables, as an index into
-    /// [`Spec::tables_of`] with [`TableSet::All`].
+    /// [`Spec::tables_of`](super::Spec::tables_of) with [`TableSet::All`].
     pub parent: Option<usize>,
     /// Every table above any of its anchors, each once, outermost first by
     /// its largest distance from an anchor counted in tables met on the way,
@@ -250,46 +249,5 @@ impl TableDef {
     /// date shift of the table's rows.
     pub fn phi_seed(&self) -> Option<usize> {
         self.phi_seed
-    }
-}
-
-/// What a column reads, by value, so the same read can be found in another
-/// spec: the names of its table's anchor loops, the table's anchor segment,
-/// repeat and occurrence, the name of the loop the column reads from, and its
-/// source (segment id, conditions, occurrence, pick, element and component,
-/// or group offset and component) without that loop's id. It leaves out the
-/// element definitions (type, codes, lengths), the column's class and where
-/// the loops sit.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ColumnRead {
-    anchors: Vec<String>,
-    segment: Option<Vec<u8>>,
-    repeat: Option<Repeat>,
-    occurrence: Option<String>,
-    from: Option<String>,
-    source: ColumnSource,
-}
-
-impl Spec {
-    /// What column `column` of `table` (one of this spec's) reads; `None`
-    /// for an index past its columns.
-    pub(crate) fn read_of(&self, table: &TableDef, column: usize) -> Option<ColumnRead> {
-        let (_, source) = table.columns.get(column)?;
-        let mut source = source.clone();
-        let from = match &mut source {
-            ColumnSource::Element { loop_id, .. } | ColumnSource::SegmentIndex { loop_id, .. } => {
-                loop_id.take()
-            }
-            ColumnSource::GroupElement { .. } => None,
-        };
-        let name = |id: LoopId| self.get(id).name.clone();
-        Some(ColumnRead {
-            anchors: table.loops.iter().map(|&id| name(id)).collect(),
-            segment: table.segment.clone(),
-            repeat: table.repeat,
-            occurrence: table.occurrence.clone(),
-            from: from.map(name),
-            source,
-        })
     }
 }

@@ -236,8 +236,24 @@ impl<'s> Processor<'s> {
         set: TableSet,
         derivation: Derivation,
     ) -> Result<(Tables, Vec<Diagnostic>), AutomaticTablesError> {
+        let run = Processor::run_with_shown(spec, document, mask, set, derivation)?;
+        Ok((run.0, run.1))
+    }
+
+    /// [`Processor::run_with`], with the columns the mask shows on purpose
+    /// (see [`Processor::shown`]).
+    pub(crate) fn run_with_shown(
+        spec: &Spec,
+        document: &Document<'_>,
+        mask: Option<&Mask>,
+        set: TableSet,
+        derivation: Derivation,
+    ) -> Result<(Tables, Vec<Diagnostic>, Vec<String>), AutomaticTablesError> {
         let processor = Processor::with_set(spec, document.delimiters(), set, derivation)?;
-        Ok(processor.with_mask(mask).run_document(document))
+        let processor = processor.with_mask(mask);
+        let shown = processor.shown().to_vec();
+        let (tables, diagnostics) = processor.run_document(document);
+        Ok((tables, diagnostics, shown))
     }
 
     /// Processes a whole document as [`Processor::run`] does, filling only
@@ -252,8 +268,23 @@ impl<'s> Processor<'s> {
         mask: Option<&Mask>,
         derivation: Derivation,
     ) -> Result<Tables, NamedTablesError> {
+        let run = Processor::run_tables_shown(spec, document, names, mask, derivation);
+        run.map(|(tables, _)| tables)
+    }
+
+    /// [`Processor::run_tables`], with the columns of those tables the mask
+    /// shows on purpose (see [`Processor::shown`]).
+    pub(crate) fn run_tables_shown(
+        spec: &Spec,
+        document: &Document<'_>,
+        names: &[&str],
+        mask: Option<&Mask>,
+        derivation: Derivation,
+    ) -> Result<(Tables, Vec<String>), NamedTablesError> {
         let processor = Processor::with_tables(spec, document.delimiters(), names, derivation)?;
-        Ok(processor.with_mask(mask).run_document_tables(document))
+        let processor = processor.with_mask(mask);
+        let shown = processor.shown().to_vec();
+        Ok((processor.run_document_tables(document), shown))
     }
 
     /// Feeds every segment of `document`, then finishes, collecting the

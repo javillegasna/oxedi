@@ -2368,6 +2368,9 @@ See <a href="../without-patient-data/">Sharing data without patient information<
 </table>
 <ul>
 <li><code>result.tables.keys()</code> lists the tables. <code>table.columns</code> lists a table's columns.</li>
+<li>Under a mask that lists columns to show, <code>result.shown</code>, <code>result.tables.shown</code> and
+  <code>table.shown</code> name the columns shown on purpose (see
+  <a href="../without-patient-data/#choose-what-a-mask-shows-and-hides">Choose what a mask shows and hides</a>).</li>
 <li>Amounts are exact decimals and dates are dates.</li>
 <li>Text is kept as the raw bytes of the file (Arrow <code>binary</code>), so nothing is lost to an encoding
   guess.</li>

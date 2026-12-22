@@ -905,6 +905,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choose-what-a-mask-shows-and-hides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose what a mask shows and hides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-what-happens-to-dates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2268,6 +2279,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choose-what-a-mask-shows-and-hides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose what a mask shows and hides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-what-happens-to-dates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2592,6 +2614,45 @@ or <code>value</code> column.</p>
 <div class="highlight"><pre><span></span><code>['segment', 'id', 'start', 'end', 'loop', 'loop_ordinal']
 </code></pre></div>
 <p><code>result.document</code> is never masked: see <a href="#what-is-not-masked">What is not masked</a>.</p>
+<h2 id="choose-what-a-mask-shows-and-hides">Choose what a mask shows and hides<a class="headerlink" href="#choose-what-a-mask-shows-and-hides" title="Permanent link">&para;</a></h2>
+<p><code>Mask.with_columns(spec, show=..., hide=...)</code> returns a copy of the mask that also shows and
+hides the columns you name, each written <code>table.column</code>, of a declared or automatic table of
+<code>spec</code>:</p>
+<ul>
+<li>A column to <strong>show</strong> reads as without a mask. Only its own cells: another column or table that
+  holds the same value (the <code>parties</code> table, an automatic column) stays masked, and so does every
+  diagnostic that quotes it.</li>
+<li>A column to <strong>hide</strong> is masked by its type, whatever the spec says: text becomes a token, a date
+  follows <code>dates</code>, and any other value is empty. So is every other column that reads the same
+  element, and a diagnostic that quotes a value there quotes the masked form. Under
+  <code>dates=DateMode.KEEP</code> a hidden date is kept.</li>
+</ul>
+<p>A list never makes a diagnostic quote more than the mask without lists does. It never touches
+<code>parties</code> and <code>party_ids</code>, whose names and ids follow the block's codes, nor a column that holds
+structure (<code>row</code>, <code>segment</code>, a reference or an envelope control number): listing one is accepted
+and changes nothing.</p>
+<div class="highlight"><pre><span></span><code><span class="n">spec</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span>
+<span class="n">mask</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Mask</span><span class="p">(</span><span class="s2">"a-secret-of-at-least-16-bytes"</span><span class="p">)</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+    <span class="n">spec</span><span class="p">,</span>
+    <span class="n">show</span><span class="o">=</span><span class="p">[</span><span class="s2">"claims.patient_id"</span><span class="p">,</span> <span class="s2">"payments.payer_name"</span><span class="p">],</span>
+    <span class="n">hide</span><span class="o">=</span><span class="p">[</span><span class="s2">"claims.charge_amount"</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">spec</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">shown</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span><span class="o">.</span><span class="n">shown</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"payments"</span><span class="p">]</span><span class="o">.</span><span class="n">shown</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>['claims.patient_id'] ['claims.patient_id'] []
+</code></pre></div>
+<p><code>shown</code> says which columns a reading made readable on purpose: the listed columns it showed that
+the spec masks, as sorted <code>table.column</code> names. <code>payments.payer_name</code> is clear in the built-in
+spec, so showing it changes nothing and <code>shown</code> leaves it out. The result of <code>parse</code>, a <code>stream</code>,
+the tables and each table have <code>shown</code>; without a mask or without lists it is empty. Check it
+before you share what you read.</p>
+<p>A name with no dot, a table or a column the spec does not have, a column of <code>parties</code>,
+<code>party_ids</code> or <code>edges</code> (each row's codes decide those, or they hold the structure), and a name in
+both lists raise <code>ValueError</code> when the mask is built. A list keeps what each column read in
+<code>spec</code>; read with another spec, a column that is missing or reads something else under the same
+name changes nothing, without an error: it stays as that spec classifies it and <code>shown</code> does not
+list it. Hides are not reported anywhere.</p>
 <h2 id="choose-what-happens-to-dates">Choose what happens to dates<a class="headerlink" href="#choose-what-happens-to-dates" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

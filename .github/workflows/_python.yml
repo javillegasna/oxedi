@@ -44,12 +44,12 @@ jobs:
           python -m mypy --strict crates/oxedi_py/tests/typing/usage.py
           python -m mypy --config-file crates/oxedi_py/pyproject.toml crates/oxedi_py/python/oxedi
       - name: Test
-        run: pytest crates/oxedi_py/tests
+        run: pytest -n auto --dist worksteal crates/oxedi_py/tests
       - name: Test without pyx12
         if: matrix.python == '3.13'
         run: |
           uv pip uninstall pyx12
-          pytest crates/oxedi_py/tests
+          pytest -n auto --dist worksteal crates/oxedi_py/tests
       - name: Wheel in a clean environment
         run: crates/oxedi_py/scripts/smoke_wheel.sh
 
@@ -70,8 +70,8 @@ jobs:
           python-version: "3.11"
           cache-suffix: pyarrow-floor
       - name: Tools
-        run: uv pip install "maturin>=1.9.4,<2" pytest polars "pyarrow==14.*" "pandas>=2.0.3,<2.2"
+        run: uv pip install "maturin>=1.9.4,<2" pytest pytest-xdist polars "pyarrow==14.*" "pandas>=2.0.3,<2.2"
       - name: Build
         run: maturin develop --uv --release --manifest-path crates/oxedi_py/Cargo.toml
       - name: Test
-        run: pytest crates/oxedi_py/tests
+        run: pytest -n auto --dist worksteal crates/oxedi_py/tests

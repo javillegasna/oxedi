@@ -27,7 +27,7 @@ UPDATE_GOLDEN=1 cargo test -p oxedi_core --test engine_golden
 UPDATE_GOLDEN=1 cargo test -p oxedi_core --test project_golden
 UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden
 UPDATE_GOLDEN=1 cargo test -p oxedi_core --test write_roundtrip   # only when the written bytes are meant to change
-make sandbox CMD="UPDATE_GOLDEN=1 make py-test"   # pyx12 findings per file (Python suite)
+make sandbox CMD="UPDATE_GOLDEN=1 make py-test"   # pyx12 findings per file (Python suite, one worker)
 git diff crates/oxedi_core/tests/golden crates/oxedi_py/tests/golden   # read it: every change must be intended
 ```
 

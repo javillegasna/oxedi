@@ -48,7 +48,7 @@ make help       # list every target, grouped by area (the targets live in make/*
 make venv       # create .venv with the dev tools
 make py-dev     # build the extension into .venv (debug)
 make gates      # format, clippy (benches included), Rust tests, docs
-make py-test    # build and run the Python test suite
+make py-test    # build and run the Python test suite, one worker per core (PY_WORKERS=N changes it)
 make dist       # build the sdist and the release wheel into target/wheels
 make smoke      # install the built wheel in a clean venv and run the suite
 make stubs      # regenerate the native module's type stub (CI fails on drift)
@@ -336,7 +336,7 @@ under `crates/oxedi_py/tests/golden/pyx12/`):
   UPDATE_GOLDEN=1 cargo test -p oxedi_core --test engine_golden    # events per file
   UPDATE_GOLDEN=1 cargo test -p oxedi_core --test project_golden   # tables and diagnostics
   UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden       # compiled built-in specs
-  make sandbox CMD="UPDATE_GOLDEN=1 make py-test"                   # pyx12 findings per file (Python suite)
+  make sandbox CMD="UPDATE_GOLDEN=1 make py-test"                   # pyx12 findings per file (one worker)
   ```
 
 A new fixture or sample goes in the lists of `crates/oxedi_core/tests/common/mod.rs`

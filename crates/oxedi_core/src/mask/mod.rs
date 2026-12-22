@@ -89,8 +89,7 @@ impl Mask {
     /// `table.column` of a declared or automatic table of `spec`; a name that
     /// is not, or that is in both lists, is refused, and a column that holds
     /// structure is accepted and changes nothing. A reading applies a listed
-    /// column only where its column of that name reads what the listed one
-    /// read in `spec`.
+    /// column to its column of that name in the table of that name.
     pub fn with_columns(
         self,
         spec: &Spec,

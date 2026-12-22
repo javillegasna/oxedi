@@ -206,10 +206,10 @@ before you share what you read.
 
 A name with no dot, a table or a column the spec does not have, a column of `parties`,
 `party_ids` or `edges` (each row's codes decide those, or they hold the structure), and a name in
-both lists raise `ValueError` when the mask is built. A list keeps what each column read in
-`spec`; read with another spec, a column that is missing or reads something else under the same
-name changes nothing, without an error: it stays as that spec classifies it and `shown` does not
-list it. Hides are not reported anywhere.
+both lists raise `ValueError` when the mask is built. A list applies by table and column name:
+read with another spec, it applies to that spec's column of the same name, whatever it reads
+there, and a name that spec lacks changes nothing, without an error. Hides are not reported
+anywhere.
 
 ## Choose what happens to dates
 

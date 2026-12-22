@@ -140,9 +140,7 @@ as not the patient's, and as a `name` token otherwise; its id is always an `id` 
 not the spec, says which kind of id it is. The role is fixed by the occurrence's qualifier, by the
 column's `where`, or by the trigger of the loop that opens on the occurrence, when the column reads
 its first segment and the loop has no child loop or holds no other segment of the trigger's id.
-A word you write wins, but `"clear"` on the name or the id of a party that may be a patient is
-refused at load, with why its role is not fixed and what to write instead. `"clear"` on the id of
-a provider or a payer is kept.
+A word you write wins: `"clear"` on the name or the id of any party is kept, a patient's included.
 
 Any other column with no `phi` is hidden under a mask, by its type: text becomes an `id` token,
 a date follows the mask's date mode, and a number or a time comes out null. Only a segment index

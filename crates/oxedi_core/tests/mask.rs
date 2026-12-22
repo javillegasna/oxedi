@@ -26,7 +26,6 @@ use oxedi_core::{
         ColumnSource, PARTIES_TABLE, PARTY_IDS_TABLE, Spec, TableDef, TableKind, TableSet,
         table_schema,
     },
-    spec_load::Builtin,
     vocabulary::{DateMode, Phi},
 };
 
@@ -1301,35 +1300,6 @@ fn a_batched_reading_reports_the_same_shown_columns() {
         ids.collect::<Vec<_>>(),
         cells(&whole.tables, "claims", "patient_id")
     );
-}
-
-/// Lists checked against the built-in apply only where the reading's column
-/// of that name reads what it read there: with a spec whose
-/// `claims.patient_id` reads the patient's last name and whose
-/// `claims.charge_amount` reads another element, the show and the hide
-/// change nothing and nothing is reported shown.
-#[test]
-fn a_list_applies_only_where_the_column_reads_what_it_read() {
-    let builtin = Spec::builtin_835();
-    let patched = Builtin::fallback().loaded().unwrap();
-    let patch = r#"{"tables":{"claims":{"columns":{"patient_id":{"element":3},"charge_amount":{"element":4}}}}}"#;
-    let patched = patched.merge_patch(patch).unwrap();
-    let bytes = common::load_fixture(BALANCED);
-    let mask = Mask::new(KEY, DateMode::Year).unwrap();
-    let listed = (mask.clone())
-        .with_columns(&builtin, &["claims.patient_id"], &["claims.charge_amount"])
-        .unwrap();
-    let [plain, masked, read] = [None, Some(&mask), Some(&listed)]
-        .map(|mask| read_set(&bytes, &patched.spec, TableSet::All, mask));
-    assert_eq!(
-        cells(&plain.tables, "claims", "patient_id")[0],
-        format!("{:?}", Cell::Binary(b"DOE"))
-    );
-    assert_eq!(
-        (&read.tables, &read.diagnostics),
-        (&masked.tables, &masked.diagnostics)
-    );
-    assert!(read.shown.is_empty());
 }
 
 #[test]

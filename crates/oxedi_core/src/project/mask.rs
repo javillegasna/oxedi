@@ -13,9 +13,9 @@
 //!
 //! A column the mask's lists hide is masked as a column nobody classified
 //! is, whatever the spec says, and so is every column that reads a place it
-//! reads (`hidden.rs`). A column they show is kept as read, when it reads
-//! what the listed column read in the spec the lists were checked against;
-//! a shown column is shown on purpose when the spec masks it. A list never
+//! reads (`hidden.rs`). A column they show is kept as read; a list applies
+//! by table and column name, and a shown column is shown on purpose when
+//! the spec masks it. A list never
 //! touches a column that holds structure, nor `parties` and `party_ids`.
 //! Each is worked out once per column when the mask is set.
 //!
@@ -100,7 +100,7 @@ fn listed_as(
     if hidden.covers(spec, def, column) {
         return (masked_as(Some(unclassified(kind)), kind), false);
     }
-    match lists.get(spec, def, column) {
+    match lists.get(def, column) {
         Some(Listed::Show) => (None, by_spec.is_some()),
         Some(Listed::Hide) => (masked_as(Some(unclassified(kind)), kind), false),
         None => (by_spec, false),

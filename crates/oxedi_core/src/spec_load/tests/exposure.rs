@@ -163,7 +163,7 @@ fn the_837p_automatic_columns_of_a_party_take_the_blocks_state() {
 }
 
 #[test]
-fn no_built_in_column_is_refused() {
+fn every_built_in_derives_its_automatic_tables() {
     let professional = Builtin::find("837", Version::V5010).unwrap();
     let (five, four) = (Spec::builtin_835(), Spec::builtin_835_4010());
     for spec in [&five, &four, &*professional.spec] {
@@ -215,21 +215,6 @@ fn a_column_reading_a_patient_and_a_provider_is_masked() {
     assert_eq!(state(&spec), NAME);
 }
 
-#[test]
-fn clear_against_the_block_is_refused_with_its_text() {
-    let refused = declared(PROVIDER, (PATIENT, true), &column(3, Some("clear")));
-    assert_eq!(
-        refused.unwrap_err().to_string(),
-        "table \"t\" column \"c\": \"phi\": \"clear\" shows what block \"party\" masks as \"name\": \
-         occurrence \"n\" of loop \"b\" reads a party whose entity code may be \"QC\", so the party \
-         may be a patient; remove \"phi\" to take the block's state, or write \"phi\": \"name\""
-    );
-    let free = declared(PROVIDER, (Roles::Free, true), &column(9, Some("clear")));
-    let text = free.unwrap_err().to_string();
-    let why = "entity code no qualifier, \"where\" or trigger fixes, so";
-    assert!(text.contains(why), "{text}");
-}
-
 /// A spec of the loop `r`, written `r`, with table `t` on it holding the
 /// column `c` written `column`.
 fn on_r(r: &str, column: &str) -> Result<Spec, SpecError> {
@@ -244,19 +229,8 @@ fn a_trigger_fixes_the_role_of_its_first_segment_in_a_loop_it_opens() {
     let r = r#""r":{"trigger":{"segment":"NM1","where":{"1":"85"}},
         "occurrences":{"n":{"segment":"NM1","pos":1,"block":"party"}}}"#;
     assert_eq!(state(&on_r(r, &column(3, None)).unwrap()), CLEAR);
-    let later = |phi| format!(r#"{{"occurrence":"n","element":3,"pick":"last"{phi}}}"#);
-    assert_eq!(state(&on_r(r, &later("")).unwrap()), NAME);
-    let text = on_r(r, &later(r#","phi":"clear""#))
-        .unwrap_err()
-        .to_string();
-    let why = "entity code only its loop's trigger fixes, and the column's \"pick\" takes a later segment";
-    assert!(text.contains(why), "{text}");
-    let below = party_loop("r", "HDR", trigger("85", true, true), true);
-    let text = on_r(&below, &column(3, Some("clear")))
-        .unwrap_err()
-        .to_string();
-    let why = "child loop \"c\" can open the loop without it and the loop holds \"NM1\" again";
-    assert!(text.contains(why), "{text}");
+    let later = r#"{"occurrence":"n","element":3,"pick":"last"}"#;
+    assert_eq!(state(&on_r(r, later).unwrap()), NAME);
 }
 
 #[test]
@@ -267,19 +241,19 @@ fn a_trigger_that_does_not_test_the_entity_code_fixes_nothing() {
             "occurrences":{{"n":{{"segment":"NM1","pos":1,"block":"party"}}}}{child}}}"#
         )
     };
-    let clear = |pick| format!(r#"{{"occurrence":"n","element":3{pick},"phi":"clear"}}"#);
-    let cases = [(r(""), clear(r#","pick":"last""#)), (r(C), clear(""))];
-    let why = "entity code no qualifier, \"where\" or trigger fixes, so";
+    let read = |pick| format!(r#"{{"occurrence":"n","element":3{pick}}}"#);
+    let cases = [(r(""), read(r#","pick":"last""#)), (r(C), read(""))];
     for (r, column) in cases {
-        let text = on_r(&r, &column).unwrap_err().to_string();
-        assert!(text.contains(why), "{text}");
+        assert_eq!(state(&on_r(&r, &column).unwrap()), NAME, "{r} {column}");
     }
 }
 
 #[test]
-fn a_package_clear_on_a_providers_id_is_kept() {
-    let spec = declared(PROVIDER, (PROVIDER, true), &column(9, Some("clear"))).unwrap();
-    assert_eq!(state(&spec), (None, ClassifiedBy::Package));
+fn a_package_clear_on_a_partys_column_is_kept() {
+    for (b, element) in [(PROVIDER, 9), (PATIENT, 3), (Roles::Free, 9)] {
+        let spec = declared(PROVIDER, (b, true), &column(element, Some("clear"))).unwrap();
+        assert_eq!(state(&spec), (None, ClassifiedBy::Package), "{b:?}");
+    }
 }
 
 #[test]

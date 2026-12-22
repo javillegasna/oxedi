@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::error::{ColumnListError, Unlistable};
-use crate::spec::{ClassifiedBy, ColumnRead, Spec, TableDef, TableKind, TableSet, table_schema};
+use crate::spec::{ClassifiedBy, Spec, TableDef, TableKind, TableSet, table_schema};
 
 /// The list a column is in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,19 +14,10 @@ pub(crate) enum Listed {
     Hide,
 }
 
-/// A listed column: its list and, for a column read from the file that
-/// holds no structure, what it reads in the spec the lists were checked
-/// against.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Entry {
-    listed: Listed,
-    read: Option<ColumnRead>,
-}
-
 /// The columns a mask shows and hides, by table name, then column name.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct ColumnLists {
-    tables: BTreeMap<String, BTreeMap<String, Entry>>,
+    tables: BTreeMap<String, BTreeMap<String, Listed>>,
 }
 
 impl ColumnLists {
@@ -44,15 +35,8 @@ impl ColumnLists {
             .chain(hide.iter().map(|name| (*name, Listed::Hide)));
         for (name, listed) in named {
             let (def, column) = listable(spec, tables, name)?;
-            let read = (def
-                .columns
-                .iter()
-                .position(|(declared, _)| declared == column))
-            .filter(|&at| def.classified_by(at) != ClassifiedBy::Structure)
-            .and_then(|at| spec.read_of(def, at));
             let columns = lists.tables.entry(def.name.clone()).or_default();
-            let entry = Entry { listed, read };
-            if (columns.insert(column.to_owned(), entry)).is_some_and(|was| was.listed != listed) {
+            if (columns.insert(column.to_owned(), listed)).is_some_and(|was| was != listed) {
                 let name = name.to_owned();
                 return Err(ColumnListError::BothLists { name });
             }
@@ -60,21 +44,19 @@ impl ColumnLists {
         Ok(lists)
     }
 
-    /// The list column `column` of `def`, one of `spec`'s tables, is in,
-    /// when the column reads what the listed column read in the spec the
-    /// lists were checked against; `None` otherwise, and for a column that
+    /// The list column `column` of `def` is in, by the names of its table
+    /// and column; `None` for a column neither list names, and for one that
     /// holds structure.
-    pub(crate) fn get(&self, spec: &Spec, def: &TableDef, column: usize) -> Option<Listed> {
+    pub(crate) fn get(&self, def: &TableDef, column: usize) -> Option<Listed> {
         let (name, _) = def.columns.get(column)?;
-        let entry = self.tables.get(&def.name)?.get(name)?;
-        let read = entry.read.as_ref()?;
-        (spec.read_of(def, column).as_ref() == Some(read)).then_some(entry.listed)
+        let listed = self.tables.get(&def.name)?.get(name)?;
+        (def.classified_by(column) != ClassifiedBy::Structure).then_some(*listed)
     }
 
     /// How many columns are in `list`.
     pub(crate) fn count(&self, list: Listed) -> usize {
         let columns = self.tables.values().flat_map(BTreeMap::values);
-        columns.filter(|entry| entry.listed == list).count()
+        columns.filter(|&&listed| listed == list).count()
     }
 }
 

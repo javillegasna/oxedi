@@ -20,8 +20,7 @@ pub(super) struct HiddenPlaces<'s> {
 
 impl<'s> HiddenPlaces<'s> {
     /// The places the columns `mask` hides read, among every table `spec`
-    /// can give, where the column reads what the listed one read; a hidden
-    /// column is masked as a column nobody classified is.
+    /// can give; a hidden column is masked as a column nobody classified is.
     pub(super) fn of(spec: &'s Spec, mask: &Mask) -> Self {
         let mut hidden = Self::default();
         if mask.hide_count() == 0 {
@@ -30,7 +29,7 @@ impl<'s> HiddenPlaces<'s> {
         let lists = mask.columns();
         for def in every_table(spec) {
             let columns = (def.columns.iter().enumerate())
-                .filter(|&(at, _)| lists.get(spec, def, at) == Some(Listed::Hide));
+                .filter(|&(at, _)| lists.get(def, at) == Some(Listed::Hide));
             for (at, (_, source)) in columns {
                 let kind = unclassified(column_type(spec, def, source));
                 for (id, element, component) in spec.positions(def, at) {

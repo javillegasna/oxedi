@@ -131,8 +131,8 @@ impl PyMask {
     /// element, in the tables and in the diagnostics. A column that holds
     /// structure is accepted and changes nothing. A name that is not such a
     /// column, or that is in both lists, raises `ValueError`. A list applies
-    /// only where a column reads what it read in `spec`: read with another
-    /// spec, a name it lacks or reads elsewhere changes nothing.
+    /// by table and column name: read with another spec, a name it lacks
+    /// changes nothing.
     #[pyo3(
         signature = (spec, show = Vec::new(), hide = Vec::new()),
         text_signature = "($self, spec, show=(), hide=())"
@@ -182,8 +182,8 @@ pyo3_stub_gen::inventory::submit! {
                 element, in the tables and in the diagnostics. A column that holds
                 structure is accepted and changes nothing. A name that is not such a
                 column, or that is in both lists, raises `ValueError`. A list applies
-                only where a column reads what it read in `spec`: read with another
-                spec, a name it lacks or reads elsewhere changes nothing."""
+                by table and column name: read with another spec, a name it lacks
+                changes nothing."""
             def diagnostics(
                 self,
                 diagnostics: typing.Sequence[Diagnostic],

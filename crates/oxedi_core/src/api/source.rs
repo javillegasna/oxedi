@@ -4,7 +4,7 @@
 use super::choice::SegmentChoice;
 use super::elements::{elements_columns, elements_table};
 use super::file::{file_columns, file_table};
-use super::read::read_tables_shown;
+use super::read::read_tables;
 use super::segments::{segments_columns, segments_table};
 use crate::column::Table;
 use crate::document::Document;
@@ -120,7 +120,7 @@ fn spec_table(
     name: &str,
     mask: Option<&Mask>,
 ) -> Result<(Table, Vec<String>), NamedTablesError> {
-    let (mut tables, shown) = read_tables_shown(document, spec, &[name], mask)?;
+    let (mut tables, shown) = read_tables(document, spec, &[name], mask)?;
     let table = tables.remove(name).ok_or_else(|| {
         let tables = tables.iter().map(|table| table.name().to_owned()).collect();
         let name = name.to_owned();

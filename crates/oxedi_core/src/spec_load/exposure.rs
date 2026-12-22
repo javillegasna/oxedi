@@ -3,8 +3,6 @@
 //! occurrence the column reads, from the entity codes the matching of that
 //! occurrence guarantees, and folded over them.
 
-use super::error::SpecError;
-use super::table_error::{BlockMask, PartyRoles, TableDefError};
 use crate::spec::{
     BlockPlace, ClassifiedBy, ColumnSource, LoopId, OccurrenceDef, OccurrencePlace, PARTY_BLOCK,
     Reading, Spec, TableDef,
@@ -19,35 +17,24 @@ pub(super) enum Exposure {
     Clear,
     /// Masked as `kind`: a name of a party that may be a patient, or any
     /// party's id, as the file, not the spec, writes which kind of id it is.
-    /// With `refused`, the party may be a patient, so a package's `clear` is
-    /// refused there; the id of a party the block names as not the patient's
-    /// a package may show.
-    Masked {
-        kind: Phi,
-        refused: Option<Box<BlockMask>>,
-    },
+    Masked { kind: Phi },
 }
 
 impl Exposure {
-    /// What the block says of a value it would mask as `kind`, `refused`
-    /// when the party may be a patient: the name of one that is not is clear.
-    fn of(kind: Phi, refused: Option<Box<BlockMask>>) -> Exposure {
-        match (kind, refused) {
-            (Phi::Name, None) => Exposure::Clear,
-            (kind, refused) => Exposure::Masked { kind, refused },
+    /// What the block says of a value it would mask as `kind`, `patient`
+    /// when the party may be one: the name of one that is not is clear.
+    fn of(kind: Phi, patient: bool) -> Exposure {
+        match (kind, patient) {
+            (Phi::Name, false) => Exposure::Clear,
+            (kind, _) => Exposure::Masked { kind },
         }
     }
 
-    /// Masked beats clear; of two masked, the first's kind is kept, and the
-    /// first refusal.
+    /// Masked beats clear; of two masked, the first's kind is kept.
     fn and(self, other: Exposure) -> Exposure {
-        match (self, other) {
-            (Exposure::Clear, other) => other,
-            (masked, Exposure::Clear) => masked,
-            (Exposure::Masked { kind, refused }, Exposure::Masked { refused: then, .. }) => {
-                let refused = refused.or(then);
-                Exposure::Masked { kind, refused }
-            }
+        match self {
+            Exposure::Clear => other,
+            masked @ Exposure::Masked { .. } => masked,
         }
     }
 }
@@ -170,51 +157,7 @@ impl Read<'_> {
         };
         let place = form.place("entity_code");
         let roles = place.and_then(|place| self.admitted(spec, place, conditions));
-        let refused = (block.name_hidden_over(roles.as_deref()))
-            .then(|| self.refusal(spec, &block.name, kind, self.roles(spec, place, roles)));
-        Some(Exposure::of(kind, refused))
-    }
-
-    /// Why block `block` refuses a package's `clear` on a value it masks as
-    /// `kind` in the occurrence, whose entity codes `roles` says.
-    fn refusal(&self, spec: &Spec, block: &str, kind: Phi, roles: PartyRoles) -> Box<BlockMask> {
-        Box::new(BlockMask {
-            kind,
-            block: block.to_string(),
-            loop_name: spec.loop_name(self.loop_id).to_string(),
-            occurrence: self.occurrence.name.clone(),
-            roles,
-        })
-    }
-
-    /// What fixes the occurrence's entity code, held at `place`: the codes
-    /// `admitted`, when its matching fixes them; else why nothing does: when
-    /// it opens its loop on a trigger that tests that element, the column
-    /// reads a later segment, or a child loop can open the loop without its
-    /// trigger, which it holds again; otherwise nothing would.
-    fn roles(
-        &self,
-        spec: &Spec,
-        place: Option<BlockPlace>,
-        admitted: Option<Vec<String>>,
-    ) -> PartyRoles {
-        if let Some(codes) = admitted {
-            return PartyRoles::Fixed(codes);
-        }
-        let def = spec.get(self.loop_id);
-        let tested = place.is_some_and(|place| {
-            place.component.is_none() && def.trigger.codes_at(place.element).is_some()
-        });
-        let child = spec.children(Some(self.loop_id)).first();
-        match (tested && self.opens(spec), self.first, child) {
-            (false, ..) => PartyRoles::Free,
-            (true, false, _) => PartyRoles::NotFirst,
-            (true, true, Some(&child)) => PartyRoles::OpensWithout {
-                child: spec.loop_name(child).to_string(),
-                segment: text(&def.trigger.segment),
-            },
-            (true, true, None) => PartyRoles::Free,
-        }
+        Some(Exposure::of(kind, block.name_hidden_over(roles.as_deref())))
     }
 }
 
@@ -299,33 +242,7 @@ pub(super) fn take_exposures(table: &mut TableDef, exposures: Vec<Option<Exposur
         *by = ClassifiedBy::Block;
         *phi = match exposure {
             Exposure::Clear => None,
-            Exposure::Masked { kind, .. } => Some(kind),
+            Exposure::Masked { kind } => Some(kind),
         };
     }
-}
-
-/// Refuses the first column of `table` the package wrote `clear` where an
-/// occurrence it reads may be a patient's, `exposures` in column order.
-pub(super) fn refuse_clear(
-    table: &TableDef,
-    exposures: &[Option<Exposure>],
-) -> Result<(), SpecError> {
-    let clear = |column: usize| {
-        table.classified_by(column) == ClassifiedBy::Package && table.phi(column).is_none()
-    };
-    let refused = (exposures.iter().enumerate()).find_map(|(column, exposure)| match exposure {
-        Some(Exposure::Masked {
-            refused: Some(mask),
-            ..
-        }) if clear(column) => Some((column, mask)),
-        Some(Exposure::Masked { .. } | Exposure::Clear) | None => None,
-    });
-    let Some((column, mask)) = refused else {
-        return Ok(());
-    };
-    Err(SpecError::BadTable {
-        table: table.name.clone(),
-        column: table.columns.get(column).map(|(name, _)| name.clone()),
-        reason: TableDefError::ClearAgainstBlock { mask: mask.clone() },
-    })
 }

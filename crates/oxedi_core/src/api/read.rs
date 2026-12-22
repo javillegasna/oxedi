@@ -82,11 +82,8 @@ pub fn read_with<'a, G: Deref<Target = Spec>>(
 ) -> Result<Reading<'a, G>, ReadingError> {
     let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
     let spec = options.spec.choose(document.segments());
-    let processor = Processor::with_set(spec.spec(), document.delimiters(), set, derivation())
-        .map_err(ReadingError::Automatic)?
-        .with_mask(options.mask);
-    let shown = processor.shown().to_vec();
-    let (tables, diagnostics) = processor.run_document(&document);
+    let run = Processor::run_with_shown(spec.spec(), &document, options.mask, set, derivation());
+    let (tables, diagnostics, shown) = run.map_err(ReadingError::Automatic)?;
     Ok(Reading {
         document,
         spec,
@@ -98,27 +95,14 @@ pub fn read_with<'a, G: Deref<Target = Spec>>(
 
 /// Reads an indexed `document` with a `spec` already chosen, filling only the
 /// tables named in `names`, declared or automatic, and collecting no
-/// diagnostics. A name no table has, or an automatic table the spec cannot
-/// derive, is a [`NamedTablesError`].
+/// diagnostics; with them, the columns of those tables the mask shows on
+/// purpose (see [`Reading::shown`]). A name no table has, or an automatic
+/// table the spec cannot derive, is a [`NamedTablesError`].
 pub fn read_tables(
     document: &Document<'_>,
     spec: &Spec,
     names: &[&str],
     mask: Option<&Mask>,
-) -> Result<Tables, NamedTablesError> {
-    read_tables_shown(document, spec, names, mask).map(|(tables, _)| tables)
-}
-
-/// [`read_tables`], with the columns of those tables the mask shows on
-/// purpose (see [`Reading::shown`]).
-pub fn read_tables_shown(
-    document: &Document<'_>,
-    spec: &Spec,
-    names: &[&str],
-    mask: Option<&Mask>,
 ) -> Result<(Tables, Vec<String>), NamedTablesError> {
-    let processor = Processor::with_tables(spec, document.delimiters(), names, derivation())?;
-    let processor = processor.with_mask(mask);
-    let shown = processor.shown().to_vec();
-    Ok((processor.run_document_tables(document), shown))
+    Processor::run_tables_shown(spec, document, names, mask, derivation())
 }

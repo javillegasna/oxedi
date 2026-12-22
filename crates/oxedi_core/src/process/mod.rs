@@ -274,7 +274,7 @@ impl<'s> Processor<'s> {
 
     /// Feeds every segment of `document`, then finishes, keeping only the
     /// tables.
-    fn run_document_tables(mut self, document: &Document<'_>) -> Tables {
+    pub(crate) fn run_document_tables(mut self, document: &Document<'_>) -> Tables {
         let mut segment = Segment::empty();
         let mut index = 0;
         while document.segment_into(index, &mut segment) {

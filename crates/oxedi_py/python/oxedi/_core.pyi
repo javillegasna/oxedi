@@ -730,6 +730,19 @@ class Mask:
     """
     def __repr__(self) -> builtins.str: ...
     def __new__(cls, key: builtins.bytes | builtins.str, dates: DateMode = DateMode.YEAR) -> Mask: ...
+    def with_columns(self, spec: Spec, show: typing.Sequence[builtins.str] = (), hide: typing.Sequence[builtins.str] = ()) -> Mask:
+        r"""
+        A copy of this mask that also shows the columns `show` names and hides
+        the columns `hide` names, each `"table.column"` of a declared or
+        automatic table of `spec`. A shown column reads as without a mask; a
+        hidden one is masked by its type (text a token, a date by the date
+        mode, any other value null), and so is every column that reads the same
+        element, in the tables and in the diagnostics. A column that holds
+        structure is accepted and changes nothing. A name that is not such a
+        column, or that is in both lists, raises `ValueError`. A list applies
+        only where a column reads what it read in `spec`: read with another
+        spec, a name it lacks or reads elsewhere changes nothing.
+        """
     def diagnostics(self, diagnostics: typing.Sequence[Diagnostic], document: Document, spec: Spec, own_text: typing.Sequence[builtins.bool] = ()) -> builtins.list[Diagnostic]:
         r"""
         Copies of `diagnostics`, findings an external validator raised about
@@ -769,6 +782,12 @@ class Result:
     def diagnostics(self) -> builtins.list[Diagnostic]:
         r"""
         Every diagnostic, in stream order.
+        """
+    @property
+    def shown(self) -> builtins.list[builtins.str]:
+        r"""
+        The columns a mask's lists showed that the spec masks, as sorted
+        `"table.column"` names; empty without a mask or without lists.
         """
     def __repr__(self) -> builtins.str: ...
 
@@ -1004,6 +1023,12 @@ class Stream:
     another thread inside a step raises a `RuntimeError` naming the stream;
     unlike a generator, it does not raise `ValueError`.
     """
+    @property
+    def shown(self) -> builtins.list[builtins.str]:
+        r"""
+        The columns a mask's lists showed that the spec masks, as sorted
+        `"table.column"` names; empty without a mask or without lists.
+        """
     def __iter__(self) -> Stream: ...
     def __next__(self) -> Batch: ...
 
@@ -1016,6 +1041,12 @@ class Table:
     def name(self) -> builtins.str:
         r"""
         The table name.
+        """
+    @property
+    def shown(self) -> builtins.list[builtins.str]:
+        r"""
+        Its columns a mask's lists showed that the spec masks, as sorted
+        `"table.column"` names; empty without a mask or without lists.
         """
     @property
     def columns(self) -> builtins.list[builtins.str]:
@@ -1081,6 +1112,12 @@ class Tables:
     def spec(self) -> Spec:
         r"""
         The spec that projected the tables, which `write` uses by default.
+        """
+    @property
+    def shown(self) -> builtins.list[builtins.str]:
+        r"""
+        The columns a mask's lists showed that the spec masks, as sorted
+        `"table.column"` names; empty without a mask or without lists.
         """
     def keys(self) -> builtins.list[builtins.str]:
         r"""

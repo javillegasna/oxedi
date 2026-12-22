@@ -118,8 +118,8 @@ pub fn read_table(
         }),
         mask: mask.map(|mask| mask.get().inner.clone()),
     };
-    let table = py.detach(|| read.table(bytes, &source))?;
-    Ok(PyTable::alone(table))
+    let (table, shown) = py.detach(|| read.table(bytes, &source))?;
+    Ok(PyTable::alone(table, shown))
 }
 
 /// What a read of one table settles before it sees the file.
@@ -130,16 +130,17 @@ struct Read {
 }
 
 impl Read {
-    /// The rows `source` reads from `bytes`. A table of the spec is read
+    /// The rows `source` reads from `bytes`, with the columns the mask shows
+    /// on purpose. A table of the spec is read
     /// only from a file of the spec's transaction set.
-    fn table(self, bytes: Vec<u8>, source: &TableSource) -> PyResult<Table> {
+    fn table(self, bytes: Vec<u8>, source: &TableSource) -> PyResult<(Table, Vec<String>)> {
         let parse_error = |text: String| ParseError::new_err(text);
         let document = (self.delimiters.document(bytes)).map_err(|e| parse_error(e.to_string()))?;
         let spec = HeldSpec::from(self.spec.choose(document.segments()));
         if source.checks_transaction() {
             check_transaction(&spec, &document).map_err(|e| parse_error(e.to_string()))?;
         }
-        let read = source.read(&spec, spec.as_builtin(), &document, self.mask.as_ref());
+        let read = source.read_shown(&spec, spec.as_builtin(), &document, self.mask.as_ref());
         read.map_err(unread)
     }
 }

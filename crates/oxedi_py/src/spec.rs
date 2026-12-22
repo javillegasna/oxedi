@@ -398,7 +398,7 @@ impl PySpec {
         let rows = api::classification(&self.inner, which.0).map_err(|e| automatic_error(&e))?;
         let table =
             api::classification_table(&rows).map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
-        Ok(PyTable::alone(table))
+        Ok(PyTable::alone(table, Vec::new()))
     }
 
     /// The loop names, in spec order, each once: the copies of a loop under

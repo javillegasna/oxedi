@@ -39,7 +39,7 @@ pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};
 pub use file::{FILE_TABLE, file_columns, file_table};
 pub use identity::{Identity, builtin};
 pub use mask::mask_diagnostics;
-pub use read::{ReadOptions, Reading, read, read_tables, read_with};
+pub use read::{ReadOptions, Reading, read, read_tables, read_tables_shown, read_with};
 pub use segments::{RAW_COLUMN, SEGMENTS_TABLE, segments_columns, segments_table};
 pub use source::TableSource;
 pub use transaction::check_transaction;

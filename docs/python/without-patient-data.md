@@ -164,6 +164,53 @@ print(segments.columns)
 
 `result.document` is never masked: see [What is not masked](#what-is-not-masked).
 
+## Choose what a mask shows and hides
+
+`Mask.with_columns(spec, show=..., hide=...)` returns a copy of the mask that also shows and
+hides the columns you name, each written `table.column`, of a declared or automatic table of
+`spec`:
+
+- A column to **show** reads as without a mask. Only its own cells: another column or table that
+  holds the same value (the `parties` table, an automatic column) stays masked, and so does every
+  diagnostic that quotes it.
+- A column to **hide** is masked by its type, whatever the spec says: text becomes a token, a date
+  follows `dates`, and any other value is empty. So is every other column that reads the same
+  element, and a diagnostic that quotes a value there quotes the masked form. Under
+  `dates=DateMode.KEEP` a hidden date is kept.
+
+A list never makes a diagnostic quote more than the mask without lists does. It never touches
+`parties` and `party_ids`, whose names and ids follow the block's codes, nor a column that holds
+structure (`row`, `segment`, a reference or an envelope control number): listing one is accepted
+and changes nothing.
+
+```python
+spec = oxedi.Spec.builtin()
+mask = oxedi.Mask("a-secret-of-at-least-16-bytes").with_columns(
+    spec,
+    show=["claims.patient_id", "payments.payer_name"],
+    hide=["claims.charge_amount"],
+)
+result = oxedi.parse_file("remittance.835", spec=spec, mask=mask)
+print(result.shown, result.tables["claims"].shown, result.tables["payments"].shown)
+```
+
+```text
+['claims.patient_id'] ['claims.patient_id'] []
+```
+
+`shown` says which columns a reading made readable on purpose: the listed columns it showed that
+the spec masks, as sorted `table.column` names. `payments.payer_name` is clear in the built-in
+spec, so showing it changes nothing and `shown` leaves it out. The result of `parse`, a `stream`,
+the tables and each table have `shown`; without a mask or without lists it is empty. Check it
+before you share what you read.
+
+A name with no dot, a table or a column the spec does not have, a column of `parties`,
+`party_ids` or `edges` (each row's codes decide those, or they hold the structure), and a name in
+both lists raise `ValueError` when the mask is built. A list keeps what each column read in
+`spec`; read with another spec, a column that is missing or reads something else under the same
+name changes nothing, without an error: it stays as that spec classifies it and `shown` does not
+list it. Hides are not reported anywhere.
+
 ## Choose what happens to dates
 
 | `dates` | Result |

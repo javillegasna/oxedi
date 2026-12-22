@@ -5,7 +5,7 @@
 //! it moves the rows appended so far out of the projector. What it holds at
 //! any time is the input, the open loops and the rows of one batch.
 
-use std::sync::{Mutex, TryLockError};
+use std::sync::{Arc, Mutex, TryLockError};
 
 use oxedi_core::api::{
     Batch, BatchBy, Batches, BatchesError, DelimiterChoice, Mask, OtherTransaction, ReadOptions,
@@ -61,6 +61,8 @@ fn step(walk: &mut Walk) -> Option<(Batch, HeldSpec)> {
 #[pyclass(name = "Stream", module = "oxedi", frozen)]
 pub struct PyStream {
     walk: Mutex<Walk>,
+    /// The columns the mask shows on purpose, the same in every batch.
+    shown: Arc<[String]>,
 }
 
 /// The tables and diagnostics of one closed loop instance (or of the end
@@ -104,6 +106,13 @@ impl PyStream {
         slf
     }
 
+    /// The columns a mask's lists showed that the spec masks, as sorted
+    /// `"table.column"` names; empty without a mask or without lists.
+    #[getter]
+    fn shown(&self) -> Vec<String> {
+        self.shown.to_vec()
+    }
+
     // Returning `None` ends the iteration, so a call never yields `None`.
     #[gen_stub(override_return_type(type_repr = "Batch"))]
     fn __next__(&self, py: Python<'_>) -> PyResult<Option<PyBatch>> {
@@ -121,8 +130,9 @@ impl PyStream {
             return Ok(None);
         };
         let diagnostics = diagnostic::to_list(py, batch.diagnostics)?;
+        let tables = PyTables::projected(batch.tables, spec, Arc::clone(&self.shown));
         Ok(Some(PyBatch {
-            tables: Py::new(py, PyTables::projected(batch.tables, spec))?,
+            tables: Py::new(py, tables)?,
             diagnostics: diagnostics.unbind(),
         }))
     }
@@ -177,8 +187,10 @@ pub fn stream(
     let walk =
         py.detach(|| Walk::try_new(source, |source| start(source, delimiters, &by, tables.0)));
     let walk = walk.map_err(PyErr::from)?;
+    let shown = walk.borrow_dependent().shown().into();
     Ok(PyStream {
         walk: Mutex::new(walk),
+        shown,
     })
 }
 

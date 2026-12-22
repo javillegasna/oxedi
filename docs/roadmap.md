@@ -53,6 +53,8 @@ and 999. The plan:
 
 ## Available now
 
+- **A mask can show and hide chosen columns**, and a reading says which masked ones it showed. See
+  [Sharing data without patient information](python/without-patient-data.md#choose-what-a-mask-shows-and-hides).
 - **A reading gives the parties of an 835 or 837P**: with `tables=oxedi.TableSet.ALL` or by name, the
   `parties` table has each party's role, name and id, hidden under a mask unless the block says
   they are not the patient's. See [Tables and columns](reference/tables.md#the-parties-table).

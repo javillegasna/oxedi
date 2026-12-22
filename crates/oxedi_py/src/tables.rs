@@ -118,15 +118,23 @@ pub struct PyTables {
     tables: Arc<Tables>,
     /// The spec that projected them, which writing them back uses by default.
     spec: HeldSpec,
+    /// The columns the mask showed on purpose, as `table.column`.
+    shown: Arc<[String]>,
 }
 
 impl PyTables {
-    /// Tables projected with `spec`.
-    pub fn projected(tables: Tables, spec: HeldSpec) -> Self {
+    /// Tables projected with `spec`, whose mask showed `shown` on purpose.
+    pub fn projected(tables: Tables, spec: HeldSpec, shown: Arc<[String]>) -> Self {
         Self {
             tables: Arc::new(tables),
             spec,
+            shown,
         }
+    }
+
+    /// The columns the mask showed on purpose.
+    pub fn shown(&self) -> &[String] {
+        &self.shown
     }
 
     /// The spec that projected the tables.
@@ -145,9 +153,17 @@ impl PyTables {
     }
 
     fn table_at(&self, index: usize) -> PyTable {
+        let name = self
+            .tables
+            .iter()
+            .nth(index)
+            .map(|table| format!("{}.", table.name()));
+        let of_table =
+            |column: &&String| name.as_ref().is_some_and(|name| column.starts_with(name));
         PyTable {
             tables: Arc::clone(&self.tables),
             index,
+            shown: self.shown.iter().filter(of_table).cloned().collect(),
         }
     }
 
@@ -191,6 +207,13 @@ impl PyTables {
     #[getter(spec)]
     fn spec_of_parse(&self) -> PySpec {
         PySpec::from(self.spec.clone())
+    }
+
+    /// The columns a mask's lists showed that the spec masks, as sorted
+    /// `"table.column"` names; empty without a mask or without lists.
+    #[getter(shown)]
+    fn shown_columns(&self) -> Vec<String> {
+        self.shown.to_vec()
     }
 
     /// The table names, in spec order.
@@ -266,14 +289,18 @@ pyo3_stub_gen::inventory::submit! {
 pub struct PyTable {
     tables: Arc<Tables>,
     index: usize,
+    /// Its columns the mask showed on purpose, as `table.column`.
+    shown: Vec<String>,
 }
 
 impl PyTable {
-    /// A table read alone, as the one table it shares nothing with.
-    pub fn alone(table: Table) -> PyTable {
+    /// A table read alone, as the one table it shares nothing with, whose
+    /// mask showed `shown` on purpose.
+    pub fn alone(table: Table, shown: Vec<String>) -> PyTable {
         PyTable {
             tables: Arc::new(Tables::new(vec![table])),
             index: 0,
+            shown,
         }
     }
 
@@ -292,6 +319,13 @@ impl PyTable {
     #[getter]
     fn name(&self) -> PyResult<String> {
         Ok(self.table()?.name().to_string())
+    }
+
+    /// Its columns a mask's lists showed that the spec masks, as sorted
+    /// `"table.column"` names; empty without a mask or without lists.
+    #[getter]
+    fn shown(&self) -> Vec<String> {
+        self.shown.clone()
     }
 
     /// The column names, in order.

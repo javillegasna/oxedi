@@ -2123,7 +2123,7 @@ uses the same parser and writer as the Python package and returns the tables the
 </code></pre></div>
 <h2 id="read-your-first-file">Read your first file<a class="headerlink" href="#read-your-first-file" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">claim_id</span><span class="p">,</span><span class="w"> </span><span class="n">claim_status</span><span class="p">,</span><span class="w"> </span><span class="n">charge_amount</span><span class="p">,</span><span class="w"> </span><span class="n">payment_amount</span>
-<span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">);</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">);</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>┌──────────┬──────────────┬───────────────┬────────────────┐
 │ claim_id │ claim_status │ charge_amount │ payment_amount │
@@ -2135,9 +2135,9 @@ uses the same parser and writer as the Python package and returns the tables the
 │ CLM2002  │ 4            │         80.00 │           0.00 │
 └──────────┴──────────────┴───────────────┴────────────────┘
 </code></pre></div>
-<p><code>read_835</code> returns the claims by default. Pick another table with <code>table_name</code>:</p>
+<p><code>read_x12</code> returns the claims by default. Pick another table with <code>table_name</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">procedure_code</span><span class="p">,</span><span class="w"> </span><span class="n">charge_amount</span><span class="p">,</span><span class="w"> </span><span class="n">payment_amount</span><span class="p">,</span><span class="w"> </span><span class="n">service_date</span>
-<span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'services'</span><span class="p">);</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'services'</span><span class="p">);</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>┌────────────────┬───────────────┬────────────────┬──────────────┐
 │ procedure_code │ charge_amount │ payment_amount │ service_date │

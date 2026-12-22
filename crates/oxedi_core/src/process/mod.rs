@@ -149,6 +149,11 @@ impl<'s> Processor<'s> {
         self
     }
 
+    /// The columns the mask shows on purpose; see [`Projector::shown`].
+    pub fn shown(&self) -> &[String] {
+        self.projector.shown()
+    }
+
     /// Consumes one segment. The output is valid until the next call.
     pub fn feed(&mut self, segment: &Segment<'_>) -> &Output {
         self.output.events.clear();
@@ -253,7 +258,7 @@ impl<'s> Processor<'s> {
 
     /// Feeds every segment of `document`, then finishes, collecting the
     /// diagnostics.
-    fn run_document(mut self, document: &Document<'_>) -> (Tables, Vec<Diagnostic>) {
+    pub(crate) fn run_document(mut self, document: &Document<'_>) -> (Tables, Vec<Diagnostic>) {
         let mut diagnostics = Vec::new();
         // One segment buffer for the whole pass: each segment is parsed into
         // the previous one's element and composite vectors.

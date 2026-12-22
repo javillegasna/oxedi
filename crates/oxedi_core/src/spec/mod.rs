@@ -101,6 +101,7 @@ pub(crate) use places::{
 pub(crate) use read_index::{ReadIndex, ReadTarget, Reads, Watcher};
 pub(crate) use rule::ElementRule;
 pub(crate) use schema::column_type;
+pub(crate) use tables::{ColumnRead, unclassified};
 pub(crate) use version::chosen;
 
 use std::cmp::Reverse;

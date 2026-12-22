@@ -46,6 +46,9 @@ pub struct Reading<'a, G = Arc<Spec>> {
     pub tables: Tables,
     /// Every diagnostic, in stream order.
     pub diagnostics: Vec<Diagnostic>,
+    /// The columns the mask shows on purpose (see
+    /// [`Processor::shown`]); empty without a mask.
+    pub shown: Vec<String>,
 }
 
 /// Indexes `bytes`, chooses the spec and reads the file with it: the
@@ -57,12 +60,15 @@ pub fn read<'a, G: Deref<Target = Spec>>(
 ) -> Result<Reading<'a, G>, DocumentError> {
     let document = options.delimiters.document(bytes)?;
     let spec = options.spec.choose(document.segments());
-    let (tables, diagnostics) = Processor::run(spec.spec(), &document, options.mask);
+    let processor = Processor::new(spec.spec(), document.delimiters()).with_mask(options.mask);
+    let shown = processor.shown().to_vec();
+    let (tables, diagnostics) = processor.run_document(&document);
     Ok(Reading {
         document,
         spec,
         tables,
         diagnostics,
+        shown,
     })
 }
 
@@ -76,13 +82,17 @@ pub fn read_with<'a, G: Deref<Target = Spec>>(
 ) -> Result<Reading<'a, G>, ReadingError> {
     let document = (options.delimiters.document(bytes)).map_err(ReadingError::Document)?;
     let spec = options.spec.choose(document.segments());
-    let run = Processor::run_with(spec.spec(), &document, options.mask, set, derivation());
-    let (tables, diagnostics) = run.map_err(ReadingError::Automatic)?;
+    let processor = Processor::with_set(spec.spec(), document.delimiters(), set, derivation())
+        .map_err(ReadingError::Automatic)?
+        .with_mask(options.mask);
+    let shown = processor.shown().to_vec();
+    let (tables, diagnostics) = processor.run_document(&document);
     Ok(Reading {
         document,
         spec,
         tables,
         diagnostics,
+        shown,
     })
 }
 

@@ -83,7 +83,8 @@
 //! syntax rule test and the parsed values it hands to the columns; `fill` the
 //! row filling, the diagnostic helpers and the text read of an element;
 //! `carry` the values read from loops above a table's anchor; `mask` what
-//! the mask does with each column and the masking of rows and datums; `quote`
+//! the mask does with each column and the masking of rows and datums; `hidden`
+//! the places the mask's lists hide; `quote`
 //! the rewrite of another validator's message so it no longer quotes flagged
 //! values; `row` the row and slot
 //! state and the opening and closing of a row; `edges` the stack of open
@@ -96,6 +97,7 @@ mod carry;
 mod check;
 mod edges;
 mod fill;
+mod hidden;
 mod mask;
 mod parties;
 mod plan;

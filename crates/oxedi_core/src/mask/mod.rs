@@ -50,6 +50,14 @@ impl fmt::Debug for Mask {
     }
 }
 
+/// The farthest a draw moves a date, in days, back or forward: half a year.
+const SHIFT_REACH: i32 = 182;
+/// How many draws there are: one per day from `SHIFT_REACH` back to
+/// `SHIFT_REACH` forward, 0 included.
+const SHIFT_DRAWS: u32 = 365;
+/// The days a draw of 0 moves instead: one past the reach, a value no draw gives.
+const SHIFT_INSTEAD_OF_NONE: i32 = SHIFT_REACH + 1;
+
 impl Mask {
     /// The shortest key accepted.
     pub const MIN_KEY: usize = 16;
@@ -86,15 +94,15 @@ impl Mask {
         out
     }
 
-    /// The days a row's dates move by, in `-182..=183` and never 0, from a
-    /// seed.
+    /// The days a row's dates move by, from a seed: at most `SHIFT_REACH`
+    /// back or `SHIFT_INSTEAD_OF_NONE` forward, and never 0.
     pub fn shift_days(&self, seed: &[u8]) -> i32 {
         let digest = self.digest(b"shift", seed);
         let head = [digest[0], digest[1], digest[2], digest[3]];
-        // Remainder is below 365, so the conversion cannot fail.
-        match i32::try_from(u32::from_be_bytes(head) % 365).unwrap_or(0) - 182 {
+        // Remainder is below `SHIFT_DRAWS`, so the conversion cannot fail.
+        match i32::try_from(u32::from_be_bytes(head) % SHIFT_DRAWS).unwrap_or(0) - SHIFT_REACH {
             // A draw of 0 would keep every date as written.
-            0 => 183,
+            0 => SHIFT_INSTEAD_OF_NONE,
             days => days,
         }
     }

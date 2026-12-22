@@ -36,6 +36,7 @@ Read an 835 into payment, claim, service line and adjustment tables for Polars, 
 - [A Parquet lakehouse with DuckDB](https://javillegas.dev/oxedi/latest/recipes/lakehouse/): Turn remittances into a Parquet lakehouse
 - [Analytics with Polars](https://javillegas.dev/oxedi/latest/recipes/polars/): Analyze payments and denials with Polars
 - [oxedi in a pipeline](https://javillegas.dev/oxedi/latest/recipes/pipelines/): Use oxedi in batch and scheduled pipelines
+- [Match claims with their payments](https://javillegas.dev/oxedi/latest/recipes/claims-and-payments/): Join the claims of an 837P with the payments of an 835
 
 ## Reference
 

@@ -95,7 +95,7 @@ FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true
 | [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) | `read_835` parameters, `COPY` options, limits |
 | [The spec](https://javillegas.dev/oxedi/latest/customize/spec/) | Spec versions (5010, 4010), patches, and [packages](https://javillegas.dev/oxedi/latest/customize/packages/) with how to check them |
 | [Validating with pyx12](https://javillegas.dev/oxedi/latest/python/pyx12/) | What `validate` reports and where |
-| [Recipes](https://javillegas.dev/oxedi/latest/recipes/lakehouse/) | A Parquet lakehouse, Polars analytics, pipelines |
+| [Recipes](https://javillegas.dev/oxedi/latest/recipes/lakehouse/) | A Parquet lakehouse, Polars analytics, pipelines, matching claims with payments |
 | [Tables and columns](https://javillegas.dev/oxedi/latest/reference/tables/) | Every column, its type and its source element; a [glossary](https://javillegas.dev/oxedi/latest/reference/glossary/) |
 | [API reference](https://javillegas.dev/oxedi/latest/reference/api/parsing/) | Every public function and class |
 | [Migrating from edi-835-parser](https://javillegas.dev/oxedi/latest/migrating-from-edi-835-parser/) | Change the import, or move to the native API |

@@ -187,6 +187,71 @@ impl PyVersion {
     }
 }
 
+/// A transaction set a built-in spec covers.
+#[gen_stub_pyclass(module = "oxedi._core")]
+#[pyclass(
+    name = "TransactionSet",
+    module = "oxedi",
+    eq,
+    frozen,
+    hash,
+    from_py_object
+)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PyTransactionSet(&'static str);
+
+impl PyTransactionSet {
+    /// The set `Spec.builtin` uses when none is given: the registry's first.
+    fn fallback() -> PyTransactionSet {
+        PyTransactionSet(Builtin::fallback().transaction.as_str())
+    }
+}
+
+#[gen_stub_pymethods]
+#[pymethods]
+impl PyTransactionSet {
+    /// The 835, a payment and its remittance advice.
+    #[classattr]
+    #[pyo3(name = "T835")]
+    fn t835() -> PyTransactionSet {
+        PyTransactionSet("835")
+    }
+
+    /// The 837, a health care claim.
+    #[classattr]
+    #[pyo3(name = "T837")]
+    fn t837() -> PyTransactionSet {
+        PyTransactionSet("837")
+    }
+
+    /// The set's three digits as text.
+    #[getter]
+    fn text(&self) -> &'static str {
+        self.0
+    }
+
+    fn __str__(&self) -> &'static str {
+        self.0
+    }
+
+    fn __repr__(&self) -> String {
+        format!("TransactionSet.T{}", self.0)
+    }
+
+    /// Every transaction set a built-in spec covers, the default first.
+    #[staticmethod]
+    fn all() -> Vec<PyTransactionSet> {
+        let mut sets: Vec<PyTransactionSet> = Vec::new();
+        for builtin in Builtin::all() {
+            let set = PyTransactionSet(builtin.transaction.as_str());
+            if !sets.contains(&set) {
+                sets.push(set);
+            }
+        }
+        sets
+    }
+}
+
 /// A version argument: a `Version`, or anything else (kept as its repr and
 /// type name, so the call that received it can refuse it).
 pub enum VersionArg {
@@ -198,10 +263,10 @@ impl VersionArg {
     /// The version `Spec.builtin` uses when none is given.
     const DEFAULT: VersionArg = VersionArg::Version(Builtin::DEFAULT_VERSION);
 
-    /// The built-in of the default transaction set the argument names, for the `call` that
-    /// received it (e.g. `Spec.builtin`): `TypeError` for an argument that is
-    /// not a `Version`, `ValueError` for a version no built-in covers.
-    fn resolve(&self, call: &str) -> PyResult<&'static Builtin> {
+    /// The built-in of `set` the argument names, for the `call` that received
+    /// it (e.g. `Spec.builtin`): `TypeError` for an argument that is not a
+    /// `Version`, `ValueError` for a version no built-in of `set` covers.
+    fn resolve(&self, set: PyTransactionSet, call: &str) -> PyResult<&'static Builtin> {
         let version = match self {
             VersionArg::Version(version) => *version,
             VersionArg::Other { shown, kind } => {
@@ -210,8 +275,15 @@ impl VersionArg {
                 )));
             }
         };
-        api::builtin(Identity::at(version)).map_err(|error| {
-            PyValueError::new_err(format!("{call}(version={:?}): {error}", error.version))
+        let identity = Identity {
+            transaction: set.0,
+            version,
+        };
+        api::builtin(identity).map_err(|error| {
+            PyValueError::new_err(format!(
+                "{call}(version={:?}, transaction={:?}): {error}",
+                error.version, error.transaction
+            ))
         })
     }
 }
@@ -285,13 +357,14 @@ impl PySpec {
         Builtin::DEFAULT_VERSION.into()
     }
 
-    /// The built-in spec of `version`; it defaults to `Spec.DEFAULT_VERSION`.
+    /// The built-in spec of `transaction` at `version`; they default to the
+    /// first of `TransactionSet.all()` and to `Spec.DEFAULT_VERSION`.
     /// Raises `TypeError` for a `version` that is not a `Version`, its text
-    /// included, and `ValueError` for a version no built-in covers.
+    /// included, and `ValueError` for a version no built-in of the set covers.
     #[staticmethod]
-    #[pyo3(signature = (version = VersionArg::DEFAULT))]
-    fn builtin(version: VersionArg) -> PyResult<PySpec> {
-        let found = version.resolve("Spec.builtin")?;
+    #[pyo3(signature = (version = VersionArg::DEFAULT, transaction = PyTransactionSet::fallback()))]
+    fn builtin(version: VersionArg, transaction: PyTransactionSet) -> PyResult<PySpec> {
+        let found = version.resolve(transaction, "Spec.builtin")?;
         Ok(HeldSpec::builtin(found).into())
     }
 

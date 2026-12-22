@@ -49,6 +49,7 @@ __all__ = [
     "TableSet",
     "Tables",
     "TablesAuto",
+    "TransactionSet",
     "Valid",
     "Version",
     "WriteFinding",
@@ -885,11 +886,12 @@ class Spec:
     The version of the default built-in spec.
     """
     @staticmethod
-    def builtin(version: Version = Version.V5010) -> Spec:
+    def builtin(version: Version = Version.V5010, transaction: TransactionSet = TransactionSet.T835) -> Spec:
         r"""
-        The built-in spec of `version`; it defaults to `Spec.DEFAULT_VERSION`.
+        The built-in spec of `transaction` at `version`; they default to the
+        first of `TransactionSet.all()` and to `Spec.DEFAULT_VERSION`.
         Raises `TypeError` for a `version` that is not a `Version`, its text
-        included, and `ValueError` for a version no built-in covers.
+        included, and `ValueError` for a version no built-in of the set covers.
         """
     @staticmethod
     def from_json(json: builtins.str) -> Spec:
@@ -1153,6 +1155,34 @@ class TablesAuto:
     def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
     def __hash__(self) -> builtins.int: ...
     def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class TransactionSet:
+    r"""
+    A transaction set a built-in spec covers.
+    """
+    T835: TransactionSet
+    r"""
+    The 835, a payment and its remittance advice.
+    """
+    T837: TransactionSet
+    r"""
+    The 837, a health care claim.
+    """
+    @property
+    def text(self) -> builtins.str:
+        r"""
+        The set's three digits as text.
+        """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __str__(self) -> builtins.str: ...
+    def __repr__(self) -> builtins.str: ...
+    @staticmethod
+    def all() -> builtins.list[TransactionSet]:
+        r"""
+        Every transaction set a built-in spec covers, the default first.
+        """
 
 @typing.final
 class Valid:

@@ -53,6 +53,8 @@ and 999. The plan:
 
 ## Available now
 
+- **Match the claims of an 837P with the payments of an 835** by the claim's own number. See
+  [Match claims with their payments](recipes/claims-and-payments.md).
 - **A mask can show and hide chosen columns**, and a reading says which masked ones it showed. See
   [Sharing data without patient information](python/without-patient-data.md#choose-what-a-mask-shows-and-hides).
 - **A reading gives the parties of an 835 or 837P**: with `tables=oxedi.TableSet.ALL` or by name, the
@@ -101,6 +103,5 @@ and 999. The plan:
 - **Ask an AI assistant about your remittances**: a local tool server that answers questions
   such as totals by payer or denied claims, over a file, a folder or cloud storage, with patient
   fields masked by default.
-- **Matching claims with their payments** once the 837 has a spec.
 - **Other languages** beyond Python and DuckDB, such as a JavaScript package or a C library,
   when someone needs them.

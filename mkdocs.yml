@@ -129,6 +129,7 @@ nav:
       - A Parquet lakehouse: recipes/lakehouse.md
       - Analytics with Polars: recipes/polars.md
       - oxedi in a pipeline: recipes/pipelines.md
+      - Match claims with their payments: recipes/claims-and-payments.md
   - Reference:
       - Tables and columns: reference/tables.md
       - Glossary: reference/glossary.md

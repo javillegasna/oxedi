@@ -4,7 +4,8 @@
 crates: for each published crate, the normal dependencies `cargo tree` reports must all be in
         the crate's allowed list below.
 wheel:  every `Requires-Dist` of a built wheel must be gated by an `extra` marker naming one of
-        the user extras, so a plain `pip install oxedi` installs none of them.
+        the user extras, so a plain `pip install oxedi` installs none of them; and each native
+        module of the wheel must hold the built-in packages once (one marker package's text).
 
 usage: deps.py crates
        deps.py wheel [WHEEL ...]     (default: target/wheels/*.whl)
@@ -39,6 +40,10 @@ ALLOWED_CRATES = {
 # The extras a user can ask for (`pip install "oxedi[pandas]"`); the only markers a
 # Requires-Dist may carry.
 ALLOWED_EXTRAS = ["edi-835-parser", "pandas", "polars", "pyx12"]
+
+# One built-in package text, which each native module must hold exactly once.
+PACKAGE_MARKER = "crates/oxedi_core/specs/oxedi/envelope/005010.json"
+REPO = Path(__file__).resolve().parents[2]
 
 EXTRA_MARKER = re.compile(r"""\bextra\s*==\s*['"]([^'"]+)['"]""")
 
@@ -110,16 +115,29 @@ def wheel_findings(wheel: str, requires_dist: list[str], allowed_extras: list[st
     return findings
 
 
-def wheel_requirements(wheel: Path) -> list[str]:
+def module_findings(wheel: str, modules: dict[str, bytes], marker: bytes) -> list[str]:
+    """One message per native module of `wheel` that does not hold `marker` exactly once."""
+    return [
+        f"{wheel}: {name} holds {count} copies of {PACKAGE_MARKER}, expected 1; the built-in "
+        "packages must be a `static` in crates/oxedi_core/src/spec_load/builtin.rs, since each "
+        "crate that uses a `const` embeds its own copy"
+        for name, data in modules.items()
+        if (count := data.count(marker)) != 1
+    ]
+
+
+def read_wheel(wheel: Path) -> tuple[list[str], dict[str, bytes]]:
+    """The wheel's `Requires-Dist` entries and its native modules by name."""
     try:
         with zipfile.ZipFile(wheel) as archive:
             names = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
             if len(names) != 1:
                 raise CannotCheck(f"{wheel}: expected one .dist-info/METADATA, found {len(names)}")
             headers = BytesParser().parsebytes(archive.read(names[0]), headersonly=True)
+            modules = {n: archive.read(n) for n in archive.namelist() if n.endswith((".so", ".pyd"))}
     except (OSError, zipfile.BadZipFile) as e:
         raise CannotCheck(f"{wheel}: cannot read the wheel: {e}") from e
-    return headers.get_all("Requires-Dist") or []
+    return headers.get_all("Requires-Dist") or [], modules
 
 
 def check_crates() -> list[str]:
@@ -136,9 +154,12 @@ def check_wheels(paths: list[str]) -> tuple[list[str], list[str]]:
     wheels = [Path(p) for p in paths] or sorted(Path("target/wheels").glob("*.whl"))
     if not wheels:
         raise CannotCheck("no wheel given and none in target/wheels; run make dist first")
+    marker = (REPO / PACKAGE_MARKER).read_bytes()
     findings = []
     for wheel in wheels:
-        findings += wheel_findings(wheel.name, wheel_requirements(wheel), ALLOWED_EXTRAS)
+        requirements, modules = read_wheel(wheel)
+        findings += wheel_findings(wheel.name, requirements, ALLOWED_EXTRAS)
+        findings += module_findings(wheel.name, modules, marker)
     if findings and not paths:
         findings.append(
             "the wheel was read from target/wheels, not built by this check; "

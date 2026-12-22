@@ -196,6 +196,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `oxedi.Envelope.DEFAULT_DELIMITERS`: delimiters given by hand have one default for reading and
   writing, the one the DuckDB extension's `delimiters` option has. `repetition=None` is still no
   repetition separator; pass it for a file that has none and holds `^` in its data.
+- The wheel's native module holds the built-in package texts once instead of twice: it is 7.08 MB,
+  down from 7.25 MB.
 
 ### Removed
 - The earlier browser viewer, the page served at `/viewer/` beside the documentation, is gone, and

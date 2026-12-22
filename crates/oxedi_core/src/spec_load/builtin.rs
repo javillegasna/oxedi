@@ -126,8 +126,9 @@ impl Spec {
 }
 
 /// Every package the crate ships: the 835 5010 stack, then the 4010's, then
-/// the 837P's own two.
-pub(in crate::spec_load) const PACKAGES: [&str; 11] = [
+/// the 837P's own two. A `static`, so the texts are embedded once: a `const`
+/// is copied into every crate that uses it.
+pub(in crate::spec_load) static PACKAGES: [&str; 11] = [
     include_str!("../../specs/oxedi/envelope/005010.json"),
     include_str!("../../specs/oxedi/dictionary/005010.json"),
     include_str!("../../specs/oxedi/blocks/005010.json"),
@@ -150,7 +151,7 @@ const STACK_4010: usize = 9;
 
 /// The 837P: its transaction set and guide over the 5010 envelope, dictionary
 /// and blocks.
-const P837: [&str; 5] = [
+static P837: [&str; 5] = [
     PACKAGES[0],
     PACKAGES[1],
     PACKAGES[2],
@@ -160,7 +161,7 @@ const P837: [&str; 5] = [
 
 /// The package texts of each built-in, bases first and the top last; the
 /// fallback comes first.
-const BUILTINS: [&[&str]; 3] = [
+static BUILTINS: [&[&str]; 3] = [
     PACKAGES.split_at(STACK_5010).0,
     PACKAGES.split_at(STACK_4010).0,
     &P837,

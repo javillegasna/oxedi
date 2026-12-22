@@ -3,6 +3,8 @@ use std::error::Error;
 use proptest::prelude::*;
 
 use super::*;
+use crate::spec::test_support::nested;
+use crate::spec::{TableKind, TableSet};
 
 const KEY: &[u8] = b"0123456789abcdef";
 
@@ -144,7 +146,110 @@ fn short_key_and_date_mode_errors() {
 #[test]
 fn debug_hides_the_key() {
     let mask = Mask::new(KEY, DateMode::Year).unwrap();
-    assert_eq!(format!("{mask:?}"), "Mask { key: <16 bytes>, dates: Year }");
+    assert_eq!(
+        format!("{mask:?}"),
+        "Mask { key: <16 bytes>, dates: Year, show: 0, hide: 0 }"
+    );
+}
+
+/// One table `t` with a text column `a` and a date column `b`.
+fn small() -> Spec {
+    Spec::from_json(
+        r#"{"name":"t","loops":{"A":{"trigger":{"segment":"AA"}}},
+        "segments":{"AA":{"elements":{"1":{"name":"a","type":"AN"},"2":{"name":"b","type":"DT"}}}},
+        "tables":{"t":{"loops":["A"],"columns":{"a":{"segment":"AA","element":1},
+            "b":{"segment":"AA","element":2}}}}}"#,
+    )
+    .unwrap()
+}
+
+/// The error of listing `show` and `hide` against `spec`.
+fn refused(spec: &Spec, show: &[&str], hide: &[&str]) -> ColumnListError {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    mask.with_columns(spec, show, hide).unwrap_err()
+}
+
+#[test]
+fn column_list_errors_display_their_reason() {
+    let spec = small();
+    let tables: Vec<String> = spec
+        .tables_of(TableSet::All)
+        .unwrap()
+        .iter()
+        .filter(|def| matches!(def.kind, TableKind::Declared | TableKind::Automatic))
+        .map(|def| format!("{:?}", def.name))
+        .collect();
+    assert!(!tables.contains(&"\"edges\"".to_owned()));
+    let cases: [(&Spec, &[&str], &[&str], String); 6] = [
+        (&spec, &["t"], &[], r#"mask column "t" is not written as table.column; write its table, a dot and its column, as "t.a""#.into()),
+        (&nested(), &[], &["a"], r#"mask column "a" is not written as table.column; the spec has no table with a column to list"#.into()),
+        (&spec, &["u.a"], &[], format!(r#"mask column "u.a": the spec has no table "u"; name one of its tables: {}"#, tables.join(", "))),
+        (&spec, &[], &["edges.parent"], r#"mask column "edges.parent": table "edges" cannot be listed, as it holds the structure of the file, not its data; list a column of a declared or automatic table"#.into()),
+        (&spec, &["t.z"], &[], r#"mask column "t.z": table "t" has no column "z"; name one of its columns: "row", "segment", "a", "b""#.into()),
+        (&spec, &["t.a", "t.b"], &["t.a"], r#"mask column "t.a" is listed both to show and to hide; keep it in one list"#.into()),
+    ];
+    for (spec, show, hide, text) in cases {
+        let error = refused(spec, show, hide);
+        assert_eq!(error.to_string(), text);
+        assert!(error.source().is_none(), "{error}");
+    }
+}
+
+#[test]
+fn a_column_of_parties_cannot() {
+    let spec = Spec::builtin_835();
+    for table in ["parties", "party_ids"] {
+        let name = format!("{table}.name");
+        assert_eq!(
+            refused(&spec, &[&name], &[]).to_string(),
+            format!(
+                "mask column {name:?}: table {table:?} cannot be listed, as the codes of each row \
+                 decide what a mask does with its columns; list a column of a declared or \
+                 automatic table"
+            )
+        );
+    }
+}
+
+#[test]
+fn a_column_that_holds_structure_can_be_listed() {
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let mask = mask
+        .with_columns(&small(), &["t.row"], &["t.segment"])
+        .unwrap();
+    assert_eq!((mask.show_count(), mask.hide_count()), (1, 1));
+}
+
+#[test]
+fn an_automatic_column_can_be_listed() {
+    let spec = Spec::builtin_835();
+    let automatic = spec.automatic_tables().unwrap();
+    let def = automatic
+        .iter()
+        .find(|def| !def.columns.is_empty())
+        .unwrap();
+    let name = format!("{}.{}", def.name, def.columns[0].0);
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let mask = mask.with_columns(&spec, &[], &[&name]).unwrap();
+    assert_eq!((mask.show_count(), mask.hide_count()), (0, 1));
+}
+
+#[test]
+fn the_key_never_appears_in_a_debug_print_or_an_error() {
+    let key = b"SECRETKEYSECRETKEY";
+    let secret = |text: &str| text.contains("SECRET") || text.contains(&hex(key));
+    let mask = Mask::new(key, DateMode::Shift).unwrap();
+    assert!(!secret(&format!("{mask:?}")));
+    let listed = mask
+        .clone()
+        .with_columns(&small(), &["t.a"], &["t.b"])
+        .unwrap();
+    assert_eq!(
+        format!("{listed:?}"),
+        "Mask { key: <18 bytes>, dates: Shift, show: 1, hide: 1 }"
+    );
+    let error = mask.with_columns(&small(), &["t.z"], &[]).unwrap_err();
+    assert!(!secret(&format!("{error} {error:?}")));
 }
 
 #[test]

@@ -1041,3 +1041,20 @@ fn the_table_agrees_with_a_masked_reading() {
     assert!(unfilled.into_iter().all(|key| key.starts_with("837 ")));
     assert!(agreement.filled.iter().any(|key| key.starts_with("837 ")));
 }
+
+#[test]
+fn a_mask_without_lists_is_the_mask_of_before() {
+    let (five, four) = common::builtins();
+    let mask = Mask::new(KEY, DateMode::Shift).unwrap();
+    for (name, bytes, delims) in common::all_files() {
+        let spec = common::select(&five, &four, &bytes, delims);
+        let listed = mask.clone().with_columns(spec, &[], &[]).unwrap();
+        let document = Document::with_delimiters(&bytes[..], delims).unwrap();
+        let before = Processor::run(spec, &document, Some(&mask));
+        assert_eq!(
+            Processor::run(spec, &document, Some(&listed)),
+            before,
+            "{name}"
+        );
+    }
+}

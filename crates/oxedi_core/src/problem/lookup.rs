@@ -5,7 +5,7 @@ use std::fmt;
 
 use super::text::render_names;
 use crate::diagnostic::UnknownLevel;
-use crate::mask::{Mask, MaskError};
+use crate::mask::{ColumnListError, Mask, MaskError, Unlistable};
 use crate::process::{ReadingError, TableReadError};
 use crate::spec::{
     AutomaticTablesError, BatchLoopError, BatchesError, DerivedFrom, NamedTablesError,
@@ -199,6 +199,60 @@ impl fmt::Display for MaskError {
                 f,
                 "the mask date mode must be {}; got {given:?}",
                 words_text::<DateMode>()
+            ),
+        }
+    }
+}
+
+impl fmt::Display for Unlistable {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Unlistable::ByRowCodes => {
+                "the codes of each row decide what a mask does with its columns"
+            }
+            Unlistable::Structure => "it holds the structure of the file, not its data",
+        })
+    }
+}
+
+impl fmt::Display for ColumnListError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ColumnListError::NoDot { name, example } => {
+                write!(f, "mask column {name:?} is not written as table.column")?;
+                match example {
+                    Some(example) => {
+                        write!(f, "; write its table, a dot and its column, as {example:?}")
+                    }
+                    None => f.write_str("; the spec has no table with a column to list"),
+                }
+            }
+            ColumnListError::UnknownTable {
+                name,
+                table,
+                tables,
+            } => write!(
+                f,
+                "mask column {name:?}: the spec has no table {table:?}; name one of its tables: {}",
+                render_names(tables)
+            ),
+            ColumnListError::Unlistable { name, table, why } => write!(
+                f,
+                "mask column {name:?}: table {table:?} cannot be listed, as {why}; list a column of a declared or automatic table"
+            ),
+            ColumnListError::UnknownColumn {
+                name,
+                table,
+                column,
+                columns,
+            } => write!(
+                f,
+                "mask column {name:?}: table {table:?} has no column {column:?}; name one of its columns: {}",
+                render_names(columns)
+            ),
+            ColumnListError::BothLists { name } => write!(
+                f,
+                "mask column {name:?} is listed both to show and to hide; keep it in one list"
             ),
         }
     }

@@ -71,7 +71,7 @@ pub use crate::diagnostic::{Diagnostic, LoopPath, LoopRef, Rule, SnipLevel};
 pub use crate::document::{Document, DocumentError};
 pub use crate::element::Element;
 pub use crate::engine::loop_paths;
-pub use crate::mask::{Mask, MaskError};
+pub use crate::mask::{ColumnListError, Mask, MaskError, Unlistable};
 pub use crate::process::{ReadingError, TableReadError};
 pub use crate::segment::Segment;
 pub use crate::trivia::LeadingTrivia;

@@ -3,6 +3,16 @@
 An 837P says what was billed and an 835 says what was paid. Both carry the claim's own number:
 the 837P in `CLM01` and the 835 in `CLP01`. Join on it to see, claim by claim, what came back.
 
+## The example
+
+A clinic sent two claims in `claims.837` on March 1. On March 15 the payer answered with
+`payments.835`, which covers only one of them:
+
+| Claim | In `claims.837` | In `payments.835` |
+|---|---|---|
+| `CLAIM0904A` | billed 140.00 | paid 100.00, and the patient owes 20.00 |
+| `CLAIM0904B` | billed 1220.00 | not there: the payer has not answered it yet |
+
 ## Read both files
 
 The 837P reads into its automatic tables, so ask for every table. Its claims are the table of
@@ -46,7 +56,18 @@ print(matched)
 └────────────┴─────────┴────────┴────────┴──────────────┘
 ```
 
-`CLAIM0904B` has no payment in this 835: it is still open.
+The two rows are the two cases:
+
+- **A claim the payer answered** (`CLAIM0904A`): the payment's columns are filled. `status` is
+  the payer's answer (`1` is processed as primary), `paid` is what it paid, and `patient_owes` is
+  what it left to the patient. The 20.00 that is neither paid nor owed by the patient is an
+  adjustment, in the 835's `adjustments` table.
+- **A claim with no answer yet** (`CLAIM0904B`): the 835 has no row for it, so the join leaves
+  the payment's columns empty (`null`). Empty is not zero. A `paid` of 0.00 is a payer that
+  answered and paid nothing, a denial, with its `status` and its adjustments; an empty `paid` is
+  a payer that has not answered.
+
+So the open claims are the ones whose payment is empty:
 
 ```python
 open_claims = matched.filter(pl.col("paid").is_null())

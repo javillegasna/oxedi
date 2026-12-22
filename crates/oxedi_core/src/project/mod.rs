@@ -156,6 +156,8 @@ pub struct Projector<'s> {
     mask: Option<&'s Mask>,
     /// How the spec reads each place, for masking diagnostic datums.
     datums: Option<mask::DatumMask<'s>>,
+    /// The columns the mask shows on purpose, as `table.column`.
+    shown: Vec<String>,
     /// The loop instances open at this point of the stream, outermost first,
     /// with the party that opened each when `party_ids` is filled.
     open: OpenInstances<'s>,
@@ -256,6 +258,7 @@ impl<'s> Projector<'s> {
             diagnostics: Vec::new(),
             mask: None,
             datums: None,
+            shown: Vec::new(),
             open: OpenInstances::default(),
             edges,
             parties,

@@ -14,10 +14,10 @@ use super::table_error::{LoopNameClash, TableDefError};
 use crate::spec::{
     AUTOMATIC_COLUMNS, AutomaticTablesError, ClassifiedBy, ColumnSource, DerivedFrom, EDGES_TABLE,
     ElementDef, LoopDef, LoopId, OccurrenceDef, PARTY_BLOCK, ReservedTable, Spec, TableDef,
-    TableKind, parties_table, party_ids_table,
+    TableKind, parties_table, party_ids_table, unclassified,
 };
-use crate::value::ElementType;
-use crate::vocabulary::{Phi, Pick};
+use crate::value::ColumnType;
+use crate::vocabulary::Pick;
 
 /// An occurrence that gives columns to an automatic table.
 struct Part<'s> {
@@ -362,11 +362,9 @@ impl Part<'_> {
         };
         let name = column_name(named, &occurrence.segment, element, component);
         table.columns.push((name, source));
-        let phi = match def.kind {
-            ElementType::Dt => Phi::Date,
-            _ => Phi::Id,
-        };
-        table.phi.push(Some(phi));
+        table
+            .phi
+            .push(Some(unclassified(ColumnType::of(Some(def.kind)))));
         table.classified_by.push(ClassifiedBy::Nobody);
     }
 }

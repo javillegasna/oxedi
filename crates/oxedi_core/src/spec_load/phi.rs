@@ -2,7 +2,9 @@
 
 use super::error::SpecError;
 use super::table_error::TableDefError;
-use crate::spec::{ClassifiedBy, ColumnKind, ColumnSource, Repeat, Spec, TableDef};
+use crate::spec::{
+    ClassifiedBy, ColumnKind, ColumnSource, Repeat, Spec, TableDef, column_type, unclassified,
+};
 use crate::value::ElementType;
 use crate::vocabulary::{Classified, Phi};
 
@@ -102,10 +104,10 @@ fn classify(
             kind_fits(spec, table, source, kind).map(|()| (Some(kind), ClassifiedBy::Package))
         }
         None if holds_structure(spec, table, source) => Ok((None, ClassifiedBy::Structure)),
-        None if spec.column_kind(table, source).is_date() => {
-            Ok((Some(Phi::Date), ClassifiedBy::Nobody))
-        }
-        None => Ok((Some(Phi::Id), ClassifiedBy::Nobody)),
+        None => Ok((
+            Some(unclassified(column_type(spec, table, source))),
+            ClassifiedBy::Nobody,
+        )),
     }
 }
 

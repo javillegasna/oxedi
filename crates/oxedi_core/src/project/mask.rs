@@ -11,6 +11,15 @@
 //! (its row is still open, so still unmasked). A row with no seed value, or
 //! whose shift would leave the date range, gets the year instead.
 //!
+//! A column the mask's lists hide is masked as a column nobody classified
+//! is, whatever the spec says; another column that reads its place, and a
+//! diagnostic that quotes it, are as the spec classifies them. A column they
+//! show is kept as read, when it reads what the listed column read in the
+//! spec the lists were checked against; a shown column is shown on purpose
+//! when the spec masks it. A list never touches a column that holds
+//! structure, nor `parties` and `party_ids`. Each is worked out once per
+//! column when the mask is set.
+//!
 //! A diagnostic's datum stays as written only where [`DatumPlaces`] reads its
 //! place (segment id, element, component) clear. Elsewhere it is masked by the
 //! kind a column reads it with, else by its element's type: a token, or for a
@@ -24,9 +33,9 @@
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::document::Document;
 use crate::element::Element;
-use crate::mask::Mask;
+use crate::mask::{ColumnLists, Listed, Mask};
 use crate::segment::Segment;
-use crate::spec::{DatumPlaces, Place, PlaceRead, Spec, TableDef, column_type};
+use crate::spec::{DatumPlaces, Place, PlaceRead, Spec, TableDef, column_type, unclassified};
 use crate::value::parse_dt;
 use crate::value::{ColumnType, ElementType, civil_from_days, year_start};
 use crate::vocabulary::{DateMode, Phi};
@@ -69,6 +78,29 @@ pub(crate) fn masked_as(phi: Option<Phi>, kind: ColumnType) -> Option<MaskedAs> 
         (Phi::Date, ColumnType::Date32) => Some(MaskedAs::Date),
         (Phi::Date, ColumnType::Binary) => None,
         (Phi::Name | Phi::Id | Phi::Date, _) => Some(MaskedAs::Empty),
+    }
+}
+
+/// What a mask with `lists` does with column `column` of `def`: a column
+/// they hide is masked as a column nobody classified is; a column they show
+/// is kept; any other as the spec classifies it. A listed column counts only
+/// where it reads what the listed one read. With whether it is shown on
+/// purpose: shown, where the spec masks it.
+fn listed_as(
+    spec: &Spec,
+    lists: &ColumnLists,
+    def: &TableDef,
+    column: usize,
+) -> (Option<MaskedAs>, bool) {
+    let Some((_, source)) = def.columns.get(column) else {
+        return (None, false);
+    };
+    let kind = column_type(spec, def, source);
+    let by_spec = masked_as(def.phi(column), kind);
+    match lists.get(spec, def, column) {
+        Some(Listed::Show) => (None, by_spec.is_some()),
+        Some(Listed::Hide) => (masked_as(Some(unclassified(kind)), kind), false),
+        None => (by_spec, false),
     }
 }
 
@@ -220,17 +252,26 @@ impl<'s> DatumMask<'s> {
 impl<'s> Projector<'s> {
     /// The same projector, masking the columns the spec flags as patient
     /// data in every row it appends and the datums of its diagnostics at
-    /// every place the spec does not read clear. With dates shifted, a table left out by
+    /// every place the spec does not read clear, as its lists show and hide
+    /// columns (see [`Mask::with_columns`]); the lists change no datum. With dates shifted, a table left out by
     /// [`Projector::with_tables`] that declares a seed column still reads
     /// its rows, so the tables below it shift as in a full projection. The
     /// `parties` and `party_ids` tables mask a name and an id by the block's codes.
     pub fn with_mask(mut self, mask: &'s Mask) -> Self {
         let (spec, defs) = (self.spec, self.defs);
+        let mut shown = Vec::new();
         for (index, (state, def)) in self.tables.iter_mut().zip(defs).enumerate() {
-            let masked = (def.columns.iter().enumerate()).map(|(column, (_, source))| {
-                masked_as(def.phi(column), column_type(spec, def, source))
-            });
-            let masked: Vec<_> = masked.collect();
+            let lists = mask.columns();
+            let columns = (0..def.columns.len()).map(|column| listed_as(spec, lists, def, column));
+            let (masked, purpose): (Vec<_>, Vec<_>) = columns.unzip();
+            let names = def
+                .columns
+                .iter()
+                .zip(purpose)
+                .filter(|(_, purpose)| *purpose);
+            if state.kept {
+                shown.extend(names.map(|((name, _), _)| format!("{}.{name}", def.name)));
+            }
             state.masked = match masked.iter().any(Option::is_some) {
                 true => masked,
                 false => Vec::new(),
@@ -240,9 +281,18 @@ impl<'s> Projector<'s> {
             }
             state.seed = seed_of(defs, index);
         }
+        shown.sort();
+        self.shown = shown;
         self.datums = Some(DatumMask::new(spec, mask));
         self.mask = Some(mask);
         self
+    }
+
+    /// The columns of the tables it fills that its mask's lists show and
+    /// the spec masks, as `table.column` in name order; empty without a mask
+    /// or without lists.
+    pub fn shown(&self) -> &[String] {
+        &self.shown
     }
 
     /// Masks the datums of diagnostics another consumer raised, as this

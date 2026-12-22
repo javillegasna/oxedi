@@ -139,6 +139,12 @@ impl<'a, G: Deref<Target = Spec>> Batches<'a, G> {
         })
     }
 
+    /// The columns the mask shows on purpose, the same for every batch; see
+    /// [`Processor::shown`].
+    pub fn shown(&self) -> &[String] {
+        self.processor.shown()
+    }
+
     /// The spec the batches are read with.
     pub fn spec(&self) -> &ChosenSpec<&'a G> {
         &self.spec

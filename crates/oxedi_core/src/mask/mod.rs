@@ -22,7 +22,7 @@ use std::fmt;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-use columns::{ColumnLists, Listed};
+pub(crate) use columns::{ColumnLists, Listed};
 pub use error::{ColumnListError, MaskError, Unlistable};
 
 use crate::spec::Spec;
@@ -82,10 +82,16 @@ impl Mask {
         })
     }
 
-    /// The same mask holding the lists of the columns to show and to hide,
-    /// checked against `spec`: each name is `table.column`, a column of a
-    /// declared or automatic table of `spec`; a name that is not, or that is
-    /// in both lists, is refused. A reading does not use the lists yet.
+    /// The same mask with the columns `show` names read as without a mask
+    /// and those `hide` names masked by their type (text a token, a date by
+    /// the date mode, any other value null), whatever the spec says; a
+    /// hide masks its own column only, and changes no other column and no
+    /// diagnostic. Each name is
+    /// `table.column` of a declared or automatic table of `spec`; a name that
+    /// is not, or that is in both lists, is refused, and a column that holds
+    /// structure is accepted and changes nothing. A reading applies a listed
+    /// column only where its column of that name reads what the listed one
+    /// read in `spec`.
     pub fn with_columns(
         self,
         spec: &Spec,
@@ -109,6 +115,11 @@ impl Mask {
     /// How many columns the mask hides.
     pub fn hide_count(&self) -> usize {
         self.columns.count(Listed::Hide)
+    }
+
+    /// The columns listed to show and to hide.
+    pub(crate) fn columns(&self) -> &ColumnLists {
+        &self.columns
     }
 
     /// The token for a text value: the first 8 bytes of

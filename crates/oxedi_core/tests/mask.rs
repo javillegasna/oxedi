@@ -11,7 +11,10 @@ mod common;
 use oxedi_core::spec_load::derivation;
 use std::collections::{BTreeSet, HashMap};
 
-use oxedi_core::api::{ColumnState, MaskedAs, classification};
+use oxedi_core::api::{
+    BatchBy, Batches, ColumnState, DelimiterChoice, MaskedAs, ReadOptions, Reading, SpecChoice,
+    classification, read_with,
+};
 use oxedi_core::value::{date_display, days_from_civil};
 use oxedi_core::{
     column::{Cell, Table, Tables},
@@ -19,7 +22,8 @@ use oxedi_core::{
     document::Document,
     mask::Mask,
     process::Processor,
-    spec::{PARTIES_TABLE, PARTY_IDS_TABLE, Spec, TableSet, table_schema},
+    spec::{PARTIES_TABLE, PARTY_IDS_TABLE, Spec, TableDef, TableKind, TableSet, table_schema},
+    spec_load::Builtin,
     vocabulary::{DateMode, Phi},
 };
 
@@ -1057,4 +1061,286 @@ fn a_mask_without_lists_is_the_mask_of_before() {
             "{name}"
         );
     }
+}
+
+/// `bytes` read with `spec` and the tables of `set`, under `mask`.
+fn read_set<'a, 's>(
+    bytes: &'a [u8],
+    spec: &'s Spec,
+    set: TableSet,
+    mask: Option<&Mask>,
+) -> Reading<'a, &'s Spec> {
+    let spec = SpecChoice::Given(spec);
+    let options = ReadOptions {
+        spec,
+        delimiters: DelimiterChoice::FromHeader,
+        mask,
+    };
+    read_with(bytes, options, set).unwrap()
+}
+
+/// `bytes` read with the built-in 835 and the tables of `set`: without a
+/// mask, under a mask with `dates`, and under that mask listing `show` and
+/// `hide`.
+fn readings<'a>(
+    spec: &'a Spec,
+    bytes: &'a [u8],
+    (set, dates): (TableSet, DateMode),
+    show: &[&str],
+    hide: &[&str],
+) -> [Reading<'a, &'a Spec>; 3] {
+    let mask = Mask::new(KEY, dates).unwrap();
+    let listed = mask.clone().with_columns(spec, show, hide).unwrap();
+    [None, Some(&mask), Some(&listed)].map(|mask| read_set(bytes, spec, set, mask))
+}
+
+/// The cells of `table.column` in `tables`, as debug text.
+fn cells(tables: &Tables, table: &str, column: &str) -> Vec<String> {
+    let data = named(tables, table).column(column).unwrap();
+    (0..data.len())
+        .map(|row| format!("{:?}", data.get(row).unwrap()))
+        .collect()
+}
+
+const BALANCED: &str = "balanced_5010_sample.txt";
+const YEAR: (TableSet, DateMode) = (TableSet::Declared, DateMode::Year);
+
+/// Showing the patient's id shows its cells and nothing else: every other
+/// cell, those of the other columns that hold the same id included, and every
+/// diagnostic are as the mask without lists gives them.
+#[test]
+fn a_shown_column_reads_as_without_a_mask() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let all = (TableSet::All, DateMode::Year);
+    let [plain, masked, shown] = readings(&spec, &bytes, all, &["claims.patient_id"], &[]);
+    let id = |reading: &Reading<'_, &Spec>| cells(&reading.tables, "claims", "patient_id");
+    assert_eq!(id(&shown), id(&plain));
+    assert_ne!(id(&masked), id(&plain));
+    let mut holding_the_id = BTreeSet::new();
+    for ((before, hidden), now) in plain.tables.iter().zip(&masked.tables).zip(&shown.tables) {
+        for (column, data) in before.columns() {
+            let at = format!("{}.{column}", before.name());
+            if (0..data.len()).any(|row| data.get(row) == Some(Cell::Binary(b"MBR0001"))) {
+                holding_the_id.insert(at.clone());
+            }
+            if at != "claims.patient_id" {
+                assert_eq!(hidden.column(column), now.column(column), "{at}");
+            }
+        }
+    }
+    assert!(holding_the_id.contains("parties.id"), "{holding_the_id:?}");
+    assert!(holding_the_id.len() > 2, "{holding_the_id:?}");
+    assert_eq!(shown.diagnostics, masked.diagnostics);
+}
+
+#[test]
+fn a_hidden_clear_column_is_masked_by_its_type() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let hide = ["claims.charge_amount", "payments.payer_name"];
+    let [plain, masked, hidden] = readings(&spec, &bytes, YEAR, &[], &hide);
+    let amounts = cells(&plain.tables, "claims", "charge_amount");
+    assert!(amounts.iter().all(|cell| cell != "Null"), "{amounts:?}");
+    let amounts = cells(&hidden.tables, "claims", "charge_amount");
+    assert!(amounts.iter().all(|cell| cell == "Null"), "{amounts:?}");
+    let names = named(&plain.tables, "payments")
+        .column("payer_name")
+        .unwrap();
+    let Some(Cell::Binary(name)) = names.get(0) else {
+        panic!("{names:?}")
+    };
+    let token = format!(
+        "{:?}",
+        Cell::Binary(&Mask::new(KEY, DateMode::Year).unwrap().text(Phi::Id, name))
+    );
+    assert_eq!(cells(&hidden.tables, "payments", "payer_name")[0], token);
+    for (table, column) in [
+        ("claims", "payment_amount"),
+        ("claims", "patient_last_name"),
+    ] {
+        let [masked, hidden] =
+            [&masked, &hidden].map(|reading| cells(&reading.tables, table, column));
+        assert_eq!(hidden, masked, "{table}.{column}");
+    }
+}
+
+#[test]
+fn a_shown_column_unmasks_no_diagnostic() {
+    let spec = Spec::builtin_835();
+    let rows = classification(&spec, TableSet::Declared).unwrap();
+    let mut every_masked: Vec<String> = (rows.iter())
+        .filter(|row| matches!(row.state, ColumnState::Masked(_)))
+        .map(|row| format!("{}.{}", row.table, row.column))
+        .collect();
+    every_masked.sort();
+    let names: Vec<&str> = every_masked.iter().map(String::as_str).collect();
+    let bytes = common::load_fixture("masked_findings_5010_sample.txt");
+    let [_, masked, shown] = readings(&spec, &bytes, YEAR, &names, &[]);
+    assert_eq!(masked.diagnostics.len(), 5);
+    assert_eq!(shown.diagnostics, masked.diagnostics);
+    assert_eq!(shown.shown, every_masked);
+}
+
+#[test]
+fn a_listed_name_the_reading_spec_lacks_changes_nothing() {
+    let (name, bytes, delims) = common::fixtures_837p().swap_remove(0);
+    let other = common::builtin_837p(name, &bytes, delims);
+    let spec = Spec::builtin_835();
+    let ours = spec.tables_of(TableSet::All).unwrap();
+    let has = |def: &TableDef, column: &str| {
+        let ours = ours.iter().find(|ours| ours.name == def.name);
+        ours.is_some_and(|def| def.column(column).is_some())
+    };
+    let theirs = other.tables_of(TableSet::All).unwrap().iter();
+    let columns = theirs.flat_map(|def| def.columns.iter().map(move |(column, _)| (def, column)));
+    let listable = |def: &TableDef| matches!(def.kind, TableKind::Declared | TableKind::Automatic);
+    let mut lacking = (columns.filter(|(def, column)| listable(def) && !has(def, column)))
+        .map(|(def, column)| format!("{}.{column}", def.name));
+    let [show, hide] = [(); 2].map(|()| lacking.next().unwrap());
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let listed = mask
+        .clone()
+        .with_columns(other, &[&show], &[&hide])
+        .unwrap();
+    let bytes = common::load_fixture(BALANCED);
+    let [masked, read] =
+        [&mask, &listed].map(|mask| read_set(&bytes, &spec, TableSet::All, Some(mask)));
+    assert_eq!(
+        (&read.tables, &read.diagnostics),
+        (&masked.tables, &masked.diagnostics)
+    );
+    assert!(read.shown.is_empty());
+}
+
+#[test]
+fn shift_dates_still_work_with_the_seed_column_shown() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let claims = spec.table("claims").unwrap();
+    assert_eq!(
+        claims.phi_seed().map(|at| claims.columns[at].0.as_str()),
+        Some("patient_id")
+    );
+    let shift = (TableSet::Declared, DateMode::Shift);
+    let [plain, masked, shown] = readings(&spec, &bytes, shift, &["claims.patient_id"], &[]);
+    for (table, column) in [
+        ("claims", "statement_from"),
+        ("services", "service_date"),
+        ("claims", "patient_id"),
+    ] {
+        let [plain, masked, shown] =
+            [&plain, &masked, &shown].map(|reading| cells(&reading.tables, table, column));
+        assert_ne!(masked, plain, "{table}.{column}");
+        assert_eq!(
+            shown,
+            if column == "patient_id" {
+                plain
+            } else {
+                masked
+            },
+            "{table}.{column}"
+        );
+    }
+}
+
+#[test]
+fn shown_lists_only_columns_the_spec_masks() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let show = [
+        "claims.patient_id",
+        "payments.payer_name",
+        "claims.claim_id",
+    ];
+    let [plain, masked, listed] = readings(&spec, &bytes, YEAR, &show, &["claims.charge_amount"]);
+    assert_eq!(listed.shown, ["claims.claim_id", "claims.patient_id"]);
+    assert!(masked.shown.is_empty() && plain.shown.is_empty());
+}
+
+#[test]
+fn a_batched_reading_reports_the_same_shown_columns() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let show = ["claims.patient_id", "services.service_date"];
+    let mask = Mask::new(KEY, DateMode::Year)
+        .unwrap()
+        .with_columns(&spec, &show, &[])
+        .unwrap();
+    let whole = read_set(&bytes, &spec, TableSet::Declared, Some(&mask));
+    let given = &spec;
+    let spec = SpecChoice::Given(&given);
+    let options = ReadOptions {
+        spec,
+        delimiters: DelimiterChoice::FromHeader,
+        mask: Some(&mask),
+    };
+    let batches = Batches::new(&bytes, options, &BatchBy::default(), TableSet::Declared).unwrap();
+    assert_eq!(batches.shown(), show);
+    assert_eq!(whole.shown, show);
+    let ids = batches.flat_map(|batch| cells(&batch.tables, "claims", "patient_id"));
+    assert_eq!(
+        ids.collect::<Vec<_>>(),
+        cells(&whole.tables, "claims", "patient_id")
+    );
+}
+
+/// Lists checked against the built-in apply only where the reading's column
+/// of that name reads what it read there: with a spec whose
+/// `claims.patient_id` reads the patient's last name and whose
+/// `claims.charge_amount` reads another element, the show and the hide
+/// change nothing and nothing is reported shown.
+#[test]
+fn a_list_applies_only_where_the_column_reads_what_it_read() {
+    let builtin = Spec::builtin_835();
+    let patched = Builtin::fallback().loaded().unwrap();
+    let patch = r#"{"tables":{"claims":{"columns":{"patient_id":{"element":3},"charge_amount":{"element":4}}}}}"#;
+    let patched = patched.merge_patch(patch).unwrap();
+    let bytes = common::load_fixture(BALANCED);
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let listed = (mask.clone())
+        .with_columns(&builtin, &["claims.patient_id"], &["claims.charge_amount"])
+        .unwrap();
+    let [plain, masked, read] = [None, Some(&mask), Some(&listed)]
+        .map(|mask| read_set(&bytes, &patched.spec, TableSet::All, mask));
+    assert_eq!(
+        cells(&plain.tables, "claims", "patient_id")[0],
+        format!("{:?}", Cell::Binary(b"DOE"))
+    );
+    assert_eq!(
+        (&read.tables, &read.diagnostics),
+        (&masked.tables, &masked.diagnostics)
+    );
+    assert!(read.shown.is_empty());
+}
+
+#[test]
+fn lists_checked_against_the_5010_apply_to_a_4010_reading() {
+    let (five, four) = (Spec::builtin_835(), Spec::builtin_835_4010());
+    let bytes = common::load_fixture("balanced_4010_sample.txt");
+    let mask = Mask::new(KEY, DateMode::Year).unwrap();
+    let listed = (mask.clone())
+        .with_columns(&five, &["claims.patient_id"], &["claims.charge_amount"])
+        .unwrap();
+    let [plain, read] =
+        [None, Some(&listed)].map(|mask| read_set(&bytes, &four, TableSet::Declared, mask));
+    assert_eq!(read.shown, ["claims.patient_id"]);
+    let ids = cells(&read.tables, "claims", "patient_id");
+    assert_eq!(ids, cells(&plain.tables, "claims", "patient_id"));
+    let amounts = cells(&read.tables, "claims", "charge_amount");
+    assert!(amounts.iter().all(|cell| cell == "Null"), "{amounts:?}");
+}
+
+/// A column that holds structure is accepted in a list and changes nothing.
+#[test]
+fn a_listed_structure_column_changes_nothing() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let show = ["claims.row", "claims.payment"];
+    let [_, masked, listed] = readings(
+        &spec,
+        &bytes,
+        YEAR,
+        &show,
+        &["claims.segment", "services.claim"],
+    );
+    assert_eq!(
+        (&listed.tables, &listed.diagnostics),
+        (&masked.tables, &masked.diagnostics)
+    );
+    assert!(listed.shown.is_empty());
 }

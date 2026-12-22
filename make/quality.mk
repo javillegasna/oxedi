@@ -21,7 +21,7 @@ complexity-update: ## rewrite .github/complexity-baseline.txt after a refactor o
 
 # The allowed lists live in tools/deps/deps.py. The crate check needs cargo only; the wheel check
 # runs when `make dist` has left a wheel in target/wheels (CI runs both).
-deps-check: ## fail if a published crate has an unlisted normal dependency or the wheel an unconditional Requires-Dist
+deps-check: ## fail if a published crate has an unlisted normal dependency, or the wheel an unconditional Requires-Dist or a built-in package twice
 	python3 tools/deps/deps.py crates
 	@if ls $(WHEELS)/*.whl >/dev/null 2>&1; then python3 tools/deps/deps.py wheel; else echo "deps-check: no wheel in $(WHEELS), wheel check skipped (make dist builds one)"; fi
 

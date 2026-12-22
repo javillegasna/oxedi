@@ -47,12 +47,14 @@ def run_script(*args, trees=None, cwd=None):
         )
 
 
-def make_wheel(directory, *requirements):
+def make_wheel(directory, *requirements, module=None):
     path = Path(directory) / "oxedi-0.0.0-py3-none-any.whl"
     lines = ["Metadata-Version: 2.4", "Name: oxedi", "Version: 0.0.0"]
     lines += [f"Requires-Dist: {r}" for r in requirements]
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("oxedi-0.0.0.dist-info/METADATA", "\n".join(lines) + "\n")
+        if module is not None:
+            archive.writestr("oxedi/_core.abi3.so", module)
     return path
 
 
@@ -146,6 +148,20 @@ class Wheels(unittest.TestCase):
             ok = run_script("wheel", cwd=tmp)
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertEqual(ok.stdout.strip(), "deps-check: wheel ok (checked existing wheel: oxedi-0.0.0-py3-none-any.whl)")
+
+    def test_a_native_module_must_hold_the_built_in_packages_once(self):
+        marker = (deps.REPO / deps.PACKAGE_MARKER).read_bytes()
+        for copies, status in ((1, 0), (2, 1)):
+            with tempfile.TemporaryDirectory() as tmp:
+                done = run_script("wheel", str(make_wheel(tmp, module=b"\0".join([marker] * copies))))
+            self.assertEqual(done.returncode, status, done.stderr)
+        self.assertEqual(
+            done.stderr.strip(),
+            f"deps-check: oxedi-0.0.0-py3-none-any.whl: oxedi/_core.abi3.so holds 2 copies of "
+            f"{deps.PACKAGE_MARKER}, expected 1; the built-in packages must be a `static` in "
+            "crates/oxedi_core/src/spec_load/builtin.rs, since each crate that uses a `const` "
+            "embeds its own copy",
+        )
 
     def test_no_wheel_is_reported_as_a_check_that_could_not_run(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,6 +1,7 @@
 use crate::diagnostic::{Rule, SnipLevel};
 use crate::document::Document;
 use crate::mask::Mask;
+use crate::project::hidden::HiddenPlaces;
 use crate::project::mask::{DatumMask, date_datum, masked_date};
 use crate::project::quote::unquoted;
 use crate::project::*;
@@ -170,7 +171,7 @@ fn hd_datums(spec: &Spec) -> Vec<Vec<u8>> {
     let segments = crate::spec::test_support::segs(b"HD*A*B~");
     let at = |element, datum| external(String::new(), Some(0), element, datum);
     let mut found = vec![at(1, b"A"), at(2, b"B")];
-    DatumMask::new(spec, &mask()).apply(&mut found, segments.first());
+    DatumMask::new(spec, &mask(), HiddenPlaces::default()).apply(&mut found, segments.first());
     found.into_iter().map(|found| found.datum).collect()
 }
 

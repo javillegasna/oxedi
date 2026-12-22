@@ -22,7 +22,7 @@ use std::fmt;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
-pub(crate) use columns::{ColumnLists, Listed};
+pub(crate) use columns::{ColumnLists, Listed, every_table};
 pub use error::{ColumnListError, MaskError, Unlistable};
 
 use crate::spec::Spec;
@@ -84,9 +84,8 @@ impl Mask {
 
     /// The same mask with the columns `show` names read as without a mask
     /// and those `hide` names masked by their type (text a token, a date by
-    /// the date mode, any other value null), whatever the spec says; a
-    /// hide masks its own column only, and changes no other column and no
-    /// diagnostic. Each name is
+    /// the date mode, any other value null), whatever the spec says, with
+    /// every column that reads what a hidden one reads. Each name is
     /// `table.column` of a declared or automatic table of `spec`; a name that
     /// is not, or that is in both lists, is refused, and a column that holds
     /// structure is accepted and changes nothing. A reading applies a listed

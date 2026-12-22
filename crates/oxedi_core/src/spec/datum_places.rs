@@ -104,6 +104,13 @@ impl<'s> DatumPlaces<'s> {
         self.merge((id, element, component), read);
     }
 
+    /// Reads `place` as `kind` from now on, so a datum there is masked
+    /// whatever the columns that read it clear say; its whole element too
+    /// when it is a component.
+    pub(crate) fn hide(&mut self, place: Place<'s>, kind: Phi) {
+        self.add(place, PlaceRead::Kind(kind));
+    }
+
     fn merge(&mut self, place: Place<'s>, read: PlaceRead) {
         let entry = self.reads.entry(place).or_insert(read);
         *entry = entry.and(read);

@@ -22,7 +22,10 @@ use oxedi_core::{
     document::Document,
     mask::Mask,
     process::Processor,
-    spec::{PARTIES_TABLE, PARTY_IDS_TABLE, Spec, TableDef, TableKind, TableSet, table_schema},
+    spec::{
+        ColumnSource, PARTIES_TABLE, PARTY_IDS_TABLE, Spec, TableDef, TableKind, TableSet,
+        table_schema,
+    },
     spec_load::Builtin,
     vocabulary::{DateMode, Phi},
 };
@@ -1164,8 +1167,28 @@ fn a_hidden_clear_column_is_masked_by_its_type() {
 }
 
 #[test]
-fn a_shown_column_unmasks_no_diagnostic() {
+fn a_hidden_column_masks_its_datums_and_a_shown_one_unmasks_none() {
     let spec = Spec::builtin_835();
+    let fixture = String::from_utf8(common::load_fixture(BALANCED)).unwrap();
+    let bytes = fixture.replacen("CLP*CLM1001*1*300*", "CLP*CLM1001*1*30X0*", 1);
+    let [_, masked, hidden] = readings(
+        &spec,
+        bytes.as_bytes(),
+        YEAR,
+        &[],
+        &["claims.charge_amount"],
+    );
+    let quoting = |reading: &Reading<'_, &Spec>| {
+        let quotes = |d: &&Diagnostic| d.datum == b"30X0" || d.to_string().contains("30X0");
+        reading.diagnostics.iter().filter(quotes).count()
+    };
+    assert_eq!(quoting(&masked), 1, "a clear amount is quoted as written");
+    assert_eq!(quoting(&hidden), 0);
+    let token = Mask::new(KEY, DateMode::Year)
+        .unwrap()
+        .text(Phi::Id, b"30X0");
+    assert!(hidden.diagnostics.iter().any(|d| d.datum == token));
+
     let rows = classification(&spec, TableSet::Declared).unwrap();
     let mut every_masked: Vec<String> = (rows.iter())
         .filter(|row| matches!(row.state, ColumnState::Masked(_)))
@@ -1324,6 +1347,84 @@ fn lists_checked_against_the_5010_apply_to_a_4010_reading() {
     assert_eq!(ids, cells(&plain.tables, "claims", "patient_id"));
     let amounts = cells(&read.tables, "claims", "charge_amount");
     assert!(amounts.iter().all(|cell| cell == "Null"), "{amounts:?}");
+}
+
+/// Hiding the payer's name hides every column that reads its place, an
+/// automatic one included; `parties` follows the block's codes.
+#[test]
+fn a_hide_reaches_every_column_that_reads_its_place() {
+    let (spec, bytes) = (Spec::builtin_835(), common::load_fixture(BALANCED));
+    let all = (TableSet::All, DateMode::Year);
+    let [plain, masked, hidden] = readings(&spec, &bytes, all, &[], &["payments.payer_name"]);
+    let name = format!("{:?}", Cell::Binary(b"ACME HEALTH PLAN"));
+    let mut readers = 0;
+    for ((before, now), base) in plain.tables.iter().zip(&hidden.tables).zip(&masked.tables) {
+        for (column, _) in before.columns() {
+            let at = format!("{}.{column}", before.name());
+            if matches!(before.name(), "parties" | "party_ids") {
+                assert_eq!(now.column(column), base.column(column), "{at}");
+            } else if cells(&plain.tables, before.name(), column).contains(&name) {
+                readers += 1;
+                assert!(
+                    !cells(&hidden.tables, before.name(), column).contains(&name),
+                    "{at}"
+                );
+            }
+        }
+    }
+    assert!(readers > 1, "the name is read by more than one column");
+}
+
+/// The control numbers a mismatch quotes are masked where a list hides
+/// their place.
+#[test]
+fn a_hidden_control_number_is_masked_in_its_mismatch() {
+    let spec = Spec::builtin_835();
+    let fixture = String::from_utf8(common::load_fixture(BALANCED)).unwrap();
+    let st = fixture
+        .lines()
+        .find(|line| line.starts_with("ST*"))
+        .unwrap()
+        .to_owned();
+    let control = st
+        .trim_end_matches('~')
+        .split('*')
+        .nth(2)
+        .unwrap()
+        .to_owned();
+    let se = fixture
+        .lines()
+        .find(|line| line.starts_with("SE*"))
+        .unwrap();
+    let (head, _) = se.rsplit_once('*').unwrap();
+    let bytes = fixture.replacen(se, &format!("{head}*9999~"), 1);
+    // No column reads SE02, so a list can hide only the opener's value.
+    let reads_st02 = |source: &ColumnSource| {
+        let st02 = |segment: &[u8], element| segment == b"ST" && element == 2;
+        matches!(source, ColumnSource::Element { segment, element, component: None, .. }
+            if st02(segment, *element))
+    };
+    let automatic = spec.automatic_tables().unwrap().iter();
+    let hide: Vec<String> = (automatic.flat_map(|def| {
+        let reading = def.columns.iter().filter(|(_, source)| reads_st02(source));
+        reading
+            .map(|(name, _)| format!("{}.{name}", def.name))
+            .collect::<Vec<_>>()
+    }))
+    .collect();
+    assert!(!hide.is_empty());
+    let hide: Vec<&str> = hide.iter().map(String::as_str).collect();
+    let [_, masked, hidden] = readings(&spec, bytes.as_bytes(), YEAR, &[], &hide);
+    let mismatch = |reading: &Reading<'_, &Spec>| {
+        let found = reading
+            .diagnostics
+            .iter()
+            .find(|d| d.to_string().contains("does not match"));
+        found.unwrap().to_string()
+    };
+    assert!(mismatch(&masked).contains(&control) && mismatch(&masked).contains("9999"));
+    let text = mismatch(&hidden);
+    assert!(!text.contains(&control) && text.contains("9999"), "{text}");
 }
 
 /// A column that holds structure is accepted in a list and changes nothing.

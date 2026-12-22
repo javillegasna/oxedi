@@ -12,13 +12,12 @@
 //! whose shift would leave the date range, gets the year instead.
 //!
 //! A column the mask's lists hide is masked as a column nobody classified
-//! is, whatever the spec says; another column that reads its place, and a
-//! diagnostic that quotes it, are as the spec classifies them. A column they
-//! show is kept as read, when it reads what the listed column read in the
-//! spec the lists were checked against; a shown column is shown on purpose
-//! when the spec masks it. A list never touches a column that holds
-//! structure, nor `parties` and `party_ids`. Each is worked out once per
-//! column when the mask is set.
+//! is, whatever the spec says, and so is every column that reads a place it
+//! reads (`hidden.rs`). A column they show is kept as read, when it reads
+//! what the listed column read in the spec the lists were checked against;
+//! a shown column is shown on purpose when the spec masks it. A list never
+//! touches a column that holds structure, nor `parties` and `party_ids`.
+//! Each is worked out once per column when the mask is set.
 //!
 //! A diagnostic's datum stays as written only where [`DatumPlaces`] reads its
 //! place (segment id, element, component) clear. Elsewhere it is masked by the
@@ -41,6 +40,7 @@ use crate::value::{ColumnType, ElementType, civil_from_days, year_start};
 use crate::vocabulary::{DateMode, Phi};
 
 use super::Projector;
+use super::hidden::HiddenPlaces;
 use super::quote::unquoted;
 use super::row::{Row, Slot};
 
@@ -82,13 +82,13 @@ pub(crate) fn masked_as(phi: Option<Phi>, kind: ColumnType) -> Option<MaskedAs> 
 }
 
 /// What a mask with `lists` does with column `column` of `def`: a column
-/// they hide is masked as a column nobody classified is; a column they show
-/// is kept; any other as the spec classifies it. A listed column counts only
-/// where it reads what the listed one read. With whether it is shown on
+/// that reads a place a hidden column reads is masked as a column nobody
+/// classified is; a column they show, read as the listed one was, is kept;
+/// any other as the spec classifies it. With whether it is shown on
 /// purpose: shown, where the spec masks it.
 fn listed_as(
     spec: &Spec,
-    lists: &ColumnLists,
+    (lists, hidden): (&ColumnLists, &HiddenPlaces<'_>),
     def: &TableDef,
     column: usize,
 ) -> (Option<MaskedAs>, bool) {
@@ -97,6 +97,9 @@ fn listed_as(
     };
     let kind = column_type(spec, def, source);
     let by_spec = masked_as(def.phi(column), kind);
+    if hidden.covers(spec, def, column) {
+        return (masked_as(Some(unclassified(kind)), kind), false);
+    }
     match lists.get(spec, def, column) {
         Some(Listed::Show) => (None, by_spec.is_some()),
         Some(Listed::Hide) => (masked_as(Some(unclassified(kind)), kind), false),
@@ -140,13 +143,24 @@ pub(super) struct DatumMask<'s> {
     mask: &'s Mask,
     spec: &'s Spec,
     places: DatumPlaces<'s>,
+    /// The places the mask's lists hide.
+    hidden: HiddenPlaces<'s>,
 }
 
 impl<'s> DatumMask<'s> {
-    /// The places of `spec`, worked out once.
-    pub(super) fn new(spec: &'s Spec, mask: &'s Mask) -> Self {
-        let places = DatumPlaces::new(spec);
-        Self { mask, spec, places }
+    /// The places of `spec`, worked out once, each place in `hidden`
+    /// masked as its kind.
+    pub(super) fn new(spec: &'s Spec, mask: &'s Mask, hidden: HiddenPlaces<'s>) -> Self {
+        let mut places = DatumPlaces::new(spec);
+        for (place, kind) in hidden.iter() {
+            places.hide(place, kind);
+        }
+        Self {
+            mask,
+            spec,
+            places,
+            hidden,
+        }
     }
 
     /// Masks the datum of each diagnostic, and the values an external
@@ -159,6 +173,7 @@ impl<'s> DatumMask<'s> {
                 let original = std::mem::replace(&mut diagnostic.datum, masked.clone());
                 quoted.push((original, masked));
             }
+            self.hide_values(&mut diagnostic.rule);
             if let Rule::External { message, .. } = &mut diagnostic.rule {
                 if let Some(segment) = about {
                     quoted.extend(self.values(segment));
@@ -167,6 +182,42 @@ impl<'s> DatumMask<'s> {
                     *message = unquoted(message, &quoted);
                 }
             }
+        }
+    }
+
+    /// Masks the control values a control rule quotes at a place the
+    /// mask's lists hide.
+    fn hide_values(&self, rule: &mut Rule) {
+        if let Rule::ControlNumberMismatch {
+            opener,
+            opener_element,
+            closer,
+            closer_element,
+            opener_value,
+            closer_value,
+            ..
+        } = rule
+        {
+            self.hide_value((opener, *opener_element, None), opener_value);
+            self.hide_value((closer, *closer_element, None), closer_value);
+        }
+        if let Rule::ControlCountMismatch {
+            segment_id,
+            element,
+            found,
+            ..
+        } = rule
+        {
+            self.hide_value((segment_id, *element, None), found);
+        }
+    }
+
+    /// Replaces `value`, read at `place`, by its masked form when the
+    /// mask's lists hide the place.
+    fn hide_value(&self, place: Place<'_>, value: &mut Vec<u8>) {
+        let masked = (self.hidden.kind(place)).and_then(|kind| self.datum(kind, value));
+        if let Some(masked) = masked {
+            *value = masked;
         }
     }
 
@@ -253,15 +304,16 @@ impl<'s> Projector<'s> {
     /// The same projector, masking the columns the spec flags as patient
     /// data in every row it appends and the datums of its diagnostics at
     /// every place the spec does not read clear, as its lists show and hide
-    /// columns (see [`Mask::with_columns`]); the lists change no datum. With dates shifted, a table left out by
+    /// columns (see [`Mask::with_columns`]). With dates shifted, a table left out by
     /// [`Projector::with_tables`] that declares a seed column still reads
     /// its rows, so the tables below it shift as in a full projection. The
     /// `parties` and `party_ids` tables mask a name and an id by the block's codes.
     pub fn with_mask(mut self, mask: &'s Mask) -> Self {
         let (spec, defs) = (self.spec, self.defs);
+        let hidden = HiddenPlaces::of(spec, mask);
         let mut shown = Vec::new();
         for (index, (state, def)) in self.tables.iter_mut().zip(defs).enumerate() {
-            let lists = mask.columns();
+            let lists = (mask.columns(), &hidden);
             let columns = (0..def.columns.len()).map(|column| listed_as(spec, lists, def, column));
             let (masked, purpose): (Vec<_>, Vec<_>) = columns.unzip();
             let names = def
@@ -283,7 +335,7 @@ impl<'s> Projector<'s> {
         }
         shown.sort();
         self.shown = shown;
-        self.datums = Some(DatumMask::new(spec, mask));
+        self.datums = Some(DatumMask::new(spec, mask, hidden));
         self.mask = Some(mask);
         self
     }

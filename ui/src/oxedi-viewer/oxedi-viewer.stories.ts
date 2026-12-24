@@ -18,7 +18,7 @@ const meta: Meta = {
 export default meta;
 
 const READY: Promise<BootOutcome> = Promise.resolve({ kind: 'ready', version: 'memory' });
-// The refusals read_835 gives for a file that is not X12 and for an 837P's diagnostics.
+// The refusals read_x12 gives for a file that is not X12 and for an 837P's diagnostics.
 const NOT_X12 = ' is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])';
 const NOT_THIS_SET =
   ': segment #2 ST01 holds "837", not a code the spec reads there ("835"), and the file declares no version the spec covers at GS08 ("005010X221A1"): it is another transaction set or guide than the spec reads; read it with a spec of its own, or leave it out of the paths';
@@ -190,7 +190,7 @@ export const Loading = opening('slow', async (first) => {
 });
 
 export const Failed = opening('not X12', async (first) => {
-  await showing(first, `The file was not read Invalid Input Error: read_835: "fixed-1.x12"${NOT_X12}`);
+  await showing(first, `The file was not read Invalid Input Error: read_x12: "fixed-1.x12"${NOT_X12}`);
   await expect(shown(first)).toContain('Choose a file');
 });
 
@@ -214,7 +214,7 @@ export const Loaded: StoryObj = {
 
 export const DiagnosticsRefusedForAnotherTransactionSet = opening('an 837P', async (first) => {
   await showing(first, 'Transaction set 837 Version 5010 Segments 46 Bytes 1174');
-  await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_835: "fixed-1.x12"${NOT_THIS_SET}`);
+  await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_x12: "fixed-1.x12"${NOT_THIS_SET}`);
 });
 
 // The switch unmasks and the facts are read again; Close returns to the intake.

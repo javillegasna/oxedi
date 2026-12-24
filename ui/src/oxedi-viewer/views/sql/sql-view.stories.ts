@@ -25,7 +25,7 @@ const SCHEMA: Schema = {
     { name: 'claims', rows: { kind: 'none' }, columns: [{ name: 'claim_id', type: 'VARCHAR' }, { name: 'payment_amount', type: 'DECIMAL(38,2)' }] },
     { name: 'mine', rows: { kind: 'count', rows: 63 }, columns: [{ name: 'segment', type: 'BIGINT' }, { name: 'id', type: 'VARCHAR' }] },
   ],
-  unavailable: [{ name: 'provider_adjustments', reason: 'Invalid Input Error: read_835: the file holds no PLB' }],
+  unavailable: [{ name: 'provider_adjustments', reason: 'Invalid Input Error: read_x12: the file holds no PLB' }],
 };
 const CLAIMS: FixedAnswer = {
   kind: 'rows',
@@ -72,7 +72,7 @@ export const Answered: StoryObj = {
     const element = await rendered(canvasElement, 'oxedi-sql-view');
     const items = () => [...shadow(element).querySelectorAll('.tables summary, .columns li')].map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
     await waitFor(() => expect(items()).toEqual(['claims', 'claim_id VARCHAR', 'payment_amount DECIMAL(38,2)', 'mine 63', 'segment BIGINT', 'id VARCHAR']));
-    await expect(text(element, '.side > .note')).toBe('provider_adjustments cannot be read for this file: Invalid Input Error: read_835: the file holds no PLB');
+    await expect(text(element, '.side > .note')).toBe('provider_adjustments cannot be read for this file: Invalid Input Error: read_x12: the file holds no PLB');
     await expect(text(element, '.result')).toBe('Write a statement over the tables beside it, then run it with Run or Control+Enter.');
     await runIn(element, 'SELECT * FROM claims');
     await waitFor(() => expect(text(element, '.result .note')).toMatch(/^2 rows in \d+ ms$/));

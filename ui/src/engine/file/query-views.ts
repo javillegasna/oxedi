@@ -1,4 +1,4 @@
-// The names a person's own SQL reads: every table read_835 gives for the loaded file, as a temporary
+// The names a person's own SQL reads: every table read_x12 gives for the loaded file, as a temporary
 // view of the free connection under its plain name, so nothing is built and each statement reads the
 // file; the file's internal handle is never something a person types.
 import { QueryError } from '../ports/queries.ts';
@@ -11,23 +11,23 @@ import { SqlLiteral } from './literals.ts';
 import { RowReader } from './reads.ts';
 import type { Guard } from './tables/table.ts';
 
-// read_835's tables for a version, in the order oxedi_schema lists them.
+// read_x12's tables for a version, in the order oxedi_schema lists them.
 const TABLES_SQL = `SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?)) AS listed GROUP BY table_name ORDER BY min(ordinal)`;
 // Every temporary table and view of the free connection, the person's own included, with its columns
 // in order; a view has no estimated size, so its count is NULL.
 const SCHEMA_SQL = `SELECT c.table_name, c.column_name, c.data_type, t.estimated_size FROM duckdb_columns() AS c LEFT JOIN duckdb_tables() AS t USING (database_name, schema_name, table_name) WHERE c.database_name = 'temp' ORDER BY c.table_name, c.column_index`;
 // A name the engine gives is written into the statement, so only a plain lowercase name is.
 const PLAIN = /^[a-z][a-z0-9_]*$/;
-// read_835's table of every spec table at once, one field each.
+// read_x12's table of every spec table at once, one field each.
 const ALL = '*';
 
-/** read_835 over the file's table `name` (a plain name, or `*`), under the mask, with its values as literals. */
+/** read_x12 over the file's table `name` (a plain name, or `*`), under the mask, with its values as literals. */
 export function readOf(name: string, handle: FileHandle, mask: Mask): string {
   const masking = mask.kind === 'masked' ? `, mask_key := ${SqlLiteral.key(mask.key).sql()}` : '';
-  return `read_835(${SqlLiteral.handle(handle).sql()}, table_name := '${name}'${masking})`;
+  return `read_x12(${SqlLiteral.handle(handle).sql()}, table_name := '${name}'${masking})`;
 }
 
-/** The statement that makes the view `name` over read_835's table of that name for the file, under the mask. */
+/** The statement that makes the view `name` over read_x12's table of that name for the file, under the mask. */
 export const viewSql = (name: string, handle: FileHandle, mask: Mask): string => `CREATE OR REPLACE TEMP VIEW "${name}" AS SELECT * FROM ${readOf(name, handle, mask)}`;
 
 type Readable = { readonly kind: 'readable' } | { readonly kind: 'refused'; readonly reason: string };
@@ -109,7 +109,7 @@ export class QueryViews {
   // set's) surfaces only when read: one read of `*` answers for every spec table, one each for the rest.
   async #make(): Promise<readonly UnavailableTable[]> {
     const listed = await this.#runner.run(TABLES_SQL, [this.#version]);
-    const names = listed.rows.map((cells) => new RowReader('the tables of read_835', listed.columns, cells).text('table_name')).filter((name) => PLAIN.test(name));
+    const names = listed.rows.map((cells) => new RowReader('the tables of read_x12', listed.columns, cells).text('table_name')).filter((name) => PLAIN.test(name));
     for (const name of names) {
       this.#guard('the views were not made');
       await this.#runner.run(viewSql(name, this.#handle, this.#mask), []);

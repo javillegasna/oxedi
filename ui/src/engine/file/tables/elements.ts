@@ -1,4 +1,4 @@
-// The `elements` read table: one segment's parts as the engine splits it, asked of read_835 for that
+// The `elements` read table: one segment's parts as the engine splits it, asked of read_x12 for that
 // segment alone at each detail and never built into memory; the line is the segment's bytes cut at the engine's offsets.
 import { QueryError } from '../../ports/queries.ts';
 import type { Cell, Rows, SqlValue } from '../../ports/queries.ts';
@@ -14,10 +14,10 @@ const NAME = 'segment detail';
 const KINDS = ['id', 'simple', 'composite', 'component'] as const;
 type PartKind = (typeof KINDS)[number];
 
-// The one statement details read, with its bound values: read_835 builds the rows of the window from
+// The one statement details read, with its bound values: read_x12 builds the rows of the window from
 // the first segment asked to the last alone, and the list keeps the segments asked. A JavaScript
 // number binds as a DOUBLE, which the range refuses, so each is cast.
-const FROM = (masking: string) => `FROM read_835(?, table_name := 'elements'${masking}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
+const FROM = (masking: string) => `FROM read_x12(?, table_name := 'elements'${masking}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
 JOIN ${tableOf(SEGMENTS.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
 ORDER BY e.segment, e.element NULLS FIRST, e.component NULLS FIRST`;
 export const SHOWN_DETAIL_SQL = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${FROM('')}`;

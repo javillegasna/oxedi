@@ -60,13 +60,13 @@ test('a fixture loads with its summary and counts, the same masked and shown, fr
 test("a mask key hides the diagnostics' data and the raw bytes, and leaves the counts", async () => {
   const handle = await engine.register(await bytesOf(findingsUrl));
   const key = MaskKey.random().sqlValue();
-  const datums = "SELECT list(datum ORDER BY segment, element) AS datums FROM read_835(?, table_name := 'diagnostics'";
+  const datums = "SELECT list(datum ORDER BY segment, element) AS datums FROM read_x12(?, table_name := 'diagnostics'";
   const [shown] = (await engine.run(`${datums})`, [handle])).rows[0] ?? [];
   const [masked] = (await engine.run(`${datums}, mask_key := ?)`, [handle, key])).rows[0] ?? [];
   expect(masked).toHaveLength(5);
   expect(masked).toEqual(Array(5).fill(expect.stringMatching(/^[0-9a-f]{16}$/)));
   expect(shown).not.toEqual(masked);
-  const segments = "SELECT * FROM read_835(?, table_name := 'segments'";
+  const segments = "SELECT * FROM read_x12(?, table_name := 'segments'";
   expect((await engine.run(`${segments}) LIMIT 0`, [handle])).columns).toContain('raw');
   expect((await engine.run(`${segments}, mask_key := ?) LIMIT 0`, [handle, key])).columns).not.toContain('raw');
   await engine.release(handle);
@@ -87,7 +87,7 @@ test("bytes that are not X12 fail with the engine's own message, and their handl
     kind: 'failed',
     mask: 'masked',
     message:
-      `Invalid Input Error: read_835: "${made[0]}" is not an X12 interchange: input does not start with an ISA segment ` +
+      `Invalid Input Error: read_x12: "${made[0]}" is not an X12 interchange: input does not start with an ISA segment ` +
       `(found bytes [68 65 6c 6c 6f 2c 20 74]) · query ${JSON.stringify(buildSql(FILE, 'masked'))} · give the query data the engine reads; the reason is the engine's`,
   });
   expect(await registered(made[0] as FileHandle)).toBe(false);
@@ -110,6 +110,6 @@ test('an 837P loads with its summary and segment count, and its diagnostics unav
   expect(loaded).toMatchObject({ kind: 'loaded', file: { facts: { summary: { specVersion: '5010', transactionSet: '837', bytes: 1174 } } } });
   const facts = loaded?.kind === 'loaded' ? loaded.file.facts : expect.unreachable(`not loaded: ${JSON.stringify(loaded)}`);
   expect(facts.segments).toEqual({ kind: 'read', value: expect.any(Number) });
-  expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_835: /) });
+  expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_x12: /) });
   expect(facts.diagnostics).toHaveProperty('reason', expect.stringContaining(String(made[0])));
 });

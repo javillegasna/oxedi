@@ -80,7 +80,7 @@ test("an 837's tables of the 835 spec are listed with the engine's reason, read 
   const { tables, unavailable } = await file.repository.schema();
   expect(unavailable.map(({ name }) => name)).toEqual(expect.arrayContaining(['claims', 'payments', 'diagnostics']));
   expect(unavailable.map(({ name }) => name)).not.toContain('segments');
-  expect(unavailable[0]?.reason).toMatch(/^Invalid Input Error: read_835: .*ST01 holds "837"/);
+  expect(unavailable[0]?.reason).toMatch(/^Invalid Input Error: read_x12: .*ST01 holds "837"/);
   expect(tables.map(({ name }) => name)).toContain('segments');
   expect(rows(await file.repository.freeQuery('SELECT count(*) FROM segments').answer).rowCount).toBe(1);
   await session.close();

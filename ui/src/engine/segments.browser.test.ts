@@ -35,11 +35,11 @@ function session() {
   return { file, count, segments, last: () => states.at(-1) };
 }
 
-// The text of segments [first, first + PAGE) from the bytes read_835 itself returns, apart from the viewer's tables.
+// The text of segments [first, first + PAGE) from the bytes read_x12 itself returns, apart from the viewer's tables.
 async function engineText(blob: Blob, first: number): Promise<string[]> {
   const handle = await engine.register(new Uint8Array(await blob.arrayBuffer()));
   try {
-    const sql = "SELECT raw FROM read_835(?, table_name := 'segments') WHERE segment >= ? ORDER BY segment LIMIT ?";
+    const sql = "SELECT raw FROM read_x12(?, table_name := 'segments') WHERE segment >= ? ORDER BY segment LIMIT ?";
     const { rows } = await engine.run(sql, [handle, first, PAGE]);
     return rows.map(([raw]) => (raw instanceof Uint8Array ? displayText(raw) : expect.unreachable('raw is not bytes')));
   } finally {

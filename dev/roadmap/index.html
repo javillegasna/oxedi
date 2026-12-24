@@ -2267,6 +2267,8 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
   <a href="../python/diagnostics/">Diagnostics</a>.</li>
 <li><strong>Read an 837P</strong>: a file declaring <code>005010X222A1</code> reads with its own built-in, generated from
   pyx12's map, into loops and diagnostics.</li>
+<li><strong>Read an 837P in SQL</strong>: <code>read_x12(…, transaction := '837')</code> reads its claims, service lines and
+  parties in DuckDB. See <a href="../duckdb/reading/#read-an-837p">Reading with SQL</a>.</li>
 <li><strong>Every spec has automatic tables</strong> with every element of the file, and an 837P reads into them
   with <code>tables=oxedi.TableSet.ALL</code>: <code>2300</code> holds its claims and <code>2400</code> its service lines. A mask
   hides every value in them but what a party's block says is not the patient's. See
@@ -2301,7 +2303,6 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
 <h2 id="being-considered">Being considered<a class="headerlink" href="#being-considered" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Write an 837P</strong> from its tables, as an 835 is written today.</li>
-<li><strong>Read an 837P in SQL</strong>: the DuckDB extension reads the 835 only.</li>
 <li><strong>Ask an AI assistant about your remittances</strong>: a local tool server that answers questions
   such as totals by payer or denied claims, over a file, a folder or cloud storage, with patient
   fields masked by default.</li>

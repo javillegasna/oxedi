@@ -1164,6 +1164,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-an-837p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read an 837P
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-the-columns-without-a-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2297,6 +2308,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-an-837p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read an 837P
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-the-columns-without-a-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2427,8 +2449,9 @@
 
 
 <h1 id="reading-with-sql">Reading with SQL<a class="headerlink" href="#reading-with-sql" title="Permanent link">&para;</a></h1>
-<p><code>read_x12</code> reads 835 files into a table: one file, a folder, a list or a remote bucket. This
-page covers its parameters, how it handles bad files and how it types text.</p>
+<p><code>read_x12</code> reads 835 files into a table: one file, a folder, a list or a remote bucket, and
+<a href="#read-an-837p">837P files</a> with <code>transaction := '837'</code>. This page covers its parameters, how it
+handles bad files and how it types text.</p>
 <p><code>read_835</code> is the same function under its earlier name. It stays, with the same parameters and
 the same result, so a query that calls it needs no change.</p>
 <h2 id="read-one-table-of-many-files">Read one table of many files<a class="headerlink" href="#read-one-table-of-many-files" title="Permanent link">&para;</a></h2>
@@ -2560,7 +2583,7 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <tbody>
 <tr>
 <td><code>table_name</code></td>
-<td><code>'claims'</code></td>
+<td><code>'claims'</code> (<code>'2300'</code> for an 837P)</td>
 <td><code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code>, <code>provider_adjustments</code>, <code>edges</code>, <code>diagnostics</code>, <code>file</code>, <code>segments</code>, <code>elements</code> or <code>*</code> (every table at once, <a href="#read-every-table-at-once">below</a>)</td>
 </tr>
 <tr>
@@ -2574,9 +2597,14 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <td>force the built-in spec, <code>'5010'</code> or <code>'4010'</code>. By default each file uses the version it declares (5010 if none)</td>
 </tr>
 <tr>
+<td><code>transaction</code></td>
+<td><code>'835'</code></td>
+<td>the transaction set whose built-in spec gives the tables: <code>'835'</code> or <code>'837'</code> (<a href="#read-an-837p">the 837P</a>). NULL is the default</td>
+</tr>
+<tr>
 <td><code>packages</code></td>
 <td>none</td>
-<td>a stack of package files, bases first and the top last, read instead of a built-in; not with <code>version</code></td>
+<td>a stack of package files, bases first and the top last, read instead of a built-in; not with <code>version</code> or <code>transaction</code></td>
 </tr>
 <tr>
 <td><code>binary</code></td>
@@ -2610,13 +2638,14 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 </tr>
 </tbody>
 </table>
-<p><code>read_x12</code> refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
+<p><code>read_x12</code> refuses a file of another transaction set than the one <code>transaction</code> names, such as an
+837P read without <code>transaction := '837'</code> or an 835 read with it, with an error that names
 the file, the segment and the codes: its first <code>GS08</code> declares no version of the spec it is checked
-against and its <code>ST01</code> holds a code outside that spec's. Without <code>version</code>, the spec is the 835
-built-in the file's <code>GS08</code> chooses, or the default 835 when it chooses none, as for an 837P. A
+against and its <code>ST01</code> holds a code outside that spec's. Without <code>version</code>, the spec is the
+built-in of that set the file's <code>GS08</code> chooses, or the set's first when it chooses none. A
 wrong <code>ST01</code> under the spec's own <code>GS08</code> is a diagnostic. The refusal fails the query, also with
 <code>ignore_errors := true</code> and for the <code>diagnostics</code> table: read a folder that mixes transaction sets
-with a glob that matches only the 835s.</p>
+with a glob that matches only the files of one.</p>
 <div class="admonition note">
 <p class="admonition-title">Forwarding a macro parameter</p>
 <p>Inside a macro with a literal path, forward the parameter with <code>=</code>, as in
@@ -2632,6 +2661,29 @@ macro is created.</p>
 <div class="highlight"><pre><span></span><code><span class="k">DESCRIBE</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'claims'</span><span class="p">);</span>
 </code></pre></div>
 <p><a href="../../reference/tables/">Tables and columns</a> lists them all.</p>
+<h2 id="read-an-837p">Read an 837P<a class="headerlink" href="#read-an-837p" title="Permanent link">&para;</a></h2>
+<p><code>transaction := '837'</code> reads professional claims (837P, <code>005010X222A1</code>). Its spec declares no
+table of its own, so the tables are the automatic ones, one per loop or segment that repeats,
+named after it: <code>2300</code> holds the claims and is the default table, <code>2400</code> the service lines, and
+<code>parties</code> every submitter, provider, subscriber and payer. A column is named after its
+segment's place and element, and a table refers to the ones above it by their <code>row</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">claim_information_clm01</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">claim</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">claim_information_clm02</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">charge</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">lines</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'billed.837'</span><span class="p">,</span><span class="w"> </span><span class="k">transaction</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'837'</span><span class="p">)</span><span class="w"> </span><span class="k">c</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'billed.837'</span><span class="p">,</span><span class="w"> </span><span class="k">transaction</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'837'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'2400'</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="ss">"2300"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="ss">"row"</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">ALL</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">claim</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌────────────┬───────────────┬───────┐
+│   claim    │    charge     │ lines │
+│  varchar   │ decimal(38,2) │ int64 │
+├────────────┼───────────────┼───────┤
+│ CLAIM0901A │        150.00 │     2 │
+│ CLAIM0901B │         80.00 │     1 │
+└────────────┴───────────────┴───────┘
+</code></pre></div>
+<p>A table's name that starts with a digit is written in double quotes as a column (<code>s."2300"</code>).
+<code>oxedi_schema(transaction := '837')</code> lists the tables and their columns, <code>version</code>, <code>mask_key</code>
+and the other parameters work as for an 835, and <code>COPY</code> does not write an 837P.</p>
 <h2 id="see-the-columns-without-a-file">See the columns without a file<a class="headerlink" href="#see-the-columns-without-a-file" title="Permanent link">&para;</a></h2>
 <p><code>oxedi_schema</code> lists every table <code>read_x12</code> returns, one row per column, without a file:</p>
 <div class="highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="n">oxedi_schema</span><span class="p">(</span><span class="k">version</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'5010'</span><span class="p">,</span><span class="w"> </span><span class="nb">binary</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">);</span>
@@ -2673,6 +2725,7 @@ macro is created.</p>
 </tbody>
 </table>
 <p><code>version</code> picks the built-in spec, <code>'5010'</code> or <code>'4010'</code>; left out or <code>NULL</code>, it is <code>'5010'</code>.
+<code>transaction := '837'</code> describes the tables of the 837P instead of the 835's.
 <code>binary := true</code> turns text columns into <code>BLOB</code>; <code>binary</code> must not be <code>NULL</code>. The types are the
 ones <code>DESCRIBE</code> gives for <code>read_x12</code> with the same <code>version</code> and <code>binary</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">table_name</span><span class="p">,</span><span class="w"> </span><span class="k">column_name</span><span class="p">,</span><span class="w"> </span><span class="n">parent</span>

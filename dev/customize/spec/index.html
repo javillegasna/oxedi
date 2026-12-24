@@ -3371,11 +3371,12 @@ to the last decimal place. A failure is reported as a diagnostic by <code>check/
 when absent), <code>component</code> (optional) and <code>sign</code> (<code>"+"</code>, the default, or <code>"-"</code>). Every
 appearance of the occurrence adds to its side.</p>
 <h3 id="default_table"><code>default_table</code><a class="headerlink" href="#default_table" title="Permanent link">&para;</a></h3>
-<p><code>default_table</code> names one of the tables of the spec; a patch that removes that table must
+<p><code>default_table</code> names one of the tables of the spec, declared or automatic; a patch that removes that table must
 change <code>default_table</code> too, or it fails to load with an error that names the table. The built-in
 835 declares:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">"default_table"</span><span class="p">:</span><span class="w"> </span><span class="s2">"claims"</span>
 </code></pre></div>
+<p>The built-in 837P declares <code>"2300"</code>, the automatic table of its claims.</p>
 
 
 

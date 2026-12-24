@@ -40,14 +40,19 @@ include extension-ci-tools/makefiles/c_api_extensions/base.Makefile
 include extension-ci-tools/makefiles/c_api_extensions/rust.Makefile
 
 # windows_amd64_mingw is built for Rust's GNU target; left alone the ci-tools build the host's
-# (MSVC) library under that platform name. The target is added to the toolchain the repository pins.
+# (MSVC) library under that platform name. The target is added to the toolchain the repository
+# pins. Rtools' gcc has no libgcc_eh, which Rust asks the linker for: an empty one stands in.
 ifeq ($(DUCKDB_PLATFORM),windows_amd64_mingw)
 TARGET_INFO = --target x86_64-pc-windows-gnu
 TARGET_PATH = ./target/x86_64-pc-windows-gnu
+MINGW_LIB_DIR := $(shell cygpath -m "$(PROJ_DIR)target/mingw-lib")
+export LIBRARY_PATH := $(MINGW_LIB_DIR)
 build_extension_library_debug build_extension_library_release: mingw_rust_target
 .PHONY: mingw_rust_target
 mingw_rust_target:
 	rustup target add x86_64-pc-windows-gnu
+	mkdir -p target/mingw-lib
+	touch target/mingw-lib/libgcc_eh.a
 endif
 
 configure: venv platform extension_version

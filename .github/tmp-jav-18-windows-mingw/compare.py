@@ -15,6 +15,10 @@ for name in names:
     x, y = (p.read_bytes().replace(b"\\", b"/") for p in (left, right))
     same = x == y
     bad += not same
+    if not same:
+        for i, (l, r) in enumerate(zip(x.splitlines(), y.splitlines())):
+            if l != r:
+                print(f"  line {i}:\n    {l!r}\n    {r!r}")
     print(f"{'same' if same else 'DIFF'} {name} ({len(x)} vs {len(y)} bytes)")
 print(f"{len(names) - bad} of {len(names)} files identical")
 sys.exit(1 if bad else 0)

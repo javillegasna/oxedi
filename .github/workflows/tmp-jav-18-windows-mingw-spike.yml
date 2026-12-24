@@ -63,9 +63,6 @@ jobs:
           mkdir -p build/release
           $py "../../$PROBE/restamp.py" ../../artifact/oxedi.duckdb_extension build/release/oxedi.duckdb_extension windows_amd64
           $py -m duckdb_sqllogictest --test-dir test/sql --external-extension build/release/oxedi.duckdb_extension
-      - name: Queries on the MSVC host (reference rows)
-        working-directory: crates/oxedi_duckdb
-        run: ./configure/venv/Scripts/python.exe "../../$PROBE/run_py.py" build/release/oxedi.duckdb_extension "../../$PROBE/queries.sql" out_py
       - name: SQLLogicTest on the MSVC host, latest DuckDB
         if: ${{ !cancelled() }}
         working-directory: crates/oxedi_duckdb
@@ -73,6 +70,10 @@ jobs:
           ./configure/venv/Scripts/python.exe -m pip install -q -U duckdb
           ./configure/venv/Scripts/python.exe -c "import duckdb; print(duckdb.__version__)"
           ./configure/venv/Scripts/python.exe -m duckdb_sqllogictest --test-dir test/sql --external-extension build/release/oxedi.duckdb_extension
+      - name: Queries on the MSVC host (reference rows, same DuckDB as the mingw hosts)
+        if: ${{ !cancelled() }}
+        working-directory: crates/oxedi_duckdb
+        run: ./configure/venv/Scripts/python.exe "../../$PROBE/run_py.py" build/release/oxedi.duckdb_extension "../../$PROBE/queries.sql" out_py
       - uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2.12.1
         if: ${{ !cancelled() }}
         with:

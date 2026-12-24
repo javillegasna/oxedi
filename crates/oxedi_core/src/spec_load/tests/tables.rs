@@ -918,7 +918,7 @@ fn every_spec_ends_with_the_edges_table() {
     assert_eq!(names, sorted);
     assert!(declared.iter().all(|t| t.kind == TableKind::Declared));
 
-    let id = PackageId::parse("oxedi/guide/005010/837/X222A1").unwrap();
+    let id = PackageId::parse("oxedi/views/005010/837/X222A1").unwrap();
     let claims = Builtin::get(&id).unwrap().loaded().unwrap().spec;
     let names: Vec<&str> = claims.tables().iter().map(|t| t.name.as_str()).collect();
     assert_eq!(names, [EDGES_TABLE]);

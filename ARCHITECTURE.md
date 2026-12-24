@@ -309,10 +309,11 @@ flowchart BT
   gd4["guide X091A1: top of 4010"] -->|bases| vw5
   gd4 -->|bases| dic4
   ts7["transaction-set 837"] -->|bases| blk5
-  gd7["guide X222A1: top of the 837P"] -->|bases| ts7
+  gd7["guide X222A1"] -->|bases| ts7
+  vw7["views X222A1: top of the 837P"] -->|bases| gd7
   classDef top fill:#cfe8ff,stroke:#1d4ed8,color:#111
   classDef ed fill:#fde9b8,stroke:#b45309,color:#111
-  class vw5,pt top
+  class vw5,vw7,pt top
   class env4,dic4 ed
   class gd4,gd7 top
 ```
@@ -328,7 +329,8 @@ flowchart BT
 | `oxedi/envelope/004010.json` | ISA11 type and codes, ISA12 codes, ST03 removed; an edition of the envelope that inherits the loops' `control`. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/dictionary/004010.json` | The segments and elements 4010 removes or adds; an edition of the dictionary. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/transaction-set/005010/837.json` | The 837P transaction set, on the blocks package (generated from pyx12's 837P map): loops under several parents, triggers that list codes. | `Builtin` (`spec_load/builtin.rs`) |
-| `oxedi/guide/005010/837/X222A1.json` | The X222A1 guide, on the 837P transaction set: usage, maximum and `under` per parent; the version; no views, so its tables are the automatic ones. | `Builtin` (`spec_load/builtin.rs`) |
+| `oxedi/guide/005010/837/X222A1.json` | The X222A1 guide, on the 837P transaction set: usage, maximum and `under` per parent; the version. | `Builtin` (`spec_load/builtin.rs`) |
+| `oxedi/views/005010/837/X222A1.json` | The default table (`2300`), on the guide; it declares no table, so the 837P's tables are the automatic ones; the top of the 837P stack. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/guide/004010/835/X091A1.json` | The X091A1 guide, an edition of X221A1 (layers transaction-set and guide): occurrences, usage and codes; its versions are GS08's codes, and it inherits the version's place from X221A1. | `Builtin` (`spec_load/builtin.rs`): the stack of the packages, composed |
 | `crates/oxedi_py/python/oxedi/edi_835_parser/edi_835_parser.json` | A patch package (`edi-835-parser/patch/005010/835/X221A1`) on the 5010 views, with the tables of the `edi-835-parser` compatibility layer; it renames the spec. It lives in the Python binding, as the data of `oxedi.edi_835_parser`; the core's goldens, unit tests and kit read it from there. Its kit is `tests/kits/edi-835-parser-835-005010-X221A1.kit.json`. | `oxedi.edi_835_parser` (`_patch.py`, package data), pinned by `tests/project_golden.rs` |
 
@@ -598,7 +600,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | layer | One level of a vocabulary, in order: envelope, dictionary, blocks, transaction-set, guide, views, patch (`Layer`); a package declares the ones it holds (`Layers`). | `spec_load/package/layer.rs` |
 | role: narrows / edition / patch | How a package relates to its bases (`Role`): a package that only narrows (makes stricter) may add and tighten; an edition repeats a layer of its lineage and a patch holds the patch layer, and both may change anything, listed as `Change` values. | `spec_load/package/stack.rs`, `narrow.rs` |
 | kit | A conformance kit: a manifest (`Kit`) naming inputs and the tables and diagnostics each must give, read strictly; `conformance` runs it. | `spec_load/kit/`, `conformance/` |
-| built-in | The shipped 5010 stack (six packages, one per layer), the 4010 stack (three editions over it) and the 837P (a transaction set and a guide over the 5010 envelope, dictionary and blocks), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
+| built-in | The shipped 5010 stack (six packages, one per layer), the 4010 stack (three editions over it) and the 837P (a transaction set, a guide and its views over the 5010 envelope, dictionary and blocks), chosen by `SpecChoice::Declared` (the registry's `Builtin::select`) from `GS08`; the registry is `Builtin::all`, keyed by the top package's id, each entry with a typed `Version`. | `spec_load/builtin.rs`, `spec/version.rs` |
 | api door | The module a binding imports from, and only that (`oxedi_core::api`); it owns the options and their defaults. | `api/` |
 | choice | A read or batch option whose default is a typed value, not an absence (`SpecChoice`, `DelimiterChoice`, `SegmentChoice`, `BatchBy`). | `api/choice.rs`, `api/batches.rs` |
 | classification | What a mask does with each column of the schema of a spec's tables (`clear`, `masked` as a kind, or `by_row`) and who decided it, read from the classes the mask reads (`ColumnClass`). | `api/classification.rs` |

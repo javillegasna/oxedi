@@ -1,0 +1,11 @@
+{
+  "package": {
+    "format": 5,
+    "id": "oxedi/views/005010/837/X222A1",
+    "layers": ["views"],
+    "bases": ["oxedi/guide/005010/837/X222A1"]
+  },
+  "spec": {
+    "default_table": "2300"
+  }
+}

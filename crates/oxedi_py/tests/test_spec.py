@@ -253,7 +253,7 @@ def test_a_version_no_builtin_of_the_transaction_set_covers_is_refused():
         Spec.builtin(Version.V4010, TransactionSet.T837)
     assert str(info.value) == (
         'Spec.builtin(version="4010", transaction="837"): '
-        'unknown version "4010"; version must be one of "5010"'
+        'unknown version "4010" of transaction "837"; version must be one of "5010"'
     )
 
 

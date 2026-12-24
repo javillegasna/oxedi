@@ -75,17 +75,19 @@ These are the shipped packages:
 | `oxedi/guide/004010/835/X091A1` | transaction-set, guide | `oxedi/views/005010/835/X221A1`, `oxedi/dictionary/004010` |
 | `oxedi/transaction-set/005010/837` | transaction-set | `oxedi/blocks/005010` |
 | `oxedi/guide/005010/837/X222A1` | guide | `oxedi/transaction-set/005010/837` |
+| `oxedi/views/005010/837/X222A1` | views | `oxedi/guide/005010/837/X222A1` |
 
 The 5010 spec is the stack topped by `oxedi/views/005010/835/X221A1`, and the 4010 spec the stack
 topped by `oxedi/guide/004010/835/X091A1`. The 837P is the stack topped by
-`oxedi/guide/005010/837/X222A1`, on the same 5010 envelope, dictionary and blocks as the 835. It has no
-views package, so its tables are the automatic ones. These two packages are generated from pyx12's 837P map and a
+`oxedi/views/005010/837/X222A1`, on the same 5010 envelope, dictionary and blocks as the 835. Its views
+package declares no table, only the default one (`2300`), so its tables are the automatic ones. Its
+transaction set and guide are generated from pyx12's 837P map and a
 supplement of two entries, each with its reason: the element that selects the guide, which no map
 declares, and the removal of the 4010 code list the map keeps for ISA11. The 5010 dictionary is
 generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
 package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
-`oxedi.Spec.builtin_packages()` returns the eleven texts: the 835's six 5010 packages first, then the three 4010
-packages, then the two of the 837P.
+`oxedi.Spec.builtin_packages()` returns the twelve texts: the 835's six 5010 packages first, then the three 4010
+packages, then the three of the 837P.
 
 The blocks package names NM1 and N1, so a stack that builds on it needs a dictionary that defines both. A
 transaction set generated alone from a map without N1 keeps the dictionary as its base (no `--blocks`).

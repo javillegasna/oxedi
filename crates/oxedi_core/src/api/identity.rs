@@ -29,7 +29,21 @@ impl Identity<'static> {
     /// The fallback's transaction set at the version `text` names; a text that
     /// names no built-in of that set is the registry's [`UnknownVersion`].
     pub fn at_text(text: &str) -> Result<Self, UnknownVersion> {
-        Builtin::find_text(Builtin::fallback().transaction.as_str(), text).map(Identity::of)
+        Identity::of_texts(None, Some(text))
+    }
+
+    /// The built-in the texts name: the set `transaction` names, the
+    /// fallback's when `None`, at `version`, the set's first when `None`.
+    pub fn of_texts(
+        transaction: Option<&str>,
+        version: Option<&str>,
+    ) -> Result<Self, UnknownVersion> {
+        let set = transaction.unwrap_or(Builtin::fallback().transaction.as_str());
+        match version {
+            Some(text) => Builtin::find_text(set, text),
+            None => Builtin::first_of(set),
+        }
+        .map(Identity::of)
     }
 }
 

@@ -80,7 +80,7 @@ fn unknown_version_display_of_an_unknown_transaction() {
     let error = Builtin::find_text("277", "3070").unwrap_err();
     assert_eq!(
         error.to_string(),
-        "unknown version \"3070\"; no built-in spec covers transaction \"277\""
+        "no built-in spec covers transaction \"277\"; transaction must be one of \"835\", \"837\""
     );
 }
 
@@ -112,7 +112,7 @@ fn find_text_names_the_versions_as_text() {
     );
     assert_eq!(
         Builtin::find_text("277", "5010").unwrap_err().to_string(),
-        "unknown version \"5010\"; no built-in spec covers transaction \"277\""
+        "no built-in spec covers transaction \"277\"; transaction must be one of \"835\", \"837\""
     );
 }
 
@@ -226,7 +226,7 @@ fn get_finds_no_builtin_for_another_id() {
 #[test]
 fn the_shipped_packages_are_the_texts_of_the_built_ins_stacks() {
     let packages = Builtin::packages();
-    assert_eq!(packages.len(), 11);
+    assert_eq!(packages.len(), 12);
     for builtin in Builtin::all() {
         for text in builtin.chain() {
             assert!(packages.contains(text), "{}", builtin.id);
@@ -247,7 +247,7 @@ fn the_837p_is_chosen_from_gs08() {
     };
     assert_eq!(
         chosen(header("005010X222A1", "837")),
-        "oxedi/guide/005010/837/X222A1"
+        "oxedi/views/005010/837/X222A1"
     );
     assert_eq!(
         chosen(header("005010X221A1", "835")),
@@ -263,11 +263,11 @@ fn the_registry_keeps_its_order() {
         [
             "oxedi/views/005010/835/X221A1",
             "oxedi/guide/004010/835/X091A1",
-            "oxedi/guide/005010/837/X222A1",
+            "oxedi/views/005010/837/X222A1",
         ]
     );
     let found = Builtin::find("837", Version::V5010).unwrap();
-    assert_eq!(found.id.as_str(), "oxedi/guide/005010/837/X222A1");
+    assert_eq!(found.id.as_str(), "oxedi/views/005010/837/X222A1");
     assert_eq!(Builtin::versions("837"), [Version::V5010]);
     let four = Builtin::find("835", Version::V4010).unwrap();
     let in_837 = |text: &&str| {

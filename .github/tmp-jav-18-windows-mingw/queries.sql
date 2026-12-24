@@ -1,0 +1,11 @@
+COPY (SELECT * FROM read_x12('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'payments') ORDER BY ALL) TO '{OUT}/united_payments.csv';
+COPY (SELECT * FROM read_x12('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'claims') ORDER BY ALL) TO '{OUT}/united_claims.csv';
+COPY (SELECT * FROM read_x12('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'services') ORDER BY ALL) TO '{OUT}/united_services.csv';
+COPY (SELECT * FROM read_x12('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'adjustments') ORDER BY ALL) TO '{OUT}/united_adjustments.csv';
+COPY (SELECT * FROM read_x12('../oxedi_core/tests/samples/edi835_test_united.rmt', table_name := 'provider_adjustments') ORDER BY ALL) TO '{OUT}/united_provider_adjustments.csv';
+COPY (SELECT filename, count(*) AS n FROM read_x12('../oxedi_core/tests/samples/*.RMT', filename := true) GROUP BY ALL ORDER BY ALL) TO '{OUT}/glob_counts.csv';
+COPY (SELECT * FROM read_x12('test/data/*.835', table_name := 'diagnostics', ignore_errors := true, filename := true) ORDER BY ALL) TO '{OUT}/diagnostics.csv';
+COPY (FROM oxedi_schema(version := '5010')) TO '{OUT}/schema.csv';
+COPY (SELECT * FROM read_x12('../oxedi_core/tests/samples/edi835_test_eyemed.RMT', binary := true) ORDER BY ALL) TO '{OUT}/eyemed_binary.csv';
+COPY (SELECT tables FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*')) TO '{OUT}/roundtrip.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30');
+COPY (SELECT * FROM read_x12('{OUT}/roundtrip.835', table_name := 'services') ORDER BY ALL) TO '{OUT}/roundtrip_services.csv';

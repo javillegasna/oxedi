@@ -1,0 +1,98 @@
+name: TEMPORARY JAV-18 windows_amd64_mingw spike
+
+# TEMPORARY, spike of JAV-18: never merge. Builds the DuckDB extension for windows_amd64_mingw
+# only, with the workflow the community repository builds with, then probes the artifact.
+# Delete with .github/tmp-jav-18-windows-mingw/.
+on:
+  push:
+    branches: [jav-18-duckdb-extension-on-windows-mingw]
+
+permissions:
+  contents: read
+
+jobs:
+  community:
+    name: community build
+    uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@c551a048cc429f5bde586eef502d1f9de93816f7
+    with:
+      extension_name: oxedi
+      duckdb_version: v1.5.6
+      ci_tools_version: c551a048cc429f5bde586eef502d1f9de93816f7
+      # The community's vcpkg commit for v1.5.6.
+      vcpkg_commit: 84bab45d415d22042bd0b9081aea57f362da3f35
+      extra_toolchains: "rust;python3"
+      reduced_ci_mode: disabled
+      save_cache: false
+      exclude_archs: "linux_amd64;linux_arm64;linux_amd64_musl;linux_arm64_musl;osx_amd64;osx_arm64;windows_amd64;windows_arm64;windows_amd64_rtools;wasm_mvp;wasm_eh;wasm_threads"
+
+  probe:
+    name: probe the artifact
+    needs: community
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    env:
+      PROBE: .github/tmp-jav-18-windows-mingw
+    steps:
+      - name: Line endings
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: oxedi-v1.5.6-extension-windows_amd64_mingw
+          path: artifact
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.11'
+      - name: Footer and imports
+        run: |
+          python -m pip install -q pefile
+          python "$PROBE/inspect.py" artifact/oxedi.duckdb_extension
+      - name: SQLLogicTest on the MSVC host, DuckDB 1.5.6 (footer restamped to windows_amd64)
+        working-directory: crates/oxedi_duckdb
+        run: |
+          python -m venv configure/venv
+          py=./configure/venv/Scripts/python.exe
+          $py -m pip install -q duckdb==1.5.6 packaging
+          $py -m pip install -q git+https://github.com/duckdb/duckdb-sqllogictest-python@2ac8dbc012ddbd96a57dca37784fd8ee3c0eb021
+          mkdir -p build/release
+          $py "../../$PROBE/restamp.py" ../../artifact/oxedi.duckdb_extension build/release/oxedi.duckdb_extension windows_amd64
+          $py -m duckdb_sqllogictest --test-dir test/sql --external-extension build/release/oxedi.duckdb_extension
+      - name: Queries on the MSVC host (reference rows)
+        working-directory: crates/oxedi_duckdb
+        run: ./configure/venv/Scripts/python.exe "../../$PROBE/run_py.py" build/release/oxedi.duckdb_extension "../../$PROBE/queries.sql" out_py
+      - name: SQLLogicTest on the MSVC host, latest DuckDB
+        if: ${{ !cancelled() }}
+        working-directory: crates/oxedi_duckdb
+        run: |
+          ./configure/venv/Scripts/python.exe -m pip install -q -U duckdb
+          ./configure/venv/Scripts/python.exe -c "import duckdb; print(duckdb.__version__)"
+          ./configure/venv/Scripts/python.exe -m duckdb_sqllogictest --test-dir test/sql --external-extension build/release/oxedi.duckdb_extension
+      - uses: r-lib/actions/setup-r@d3c5be51b12e724e68f33216ca3c148b66d5f0b6 # v2.12.1
+        if: ${{ !cancelled() }}
+        with:
+          r-version: release
+          rtools-version: none
+      - name: Load and query in the R package (the mingw host), unrestamped artifact
+        if: ${{ !cancelled() }}
+        working-directory: crates/oxedi_duckdb
+        run: |
+          Rscript -e 'install.packages(c("DBI", "duckdb"), type = "binary", repos = "https://cloud.r-project.org")'
+          Rscript "../../$PROBE/run_r.R" ../../artifact/oxedi.duckdb_extension "../../$PROBE/queries.sql" out_r
+          python "../../$PROBE/compare.py" out_py out_r
+      - name: Load and query in the MSYS2 duckdb CLI (a second mingw host)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        working-directory: crates/oxedi_duckdb
+        run: |
+          /c/msys64/usr/bin/pacman.exe -Sy --noconfirm mingw-w64-ucrt-x86_64-duckdb
+          export PATH="/c/msys64/ucrt64/bin:$PATH"
+          mkdir -p out_msys
+          { echo "SELECT version(), (SELECT platform FROM pragma_platform());"; echo "LOAD '../../artifact/oxedi.duckdb_extension';"; sed 's#{OUT}#out_msys#g' "../../$PROBE/queries.sql"; } > msys.sql
+          /c/msys64/ucrt64/bin/duckdb.exe -unsigned -bail < msys.sql
+          python "../../$PROBE/compare.py" out_py out_msys

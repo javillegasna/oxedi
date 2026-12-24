@@ -52,7 +52,7 @@ jobs:
       - name: Footer and imports
         run: |
           python -m pip install -q pefile
-          python "$PROBE/inspect.py" artifact/oxedi.duckdb_extension
+          python "$PROBE/pe_footer.py" artifact/oxedi.duckdb_extension
       - name: SQLLogicTest on the MSVC host, DuckDB 1.5.6 (footer restamped to windows_amd64)
         working-directory: crates/oxedi_duckdb
         run: |

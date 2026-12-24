@@ -3299,7 +3299,7 @@ of the block and holds a value. Its columns are <code>loop</code>, <code>row</co
 In the 835 the claim loop opens on <code>CLP</code>, not on a party, so its <code>REF</code> segments add none, whatever their qualifier. Under a
 mask <code>id</code> is hidden by the party's role and the <code>REF</code>'s qualifier, by the rule of <code>parties</code>.</p>
 <h2 id="diagnostics-duckdb-only">diagnostics (DuckDB only)<a class="headerlink" href="#diagnostics-duckdb-only" title="Permanent link">&para;</a></h2>
-<p>In DuckDB, <code>read_835(..., table_name := 'diagnostics')</code> returns the diagnostics of the parse as a
+<p>In DuckDB, <code>read_x12(..., table_name := 'diagnostics')</code> returns the diagnostics of the parse as a
 table of its own, one row per diagnostic:</p>
 <table>
 <thead>
@@ -3377,7 +3377,7 @@ those names is refused when it loads, in every binding, and the error says to re
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><span class="k">DESCRIBE</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'services'</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><span class="k">DESCRIBE</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'services'</span><span class="p">);</span>
 </code></pre></div>
 </div>
 </div>

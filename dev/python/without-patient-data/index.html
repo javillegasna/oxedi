@@ -2764,12 +2764,12 @@ segment pyx12 was processing, is oxedi's own text and is never rewritten, so its
 stay readable; its datum is masked like any other. The finding for a file pyx12 refuses to read
 quotes pyx12's own error text, which can hold the <abbr title="Interchange control header segment">ISA</abbr> line, and is masked like any pyx12 message; its datum is a token, as it names no element.</p>
 <h2 id="use-it-in-sql">Use it in SQL<a class="headerlink" href="#use-it-in-sql" title="Permanent link">&para;</a></h2>
-<p><code>read_835</code> takes <code>mask_key</code> and <code>mask_dates</code> (<code>'year'</code>, <code>'shift'</code> or <code>'keep'</code>). A NULL key is
+<p><code>read_x12</code> takes <code>mask_key</code> and <code>mask_dates</code> (<code>'year'</code>, <code>'shift'</code> or <code>'keep'</code>). A NULL key is
 refused, and <code>mask_dates</code> without <code>mask_key</code> is an error.</p>
 <div class="highlight"><pre><span></span><code><span class="k">SET</span><span class="w"> </span><span class="k">VARIABLE</span><span class="w"> </span><span class="n">mask_key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'a-secret-of-at-least-16-bytes'</span><span class="p">;</span>
 
 <span class="k">SELECT</span><span class="w"> </span><span class="n">patient_last_name</span><span class="p">,</span><span class="w"> </span><span class="n">statement_from</span>
-<span class="k">FROM</span><span class="w"> </span><span class="n">read_835</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="n">mask_key</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">getvariable</span><span class="p">(</span><span class="s1">'mask_key'</span><span class="p">),</span><span class="w"> </span><span class="n">mask_dates</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'year'</span><span class="p">)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="n">mask_key</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">getvariable</span><span class="p">(</span><span class="s1">'mask_key'</span><span class="p">),</span><span class="w"> </span><span class="n">mask_dates</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'year'</span><span class="p">)</span>
 <span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>┌───────────────────┬────────────────┐
@@ -2793,7 +2793,7 @@ parameter instead, so it never enters the SQL text:</p>
 
 <span class="n">con</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>                    <span class="c1"># with the oxedi extension loaded</span>
 <span class="n">rows</span> <span class="o">=</span> <span class="n">con</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-    <span class="s2">"SELECT patient_last_name FROM read_835(?, mask_key := ?, mask_dates := ?)"</span><span class="p">,</span>
+    <span class="s2">"SELECT patient_last_name FROM read_x12(?, mask_key := ?, mask_dates := ?)"</span><span class="p">,</span>
     <span class="p">[</span><span class="s2">"remittance.835"</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="s2">"shift"</span><span class="p">],</span>
 <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
 </code></pre></div></p>

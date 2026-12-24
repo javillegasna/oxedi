@@ -2554,7 +2554,7 @@ names are text, so in Polars they are binary like every text column: cast them t
 mask hides no ordinal and no edge.</p>
 <h2 id="read-one-table-alone">Read one table alone<a class="headerlink" href="#read-one-table-alone" title="Permanent link">&para;</a></h2>
 <p><code>oxedi.read_table</code> reads one table and builds no other. It gives the names, columns and rows of
-<code>read_835(table_name := ...)</code> in <a href="../../duckdb/reading/">DuckDB</a>:</p>
+<code>read_x12(table_name := ...)</code> in <a href="../../duckdb/reading/">DuckDB</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="n">data</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"remittance.835"</span><span class="p">)</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">()</span>

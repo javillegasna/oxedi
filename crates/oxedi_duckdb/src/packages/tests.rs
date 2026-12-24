@@ -25,7 +25,7 @@ fn tables_of(indexes: &[usize]) -> (String, Vec<crate::builtins::SchemaTable>) {
         panic!("the stack loads");
     };
     let top = stack.top.clone();
-    (top, stack.schema().tables.to_vec())
+    (top, stack.schema().unwrap().tables.to_vec())
 }
 
 #[test]
@@ -121,6 +121,25 @@ fn every_text_in_full() {
             },
             "packages and version both name the spec (version \"4010\"); give packages for a \
              stack of your own or version for a built-in, not both",
+        ),
+        (
+            PackagesError::WithTransaction {
+                transaction: "837".to_owned(),
+            },
+            "packages and transaction both name the spec (transaction \"837\"); give packages \
+             for a stack of your own or transaction for a built-in, not both",
+        ),
+        (
+            PackagesError::Tables {
+                top: "t".to_owned(),
+                source: oxedi_core::api::AutomaticTablesError::NameOfAutomaticTable {
+                    name: "2300".to_owned(),
+                },
+            },
+            "packages: the stack topped by \"t\" declares no table, and the tables of its \
+             loops cannot be derived: table \"2300\": the name \"2300\" is taken by an \
+             automatic table, which each loop that repeats and each segment that repeats inside \
+             a loop gets; choose another name",
         ),
         (
             PackagesError::File {

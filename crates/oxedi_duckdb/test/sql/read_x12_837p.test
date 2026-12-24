@@ -1,0 +1,157 @@
+# name: test/sql/read_x12_837p.test
+# description: transaction := '837' reads an 837P into the tables its spec gives, under both names
+#              of the function; a file of another set is refused by name under either binding
+# group: [oxedi]
+
+require oxedi
+
+# The claims: the table of loop 2300, also the spec's default table.
+
+foreach name read_x12 read_835
+
+query TR
+SELECT claim_information_clm01, claim_information_clm02
+FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', table_name := '2300')
+ORDER BY "row";
+----
+CLAIM0901A	150.00
+CLAIM0901B	80.00
+
+query T
+SELECT claim_information_clm01
+FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837')
+ORDER BY "row";
+----
+CLAIM0901A
+CLAIM0901B
+
+endloop
+
+# The service lines refer to their claim by its row.
+
+query IIR
+SELECT "row", "2300", professional_service_sv102
+FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', table_name := '2400')
+ORDER BY "row";
+----
+1	1	100.00
+2	1	50.00
+3	2	80.00
+
+# Every table at once: one field per table of the spec.
+
+query IIII
+SELECT len(tables."2300"), len(tables."2400"), len(tables.parties), len(tables.edges)
+FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', table_name := '*');
+----
+2	3	6	15
+
+# The parties and the edges, over a pattern.
+
+query TTTT
+SELECT loop, role, name, id
+FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', table_name := 'parties')
+ORDER BY loop;
+----
+1000A	submitter	DEMO BILLING SERVICE	SUBMIT0001
+1000B	receiver	DEMO CLEARINGHOUSE	RECEIVE0001
+2010AA	billing_provider	EXAMPLE FAMILY CLINIC	1999000015
+2010BA	insured	TESTPERSON	MBR000001
+2010BB	payer	DEMO HEALTH PLAN	PAYER0001
+2310B	rendering_provider	SAMPLEDOC	1999000031
+
+query TI
+SELECT parse_filename(filename), count(*)
+FROM read_x12('../oxedi_core/tests/fixtures/837p/s*.837', transaction := '837', table_name := 'parties', filename := true)
+GROUP BY 1 ORDER BY 1;
+----
+service_lines.837	19
+several_codes.837	13
+subscriber_claims.837	6
+
+query I
+SELECT count(*)
+FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', table_name := 'edges');
+----
+15
+
+# A version of the set, and NULL for the default set.
+
+query I
+SELECT count(*)
+FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', version := '5010');
+----
+2
+
+query I
+SELECT count(*) FROM read_x12('../oxedi_core/tests/fixtures/multi_claim_sample.txt', transaction := NULL);
+----
+2
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', version := '4010');
+----
+read_x12: unknown version "4010" of transaction "837"; version must be one of "5010"
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '277');
+----
+read_835: no built-in spec covers transaction "277"; transaction must be one of "835", "837"
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', packages := ['x.json']);
+----
+read_x12: packages and transaction both name the spec (transaction "837"); give packages for a stack of your own or transaction for a built-in, not both
+
+# A pattern that mixes the two sets is refused naming the file of the other one, under either
+# binding, for the diagnostics table and with ignore_errors too.
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/**/s[uy]*');
+----
+<REGEX>:.*read_x12: ".*subscriber_claims\.837": segment #2 ST01 holds "837", not a code the spec reads there \("835"\).*
+
+foreach options version:=NULL version:='5010' table_name:='diagnostics',ignore_errors:=true
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/**/s[uy]*', transaction := '837', ${options});
+----
+<REGEX>:.*read_x12: ".*syntax_rules_5010\.835": segment #2 ST01 holds "835", not a code the spec reads there \("837"\).*
+
+endloop
+
+# A masked read hides the claim's own number.
+
+query II
+SELECT bool_and(regexp_matches(claim_information_clm01, '^[0-9a-f]{16}$')), count(*)
+FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', mask_key := 'oxedi-test-key-0');
+----
+true	2
+
+# oxedi_schema describes the set's tables, and refuses what read_x12 refuses.
+
+query TII
+SELECT table_name, count(*), count(parent)
+FROM oxedi_schema(transaction := '837')
+WHERE table_name IN ('2300', '2400', 'parties', 'file')
+GROUP BY table_name ORDER BY table_name;
+----
+2300	584	6
+2400	421	7
+file	8	0
+parties	12	0
+
+query I
+SELECT (SELECT count(*) FROM oxedi_schema(transaction := '835')) = (SELECT count(*) FROM oxedi_schema());
+----
+true
+
+statement error
+SELECT * FROM oxedi_schema(transaction := '277');
+----
+oxedi_schema: no built-in spec covers transaction "277"; transaction must be one of "835", "837"
+
+statement error
+SELECT * FROM oxedi_schema(transaction := '837', packages := ['x.json']);
+----
+oxedi_schema: packages and transaction both name the spec (transaction "837")

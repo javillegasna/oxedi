@@ -4,7 +4,7 @@ use oxedi_core::api::{Builtin, ColumnType};
 
 use super::{Row, SchemaError, rows};
 use crate::builtins::Builtins;
-use crate::options::VersionOption;
+use crate::options::{SetOption, VersionOption};
 use crate::packages::PackagesError;
 use crate::types::SqlType;
 
@@ -103,7 +103,7 @@ fn builtin<'b>(
     builtins: &'b Builtins,
     version: &VersionOption,
 ) -> Result<&'b crate::builtins::SpecSchema, SchemaError> {
-    Ok(builtins.by_option(version)?)
+    Ok(builtins.by_option(&SetOption::Fallback, version)?)
 }
 
 #[test]
@@ -154,6 +154,7 @@ fn packages_error_is_the_stacks_text() {
 fn macro_parameter() {
     assert_eq!(
         SchemaError::MacroParameter {
+            name: "version",
             parameter: Some("ver".to_owned()),
             value: "0_macro_parametersm.ver".to_owned(),
         }
@@ -168,6 +169,7 @@ fn macro_parameter() {
 fn macro_parameter_without_a_name() {
     assert_eq!(
         SchemaError::MacroParameter {
+            name: "version",
             parameter: None,
             value: "0_macro_parametersm.a.b".to_owned(),
         }

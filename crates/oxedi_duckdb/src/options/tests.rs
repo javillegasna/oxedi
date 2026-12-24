@@ -2,7 +2,9 @@ use oxedi_core::api::DateMode;
 
 use oxedi_core::api::SegmentChoice;
 
-use super::{SpecOption, VersionOption, constant, macro_parameter, mask_of, segment_range};
+use super::{
+    SetOption, SpecOption, VersionOption, constant, macro_parameter, mask_of, segment_range,
+};
 use crate::copy::{Kind, OptionValue};
 use crate::error::ReadError;
 use crate::packages::PackagesError;
@@ -118,14 +120,51 @@ fn an_unknown_mode_is_refused_naming_its_parameter() {
 
 #[test]
 fn packages_with_a_version_is_refused() {
+    let files = || Some(vec!["a.json".to_owned()]);
     let result = SpecOption::of(
+        SetOption::Fallback,
         VersionOption::Named("4010".to_owned()),
-        Some(vec!["a.json".to_owned()]),
+        files(),
     );
     assert!(matches!(
         result,
         Err(PackagesError::WithVersion { ref version }) if version == "4010"
     ));
+    let set = SetOption::Named("837".to_owned());
+    let result = SpecOption::of(set, VersionOption::FromFile, files());
+    assert!(matches!(
+        result,
+        Err(PackagesError::WithTransaction { ref transaction }) if transaction == "837"
+    ));
+}
+
+#[test]
+fn a_set_alone_binds_its_first_built_in_and_a_text_no_built_in_covers_is_refused() {
+    let set = SetOption::Named("837".to_owned());
+    let alone = VersionOption::FromFile.identity(&set).unwrap();
+    assert_eq!((alone.transaction, alone.version.text()), ("837", "5010"));
+    assert_eq!(
+        VersionOption::Named("5010".to_owned()).identity(&set),
+        Ok(alone)
+    );
+    let default = VersionOption::FromFile.identity(&SetOption::Fallback);
+    assert_eq!(default, Ok(oxedi_core::api::Identity::fallback()));
+    let text = |set: &str, version: VersionOption| {
+        let error = version
+            .identity(&SetOption::Named(set.to_owned()))
+            .unwrap_err();
+        ReadError::UnknownVersion { source: error }.to_string()
+    };
+    assert_eq!(
+        text("277", VersionOption::FromFile),
+        "read_x12: no built-in spec covers transaction \"277\"; transaction must be one of \
+         \"835\", \"837\""
+    );
+    assert_eq!(
+        text("837", VersionOption::Named("4010".to_owned())),
+        "read_x12: unknown version \"4010\" of transaction \"837\"; version must be one of \
+         \"5010\""
+    );
 }
 
 /// A STRUCT of the fields given, each an integer or, for `None`, a NULL.

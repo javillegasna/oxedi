@@ -19,6 +19,7 @@ LOAD oxedi;
 ```sql
 FROM read_x12('remittance.835');                                   -- claims (the default table)
 FROM read_x12('remits/*.835', table_name := 'services', filename := true);
+FROM read_x12('claims.837', transaction := '837');                 -- an 837P: its claims (table 2300)
 
 -- each loop instance with its parent: child_loop, child_ordinal, parent_loop, parent_ordinal, kind
 FROM read_x12('remittance.835', table_name := 'edges');

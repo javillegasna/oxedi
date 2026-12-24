@@ -29,8 +29,10 @@ pub struct GivenStack {
 
 impl GivenStack {
     /// The schema of the stack's tables.
-    pub fn schema(self) -> SpecSchema {
-        SpecSchema::of_spec(Origin::Packages { top: self.top }, self.spec)
+    pub fn schema(self) -> Result<SpecSchema, PackagesError> {
+        let top = self.top;
+        SpecSchema::of_spec(Origin::Packages, self.spec)
+            .map_err(|source| PackagesError::Tables { top, source })
     }
 }
 

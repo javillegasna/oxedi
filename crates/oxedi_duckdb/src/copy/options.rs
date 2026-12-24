@@ -11,7 +11,7 @@ use oxedi_core::api::{
 };
 
 use super::error::{CopyError, DelimitersError};
-use crate::options::{SpecOption, VersionOption};
+use crate::options::{SetOption, SpecOption, VersionOption};
 use crate::packages::{ListFault, PackagesError};
 
 /// Every option, in the order the messages list them.
@@ -289,7 +289,7 @@ impl Settings {
         reject_unknown(given)?;
         Ok(Settings {
             envelope: envelope(given)?,
-            spec: SpecOption::of(version(given)?, packages(given)?)?,
+            spec: SpecOption::of(SetOption::Fallback, version(given)?, packages(given)?)?,
         })
     }
 }

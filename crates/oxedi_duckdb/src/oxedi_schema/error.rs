@@ -21,16 +21,18 @@ pub enum SchemaError {
         /// The parameter's name.
         name: &'static str,
     },
-    /// `version` received a table macro's parameter, which DuckDB passed as
-    /// the parameter's qualified name instead of a value.
+    /// `transaction` or `version` received a table macro's parameter, which
+    /// DuckDB passed as the parameter's qualified name instead of a value.
     MacroParameter {
+        /// The `oxedi_schema` parameter.
+        name: &'static str,
         /// The macro parameter forwarded to it, when its name can be told
         /// from the macro's.
         parameter: Option<String>,
         /// The text DuckDB passed.
         value: String,
     },
-    /// `version` names no built-in spec.
+    /// `transaction` or `version` names no built-in spec.
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
         source: UnknownVersion,
@@ -85,13 +87,17 @@ impl fmt::Display for SchemaError {
                 f,
                 "{FUNCTION}: {name} must not be NULL; leave it out to use its default"
             ),
-            SchemaError::MacroParameter { parameter, value } => {
+            SchemaError::MacroParameter {
+                name,
+                parameter,
+                value,
+            } => {
                 let (passed, written) = macro_hint(parameter.as_deref(), value);
                 write!(
                     f,
-                    "{FUNCTION}: version must be a constant string; a table macro passed \
+                    "{FUNCTION}: {name} must be a constant string; a table macro passed \
                      {passed}; this DuckDB version does not substitute a macro parameter given with := or \
-                     =>, so write version = {written}"
+                     =>, so write {name} = {written}"
                 )
             }
             SchemaError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),

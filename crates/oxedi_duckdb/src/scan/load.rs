@@ -3,7 +3,7 @@
 
 use oxedi_core::api::{
     Builtin, ChosenSpec, Document, DocumentError, Identity, ReadOptions, Table, TableSource,
-    check_transaction, every_type, read,
+    check_transaction, read,
 };
 
 use super::{Bound, BoundSpec, Rows, Source, every};
@@ -187,11 +187,10 @@ fn check_schema(
     identity: &Identity<'static>,
     declared: &'static Builtin,
 ) -> Result<(), ReadError> {
+    let schema = schema_of(bound, file, declared)?;
     let same = match &bound.source {
-        Source::Every(nested) => every_type(&declared.spec) == *nested,
-        _ => schema_of(bound, file, declared)?
-            .table(&bound.table)
-            .is_some_and(|table| table.columns == bound.columns),
+        Source::Every(nested) => schema.every_type() == *nested,
+        _ => (schema.table(&bound.table)).is_some_and(|table| table.columns == bound.columns),
     };
     if same {
         return Ok(());

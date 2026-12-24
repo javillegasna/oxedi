@@ -6,12 +6,13 @@
 //! read_x12(path, table_name := <the spec's default table>, filename := false, version := NULL,
 //!          binary := false, ignore_errors := false, mask_key := <no mask>, mask_dates := 'year',
 //!          packages := <a built-in>, delimiters := <the ISA's>,
-//!          segment_range := <every segment>)
+//!          segment_range := <every segment>, transaction := NULL)
 //! ```
 //!
 //! `path` is a path, a glob pattern or a list of them, opened through
 //! DuckDB's file system. Each file is parsed with the built-in spec of the
-//! version it declares (or `version`), or with the stack of package files
+//! set `transaction` names (the 835 by default) at the version it declares
+//! (or `version`), or with the stack of package files
 //! `packages` lists, and the rows of one projected table
 //! are returned with the column types the core declares. Without
 //! `table_name`, the table is the one the spec declares as its
@@ -47,7 +48,8 @@
 //! of them are read through the caller's own file system and secrets.
 //!
 //! The second needs no file:
-//! `oxedi_schema(version := '5010', binary := false, packages := [...])`
+//! `oxedi_schema(transaction := '835', version := '5010', binary := false,
+//! packages := [...])`
 //! returns one row per column of every table `read_x12` returns for that
 //! version or stack (`diagnostics`, `file`, `segments` and `elements`
 //! included, `*` not): `table_name`, `column_name`,

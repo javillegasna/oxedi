@@ -4,7 +4,7 @@ use super::super::error::{CopyError, DelimitersError};
 use super::super::options::{
     Kind, OptionValue, Settings, delimiters as struct_delimiters, parse_date, parse_time,
 };
-use crate::options::{SpecOption, VersionOption};
+use crate::options::{SetOption, SpecOption, VersionOption};
 
 fn value(kind: Kind, shown: &str) -> OptionValue {
     OptionValue {
@@ -46,7 +46,7 @@ fn defaults_are_those_of_python() {
         settings,
         Some(Settings {
             envelope: expected,
-            spec: SpecOption::Builtin(VersionOption::FromFile),
+            spec: SpecOption::Builtin(SetOption::Fallback, VersionOption::FromFile),
         })
     );
 }
@@ -90,7 +90,7 @@ fn every_option_reaches_the_envelope() {
         settings,
         Some(Settings {
             envelope: expected,
-            spec: SpecOption::Builtin(VersionOption::Named("4010".to_owned())),
+            spec: SpecOption::Builtin(SetOption::Fallback, VersionOption::Named("4010".to_owned())),
         })
     );
 }

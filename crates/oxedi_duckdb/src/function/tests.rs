@@ -4,7 +4,7 @@ use super::shape::table_name;
 use super::{Read835, ReadX12, Registered, Shape, c_message, guarded, panic_message};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
-use crate::options::{Options, SpecOption, TableChoice, VersionOption};
+use crate::options::{Options, SetOption, SpecOption, TableChoice, VersionOption};
 use crate::scan::Source;
 
 #[test]
@@ -93,13 +93,23 @@ fn a_named_table_is_read_as_named() {
     );
 }
 
+#[test]
+fn the_837p_default_table_is_its_automatic_claim_table() {
+    let builtins = Builtins::load();
+    let set = SetOption::Named("837".to_owned());
+    let schema = builtins.by_option(&set, &VersionOption::FromFile).unwrap();
+    let name = table_name(schema, &TableChoice::SpecDefault);
+    assert_eq!(name.ok(), Some("2300"));
+    assert!(schema.table("2300").is_some());
+}
+
 /// The options of a call that reads the table `name` of the file's own version.
 fn options_of(name: &str) -> Options {
     Options {
         paths: Vec::new(),
         table_name: TableChoice::Named(name.to_owned()),
         filename: false,
-        spec: SpecOption::Builtin(VersionOption::FromFile),
+        spec: SpecOption::Builtin(SetOption::Fallback, VersionOption::FromFile),
         binary: false,
         ignore_errors: false,
         mask: None,

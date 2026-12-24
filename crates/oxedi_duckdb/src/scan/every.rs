@@ -3,7 +3,7 @@
 //! child sized to the table; leaves go through the flat tables' writer.
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{EVERY_TABLE, NestedType, ROW_COLUMN, Table, Tables, every_tables};
+use oxedi_core::api::{EVERY_TABLE, NestedType, ROW_COLUMN, Table, Tables, read_tables};
 
 use super::load::{Opened, checked};
 use super::write::{Place, Vector, internal};
@@ -24,8 +24,13 @@ pub(super) fn rows_of(
         Opened::Skipped(table) => return Ok(Rows::Table(table)),
     };
     let at = (file, EVERY_TABLE);
-    let tables = every_tables(chosen.spec(), &document, bound.mask.as_ref())
+    let names: Vec<&str> = match nested {
+        NestedType::Struct(fields) => fields.iter().map(|(name, _)| name.as_str()).collect(),
+        _ => Vec::new(),
+    };
+    let (mut tables, _) = read_tables(&document, chosen.spec(), &names, bound.mask.as_ref())
         .map_err(|error| internal(at, error))?;
+    tables.spell_out().map_err(|error| internal(at, error))?;
     // The vectors are written by position with each column's own type, so
     // the whole shape is checked against the bound type before any is touched.
     if type_of(&tables) != *nested {

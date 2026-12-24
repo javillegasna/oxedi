@@ -1,9 +1,12 @@
 //! The SQL schema of a spec: the built-ins' cache, and the schema of any spec.
 
-use oxedi_core::api::{Builtin, ColumnType, Identity, Spec, UnknownVersion, builtin, spec_schema};
+use oxedi_core::api::{
+    AutomaticTablesError, Builtin, ColumnType, Identity, NestedType, Spec, TableKind, TableSet,
+    UnknownTable, UnknownVersion, builtin, table_schema,
+};
 use std::sync::Arc;
 
-use crate::options::VersionOption;
+use crate::options::{SetOption, VersionOption};
 
 /// The columns of one projected table, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,11 +25,8 @@ pub struct SchemaTable {
 pub enum Origin {
     /// One of the core's built-ins.
     Builtin(&'static Builtin),
-    /// A stack of packages the caller gave, named by its top package.
-    Packages {
-        /// The id of the top package.
-        top: String,
-    },
+    /// A stack of packages the caller gave.
+    Packages,
 }
 
 impl Origin {
@@ -34,17 +34,7 @@ impl Origin {
     pub fn builtin(&self) -> Option<&'static Builtin> {
         match self {
             Origin::Builtin(builtin) => Some(builtin),
-            Origin::Packages { .. } => None,
-        }
-    }
-
-    /// Names the origin in the text of an internal error.
-    pub fn describe(&self) -> String {
-        match self {
-            Origin::Builtin(builtin) => {
-                format!("the built-in of version {}", builtin.version.text())
-            }
-            Origin::Packages { top } => format!("the packages topped by {top:?}"),
+            Origin::Packages => None,
         }
     }
 }
@@ -60,17 +50,22 @@ pub struct SpecSchema {
 
 impl SpecSchema {
     fn of_builtin(builtin: &'static Builtin) -> SpecSchema {
-        SpecSchema::of_spec(Origin::Builtin(builtin), Arc::clone(&builtin.spec))
+        match SpecSchema::of_spec(Origin::Builtin(builtin), Arc::clone(&builtin.spec)) {
+            Ok(schema) => schema,
+            // The tests of this module derive the tables of every built-in.
+            Err(error) => panic!("a built-in spec derives its tables: {error}"),
+        }
     }
 
-    /// Describes the tables of `spec`, which came from `origin`.
-    pub fn of_spec(origin: Origin, spec: Arc<Spec>) -> SpecSchema {
-        let tables = schema_of(&spec).into();
-        SpecSchema {
+    /// Describes the tables of `spec`, which came from `origin`; a spec
+    /// that declares none and cannot derive its own is refused.
+    pub fn of_spec(origin: Origin, spec: Arc<Spec>) -> Result<SpecSchema, AutomaticTablesError> {
+        let tables = schema_of(&spec)?.into();
+        Ok(SpecSchema {
             origin,
             spec,
             tables,
-        }
+        })
     }
 
     /// Where the spec comes from.
@@ -94,13 +89,32 @@ impl SpecSchema {
     pub fn version(&self) -> Option<&'static str> {
         match self.origin {
             Origin::Builtin(builtin) => Some(builtin.version.text()),
-            Origin::Packages { .. } => None,
+            Origin::Packages => None,
         }
     }
 
     /// The schema of the table `name`, if the spec projects it.
     pub fn table(&self, name: &str) -> Option<&SchemaTable> {
         self.tables.iter().find(|table| table.name == name)
+    }
+
+    /// The schema of the table `name`; a name no table has is an
+    /// `UnknownTable` that lists the tables.
+    pub fn require_table(&self, name: &str) -> Result<&SchemaTable, UnknownTable> {
+        self.table(name).ok_or_else(|| UnknownTable {
+            name: name.to_owned(),
+            tables: self.tables.iter().map(|table| table.name.clone()).collect(),
+        })
+    }
+
+    /// The type of the one column of `*`: every table, in order.
+    pub fn every_type(&self) -> NestedType {
+        let tables = self.tables.iter();
+        NestedType::of_tables(
+            tables
+                .map(|table| (table.name.clone(), table.columns.clone()))
+                .collect(),
+        )
     }
 
     /// The names of every table the spec projects.
@@ -110,11 +124,24 @@ impl SpecSchema {
     }
 }
 
+/// The tables a spec is read into: the ones it declares or, for a spec that
+/// declares none of its own or whose default table is automatic, every table.
+fn table_set(spec: &Spec) -> TableSet {
+    let declares = (spec.tables().iter()).any(|table| table.kind == TableKind::Declared);
+    let default = spec.default_table();
+    if declares && default.is_none_or(|name| spec.table(name).is_some()) {
+        TableSet::Declared
+    } else {
+        TableSet::All
+    }
+}
+
 /// The tables a spec projects, as the core describes them.
-fn schema_of(spec: &Spec) -> Vec<SchemaTable> {
-    spec_schema(spec)
-        .into_iter()
+fn schema_of(spec: &Spec) -> Result<Vec<SchemaTable>, AutomaticTablesError> {
+    let tables = spec.tables_of(table_set(spec))?.iter();
+    Ok(tables
         .map(|table| {
+            let table = table_schema(spec, table);
             let (columns, parents) = table
                 .columns
                 .into_iter()
@@ -126,7 +153,7 @@ fn schema_of(spec: &Spec) -> Vec<SchemaTable> {
                 parents,
             }
         })
-        .collect()
+        .collect())
 }
 
 /// Why no schema was found for a version.
@@ -186,7 +213,7 @@ impl Builtins {
             .iter()
             .filter(move |schema| match schema.origin {
                 Origin::Builtin(builtin) => builtin.transaction.as_str() == set,
-                Origin::Packages { .. } => false,
+                Origin::Packages => false,
             })
     }
 
@@ -204,7 +231,7 @@ impl Builtins {
         let wanted = Identity::of(builtin);
         self.schemas.iter().find(|schema| match schema.origin {
             Origin::Builtin(known) => Identity::of(known) == wanted,
-            Origin::Packages { .. } => false,
+            Origin::Packages => false,
         })
     }
 
@@ -215,9 +242,14 @@ impl Builtins {
             .ok_or_else(|| LookupError::Undescribed(found.version.text()))
     }
 
-    /// The schema of the built-in a `version` option names.
-    pub fn by_option(&self, version: &VersionOption) -> Result<&SpecSchema, LookupError> {
-        self.by_identity(version.identity()?)
+    /// The schema of the built-in the `transaction` and `version` options
+    /// name.
+    pub fn by_option(
+        &self,
+        set: &SetOption,
+        version: &VersionOption,
+    ) -> Result<&SpecSchema, LookupError> {
+        self.by_identity(version.identity(set)?)
     }
 }
 

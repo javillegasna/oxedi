@@ -98,7 +98,12 @@ pub enum ReadError {
         /// The core's account of the name given and the tables there are.
         source: UnknownTable,
     },
-    /// `version` names no built-in spec.
+    /// `table_name` was not given and the spec declares no default table.
+    NoDefaultTable {
+        /// The tables of the spec, in its order.
+        tables: Vec<String>,
+    },
+    /// `transaction` or `version` names no built-in spec.
     UnknownVersion {
         /// The core's account of the version given and the versions there are.
         source: UnknownVersion,
@@ -401,6 +406,15 @@ impl fmt::Display for ReadError {
                 "{FUNCTION}: {source}; table_name may also be {}",
                 reserved_tables()
             ),
+            ReadError::NoDefaultTable { tables } => write!(
+                f,
+                "{FUNCTION}: the spec declares no default table, so table_name must name one; \
+                 its tables are {}; table_name may also be {}",
+                (tables.iter().map(|table| format!("{table:?}")))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                reserved_tables()
+            ),
             ReadError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::PatternWithoutExternalAccess { pattern } => write!(
                 f,
@@ -497,6 +511,7 @@ impl std::error::Error for ReadError {
             | ReadError::SegmentRange { .. }
             | ReadError::SegmentRangeTable { .. }
             | ReadError::UnknownTable { .. }
+            | ReadError::NoDefaultTable { .. }
             | ReadError::UnknownVersion { .. }
             | ReadError::PatternWithoutExternalAccess { .. }
             | ReadError::PatternInWasm { .. }

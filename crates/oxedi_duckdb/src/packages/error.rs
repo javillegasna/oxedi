@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use oxedi_core::api::Invalid;
+use oxedi_core::api::{AutomaticTablesError, Invalid};
 
 /// Why a value is not a non-empty list of VARCHAR.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,6 +43,11 @@ pub enum PackagesError {
         /// The version given.
         version: String,
     },
+    /// `packages` and `transaction` were both given.
+    WithTransaction {
+        /// The transaction set given.
+        transaction: String,
+    },
     /// DuckDB's file system could not open or read a file.
     File {
         /// The path as given.
@@ -65,6 +70,13 @@ pub enum PackagesError {
         files: Vec<String>,
         /// The core's account of why.
         source: Box<Invalid>,
+    },
+    /// The stack declares no table and its own cannot be derived.
+    Tables {
+        /// The id of the top package.
+        top: String,
+        /// The core's account of why.
+        source: AutomaticTablesError,
     },
 }
 
@@ -97,6 +109,11 @@ impl fmt::Display for PackagesError {
                 "packages and version both name the spec (version {version:?}); give packages \
                  for a stack of your own or version for a built-in, not both"
             ),
+            PackagesError::WithTransaction { transaction } => write!(
+                f,
+                "packages and transaction both name the spec (transaction {transaction:?}); \
+                 give packages for a stack of your own or transaction for a built-in, not both"
+            ),
             PackagesError::File {
                 file,
                 step,
@@ -119,6 +136,11 @@ impl fmt::Display for PackagesError {
                      others its bases): {source}"
                 )
             }
+            PackagesError::Tables { top, source } => write!(
+                f,
+                "packages: the stack topped by {top:?} declares no table, and the tables of \
+                 its loops cannot be derived: {source}"
+            ),
         }
     }
 }

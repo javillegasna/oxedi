@@ -1,7 +1,8 @@
 # Reading with SQL
 
-`read_x12` reads 835 files into a table: one file, a folder, a list or a remote bucket. This
-page covers its parameters, how it handles bad files and how it types text.
+`read_x12` reads 835 files into a table: one file, a folder, a list or a remote bucket, and
+[837P files](#read-an-837p) with `transaction := '837'`. This page covers its parameters, how it
+handles bad files and how it types text.
 
 `read_835` is the same function under its earlier name. It stays, with the same parameters and
 the same result, so a query that calls it needs no change.
@@ -128,10 +129,11 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments`, `elements` or `*` (every table at once, [below](#read-every-table-at-once)) |
+| `table_name` | `'claims'` (`'2300'` for an 837P) | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments`, `elements` or `*` (every table at once, [below](#read-every-table-at-once)) |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
-| `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` |
+| `transaction` | `'835'` | the transaction set whose built-in spec gives the tables: `'835'` or `'837'` ([the 837P](#read-an-837p)). NULL is the default |
+| `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` or `transaction` |
 | `binary` | `false` | return text columns as `BLOB` (the raw bytes) instead of `VARCHAR` |
 | `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on. A file of another transaction set still fails the query |
 | `mask_key` | none | hide patient data: a key of at least 16 bytes. NULL is refused. See [Sharing data without patient information](../python/without-patient-data.md) |
@@ -139,13 +141,14 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 | `delimiters` | the ISA's | the delimiters to read every file with, the struct [`COPY`](writing.md#options) takes, such as `{'release': '?'}`: a field left out is `*`, `:`, `~`, repetition `^`, no release. NULL is refused. Give it for a file written with a release character, which the ISA cannot declare |
 | `segment_range` | every segment | with `table_name := 'segments'` or `'elements'`, build only the rows of these segments: `{'first': 24, 'count': 1}` ([below](#read-chosen-segments)). An error with any other table. NULL is refused |
 
-`read_x12` refuses a file of another transaction set, such as an 837 (the 837P included), with an error that names
+`read_x12` refuses a file of another transaction set than the one `transaction` names, such as an
+837P read without `transaction := '837'` or an 835 read with it, with an error that names
 the file, the segment and the codes: its first `GS08` declares no version of the spec it is checked
-against and its `ST01` holds a code outside that spec's. Without `version`, the spec is the 835
-built-in the file's `GS08` chooses, or the default 835 when it chooses none, as for an 837P. A
+against and its `ST01` holds a code outside that spec's. Without `version`, the spec is the
+built-in of that set the file's `GS08` chooses, or the set's first when it chooses none. A
 wrong `ST01` under the spec's own `GS08` is a diagnostic. The refusal fails the query, also with
 `ignore_errors := true` and for the `diagnostics` table: read a folder that mixes transaction sets
-with a glob that matches only the 835s.
+with a glob that matches only the files of one.
 
 !!! note "Forwarding a macro parameter"
     Inside a macro with a literal path, forward the parameter with `=`, as in
@@ -167,6 +170,36 @@ DESCRIBE SELECT * FROM read_x12('remittance.835', table_name := 'claims');
 
 [Tables and columns](../reference/tables.md) lists them all.
 
+## Read an 837P
+
+`transaction := '837'` reads professional claims (837P, `005010X222A1`). Its spec declares no
+table of its own, so the tables are the automatic ones, one per loop or segment that repeats,
+named after it: `2300` holds the claims and is the default table, `2400` the service lines, and
+`parties` every submitter, provider, subscriber and payer. A column is named after its
+segment's place and element, and a table refers to the ones above it by their `row`:
+
+```sql
+SELECT c.claim_information_clm01 AS claim, c.claim_information_clm02 AS charge, count(*) AS lines
+FROM read_x12('billed.837', transaction := '837') c
+JOIN read_x12('billed.837', transaction := '837', table_name := '2400') s ON s."2300" = c."row"
+GROUP BY ALL
+ORDER BY claim;
+```
+
+```text
+┌────────────┬───────────────┬───────┐
+│   claim    │    charge     │ lines │
+│  varchar   │ decimal(38,2) │ int64 │
+├────────────┼───────────────┼───────┤
+│ CLAIM0901A │        150.00 │     2 │
+│ CLAIM0901B │         80.00 │     1 │
+└────────────┴───────────────┴───────┘
+```
+
+A table's name that starts with a digit is written in double quotes as a column (`s."2300"`).
+`oxedi_schema(transaction := '837')` lists the tables and their columns, `version`, `mask_key`
+and the other parameters work as for an 835, and `COPY` does not write an 837P.
+
 ## See the columns without a file
 
 `oxedi_schema` lists every table `read_x12` returns, one row per column, without a file:
@@ -184,6 +217,7 @@ FROM oxedi_schema(version := '5010', binary := false);
 | `position` | `INTEGER` | The column's place in its table, from 1. |
 
 `version` picks the built-in spec, `'5010'` or `'4010'`; left out or `NULL`, it is `'5010'`.
+`transaction := '837'` describes the tables of the 837P instead of the 835's.
 `binary := true` turns text columns into `BLOB`; `binary` must not be `NULL`. The types are the
 ones `DESCRIBE` gives for `read_x12` with the same `version` and `binary`.
 

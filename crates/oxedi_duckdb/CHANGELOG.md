@@ -9,6 +9,13 @@ and the extension has its own version.
 
 ### Added
 - Built for `windows_amd64_mingw` (DuckDB in R on Windows, MSYS2), on Rust's GNU target.
+- `read_x12(…, transaction := '837')` reads an 837P (`005010X222A1`) into the automatic tables of
+  its spec: `2300`, its claims and the default table, `2400`, its service lines, `parties`, `edges`
+  and one per other loop or segment that repeats; `table_name := '*'`, `version`, `mask_key` and
+  the reserved tables work as for an 835. `oxedi_schema(transaction := '837')` describes them.
+  Without the parameter, or with NULL, the 835 is read as before. An unknown set or version is
+  refused naming the ones there are, `packages` refuses `transaction` as it refuses `version`, and
+  a file of another set than the one named is refused by name. `COPY` does not write an 837P.
 - `read_x12` is the table function's name and `x12` the `COPY` format's (`FORMAT x12`), since the
   core reads more than one transaction set. `read_835` and `FORMAT edi835` stay as the same
   function and format under their earlier names, with the same result, and an error names the

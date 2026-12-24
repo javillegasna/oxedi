@@ -1,4 +1,5 @@
-//! `oxedi_schema(version := '5010', binary := false, packages := [...])`: one
+//! `oxedi_schema(transaction := '835', version := '5010', binary := false,
+//! packages := [...])`: one
 //! row per column of every table `read_x12` returns for a built-in spec or a
 //! stack of package files, without a data file.
 //!
@@ -9,9 +10,9 @@
 //! spec's order, then the tables of the extension itself (`diagnostics`,
 //! `file`, `segments` and `elements`, the last two as a read without a mask
 //! returns them).
-//! `version` follows `read_x12`: NULL or left out is the default built-in.
-//! `packages` is the stack's files, the last the top and the others its
-//! bases; it cannot be given with `version`. Every callback catches panics,
+//! `transaction` and `version` follow `read_x12`: NULL or left out is the
+//! default set and its first built-in. `packages` is the stack's files, the
+//! last the top and the others its bases; it cannot be given with either. Every callback catches panics,
 //! so none unwinds into DuckDB.
 //!
 //! - `mod.rs`: the rows, the registration and the bind, init and scan
@@ -24,14 +25,16 @@ use std::ffi::CString;
 use std::sync::{Arc, Mutex};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{ReservedTable, SegmentChoice, Spec};
+use oxedi_core::api::{ReservedTable, SegmentChoice};
 
 use crate::builtins::{Builtins, SchemaTable, SpecSchema};
 use crate::files::ClientContext;
 use crate::function::{
     Shape, TableFunction, c_message, drop_box, extra_info, file_system_of, guarded, no_context,
 };
-use crate::options::{Named, ParamType, SpecOption, named, packages_option, version_option};
+use crate::options::{
+    Named, ParamType, SpecOption, builtin_text, named, packages_option, set_of, version_of,
+};
 use crate::scan::Vector;
 use crate::types::{self, LogicalType, SqlType};
 pub use error::{FUNCTION, SchemaError};
@@ -47,8 +50,9 @@ const COLUMNS: [(&str, bool); 5] = [
 ];
 
 /// The named parameters, in registration order, with their types.
-const NAMED: [(&str, ParamType); 3] = [
+const NAMED: [(&str, ParamType); 4] = [
     ("version", ParamType::Varchar),
+    ("transaction", ParamType::Varchar),
     ("binary", ParamType::Boolean),
     ("packages", ParamType::VarcharList),
 ];
@@ -109,15 +113,14 @@ fn table_rows(
 /// The rows of the tables the extension itself returns (those of
 /// [`ReservedTable::ALL`] but `*`), each in column order. `segments` and
 /// `elements` are described as an unmasked read returns them.
-fn reserved_rows(spec: &Spec, binary: bool) -> Result<Vec<Row>, SchemaError> {
+fn reserved_rows(schema: &SpecSchema, binary: bool) -> Result<Vec<Row>, SchemaError> {
     let mut rows = Vec::new();
     let flat = |table: &ReservedTable| *table != ReservedTable::Every;
     for table in ReservedTable::ALL.into_iter().filter(flat) {
-        let shape = Shape::named(table.name(), SegmentChoice::Every, spec, binary, None).map_err(
-            |error| SchemaError::Internal {
+        let shape = Shape::named(table.name(), SegmentChoice::Every, schema, binary, None)
+            .map_err(|error| SchemaError::Internal {
                 message: error.to_string(),
-            },
-        )?;
+            })?;
         for (index, ((column, _), sql)) in shape.columns.into_iter().zip(shape.types).enumerate() {
             rows.push(Row {
                 table: shape.table.clone(),
@@ -139,7 +142,7 @@ pub fn rows(builtin: &SpecSchema, binary: bool) -> Result<Vec<Row>, SchemaError>
         .iter()
         .flat_map(|table| table_rows(table, binary))
         .collect::<Result<Vec<_>, _>>()?;
-    rows.extend(reserved_rows(builtin.spec(), binary)?);
+    rows.extend(reserved_rows(builtin, binary)?);
     Ok(rows)
 }
 
@@ -236,19 +239,17 @@ unsafe fn add_columns(info: ffi::duckdb_bind_info) -> Result<(), SchemaError> {
 unsafe fn options_of(info: ffi::duckdb_bind_info) -> Result<(SpecOption, bool), SchemaError> {
     // SAFETY: `info` is live (caller contract) and the names are among the
     // registered named parameters.
-    let (version, binary, packages) = unsafe {
-        (
-            named(info, "version"),
-            named(info, "binary"),
-            named(info, "packages"),
-        )
-    };
-    let version = version_option(version, |parameter, value| SchemaError::MacroParameter {
+    let [set, version, binary, packages] =
+        ["transaction", "version", "binary", "packages"].map(|name| unsafe { named(info, name) });
+    let refuse = |name, parameter, value| SchemaError::MacroParameter {
+        name,
         parameter,
         value,
-    })?;
+    };
+    let set = builtin_text("transaction", set, refuse)?;
+    let version = builtin_text("version", version, refuse)?;
     let packages = packages_option(packages, SchemaError::NullOption { name: "packages" })?;
-    let spec = SpecOption::of(version, packages)?;
+    let spec = SpecOption::of(set_of(set), version_of(version), packages)?;
     Ok((spec, binary_option(binary)?))
 }
 

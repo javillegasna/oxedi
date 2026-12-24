@@ -2,8 +2,7 @@
 //! DuckDB types and where its rows come from.
 
 use oxedi_core::api::{
-    ColumnType, Mask, RAW_COLUMN, SegmentChoice, Spec, TableSource, TableSourceError, WholeRead,
-    every_type,
+    ColumnType, Mask, RAW_COLUMN, SegmentChoice, TableSource, TableSourceError, WholeRead,
 };
 
 use crate::builtins::SpecSchema;
@@ -28,22 +27,23 @@ impl Shape {
     pub(super) fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
         let (binary, mask) = (options.binary, options.mask.as_ref());
-        Shape::named(name, options.segments, builtin.spec(), binary, mask)
+        Shape::named(name, options.segments, builtin, binary, mask)
     }
 
-    /// The shape of the table `name` read with `spec` for the segments
-    /// `chosen`: a table the core reads alone, with the columns it gives it,
-    /// or one of the two the extension builds from a read of the whole file.
+    /// The shape of the table `name` read with `schema`'s spec for the
+    /// segments `chosen`: a table the core reads alone, with the columns it
+    /// gives it, or one of the two the extension builds from a read of the
+    /// whole file.
     pub(crate) fn named(
         name: &str,
         chosen: SegmentChoice,
-        spec: &Spec,
+        schema: &SpecSchema,
         binary: bool,
         mask: Option<&Mask>,
     ) -> Result<Shape, ReadError> {
         match TableSource::of(name, chosen) {
             Ok(source) => {
-                let columns = source.columns(spec, mask)?;
+                let columns = columns_of(&source, schema, mask)?;
                 Shape::typed(name, columns, binary, Source::Table(source)).map(Shape::with_blob_raw)
             }
             Err(TableSourceError::NoRowPerSegment { table }) => {
@@ -59,7 +59,7 @@ impl Shape {
                 table: name.to_owned(),
                 columns: Vec::new(),
                 types: Vec::new(),
-                source: Source::Every(every_type(spec)),
+                source: Source::Every(schema.every_type()),
             }),
         }
     }
@@ -97,6 +97,19 @@ impl Shape {
     }
 }
 
+/// The columns `source` reads: the schema's for a table of the spec, the
+/// core's for a table about the file itself.
+fn columns_of(
+    source: &TableSource,
+    schema: &SpecSchema,
+    mask: Option<&Mask>,
+) -> Result<Vec<(String, ColumnType)>, ReadError> {
+    match source {
+        TableSource::Spec(name) => Ok(schema.require_table(name)?.columns.clone()),
+        about_the_file => Ok(about_the_file.columns(schema.spec(), mask)?),
+    }
+}
+
 /// The table `table_name` names, or the default table of `builtin`'s spec.
 pub(super) fn table_name<'a>(
     builtin: &'a SpecSchema,
@@ -105,15 +118,10 @@ pub(super) fn table_name<'a>(
     match choice {
         TableChoice::Named(name) => Ok(name),
         TableChoice::SpecDefault => {
-            builtin
-                .spec()
-                .default_table()
-                .ok_or_else(|| ReadError::Internal {
-                    message: format!(
-                        "the spec of {} declares no default table",
-                        builtin.origin().describe()
-                    ),
-                })
+            let tables = || builtin.tables.iter().map(|table| table.name.clone());
+            (builtin.spec().default_table()).ok_or_else(|| ReadError::NoDefaultTable {
+                tables: tables().collect(),
+            })
         }
     }
 }

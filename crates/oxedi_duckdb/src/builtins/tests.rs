@@ -3,7 +3,7 @@ use std::sync::Arc;
 use oxedi_core::api::{Builtin, Identity};
 
 use super::{Builtins, LookupError, Origin, SpecSchema};
-use crate::options::VersionOption;
+use crate::options::{SetOption, VersionOption};
 use crate::scan::BoundSpec;
 
 const TABLES: [&str; 6] = [
@@ -44,7 +44,10 @@ fn a_version_text_finds_its_schema() {
 fn an_unknown_version_is_the_cores() {
     let builtins = Builtins::load();
     let core = Builtin::find_text("835", "3070").unwrap_err();
-    let Err(error) = builtins.by_option(&VersionOption::Named("3070".to_owned())) else {
+    let Err(error) = builtins.by_option(
+        &SetOption::Fallback,
+        &VersionOption::Named("3070".to_owned()),
+    ) else {
         panic!("3070 is not a built-in");
     };
     assert_eq!(error.split().unwrap().to_string(), core.to_string());
@@ -98,10 +101,7 @@ fn a_schema_of_a_spec_equals_the_builtins() {
     let Some(known) = known else {
         panic!("the default built-in exists");
     };
-    let schema = SpecSchema::of_spec(
-        Origin::Packages { top: "t".into() },
-        Arc::clone(&known.spec),
-    );
+    let schema = SpecSchema::of_spec(Origin::Packages, Arc::clone(&known.spec)).unwrap();
     assert_eq!(schema.table_names(), builtin.table_names());
     assert_eq!(schema.tables, builtin.tables);
 }
@@ -116,4 +116,21 @@ fn bound_spec_is_given_for_a_named_version() {
         panic!("a version read from the file is declared");
     };
     assert_eq!(bound, Identity::fallback());
+}
+
+#[test]
+fn every_builtin_is_described_and_one_that_declares_no_table_gives_the_derived_ones() {
+    for builtin in Builtin::all() {
+        let origin = Origin::Builtin(builtin);
+        assert!(SpecSchema::of_spec(origin, Arc::clone(&builtin.spec)).is_ok());
+    }
+    let builtins = Builtins::load();
+    let set = SetOption::Named("837".to_owned());
+    let schema = builtins.by_option(&set, &VersionOption::FromFile).unwrap();
+    let names = schema.table_names();
+    assert_eq!(names.len(), 54);
+    for name in ["edges", "2300", "2400", "parties"] {
+        assert!(names.iter().any(|known| known == name), "{name}");
+    }
+    assert_eq!(builtins.fallback().table_names().len(), 6);
 }

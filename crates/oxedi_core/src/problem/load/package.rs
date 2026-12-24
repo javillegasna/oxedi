@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::problem::text::render_names;
 use crate::spec_load::{
-    Change, ChangeKind, HeaderError, IdError, KitError, Layer, PackageId, StackError,
+    Builtin, Change, ChangeKind, HeaderError, IdError, KitError, Layer, PackageId, StackError,
     UnknownVersion,
 };
 use crate::vocabulary::words_text;
@@ -163,14 +163,19 @@ impl fmt::Display for KitError {
 
 impl fmt::Display for UnknownVersion {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "unknown version {:?}; ", self.version)?;
         if self.known.is_empty() {
             return write!(
                 f,
-                "no built-in spec covers transaction {:?}",
-                self.transaction
+                "no built-in spec covers transaction {:?}; transaction must be one of {}",
+                self.transaction,
+                render_names(&Builtin::transactions())
             );
         }
-        write!(f, "version must be one of {}", render_names(&self.known))
+        write!(f, "unknown version {:?}", self.version)?;
+        // The fallback's set is the one a caller leaves out, so it is not named.
+        if self.transaction != Builtin::fallback().transaction.as_str() {
+            write!(f, " of transaction {:?}", self.transaction)?;
+        }
+        write!(f, "; version must be one of {}", render_names(&self.known))
     }
 }

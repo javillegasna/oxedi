@@ -118,7 +118,7 @@ pub fn fixtures_837p_all() -> Vec<(&'static str, Vec<u8>, oxedi_core::delimiters
 }
 
 /// The spec of the built-in the 837P fixture `name` declares; fails unless
-/// that built-in is the 837P's guide.
+/// that built-in is the 837P's.
 pub fn builtin_837p(
     name: &str,
     bytes: &[u8],
@@ -129,7 +129,7 @@ pub fn builtin_837p(
     );
     assert_eq!(
         builtin.id.to_string(),
-        "oxedi/guide/005010/837/X222A1",
+        "oxedi/views/005010/837/X222A1",
         "{name}: the built-in the file declares"
     );
     &builtin.spec

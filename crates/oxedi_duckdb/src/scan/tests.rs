@@ -10,7 +10,7 @@ use super::load::of_bound_transaction;
 use super::write::{cell_bytes, hugeint};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
-use crate::options::VersionOption;
+use crate::options::{SetOption, VersionOption};
 use crate::packages::stack_of;
 
 #[test]
@@ -98,7 +98,10 @@ fn a_named_version_reads_a_file_with_its_spec_whatever_the_file_declares() {
         panic!("the interchange indexes");
     };
     let builtins = Builtins::load();
-    let Ok(named) = builtins.by_option(&VersionOption::Named("4010".to_owned())) else {
+    let Ok(named) = builtins.by_option(
+        &SetOption::Fallback,
+        &VersionOption::Named("4010".to_owned()),
+    ) else {
         panic!("4010 is a built-in");
     };
     let given = SpecChoice::Given(named.spec()).choose(document.segments());
@@ -139,7 +142,7 @@ fn a_given_stack_reads_a_file_as_its_builtin_does() {
 }
 
 #[test]
-fn an_837_file_is_refused_whether_the_version_comes_from_the_file_or_the_call() {
+fn an_837_file_is_refused_under_the_default_set_and_read_under_its_own() {
     let professional = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*:~\
         GS*HC*SENDER*RECEIVER*20240101*1200*1*X*005010X222A1~ST*837*0001*005010X222A1~SE*2*0001~GE*1*1~IEA*1*000000001~";
     let Ok(document) = Document::parse(professional.to_vec()) else {
@@ -151,16 +154,41 @@ fn an_837_file_is_refused_whether_the_version_comes_from_the_file_or_the_call() 
         VersionOption::Named("5010".to_owned()),
         VersionOption::Named("4010".to_owned()),
     ];
-    for option in options {
-        let Ok(schema) = builtins.by_option(&option) else {
-            panic!("{option:?} names a built-in");
+    let bound_of = |set: &SetOption, option: &VersionOption| {
+        let Ok(schema) = builtins.by_option(set, option) else {
+            panic!("{set:?} {option:?} names a built-in");
         };
-        let bound = option.bound_spec(schema);
+        option.bound_spec(schema)
+    };
+    for option in options {
+        let bound = bound_of(&SetOption::Fallback, &option);
         let refused = bound_check(&bound, "a.837", &document);
         let Err(ReadError::OtherTransaction { source, .. }) = refused else {
             panic!("{option:?}: an 837 file is refused: {refused:?}");
         };
         assert_eq!(source.found, "837", "{option:?}");
+    }
+    let remittance = b"ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*000000001*0*P*:~\
+        GS*HP*SENDER*RECEIVER*20240101*1200*1*X*005010X221A1~ST*835*0001~SE*2*0001~GE*1*1~IEA*1*000000001~";
+    let Ok(other) = Document::parse(remittance.to_vec()) else {
+        panic!("the interchange indexes");
+    };
+    let set = SetOption::Named("837".to_owned());
+    for option in [
+        VersionOption::FromFile,
+        VersionOption::Named("5010".to_owned()),
+    ] {
+        let bound = bound_of(&set, &option);
+        assert!(matches!(bound, BoundSpec::Declared { .. }) == (option == VersionOption::FromFile));
+        assert!(
+            bound_check(&bound, "a.837", &document).is_ok(),
+            "{option:?}"
+        );
+        let refused = bound_check(&bound, "a.835", &other);
+        let Err(ReadError::OtherTransaction { source, .. }) = refused else {
+            panic!("{option:?}: an 835 file is refused: {refused:?}");
+        };
+        assert_eq!(source.found, "835", "{option:?}");
     }
 }
 
@@ -212,7 +240,10 @@ fn a_4010_file_with_a_wrong_transaction_code_is_read_when_no_version_is_named() 
         "{:?}",
         reading.diagnostics
     );
-    let Ok(five) = builtins.by_option(&VersionOption::Named("5010".to_owned())) else {
+    let Ok(five) = builtins.by_option(
+        &SetOption::Fallback,
+        &VersionOption::Named("5010".to_owned()),
+    ) else {
         panic!("5010 is a built-in");
     };
     let named = VersionOption::Named("5010".to_owned()).bound_spec(five);

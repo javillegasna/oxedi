@@ -116,6 +116,18 @@ fn unknown_table() {
 }
 
 #[test]
+fn no_default_table() {
+    assert_eq!(
+        text(ReadError::NoDefaultTable {
+            tables: vec!["a".to_owned(), "b".to_owned()],
+        }),
+        "read_x12: the spec declares no default table, so table_name must name one; its tables \
+         are \"a\", \"b\"; table_name may also be \"diagnostics\", \"file\", \"segments\", \
+         \"elements\" or \"*\""
+    );
+}
+
+#[test]
 fn unknown_version() {
     assert_eq!(
         text(ReadError::UnknownVersion {

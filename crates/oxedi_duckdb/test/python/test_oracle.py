@@ -2,7 +2,8 @@
 
 For every sample, every fixture and every file of test/data, every table and
 `diagnostics` must hold the same rows in the same order, and so must each table
-read alone by oxedi.read_table. Each row is rendered
+read alone by oxedi.read_table; for every 837P fixture, every table of
+`transaction := '837'` and `diagnostics`. Each row is rendered
 canonically (the repr of each Python value: bytes, int, Decimal with its scale,
 datetime.date, datetime.time or None) and hashed with md5; the per-row digests
 must be equal. Text is compared as bytes (`binary := true`) and, when the
@@ -202,6 +203,25 @@ def test_each_table_alone_equals_read_835(con: duckdb.DuckDBPyConnection, path: 
     for table in sorted(oxedi.parse_file(str(path)).tables.keys()) + ABOUT_THE_FILE:
         expected = read_alone(path, table)
         assert_same(f"{file_id(path)} {table} alone", read_835(con, path, table, True), expected)
+
+
+PROFESSIONAL = sorted((CORE_TESTS / "fixtures" / "837p").glob("*.837"))
+
+
+@pytest.mark.parametrize("path", PROFESSIONAL, ids=file_id)
+def test_every_table_of_an_837p_equals_parse_file(con: duckdb.DuckDBPyConnection, path: pathlib.Path) -> None:
+    result = oxedi.parse_file(str(path), tables=oxedi.TableSet.ALL)
+    assert {"2300", "2400", "parties", "edges"} <= set(result.tables.keys())
+    read = "SELECT * FROM read_x12(?, transaction := '837', table_name := ?, binary := true)"
+    for table in sorted(result.tables.keys()):
+        ours = fetched(con.execute(read, [str(path), table]))
+        assert_same(f"{file_id(path)} {table}", ours, oracle_table(result, table))
+    ours = fetched(con.execute(read, [str(path), DIAGNOSTICS]))
+    assert_same(f"{file_id(path)} diagnostics", ours, oracle_diagnostics(oxedi.parse_file(str(path))))
+
+
+def test_every_837p_fixture_is_an_input() -> None:
+    assert len(PROFESSIONAL) == 8
 
 
 def ranged_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, first: int, count: int) -> Rows:

@@ -61,6 +61,8 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
   [Diagnostics](python/diagnostics.md).
 - **Read an 837P**: a file declaring `005010X222A1` reads with its own built-in, generated from
   pyx12's map, into loops and diagnostics.
+- **Read an 837P in SQL**: `read_x12(…, transaction := '837')` reads its claims, service lines and
+  parties in DuckDB. See [Reading with SQL](duckdb/reading.md#read-an-837p).
 - **Every spec has automatic tables** with every element of the file, and an 837P reads into them
   with `tables=oxedi.TableSet.ALL`: `2300` holds its claims and `2400` its service lines. A mask
   hides every value in them but what a party's block says is not the patient's. See
@@ -95,7 +97,6 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
 ## Being considered
 
 - **Write an 837P** from its tables, as an 835 is written today.
-- **Read an 837P in SQL**: the DuckDB extension reads the 835 only.
 - **Ask an AI assistant about your remittances**: a local tool server that answers questions
   such as totals by payer or denied claims, over a file, a folder or cloud storage, with patient
   fields masked by default.

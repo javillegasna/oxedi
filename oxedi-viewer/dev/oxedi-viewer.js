@@ -8426,7 +8426,7 @@ var gy = class extends Error {
 }, Sy = "SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?)) AS listed GROUP BY table_name ORDER BY min(ordinal)", Cy = "SELECT c.table_name, c.column_name, c.data_type, t.estimated_size FROM duckdb_columns() AS c LEFT JOIN duckdb_tables() AS t USING (database_name, schema_name, table_name) WHERE c.database_name = 'temp' ORDER BY c.table_name, c.column_index", wy = /^[a-z][a-z0-9_]*$/, Ty = "*";
 function Ey(e, t, n) {
 	let r = n.kind === "masked" ? `, mask_key := ${xy.key(n.key).sql()}` : "";
-	return `read_835(${xy.handle(t).sql()}, table_name := '${e}'${r})`;
+	return `read_x12(${xy.handle(t).sql()}, table_name := '${e}'${r})`;
 }
 var e2 = (e, t, n) => `CREATE OR REPLACE TEMP VIEW "${e}" AS SELECT * FROM ${Ey(e, t, n)}`, t2 = (e) => e === null ? { kind: "none" } : {
 	kind: "count",
@@ -8491,7 +8491,7 @@ var r2 = class {
 		return this.#s === "not yet" && (this.#s = this.#l()), this.#s;
 	}
 	async #l() {
-		let e = await this.#t.run(Sy, [this.#i]), t = e.rows.map((t) => new py("the tables of read_835", e.columns, t).text("table_name")).filter((e) => wy.test(e));
+		let e = await this.#t.run(Sy, [this.#i]), t = e.rows.map((t) => new py("the tables of read_x12", e.columns, t).text("table_name")).filter((e) => wy.test(e));
 		for (let e of t) this.#a("the views were not made"), await this.#t.run(e2(e, this.#n, this.#r), []), this.#o.add(e);
 		let n = await this.#u(), r = await this.#d(Ty), i = [];
 		for (let e of t) {
@@ -8521,7 +8521,7 @@ var r2 = class {
 	}
 }, i2 = (e) => `temp.${e}`;
 function a2({ name: e, from: t }, n) {
-	return `CREATE OR REPLACE TEMP TABLE ${e} AS SELECT * FROM read_835(?, table_name := '${t}'${n === "masked" ? ", mask_key := ?" : ""})`;
+	return `CREATE OR REPLACE TEMP TABLE ${e} AS SELECT * FROM read_x12(?, table_name := '${t}'${n === "masked" ? ", mask_key := ?" : ""})`;
 }
 var o2 = (e) => `DROP TABLE IF EXISTS ${i2(e)}`, s2 = "oxedi_diagnostics", c2 = "diagnostics", l2 = [
 	1,
@@ -8708,7 +8708,7 @@ var o4 = {
 	"simple",
 	"composite",
 	"component"
-], l4 = (e) => `FROM read_835(?, table_name := 'elements'${e}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
+], l4 = (e) => `FROM read_x12(?, table_name := 'elements'${e}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
 JOIN ${i2(e4.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
 ORDER BY e.segment, e.element NULLS FIRST, e.component NULLS FIRST`, u4 = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${l4("")}`, d4 = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${l4(", mask_key := ?")}`;
 function f4(e) {

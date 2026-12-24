@@ -38,7 +38,7 @@ you use it from Python or from DuckDB.
 
 - **[DuckDB](duckdb/index.md)**
 
-    Query 835 files with `read_835` and write them with `COPY`, from any DuckDB client.
+    Query 835 files with `read_x12` and write them with `COPY`, from any DuckDB client.
 
 - **[Recipes](recipes/lakehouse.md)**
 

@@ -178,7 +178,7 @@ The registry is keyed by package identity (`Builtin::get`, the id of a built-in'
 `Builtin::find` looks one up by the transaction set and version that identity names, and
 `api::builtin(Identity)` is the door's lookup.
 
-After the read, `oxedi.parse`, `oxedi.parse_file` and `read_835` call
+After the read, `oxedi.parse`, `oxedi.parse_file` and `read_x12` call
 `api::check_transaction` (`api/transaction.rs`). It refuses, as `OtherTransaction` (`spec/transaction.rs`),
 a file of another transaction set than the spec: its first `GS08` declares none of the spec's
 versions and its transaction header holds a code outside the spec's, such as an 837 read with an
@@ -496,7 +496,7 @@ Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-key
 | Change patient-data masking | `mask/` (tokens, dates, the columns a mask lists to show and to hide), `vocabulary/` (`Phi`, `DateMode`), `project/mask.rs` (columns and datums), `project/parties.rs` (parties, by the block's patient flags) | `spec_load/phi.rs` for the flags; `tests/mask.rs` |
 | Add or change a Python attribute | the file in `crates/oxedi_py/src/` with `#[pyclass(name = "X")]` (files are by topic: `Result` is in `parse.rs`), plus `python/oxedi/` when a Python wrapper is involved | `make stubs`, `make stubtest`, a test in `crates/oxedi_py/tests/` |
 | Add an option a binding passes to a read | `api/` (`choice.rs`, `read.rs`, `batches.rs`): a typed value with its default | Each binding's parameter (Python a per-parameter choice class in `crates/oxedi_py/src/auto.rs`, DuckDB a named parameter); tests in `api/tests/` |
-| Add a `read_835` parameter | `crates/oxedi_duckdb/src/options/mod.rs` (`packages` is the example of a spec option) | An error in `error/` with its `Display` test; a SQLLogicTest in `crates/oxedi_duckdb/test/sql/` |
+| Add a `read_x12` parameter | `crates/oxedi_duckdb/src/options/mod.rs` (`packages` is the example of a spec option) | An error in `error/` with its `Display` test; a SQLLogicTest in `crates/oxedi_duckdb/test/sql/` |
 | Change the viewer | `ui/src/` (the UI package section of [CONTRIBUTING.md](CONTRIBUTING.md#ui-package-oxediui) maps it) | `make sandbox CMD="make ui-build ui-bundle-check ui-test" TOOLS=viewer` |
 
 Core paths above are relative to `crates/oxedi_core/src/` unless they start with `tests/`
@@ -531,12 +531,12 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 
 | Concept (core) | Python (`oxedi`) | DuckDB (SQL) |
 |---|---|---|
-| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_835(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) |
+| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_x12(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) |
 | Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) |
 | Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin(Version.V4010)`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) |
 | Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) |
 | Adapters to an external validator (`Rule::External`, `mask_diagnostics`, `loop_paths`) | `Diagnostic.external`, `Mask.diagnostics`, `Document.loop_paths`, `oxedi.parse_document` (`diagnostic.rs`, `mask.rs`, `document.rs`, `parse.rs`) | — |
-| Read one table alone (`TableSource`) | `oxedi.read_table(data, table_name)` → `Table` (`read_table.rs`) | `read_835(path, table_name := ...)` (`function/shape.rs`, `scan/load.rs`) |
+| Read one table alone (`TableSource`) | `oxedi.read_table(data, table_name)` → `Table` (`read_table.rs`) | `read_x12(path, table_name := ...)` (`function/shape.rs`, `scan/load.rs`) |
 | Tables (`Tables`, `Table`) | `Result.tables`, `Table.to_polars()` (`tables.rs`, `arrow.rs`) | the rows of `table_name` (`scan/`, `types/`); `table_name := '*'`, one row per file holding every table (`scan/every.rs`) |
 | Automatic tables (`TableSet`, `api::read_with`) | `tables=TableSet.ALL` of `oxedi.parse` and `oxedi.stream`; `Spec.tables(which=...)`, `Spec.schema(which=...)` (`tables.rs`) | — |
 | Table schema (`spec_schema`, `spec/schema.rs`) | `Spec.schema()` | `oxedi_schema()` (`oxedi_schema/`) |
@@ -547,7 +547,7 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 | Facts about the file (`file_table`, `file_columns`) | `oxedi.read_table(data, 'file')` (`read_table.rs`) | `table_name := 'file'` (`function/shape.rs`, `scan/`) |
 | Delimiters (`Delimiters`, `DelimiterChoice`) | `Delimiters`; `delimiters=DelimitersAuto.FROM_HEADER` of `oxedi.parse` and `oxedi.stream`; `Document.delimiters` | `delimiters :=` (`options/`); the delimiter columns of `file` |
 | Mask patient data (`Mask`) | `oxedi.Mask(key, dates=DateMode.YEAR)` (`mask.rs`) | `mask_key :=`, `mask_dates :=` (`options/`) |
-| Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT edi835, …)` (`copy/`) |
+| Write (`api::write`, `Envelope`, `GroupCode`) | `oxedi.write(tables, envelope, spec=TablesAuto.FROM_TABLES)`; `Envelope` with `GroupAuto.FROM_INTERCHANGE` and `Envelope.DEFAULT_DELIMITERS` (`write.rs`, `import.rs`, `python/oxedi/_write.py`) | `COPY … TO 'out.835' (FORMAT x12, …)` (`copy/`) |
 | Writer findings (`Finding`) | `WriteFinding`, `WriteError` (`write.rs`, reading `Problem`) | the `COPY` fails with the findings |
 
 Every binding delegates to the core and reaches it through the door only (the rule is in

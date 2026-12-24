@@ -29,12 +29,12 @@ Under it, the file opens in four views:
 | Loops | The file's facts (transaction set, version, segments, bytes, delimiters) and its loops as a tree you can fold. Choose a segment to see its elements, each with its position and name. |
 | Diagnostics | Each problem oxedi found, as a card with its level, rule, place and value. You can filter them by level, and **Show in Loops** opens the segment a card names. The first 200 are drawn. |
 | Text | The file, one segment per line, in file order. |
-| SQL | Your own statement over the file's tables, the ones [`read_835`](../duckdb/reading.md) gives, run in the page. The view lists the tables and offers examples; a result shows up to 10,000 rows and downloads as CSV. |
+| SQL | Your own statement over the file's tables, the ones [`read_x12`](../duckdb/reading.md) gives, run in the page. The view lists the tables and offers examples; a result shows up to 10,000 rows and downloads as CSV. |
 
 ## The mask
 
 **Mask patient data** is on when the page opens, and the viewer reads the file with the
-[same mask](../python/without-patient-data.md) as the Python package and `read_835`. While it is on:
+[same mask](../python/without-patient-data.md) as the Python package and `read_x12`. While it is on:
 
 - Loops and Text show each segment's identifier and not its text, and a segment's elements show
   their names and not their values.

@@ -320,7 +320,7 @@ mask `id` is hidden by the party's role and the `REF`'s qualifier, by the rule o
 
 ## diagnostics (DuckDB only)
 
-In DuckDB, `read_835(..., table_name := 'diagnostics')` returns the diagnostics of the parse as a
+In DuckDB, `read_x12(..., table_name := 'diagnostics')` returns the diagnostics of the parse as a
 table of its own, one row per diagnostic:
 
 | Column | Type | Holds |
@@ -368,7 +368,7 @@ The spec decides the columns, so a patched spec can add some. To list them:
 === "SQL"
 
     ```sql
-    DESCRIBE SELECT * FROM read_835('remittance.835', table_name := 'services');
+    DESCRIBE SELECT * FROM read_x12('remittance.835', table_name := 'services');
     ```
 
 Without a file, ask the spec: `Spec.schema()` in Python and `oxedi_schema()` in SQL give each

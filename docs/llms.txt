@@ -27,7 +27,7 @@ Read an 835 into payment, claim, service line and adjustment tables for Polars, 
 ## DuckDB
 
 - [DuckDB extension](https://javillegas.dev/oxedi/latest/duckdb/): Overview of the DuckDB extension
-- [Reading with SQL](https://javillegas.dev/oxedi/latest/duckdb/reading/): read_835 over files, folders, globs and cloud storage
+- [Reading with SQL](https://javillegas.dev/oxedi/latest/duckdb/reading/): read_x12 over files, folders, globs and cloud storage
 - [Writing with COPY](https://javillegas.dev/oxedi/latest/duckdb/writing/): Write an 835 with COPY
 - [Types and limits](https://javillegas.dev/oxedi/latest/duckdb/limits/): Column types and known limits of the extension
 

@@ -32,7 +32,7 @@ INSTALL oxedi FROM community;
 LOAD oxedi;
 ```
 
-See [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) for reading with `read_835` and writing with `COPY`.
+See [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) for reading with `read_x12` and writing with `COPY`.
 
 ## Read
 
@@ -80,10 +80,10 @@ raises `oxedi.WriteError` and writes nothing.
 ## DuckDB
 
 ```sql
-FROM read_835('remits/*.835', table_name := 'services', filename := true);
+FROM read_x12('remits/*.835', table_name := 'services', filename := true);
 
 -- the diagnostics of the parse, one row each
-FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
+FROM read_x12('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
 ```
 
 ## Documentation
@@ -94,7 +94,7 @@ FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true
 | [The 835 in five minutes](https://javillegas.dev/oxedi/latest/start/the-835/) | What a remittance holds and how it maps to the tables |
 | [Reading](https://javillegas.dev/oxedi/latest/python/reading/) | Tables in depth, [large files](https://javillegas.dev/oxedi/latest/python/large-files/), [diagnostics](https://javillegas.dev/oxedi/latest/python/diagnostics/) |
 | [Writing](https://javillegas.dev/oxedi/latest/python/writing/) | The envelope, [your own tables](https://javillegas.dev/oxedi/latest/python/own-tables/), [when the writer refuses](https://javillegas.dev/oxedi/latest/python/when-write-refuses/) |
-| [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) | `read_835` parameters, `COPY` options, limits |
+| [DuckDB](https://javillegas.dev/oxedi/latest/duckdb/) | `read_x12` parameters, `COPY` options, limits |
 | [The spec](https://javillegas.dev/oxedi/latest/customize/spec/) | Spec versions (5010, 4010), patches, and [packages](https://javillegas.dev/oxedi/latest/customize/packages/) with how to check them |
 | [Validating with pyx12](https://javillegas.dev/oxedi/latest/python/pyx12/) | What `validate` reports and where |
 | [Recipes](https://javillegas.dev/oxedi/latest/recipes/lakehouse/) | A Parquet lakehouse, Polars analytics, pipelines, matching claims with payments |

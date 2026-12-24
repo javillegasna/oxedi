@@ -17,17 +17,17 @@ LOAD oxedi;
 ## Use
 
 ```sql
-FROM read_835('remittance.835');                                   -- claims (the default table)
-FROM read_835('remits/*.835', table_name := 'services', filename := true);
+FROM read_x12('remittance.835');                                   -- claims (the default table)
+FROM read_x12('remits/*.835', table_name := 'services', filename := true);
 
 -- each loop instance with its parent: child_loop, child_ordinal, parent_loop, parent_ordinal, kind
-FROM read_835('remittance.835', table_name := 'edges');
+FROM read_x12('remittance.835', table_name := 'edges');
 
 -- the findings of the parse, one row each
-FROM read_835('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
+FROM read_x12('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
 
 -- every table at once: one row per file, one STRUCT column `tables` of lists of rows
-SELECT len(tables.claims) FROM read_835('remits/*.835', table_name := '*');
+SELECT len(tables.claims) FROM read_x12('remits/*.835', table_name := '*');
 ```
 
 Write tables back into an 835 with `COPY`. `payments`, `claims` and the rest are tables or
@@ -42,19 +42,22 @@ COPY (
     'adjustments':          (SELECT list(t ORDER BY t."row") FROM adjustments t),
     'provider_adjustments': (SELECT list(t ORDER BY t."row") FROM provider_adjustments t)
   }
-) TO 'out.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+) TO 'out.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                 date DATE '2024-01-10', time TIME '09:00');
 ```
 
 The `tables` column of `table_name := '*'` is that STRUCT already:
 
 ```sql
-COPY (SELECT tables FROM read_835('remittance.835', table_name := '*'))
-TO 'every.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+COPY (SELECT tables FROM read_x12('remittance.835', table_name := '*'))
+TO 'every.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                 date DATE '2024-01-10', time TIME '09:00');
 ```
 
-The tables, columns and types `read_835` returns, without a file (references name their table):
+`read_835` and `FORMAT edi835` are the same function and format under their earlier names, and
+stay.
+
+The tables, columns and types `read_x12` returns, without a file (references name their table):
 
 ```sql
 FROM oxedi_schema();                               -- version := '5010' by default
@@ -78,7 +81,7 @@ git submodule update --init
 make configure_ci          # test venv, platform and version (the crate's, as v<version>)
 make release               # build/release/extension/oxedi/oxedi.duckdb_extension
 make test_release          # SQLLogicTest files in crates/oxedi_duckdb/test/sql
-make duckdb-oracle         # read_835 against oxedi.parse_file, row by row
+make duckdb-oracle         # read_x12 against oxedi.parse_file, row by row
 ```
 
 Load a local build with `duckdb -unsigned` and

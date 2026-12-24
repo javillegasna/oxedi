@@ -75,8 +75,8 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
 - **Write an 835** from those same tables, with control numbers, counts and balancing checked
   before anything is written. See [Writing](python/writing.md).
 - **Use SQL** with the DuckDB extension: read files, folders, globs or cloud storage with
-  `read_835`, and write an 835 with `COPY`. See [DuckDB](duckdb/index.md).
-- **Read and write with your own packages in SQL**: give `packages` to `read_835`,
+  `read_x12`, and write an 835 with `COPY`. See [DuckDB](duckdb/index.md).
+- **Read and write with your own packages in SQL**: give `packages` to `read_x12`,
   `oxedi_schema` or `COPY`. See [Reading with SQL](duckdb/reading.md).
 - **Validate with pyx12** and get its findings in the same shape as oxedi's own. See
   [Validating with pyx12](python/pyx12.md).

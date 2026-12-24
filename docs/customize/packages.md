@@ -475,6 +475,6 @@ applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expe
   guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), elements the 835 does not use are absent
   (CUR04 to CUR21, QTY03, part of TS3), and element names are the guide's.
 - The browser viewer reads with the built-in stacks only. Packages load from Python, from the
-  Rust core and from SQL, where `read_835`, `oxedi_schema` and `COPY` take `packages` (see
+  Rust core and from SQL, where `read_x12`, `oxedi_schema` and `COPY` take `packages` (see
   [Reading with SQL](../duckdb/reading.md)).
 - A package file with a key written twice is read with the last one.

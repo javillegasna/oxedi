@@ -385,7 +385,7 @@ git submodule update --init
 make configure_ci          # test venv, platform and version (the crate's, as v<version>)
 make release               # build/release/extension/oxedi/oxedi.duckdb_extension
 make test_release          # SQLLogicTest files in crates/oxedi_duckdb/test/sql
-make duckdb-oracle         # read_835 against oxedi.parse_file, row by row
+make duckdb-oracle         # read_x12 against oxedi.parse_file, row by row
 ```
 
 Load a local build with `duckdb -unsigned` and

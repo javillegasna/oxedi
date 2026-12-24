@@ -294,14 +294,14 @@ quotes pyx12's own error text, which can hold the ISA line, and is masked like a
 
 ## Use it in SQL
 
-`read_835` takes `mask_key` and `mask_dates` (`'year'`, `'shift'` or `'keep'`). A NULL key is
+`read_x12` takes `mask_key` and `mask_dates` (`'year'`, `'shift'` or `'keep'`). A NULL key is
 refused, and `mask_dates` without `mask_key` is an error.
 
 ```sql
 SET VARIABLE mask_key = 'a-secret-of-at-least-16-bytes';
 
 SELECT patient_last_name, statement_from
-FROM read_835('remittance.835', mask_key := getvariable('mask_key'), mask_dates := 'year')
+FROM read_x12('remittance.835', mask_key := getvariable('mask_key'), mask_dates := 'year')
 LIMIT 2;
 ```
 
@@ -330,7 +330,7 @@ The tables about the file itself are masked as in Python: see
 
     con = duckdb.connect()                    # with the oxedi extension loaded
     rows = con.execute(
-        "SELECT patient_last_name FROM read_835(?, mask_key := ?, mask_dates := ?)",
+        "SELECT patient_last_name FROM read_x12(?, mask_key := ?, mask_dates := ?)",
         ["remittance.835", key, "shift"],
     ).fetchall()
     ```

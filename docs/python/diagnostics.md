@@ -149,7 +149,7 @@ A diagnostic describes the file, not a failure of the parse. You decide what to 
 - Stop the file and send it back to its sender. [oxedi in a pipeline](../recipes/pipelines.md)
   shows a step that does this.
 - Count diagnostics across many files in SQL with
-  `read_835(..., table_name := 'diagnostics')`. See
+  `read_x12(..., table_name := 'diagnostics')`. See
   [a Parquet lakehouse](../recipes/lakehouse.md#use-diagnostics-as-a-quality-gate).
 
 When a payer always sends a value the spec does not allow, adapt the spec instead. This patch

@@ -101,7 +101,7 @@ Ask the spec. No file is needed, and a patched spec describes its own columns.
 
 === "SQL"
 
-    `oxedi_schema()` returns one row per column, with the type `read_835` gives it. `parent`
+    `oxedi_schema()` returns one row per column, with the type `read_x12` gives it. `parent`
     names the table a reference column points at.
 
     ```sql
@@ -122,7 +122,7 @@ Ask the spec. No file is needed, and a patched spec describes its own columns.
     └───────────────┴───────────────┴──────────┘
     ```
 
-    It also lists the `diagnostics`, `file`, `segments` and `elements` tables, which `read_835`
+    It also lists the `diagnostics`, `file`, `segments` and `elements` tables, which `read_x12`
     can return but `COPY` does not write. See [Reading with SQL](../duckdb/reading.md#see-the-columns-without-a-file).
 
 Neither says which columns a valid file requires: the writer reports a missing required element
@@ -236,21 +236,21 @@ Each also has the spec's other columns.
     ```sql
     CREATE TABLE my_payments AS
       SELECT "row" AS pay_key, * EXCLUDE ("row", segment)
-      FROM read_835('remittance.835', table_name = 'payments');
+      FROM read_x12('remittance.835', table_name = 'payments');
     CREATE TABLE my_claims AS
       SELECT "row" AS claim_key, payment AS pay_key, * EXCLUDE ("row", segment, payment)
-      FROM read_835('remittance.835', table_name = 'claims');
+      FROM read_x12('remittance.835', table_name = 'claims');
     CREATE TABLE my_services AS
       SELECT "row" AS service_key, claim AS claim_key,
              * EXCLUDE ("row", segment, payment, claim)
-      FROM read_835('remittance.835', table_name = 'services');
+      FROM read_x12('remittance.835', table_name = 'services');
     CREATE TABLE my_adjustments AS
       SELECT claim AS claim_key, service AS service_key,
              * EXCLUDE ("row", segment, payment, claim, service)
-      FROM read_835('remittance.835', table_name = 'adjustments');
+      FROM read_x12('remittance.835', table_name = 'adjustments');
     CREATE TABLE my_provider_adjustments AS
       SELECT payment AS pay_key, * EXCLUDE ("row", segment, payment)
-      FROM read_835('remittance.835', table_name = 'provider_adjustments');
+      FROM read_x12('remittance.835', table_name = 'provider_adjustments');
     ```
 
     Give each table a `row` with `row_number()`. Put the parents' `row` in its parent columns
@@ -292,6 +292,6 @@ Each also has the spec's other columns.
         'provider_adjustments': (SELECT list(t ORDER BY t."row")
                                  FROM (SELECT * EXCLUDE (pay_key) FROM provider_adjustments) t)
       }
-    ) TO 'out.835' (FORMAT edi835, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
+    ) TO 'out.835' (FORMAT x12, sender_id 'ACMEPAYER', receiver_id 'SUNRISECLINIC',
                     date DATE '2024-01-10', time TIME '09:00');
     ```

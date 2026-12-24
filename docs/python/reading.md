@@ -240,7 +240,7 @@ mask hides no ordinal and no edge.
 ## Read one table alone
 
 `oxedi.read_table` reads one table and builds no other. It gives the names, columns and rows of
-`read_835(table_name := ...)` in [DuckDB](../duckdb/reading.md):
+`read_x12(table_name := ...)` in [DuckDB](../duckdb/reading.md):
 
 ```python
 from pathlib import Path

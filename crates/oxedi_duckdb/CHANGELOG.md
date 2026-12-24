@@ -8,6 +8,7 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- Built for `windows_amd64_mingw` (DuckDB in R on Windows, MSYS2), on Rust's GNU target.
 - `read_x12` is the table function's name and `x12` the `COPY` format's (`FORMAT x12`), since the
   core reads more than one transaction set. `read_835` and `FORMAT edi835` stay as the same
   function and format under their earlier names, with the same result, and an error names the

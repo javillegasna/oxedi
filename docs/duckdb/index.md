@@ -1,6 +1,7 @@
 # DuckDB extension
 
-The `oxedi` extension reads 835 files as DuckDB tables and writes tables back into an 835. It
+The `oxedi` extension reads 835 files as DuckDB tables and writes tables back into an 835; it
+also reads [837P files](reading.md#read-an-837p). It
 uses the same parser and writer as the Python package and returns the tables the spec declares;
 [Tables and columns](../reference/tables.md) lists the ones only one of the two has.
 

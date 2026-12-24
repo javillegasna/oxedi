@@ -11,7 +11,8 @@ for name in names:
         print(f"MISSING {name}")
         bad += 1
         continue
-    x, y = left.read_bytes(), right.read_bytes()
+    # The MSVC host globs with backslashes, the mingw hosts with slashes.
+    x, y = (p.read_bytes().replace(b"\\", b"/") for p in (left, right))
     same = x == y
     bad += not same
     print(f"{'same' if same else 'DIFF'} {name} ({len(x)} vs {len(y)} bytes)")

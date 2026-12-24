@@ -49,7 +49,7 @@ PROFESSIONAL = (
 
 def builtin_837p() -> oxedi.Spec:
     packages = oxedi.Spec.builtin_packages()
-    (top,) = [text for text in packages if json.loads(text)["package"]["id"] == "oxedi/guide/005010/837/X222A1"]
+    (top,) = [text for text in packages if json.loads(text)["package"]["id"] == "oxedi/views/005010/837/X222A1"]
     return oxedi.Spec.from_packages(top, packages)
 
 

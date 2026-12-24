@@ -460,6 +460,8 @@ fn builtin_items() {
     let _: fn(&str, &str) -> Result<&'static Builtin, UnknownVersion> = Builtin::find_text;
     let _: fn(&str) -> Result<oxedi_core::api::Identity<'static>, UnknownVersion> =
         oxedi_core::api::Identity::at_text;
+    let _: fn(Option<&str>, Option<&str>) -> Result<oxedi_core::api::Identity<'static>, _> =
+        oxedi_core::api::Identity::of_texts;
     let _: fn(&str) -> Vec<Version> = Builtin::versions;
     let _: fn(&oxedi_core::spec_load::PackageId) -> Option<&'static Builtin> = Builtin::get;
     let _: fn(Version) -> &'static str = Version::release;

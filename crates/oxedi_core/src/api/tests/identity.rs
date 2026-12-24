@@ -29,7 +29,7 @@ fn an_unknown_set_is_unknown_version() {
     };
     assert_eq!(
         builtin(identity).unwrap_err().to_string(),
-        r#"unknown version "5010"; no built-in spec covers transaction "277""#
+        r#"no built-in spec covers transaction "277"; transaction must be one of "835", "837""#
     );
 }
 
@@ -45,4 +45,36 @@ fn an_unknown_text_is_the_registrys_unknown_version() {
     let error = Identity::at_text("6020").unwrap_err();
     assert_eq!(error, registry);
     assert_eq!(error.to_string(), registry.to_string());
+}
+
+#[test]
+fn a_set_alone_names_its_first_built_in_and_none_is_the_fallback() {
+    assert_eq!(Identity::of_texts(None, None), Ok(Identity::fallback()));
+    for set in Builtin::transactions() {
+        let first = Builtin::all()
+            .iter()
+            .find(|b| b.transaction.as_str() == set);
+        assert_eq!(
+            Identity::of_texts(Some(set), None).ok(),
+            first.map(Identity::of)
+        );
+    }
+    let professional = Identity::of_texts(Some("837"), Some("5010")).unwrap();
+    assert_eq!(Identity::of_texts(Some("837"), None), Ok(professional));
+}
+
+#[test]
+fn an_unknown_set_or_pair_is_an_error_naming_what_was_given() {
+    let error = Identity::of_texts(Some("277"), None).unwrap_err();
+    assert_eq!(error.transaction, "277");
+    assert_eq!(
+        error.to_string(),
+        r#"no built-in spec covers transaction "277"; transaction must be one of "835", "837""#
+    );
+    assert_eq!(
+        Identity::of_texts(Some("837"), Some("4010"))
+            .unwrap_err()
+            .to_string(),
+        r#"unknown version "4010" of transaction "837"; version must be one of "5010""#
+    );
 }

@@ -56,7 +56,7 @@ pub use crate::conformance::{
 };
 pub use crate::spec::{
     AutomaticTablesError, BatchesError, ClassifiedBy, ColumnSource, NamedTablesError,
-    OtherTransaction, ROW_COLUMN, Repeat, ReservedTable, Spec, TableDef, TableSet,
+    OtherTransaction, ROW_COLUMN, Repeat, ReservedTable, Spec, TableDef, TableKind, TableSet,
     TableSourceError, UnknownColumn, UnknownTable, WholeRead, require_column, spec_schema,
     table_columns, table_schema,
 };

@@ -35,7 +35,7 @@ PATCH = json.dumps(
 
 
 def test_builtin_packages_holds_the_blocks_package():
-    assert len(PACKAGES) == 11
+    assert len(PACKAGES) == 12
     assert json.loads(PACKAGES[2])["package"]["id"] == "oxedi/blocks/005010"
 
 

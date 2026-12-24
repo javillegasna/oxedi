@@ -502,10 +502,12 @@ appearance of the occurrence adds to its side.
 
 ### `default_table`
 
-`default_table` names one of the tables of the spec; a patch that removes that table must
+`default_table` names one of the tables of the spec, declared or automatic; a patch that removes that table must
 change `default_table` too, or it fails to load with an error that names the table. The built-in
 835 declares:
 
 ```json
 "default_table": "claims"
 ```
+
+The built-in 837P declares `"2300"`, the automatic table of its claims.

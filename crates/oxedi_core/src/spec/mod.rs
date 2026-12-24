@@ -366,7 +366,8 @@ impl Spec {
     }
 
     /// The table a reader shows when the caller names none, when the spec
-    /// declares one (`default_table`); it is always one of [`Self::tables`].
+    /// declares one (`default_table`); it is always a table of the spec,
+    /// declared or automatic.
     pub fn default_table(&self) -> Option<&str> {
         self.default_table.as_deref()
     }

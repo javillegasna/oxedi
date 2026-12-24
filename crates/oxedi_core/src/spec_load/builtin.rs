@@ -101,8 +101,8 @@ impl Builtin {
 
 impl Builtin {
     /// Every package text the crate ships: the 835 5010 stack, then the 4010
-    /// editions, then the 837P's transaction set and guide over the 5010
-    /// envelope, dictionary and blocks.
+    /// editions, then the 837P's transaction set, guide and views over the
+    /// 5010 envelope, dictionary and blocks.
     pub fn packages() -> &'static [&'static str] {
         &PACKAGES
     }
@@ -126,9 +126,9 @@ impl Spec {
 }
 
 /// Every package the crate ships: the 835 5010 stack, then the 4010's, then
-/// the 837P's own two. A `static`, so the texts are embedded once: a `const`
+/// the 837P's own three. A `static`, so the texts are embedded once: a `const`
 /// is copied into every crate that uses it.
-pub(in crate::spec_load) static PACKAGES: [&str; 11] = [
+pub(in crate::spec_load) static PACKAGES: [&str; 12] = [
     include_str!("../../specs/oxedi/envelope/005010.json"),
     include_str!("../../specs/oxedi/dictionary/005010.json"),
     include_str!("../../specs/oxedi/blocks/005010.json"),
@@ -140,6 +140,7 @@ pub(in crate::spec_load) static PACKAGES: [&str; 11] = [
     include_str!("../../specs/oxedi/guide/004010/835/X091A1.json"),
     include_str!("../../specs/oxedi/transaction-set/005010/837.json"),
     include_str!("../../specs/oxedi/guide/005010/837/X222A1.json"),
+    include_str!("../../specs/oxedi/views/005010/837/X222A1.json"),
 ];
 
 /// The 835 5010 stack is the first `STACK_5010` of `PACKAGES`.
@@ -149,14 +150,15 @@ const STACK_5010: usize = 6;
 /// `PACKAGES`.
 const STACK_4010: usize = 9;
 
-/// The 837P: its transaction set and guide over the 5010 envelope, dictionary
-/// and blocks.
-static P837: [&str; 5] = [
+/// The 837P: its transaction set, guide and views over the 5010 envelope,
+/// dictionary and blocks.
+static P837: [&str; 6] = [
     PACKAGES[0],
     PACKAGES[1],
     PACKAGES[2],
     PACKAGES[9],
     PACKAGES[10],
+    PACKAGES[11],
 ];
 
 /// The package texts of each built-in, bases first and the top last; the
@@ -289,6 +291,26 @@ impl Builtin {
         Version::parse(text)
             .ok_or_else(|| UnknownVersion::new(transaction, text))
             .and_then(|version| Builtin::find(transaction, version))
+    }
+
+    /// The first built-in of `transaction` in registry order; a set no
+    /// built-in covers is reported at the default version.
+    pub fn first_of(transaction: &str) -> Result<&'static Builtin, UnknownVersion> {
+        Builtin::all()
+            .iter()
+            .find(|b| b.transaction.as_str() == transaction)
+            .ok_or_else(|| UnknownVersion::new(transaction, Builtin::DEFAULT_VERSION.text()))
+    }
+
+    /// The transaction sets the built-ins cover, in registry order.
+    pub fn transactions() -> Vec<&'static str> {
+        let mut sets: Vec<&'static str> = Vec::new();
+        for set in Builtin::all().iter().map(|b| b.transaction.as_str()) {
+            if !sets.contains(&set) {
+                sets.push(set);
+            }
+        }
+        sets
     }
 
     /// The versions of `transaction`'s built-ins, in registry order.

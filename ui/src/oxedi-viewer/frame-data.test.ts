@@ -18,7 +18,7 @@ const AN_835: FileFacts = {
   segments: { kind: 'read', value: 63 },
   diagnostics: { kind: 'read', value: 0 },
 };
-const REFUSED = 'Invalid Input Error: read_835: "fixed-1.x12": segment #2 ST01 holds "837"';
+const REFUSED = 'Invalid Input Error: read_x12: "fixed-1.x12": segment #2 ST01 holds "837"';
 const AN_837P: FileFacts = {
   summary: { ...AN_835.summary, transactionSet: '837', segments: 46, bytes: 1174 },
   segments: { kind: 'read', value: 47 },

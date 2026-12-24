@@ -1,5 +1,5 @@
 // The example statements the SQL view offers, as data; an engine test runs each over a file, shown
-// and masked, so they stay true to the tables read_835 gives.
+// and masked, so they stay true to the tables read_x12 gives.
 
 /** One example: its label on the button, and the statement it puts in the editor. */
 export interface Example {

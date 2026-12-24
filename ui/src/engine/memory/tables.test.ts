@@ -33,8 +33,8 @@ test('a build answers the facts given, its repository hides the text when masked
 
 test('a refusal fails the build with its reason, and the reply is read again at each build', async () => {
   let reply: 'refused' | 'never' = 'refused';
-  const tables = new FixedTables(() => (reply === 'refused' ? { kind: 'refused', reason: 'read_835: not X12' } : { kind: 'never' }));
-  await expect(tables.build(HANDLE, { kind: 'shown' }, () => true)).rejects.toThrow('read_835: not X12');
+  const tables = new FixedTables(() => (reply === 'refused' ? { kind: 'refused', reason: 'read_x12: not X12' } : { kind: 'never' }));
+  await expect(tables.build(HANDLE, { kind: 'shown' }, () => true)).rejects.toThrow('read_x12: not X12');
   reply = 'never';
   const settled = await Promise.race([tables.build(HANDLE, { kind: 'shown' }, () => true).then(() => 'built'), Promise.resolve('waiting')]);
   expect(settled).toBe('waiting');

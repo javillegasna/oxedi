@@ -78,7 +78,7 @@ async function boot(urls: EngineUrls): Promise<Running> {
 }
 
 // DuckDB names its exception's type first; an Invalid Input Error is the engine refusing the data a
-// query reads (read_835's refusals), any other type a query that failed.
+// query reads (read_x12's refusals), any other type a query that failed.
 const failureOf = (error: unknown): QueryFailure =>
   reasonOf(error).startsWith('Invalid Input Error:') ? 'data-refused' : 'query-failed';
 

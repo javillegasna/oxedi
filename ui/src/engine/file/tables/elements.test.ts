@@ -27,7 +27,7 @@ test('one statement reads the window the segments asked span and keeps those seg
     { sql: SHOWN_DETAIL_SQL, params: [handle, 7, 1, '7'] },
     { sql: MASKED_DETAIL_SQL, params: [handle, 'ab', 7, 34, '40,7,12'] },
   ]);
-  expect(SHOWN_DETAIL_SQL).toContain("FROM read_835(?, table_name := 'elements', segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e\nJOIN temp.oxedi_segments s USING (segment)");
+  expect(SHOWN_DETAIL_SQL).toContain("FROM read_x12(?, table_name := 'elements', segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e\nJOIN temp.oxedi_segments s USING (segment)");
 });
 
 test("the line is the segment's bytes cut at the engine's offsets, a value its own slice, a name where the spec gives one", () => {

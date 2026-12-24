@@ -16,8 +16,8 @@ export const factsOf = (set: string, segments: number, bytes: number, pieces: nu
   diagnostics,
 });
 
-/** read_835's refusal of `what`, naming the handle the in-memory registry makes. */
-export const refused = (what: string): string => `Invalid Input Error: read_835: "fixed-1.x12"${what}`;
+/** read_x12's refusal of `what`, naming the handle the in-memory registry makes. */
+export const refused = (what: string): string => `Invalid Input Error: read_x12: "fixed-1.x12"${what}`;
 
 /** Segments the engine does not read: every range fails with the refusal of `what`. */
 export const failing =

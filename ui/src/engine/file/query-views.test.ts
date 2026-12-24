@@ -18,7 +18,7 @@ const SCHEMA: Rows = {
 };
 const LISTED: Rows = { columns: ['table_name'], rows: [['claims'], ['services'], ['segments'], ['Bad Name']] };
 const refused = (): Rows => {
-  throw new QueryError('', 'data-refused', 'Invalid Input Error: read_835: not this set');
+  throw new QueryError('', 'data-refused', 'Invalid Input Error: read_x12: not this set');
 };
 
 // The free connection's statements, kept in order: `*` holds claims and services and is refused, as an
@@ -39,9 +39,9 @@ function free(mask: Mask) {
 }
 
 test('a view writes the handle and, masked, the key as literals', () => {
-  expect(viewSql('claims', HANDLE, { kind: 'shown' })).toBe(`CREATE OR REPLACE TEMP VIEW "claims" AS SELECT * FROM read_835('fixed-1.x12', table_name := 'claims')`);
+  expect(viewSql('claims', HANDLE, { kind: 'shown' })).toBe(`CREATE OR REPLACE TEMP VIEW "claims" AS SELECT * FROM read_x12('fixed-1.x12', table_name := 'claims')`);
   expect(viewSql('claims', HANDLE, MASKED)).toBe(
-    `CREATE OR REPLACE TEMP VIEW "claims" AS SELECT * FROM read_835('fixed-1.x12', table_name := 'claims', mask_key := '${MASKED.kind === 'masked' ? MASKED.key.sqlValue() : ''}')`,
+    `CREATE OR REPLACE TEMP VIEW "claims" AS SELECT * FROM read_x12('fixed-1.x12', table_name := 'claims', mask_key := '${MASKED.kind === 'masked' ? MASKED.key.sqlValue() : ''}')`,
   );
 });
 
@@ -56,8 +56,8 @@ test('the views are made once, `*` answers for the spec tables in one read, and 
       { name: 'mine', rows: { kind: 'count', rows: 1 }, columns: [{ name: 'x', type: 'INTEGER' }] },
     ],
     unavailable: [
-      { name: 'claims', reason: 'Invalid Input Error: read_835: not this set' },
-      { name: 'services', reason: 'Invalid Input Error: read_835: not this set' },
+      { name: 'claims', reason: 'Invalid Input Error: read_x12: not this set' },
+      { name: 'services', reason: 'Invalid Input Error: read_x12: not this set' },
     ],
   });
   expect(said().filter((sql) => sql.startsWith('SELECT 1 FROM'))).toHaveLength(2);

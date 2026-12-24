@@ -26,7 +26,7 @@ const SUMMARY: Rows = {
   rows: [['5010', '835', 62n, 1597n, '*', ':', '~', '^']],
 };
 const failing = (failure: QueryFailure) => (): Rows => {
-  throw new QueryError('', failure, 'Invalid Input Error: read_835: not this set');
+  throw new QueryError('', failure, 'Invalid Input Error: read_x12: not this set');
 };
 
 // Answers a 5010 835 under either mask, `changed` its own way, and keeps every statement run.
@@ -44,15 +44,15 @@ function engine(changed: Readonly<Record<string, Answer>> = {}) {
   return { ran, said: () => ran.map(([sql]) => sql), tables: new SqlFileTables(queries, freeOver(queries)) };
 }
 
-test('the build statements read every table from read_835, the masked ones with the key, into fixed temp tables', () => {
+test('the build statements read every table from read_x12, the masked ones with the key, into fixed temp tables', () => {
   expect(TABLES.map((table) => buildSql(table, 'masked'))).toEqual([
-    "CREATE OR REPLACE TEMP TABLE oxedi_file AS SELECT * FROM read_835(?, table_name := 'file', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_835(?, table_name := 'segments', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_835(?, table_name := 'diagnostics', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_835(?, table_name := 'edges', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_file AS SELECT * FROM read_x12(?, table_name := 'file', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_x12(?, table_name := 'diagnostics', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_x12(?, table_name := 'edges', mask_key := ?)",
   ]);
   expect([buildSql(SEGMENTS, 'shown'), dropSql(SEGMENTS.name)]).toEqual([
-    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_835(?, table_name := 'segments')",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments')",
     'DROP TABLE IF EXISTS temp.oxedi_segments',
   ]);
 });
@@ -72,7 +72,7 @@ test("a table the engine refuses is not built, a held one of that name is droppe
   await tables.build(HANDLE, SHOWN, LIVE);
   refusing = true;
   const { facts } = await tables.build(HANDLE, SHOWN, LIVE);
-  expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
+  expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_x12: not this set' });
   expect(said().slice(-3, -1)).toEqual([buildSql(DIAGNOSTICS, 'shown'), dropSql(DIAGNOSTICS.name)]);
   await tables.drop();
   expect(said().slice(-3)).toEqual([dropSql(FILE.name), dropSql(SEGMENTS.name), dropSql(EDGES.name)]);
@@ -119,11 +119,11 @@ test('the loops are read once from the edges and segments tables, and are unavai
   expect(said().at(-1)).toBe(LOOPS_SQL);
   const refused = engine({ [buildSql(EDGES, 'shown')]: failing('data-refused') });
   const built = await refused.tables.build(HANDLE, SHOWN, LIVE);
-  expect(await built.repository.loops()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
+  expect(await built.repository.loops()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_x12: not this set' });
   expect(refused.said()).not.toContain(LOOPS_SQL);
 });
 
-test('a segment detail reads the elements of read_835 for that segment, with the handle and the segment bound', async () => {
+test('a segment detail reads the elements of read_x12 for that segment, with the handle and the segment bound', async () => {
   const rows = { columns: ['segment', 'kind', 'element', 'component', 'start', 'end', 'name', 'segment_start', 'raw'], rows: [[0n, 'id', null, null, 0n, 3n, null, 0n, new TextEncoder().encode('ISA~')]] };
   const { ran, tables } = engine({ [SHOWN_DETAIL_SQL]: rows });
   const { repository } = await tables.build(HANDLE, SHOWN, LIVE);
@@ -142,6 +142,6 @@ test('the diagnostics are read once from their built table, and are unavailable 
   expect(said().at(-1)).toBe(DIAGNOSTICS_SQL);
   const refused = engine({ [buildSql(DIAGNOSTICS, 'shown')]: failing('data-refused') });
   const built = await refused.tables.build(HANDLE, SHOWN, LIVE);
-  expect(await built.repository.diagnostics()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_835: not this set' });
+  expect(await built.repository.diagnostics()).toEqual({ kind: 'unavailable', reason: 'Invalid Input Error: read_x12: not this set' });
   expect(refused.said()).not.toContain(DIAGNOSTICS_SQL);
 });

@@ -483,7 +483,7 @@ The engine the viewer queries lives in `ui/src/engine/`, one folder per role, ea
 
 A load reads the file into engine tables once, under the current mask, and every view queries
 those tables. Each table is one module of `file/tables/`, which owns its fixed name, the
-`read_835` table it is built from, whether a refusal fails the load or leaves its count
+`read_x12` table it is built from, whether a refusal fails the load or leaves its count
 unavailable, and its reads. `file/sql-tables.ts` is the facade that builds them in turn and drops
 the ones it built. They are temporary tables of the viewer's connection, read as `temp.<name>`; a
 changed mask builds them again and closing the file drops them. A new table is a module there and
@@ -491,7 +491,7 @@ a line in the facade; a new read of it is a method on the `FileRepository` port,
 in-memory `FixedTables`, and the data of the stories' files in `.storybook/files.ts`.
 
 A person's own SQL runs on a second connection of the same database and builds nothing: every table
-`read_835` gives for the file is a temporary view there under its plain name (`file/query-views.ts`),
+`read_x12` gives for the file is a temporary view there under its plain name (`file/query-views.ts`),
 so each statement reads the file. The views write the handle and the mask's key as checked literals
 (`file/literals.ts`), and a new build or closing the file drops them.
 

@@ -17,10 +17,10 @@ async function reported(bytes: Uint8Array) {
   try {
     const one = async (sql: string) => (await engine.run(sql, [handle])).rows[0] ?? [];
     const [specVersion, transactionSet, segments, size, element, component, segment, repetition] = await one(
-      "SELECT * FROM read_835(?, table_name := 'file')",
+      "SELECT * FROM read_x12(?, table_name := 'file')",
     );
-    const [pieces] = await one("SELECT count(*) FROM read_835(?, table_name := 'segments')");
-    const [diagnostics] = await one("SELECT count(*) FROM read_835(?, table_name := 'diagnostics')");
+    const [pieces] = await one("SELECT count(*) FROM read_x12(?, table_name := 'segments')");
+    const [diagnostics] = await one("SELECT count(*) FROM read_x12(?, table_name := 'diagnostics')");
     return {
       summary: {
         specVersion,

@@ -1,4 +1,4 @@
-// What one engine table of the loaded file is, as data: its fixed name, the read_835 table it is
+// What one engine table of the loaded file is, as data: its fixed name, the read_x12 table it is
 // built from, what a refusal of it means, and what it gives the file's repository once built.
 import type { Queries } from '../../ports/queries.ts';
 import type { FileHandle } from '../../ports/files.ts';
@@ -37,8 +37,8 @@ export interface ReadOpened {
 }
 
 /**
- * A read table: a read_835 table that is never built into the viewer's memory; each of its reads
- * asks read_835 again for the rows it needs.
+ * A read table: a read_x12 table that is never built into the viewer's memory; each of its reads
+ * asks read_x12 again for the rows it needs.
  */
 export interface ReadTable<T> {
   readonly from: string;
@@ -52,7 +52,7 @@ export const tableOf = (name: string): string => `temp.${name}`;
 /** The statement that builds `table` under `mask`: the handle binds the first `?` and a mask's key the second. */
 export function buildSql({ name, from }: Pick<Table<unknown>, 'name' | 'from'>, mask: MaskKind): string {
   const masking = mask === 'masked' ? ', mask_key := ?' : '';
-  return `CREATE OR REPLACE TEMP TABLE ${name} AS SELECT * FROM read_835(?, table_name := '${from}'${masking})`;
+  return `CREATE OR REPLACE TEMP TABLE ${name} AS SELECT * FROM read_x12(?, table_name := '${from}'${masking})`;
 }
 
 export const dropSql = (name: string): string => `DROP TABLE IF EXISTS ${tableOf(name)}`;

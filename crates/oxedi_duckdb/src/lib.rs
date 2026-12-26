@@ -5,7 +5,7 @@
 //! ```sql
 //! read_x12(path, table_name := <the spec's default table>, filename := false, version := NULL,
 //!          binary := false, ignore_errors := false, mask_key := <no mask>, mask_dates := 'year',
-//!          packages := <a built-in>, delimiters := <the ISA's>,
+//!          mask_show := [], mask_hide := [], packages := <a built-in>, delimiters := <the ISA's>,
 //!          segment_range := <every segment>, transaction := NULL)
 //! ```
 //!
@@ -20,7 +20,9 @@
 //! format takes, reads every file with those delimiters instead of its ISA's,
 //! so a file written with a release character reads back. `mask_key` hides
 //! patient data in the rows, and `mask_dates` (`'year'`, `'shift'` or
-//! `'keep'`) says how a masked date changes. `read_835` is the same function
+//! `'keep'`) says how a masked date changes; `mask_show` and `mask_hide`
+//! list columns, each `table.column`, that the mask shows or hides whatever
+//! the spec says. `read_835` is the same function
 //! under its other name.
 //!
 //! `table_name := 'diagnostics'` returns the core's diagnostics instead, one

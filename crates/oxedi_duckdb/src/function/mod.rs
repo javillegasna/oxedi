@@ -265,7 +265,10 @@ fn bound_of(
     let schema = options
         .spec
         .schema(builtins, || file_system_of::<ReadError>(context))?;
-    let shape = Shape::of(&schema, &options)?;
+    let mask = (options.mask.as_ref())
+        .map(|mask| mask.over(schema.spec()))
+        .transpose()?;
+    let shape = Shape::of(&schema, &options, mask.as_ref())?;
     let file_system = file_system_of::<ReadError>(context)?;
     let files = files::resolve(&options.paths, &CallerSettings::of(context), &file_system)?;
     Ok(Bound {
@@ -280,7 +283,7 @@ fn bound_of(
         filename: options.filename,
         ignore_errors: options.ignore_errors,
         binary: options.binary,
-        mask: options.mask,
+        mask,
         delimiters: options.delimiters,
     })
 }

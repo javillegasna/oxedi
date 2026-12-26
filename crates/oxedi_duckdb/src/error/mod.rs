@@ -5,8 +5,8 @@
 use std::fmt;
 
 use oxedi_core::api::{
-    ColumnType, DocumentError, MaskError, OtherTransaction, ReservedTable, UnknownTable,
-    UnknownVersion,
+    ColumnListError, ColumnType, DocumentError, MaskError, OtherTransaction, ReservedTable,
+    UnknownTable, UnknownVersion,
 };
 
 use crate::builtins::LookupError;
@@ -82,6 +82,24 @@ pub enum ReadError {
     MaskDatesWithoutKey {
         /// The mode given.
         dates: String,
+    },
+    /// `mask_show` or `mask_hide` was given without `mask_key`, so there is
+    /// no mask to list columns of.
+    MaskColumnsWithoutKey {
+        /// The `read_x12` parameter given.
+        name: &'static str,
+    },
+    /// One column of `mask_show` or `mask_hide` is NULL.
+    NullMaskColumn {
+        /// The `read_x12` parameter.
+        name: &'static str,
+        /// The 1-based position in the list.
+        position: usize,
+    },
+    /// `mask_show` or `mask_hide` lists a name the spec of the call refuses.
+    MaskColumns {
+        /// The core's error.
+        source: ColumnListError,
     },
     /// `segment_range` is not a STRUCT of a first segment and a count.
     SegmentRange {
@@ -389,6 +407,17 @@ impl fmt::Display for ReadError {
                 "{FUNCTION}: mask_dates {dates:?} was given without mask_key; mask_dates only \
                  chooses how a mask treats dates, so give mask_key as well"
             ),
+            ReadError::MaskColumnsWithoutKey { name } => write!(
+                f,
+                "{FUNCTION}: {name} was given without mask_key; {name} only lists columns of a \
+                 mask, so give mask_key as well"
+            ),
+            ReadError::NullMaskColumn { name, position } => write!(
+                f,
+                "{FUNCTION}: every column of {name} must be a string; column {position} is \
+                 NULL; remove it or name a column as table.column"
+            ),
+            ReadError::MaskColumns { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::SegmentRange { given } => write!(
                 f,
                 "{FUNCTION}: segment_range is {given}, which names no range of segments; give \
@@ -495,7 +524,7 @@ impl fmt::Display for ReadError {
 
 impl std::error::Error for ReadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Parse`, `Mask`, `Delimiters`, `UnknownTable`, `UnknownVersion` and
+        // `Parse`, `Mask`, `MaskColumns`, `Delimiters`, `UnknownTable`, `UnknownVersion` and
         // `OtherTransaction` print the error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
@@ -508,6 +537,9 @@ impl std::error::Error for ReadError {
             | ReadError::Mask { .. }
             | ReadError::Delimiters(_)
             | ReadError::MaskDatesWithoutKey { .. }
+            | ReadError::MaskColumnsWithoutKey { .. }
+            | ReadError::NullMaskColumn { .. }
+            | ReadError::MaskColumns { .. }
             | ReadError::SegmentRange { .. }
             | ReadError::SegmentRangeTable { .. }
             | ReadError::UnknownTable { .. }

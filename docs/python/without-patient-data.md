@@ -315,6 +315,27 @@ LIMIT 2;
 └───────────────────┴────────────────┘
 ```
 
+`mask_show` and `mask_hide` are the lists of [`Mask.with_columns`](#choose-what-a-mask-shows-and-hides),
+each a list of `'table.column'` names checked against the spec of the call, and they give the
+rows the Python mask gives. Either list without `mask_key` is an error, and SQL has no `shown`:
+
+```sql
+SELECT patient_last_name, charge_amount
+FROM read_x12('remittance.835', mask_key := getvariable('mask_key'),
+              mask_show := ['claims.patient_last_name'], mask_hide := ['claims.charge_amount'])
+LIMIT 2;
+```
+
+```text
+┌───────────────────┬───────────────┐
+│ patient_last_name │ charge_amount │
+│      varchar      │ decimal(38,2) │
+├───────────────────┼───────────────┤
+│ DOE               │          NULL │
+│ ROE               │          NULL │
+└───────────────────┴───────────────┘
+```
+
 The tables about the file itself are masked as in Python: see
 [The structure of the file](#the-structure-of-the-file).
 

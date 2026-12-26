@@ -1,14 +1,16 @@
 //! The arguments of `read_x12`, read from the bind info.
 //!
 //! - `mod.rs`: the named parameters and the options a call gives.
+//! - `mask.rs`: the mask a call asks for and the columns it lists.
 //! - `segment_range.rs`: the segments `segment_range` names.
 
+mod mask;
 mod segment_range;
 
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{DateMode, DelimiterChoice, Identity, Mask, SegmentChoice, UnknownVersion};
+use oxedi_core::api::{DelimiterChoice, Identity, SegmentChoice, UnknownVersion};
 
 use crate::builtins::{Builtins, LookupError, SpecSchema};
 use crate::copy::{OptionValue, delimiters, option_value};
@@ -18,6 +20,8 @@ use crate::packages::{self, ListFault, PackagesError};
 use crate::scan::BoundSpec;
 use crate::types::{self, LogicalType};
 use crate::value::Value;
+
+pub use mask::MaskOption;
 
 /// The SQL type of a named parameter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,7 +49,7 @@ impl ParamType {
 }
 
 /// The named parameters, in registration order, with their types.
-pub const NAMED: [(&str, ParamType); 11] = [
+pub const NAMED: [(&str, ParamType); 13] = [
     ("table_name", ParamType::Varchar),
     ("filename", ParamType::Boolean),
     ("version", ParamType::Varchar),
@@ -54,6 +58,8 @@ pub const NAMED: [(&str, ParamType); 11] = [
     ("ignore_errors", ParamType::Boolean),
     ("mask_key", ParamType::Varchar),
     ("mask_dates", ParamType::Varchar),
+    ("mask_show", ParamType::VarcharList),
+    ("mask_hide", ParamType::VarcharList),
     ("packages", ParamType::VarcharList),
     ("delimiters", ParamType::Any),
     ("segment_range", ParamType::Any),
@@ -75,7 +81,7 @@ pub struct Options {
     /// Whether a file that cannot be parsed is reported instead of failing.
     pub ignore_errors: bool,
     /// The mask that hides patient data, when `mask_key` was given.
-    pub mask: Option<Mask>,
+    pub mask: Option<MaskOption>,
     /// Where each file's delimiters come from: its ISA, or `delimiters`.
     pub delimiters: DelimiterChoice,
     /// The segments whose rows to build: every one, or those `segment_range`
@@ -302,9 +308,32 @@ impl Bind {
         Ok(SpecOption::of(set_of(set), version_of(version), packages)?)
     }
 
-    /// The mask `mask_key` and `mask_dates` ask for.
-    fn mask(&self) -> Result<Option<Mask>, ReadError> {
-        mask_of(self.text("mask_key")?, self.text("mask_dates")?)
+    /// The mask `mask_key` and `mask_dates` ask for, with the columns
+    /// `mask_show` and `mask_hide` list.
+    fn mask(&self) -> Result<Option<MaskOption>, ReadError> {
+        let mask = mask::mask_of(self.text("mask_key")?, self.text("mask_dates")?)?;
+        mask::listing(mask, self.columns("mask_show")?, self.columns("mask_hide")?)
+    }
+
+    /// The columns a mask list names: `None` when not given, refused when
+    /// NULL or when one of them is.
+    fn columns(&self, name: &'static str) -> Result<Option<Vec<String>>, ReadError> {
+        let value = match self.named(name) {
+            Named::Absent => return Ok(None),
+            Named::Null => return Err(ReadError::NullOption { name }),
+            Named::Given(value) => value,
+        };
+        let columns = value.list().into_iter().enumerate();
+        columns
+            .map(|(index, column)| match column {
+                Some(column) => Ok(column.text()),
+                None => Err(ReadError::NullMaskColumn {
+                    name,
+                    position: index + 1,
+                }),
+            })
+            .collect::<Result<_, _>>()
+            .map(Some)
     }
 
     /// A parameter of any type, checked by its reader: `None` when not
@@ -357,30 +386,6 @@ impl Bind {
         }
         Ok(flags)
     }
-}
-
-/// The mask the key and date mode ask for: none without a key, and a date
-/// mode without a key is refused.
-fn mask_of(key: Option<String>, dates: Option<String>) -> Result<Option<Mask>, ReadError> {
-    let Some(key) = key else {
-        return match dates {
-            Some(dates) => Err(ReadError::MaskDatesWithoutKey { dates }),
-            None => Ok(None),
-        };
-    };
-    let dates = match dates {
-        Some(dates) => DateMode::parse(&dates).map_err(|source| ReadError::Mask {
-            name: "mask_dates",
-            source,
-        })?,
-        None => DateMode::Year,
-    };
-    Mask::new(key.as_bytes(), dates)
-        .map(Some)
-        .map_err(|source| ReadError::Mask {
-            name: "mask_key",
-            source,
-        })
 }
 
 /// The named parameter `name` of the bind.

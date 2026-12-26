@@ -2,9 +2,11 @@ use oxedi_core::api::DateMode;
 
 use oxedi_core::api::SegmentChoice;
 
+use super::mask::{listing, mask_of};
 use super::{
-    SetOption, SpecOption, VersionOption, constant, macro_parameter, mask_of, segment_range,
+    MaskOption, SetOption, SpecOption, VersionOption, constant, macro_parameter, segment_range,
 };
+use crate::builtins::Builtins;
 use crate::copy::{Kind, OptionValue};
 use crate::error::ReadError;
 use crate::packages::PackagesError;
@@ -116,6 +118,48 @@ fn an_unknown_mode_is_refused_naming_its_parameter() {
             ..
         })
     ));
+}
+
+/// The mask of the test key listing `show` and `hide`.
+fn listed(show: &[&str], hide: &[&str]) -> MaskOption {
+    let names = |list: &[&str]| Some(list.iter().map(|name| (*name).to_owned()).collect());
+    let mask = mask_of(Some("oxedi-test-key-0".to_owned()), None).unwrap();
+    listing(mask, names(show), names(hide)).unwrap().unwrap()
+}
+
+#[test]
+fn the_listed_columns_are_checked_against_the_spec() {
+    let builtins = Builtins::load();
+    let spec = builtins.fallback().spec();
+    let mask = listed(&["claims.patient_last_name"], &["claims.claim_id"]).over(spec);
+    let counts = mask.map(|mask| (mask.show_count(), mask.hide_count()));
+    assert_eq!(counts.ok(), Some((1, 1)));
+    let error = listed(&["claims.nope"], &[]).over(spec).unwrap_err();
+    assert!(matches!(error, ReadError::MaskColumns { .. }));
+    let text = error.to_string();
+    assert!(
+        text.starts_with(
+            "read_x12: mask column \"claims.nope\": table \"claims\" has no column \"nope\"; \
+             name one of its columns: "
+        ),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_list_without_a_key_is_refused_naming_its_parameter() {
+    let list = || Some(Vec::new());
+    for (show, hide, given) in [
+        (list(), None, "mask_show"),
+        (None, list(), "mask_hide"),
+        (list(), list(), "mask_show"),
+    ] {
+        assert!(matches!(
+            listing(None, show, hide),
+            Err(ReadError::MaskColumnsWithoutKey { name }) if name == given
+        ));
+    }
+    assert!(matches!(listing(None, None, None), Ok(None)));
 }
 
 #[test]

@@ -1175,6 +1175,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choose-what-a-mask-shows-and-hides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose what a mask shows and hides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-the-columns-without-a-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2319,6 +2330,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#choose-what-a-mask-shows-and-hides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose what a mask shows and hides
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-the-columns-without-a-file" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2627,6 +2649,16 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <td>with <code>mask_key</code>, how masked dates change: <code>'year'</code>, <code>'shift'</code> or <code>'keep'</code>. An error without <code>mask_key</code></td>
 </tr>
 <tr>
+<td><code>mask_show</code></td>
+<td>none</td>
+<td>with <code>mask_key</code>, a list of columns to read as without a mask, each <code>'table.column'</code> (<a href="#choose-what-a-mask-shows-and-hides">below</a>). An error without <code>mask_key</code>; NULL is refused</td>
+</tr>
+<tr>
+<td><code>mask_hide</code></td>
+<td>none</td>
+<td>with <code>mask_key</code>, a list of columns to mask whatever the spec says, each <code>'table.column'</code>. An error without <code>mask_key</code>; NULL is refused</td>
+</tr>
+<tr>
 <td><code>delimiters</code></td>
 <td>the <abbr title="Interchange control header segment">ISA</abbr>'s</td>
 <td>the delimiters to read every file with, the struct <a href="../writing/#options"><code>COPY</code></a> takes, such as <code>{'release': '?'}</code>: a field left out is <code>*</code>, <code>:</code>, <code>~</code>, repetition <code>^</code>, no release. NULL is refused. Give it for a file written with a release character, which the <abbr title="Interchange control header segment">ISA</abbr> cannot declare</td>
@@ -2684,6 +2716,37 @@ segment's place and element, and a table refers to the ones above it by their <c
 <p>A table's name that starts with a digit is written in double quotes as a column (<code>s."2300"</code>).
 <code>oxedi_schema(transaction := '837')</code> lists the tables and their columns, <code>version</code>, <code>mask_key</code>
 and the other parameters work as for an 835, and <code>COPY</code> does not write an 837P.</p>
+<h2 id="choose-what-a-mask-shows-and-hides">Choose what a mask shows and hides<a class="headerlink" href="#choose-what-a-mask-shows-and-hides" title="Permanent link">&para;</a></h2>
+<p>With <code>mask_key</code>, <code>mask_show</code> lists the columns to read as without a mask and <code>mask_hide</code> the
+columns to mask whatever the spec says: text becomes a token, a date follows <code>mask_dates</code> and any
+other value is NULL. Each name is <code>'table.column'</code> of a table of the spec, an automatic table of
+an 837P included, and the lists apply to every table of the call, <code>*</code> too:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">patient_last_name</span><span class="p">,</span><span class="w"> </span><span class="n">patient_first_name</span><span class="p">,</span><span class="w"> </span><span class="n">charge_amount</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="n">mask_key</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'a-secret-of-at-least-16-bytes'</span><span class="p">,</span>
+<span class="w">              </span><span class="n">mask_show</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'claims.patient_last_name'</span><span class="p">],</span><span class="w"> </span><span class="n">mask_hide</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'claims.charge_amount'</span><span class="p">])</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌───────────────────┬────────────────────┬───────────────┐
+│ patient_last_name │ patient_first_name │ charge_amount │
+│      varchar      │      varchar       │ decimal(38,2) │
+├───────────────────┼────────────────────┼───────────────┤
+│ DOE               │ c831a0a2f442d2be   │          NULL │
+│ ROE               │ 87490393d84749d0   │          NULL │
+└───────────────────┴────────────────────┴───────────────┘
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">claim_information_clm01</span><span class="p">,</span><span class="w"> </span><span class="n">claim_information_clm02</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'claims.837'</span><span class="p">,</span><span class="w"> </span><span class="k">transaction</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'837'</span><span class="p">,</span><span class="w"> </span><span class="n">mask_key</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'a-secret-of-at-least-16-bytes'</span><span class="p">,</span>
+<span class="w">              </span><span class="n">mask_show</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'2300.claim_information_clm01'</span><span class="p">]);</span>
+</code></pre></div>
+<p>The lists do what <code>Mask.with_columns</code> does in Python, with the same rules for what a shown or a
+hidden column changes: see
+<a href="../../python/without-patient-data/#choose-what-a-mask-shows-and-hides">Choose what a mask shows and hides</a>.
+A name is checked when the query is bound, against the built-in of <code>transaction</code> and <code>version</code>
+(the set's first version without <code>version</code>) or the <code>packages</code> stack: a name with no dot, a table
+or a column that spec lacks, a column of <code>parties</code>, <code>party_ids</code> or <code>edges</code> and a name in both
+lists are refused. Without <code>version</code>, a file that declares another version is read with its own
+built-in, and a list applies there by table and column name: a name that built-in lacks changes
+nothing, without an error. SQL does not report which listed columns were shown.</p>
 <h2 id="see-the-columns-without-a-file">See the columns without a file<a class="headerlink" href="#see-the-columns-without-a-file" title="Permanent link">&para;</a></h2>
 <p><code>oxedi_schema</code> lists every table <code>read_x12</code> returns, one row per column, without a file:</p>
 <div class="highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="n">oxedi_schema</span><span class="p">(</span><span class="k">version</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'5010'</span><span class="p">,</span><span class="w"> </span><span class="nb">binary</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">);</span>

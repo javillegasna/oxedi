@@ -2780,6 +2780,22 @@ refused, and <code>mask_dates</code> without <code>mask_key</code> is an error.<
 │ 924149a1fc712857  │ 2024-01-01     │
 └───────────────────┴────────────────┘
 </code></pre></div>
+<p><code>mask_show</code> and <code>mask_hide</code> are the lists of <a href="#choose-what-a-mask-shows-and-hides"><code>Mask.with_columns</code></a>,
+each a list of <code>'table.column'</code> names checked against the spec of the call, and they give the
+rows the Python mask gives. Either list without <code>mask_key</code> is an error, and SQL has no <code>shown</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">patient_last_name</span><span class="p">,</span><span class="w"> </span><span class="n">charge_amount</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'remittance.835'</span><span class="p">,</span><span class="w"> </span><span class="n">mask_key</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">getvariable</span><span class="p">(</span><span class="s1">'mask_key'</span><span class="p">),</span>
+<span class="w">              </span><span class="n">mask_show</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'claims.patient_last_name'</span><span class="p">],</span><span class="w"> </span><span class="n">mask_hide</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'claims.charge_amount'</span><span class="p">])</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌───────────────────┬───────────────┐
+│ patient_last_name │ charge_amount │
+│      varchar      │ decimal(38,2) │
+├───────────────────┼───────────────┤
+│ DOE               │          NULL │
+│ ROE               │          NULL │
+└───────────────────┴───────────────┘
+</code></pre></div>
 <p>The tables about the file itself are masked as in Python: see
 <a href="#the-structure-of-the-file">The structure of the file</a>.</p>
 <div class="admonition warning">

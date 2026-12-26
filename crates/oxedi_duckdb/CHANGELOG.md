@@ -8,6 +8,7 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- Built for `windows_amd64_mingw` (DuckDB in R on Windows, MSYS2), on Rust's GNU target.
 - `read_x12(…, transaction := '837')` reads an 837P (`005010X222A1`) into the automatic tables of
   its spec: `2300`, its claims and the default table, `2400`, its service lines, `parties`, `edges`
   and one per other loop or segment that repeats; `table_name := '*'`, `version`, `mask_key` and

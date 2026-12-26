@@ -1,0 +1,118 @@
+# name: test/sql/read_x12_mask_lists.test
+# description: mask_show and mask_hide choose columns a mask shows and hides, under both names of
+#              the function and for both transaction sets
+# group: [oxedi]
+
+require oxedi
+
+foreach name read_x12 read_835
+
+# A shown column reads as without a mask; its neighbours stay masked.
+
+query TI
+SELECT patient_last_name, regexp_matches(patient_first_name, '^[0-9a-f]{16}$')
+FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := ['claims.patient_last_name'])
+ORDER BY "row";
+----
+DOE	true
+ROE	true
+POE	true
+LOE	true
+
+# A hidden column the spec leaves clear is masked by its type: text a token, a number NULL.
+
+query TIR
+SELECT rendering_provider_name = 'SMITH', regexp_matches(rendering_provider_name, '^[0-9a-f]{16}$'), charge_amount
+FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_hide := ['claims.rendering_provider_name', 'claims.charge_amount'])
+ORDER BY "row" LIMIT 1;
+----
+false	true	NULL
+
+# Both lists together, and an empty list lists nothing.
+
+query TRT
+SELECT patient_last_name, charge_amount, patient_first_name
+FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := ['claims.patient_last_name'], mask_hide := ['claims.charge_amount'])
+ORDER BY "row" LIMIT 1;
+----
+DOE	NULL	8cefa885f1b81f30
+
+query TTR
+SELECT patient_last_name, rendering_provider_name, charge_amount
+FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := [], mask_hide := [])
+ORDER BY "row" LIMIT 1;
+----
+404d240bf1ffdfcb	SMITH	300.00
+
+# table_name := '*' honours the lists.
+
+query TRT
+SELECT tables.claims[1].patient_last_name, tables.claims[1].charge_amount, tables.claims[1].patient_first_name
+FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := '*', mask_key := 'oxedi-test-key-0', mask_show := ['claims.patient_last_name'], mask_hide := ['claims.charge_amount']);
+----
+DOE	NULL	8cefa885f1b81f30
+
+# An 837P: a column of an automatic table, which a mask hides, is shown.
+
+query TR
+SELECT claim_information_clm01, claim_information_clm02
+FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', mask_key := 'oxedi-test-key-0', mask_show := ['2300.claim_information_clm01'])
+ORDER BY "row";
+----
+CLAIM0901A	NULL
+CLAIM0901B	NULL
+
+# The core checks each name against the spec of the call, and its text is the error.
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := ['claims.claim_id'], mask_hide := ['claims.claim_id']);
+----
+mask column "claims.claim_id" is listed both to show and to hide; keep it in one list
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := ['nope.claim_id']);
+----
+mask column "nope.claim_id": the spec has no table "nope"; name one of its tables: "adjustments", "claims", "payments", "provider_adjustments", "services",
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_hide := ['claims.nope']);
+----
+mask column "claims.nope": table "claims" has no column "nope"; name one of its columns: "row", "segment", "payment", "charge_amount", "claim_id",
+
+# A list needs a mask to list columns of.
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_show := ['claims.patient_last_name']);
+----
+mask_show was given without mask_key; mask_show only lists columns of a mask, so give mask_key as well
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_hide := []);
+----
+mask_hide was given without mask_key; mask_hide only lists columns of a mask, so give mask_key as well
+
+# A NULL list and a NULL column are refused.
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := NULL);
+----
+mask_show must not be NULL; leave it out to use its default
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_hide := ['claims.charge_amount', NULL]);
+----
+every column of mask_hide must be a string; column 2 is NULL; remove it or name a column as table.column
+
+endloop
+
+# An error names the function as the statement called it.
+
+statement error
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_key := 'oxedi-test-key-0', mask_show := ['claims']);
+----
+read_835: mask column "claims" is not written as table.column; write its table, a dot and its column, as "adjustments.amount"
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', mask_hide := ['claims.charge_amount']);
+----
+read_x12: mask_hide was given without mask_key

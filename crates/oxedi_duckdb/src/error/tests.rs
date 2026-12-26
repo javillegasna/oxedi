@@ -2,7 +2,9 @@ use std::error::Error;
 
 use crate::copy::DelimitersError;
 use crate::packages::PackagesError;
-use oxedi_core::api::{Builtin, ColumnType, Document, MaskError, OtherTransaction, UnknownTable};
+use oxedi_core::api::{
+    Builtin, ColumnListError, ColumnType, Document, MaskError, OtherTransaction, UnknownTable,
+};
 
 use super::ReadError;
 
@@ -448,6 +450,39 @@ fn segment_range_table() {
         "read_x12: segment_range chooses segments, and the table \"claims\" has no row per \
          segment; give it with table_name := 'segments' or 'elements', or leave it out and \
          filter the rows with WHERE"
+    );
+}
+
+#[test]
+fn mask_columns_without_key() {
+    assert_eq!(
+        text(ReadError::MaskColumnsWithoutKey { name: "mask_hide" }),
+        "read_x12: mask_hide was given without mask_key; mask_hide only lists columns of a \
+         mask, so give mask_key as well"
+    );
+}
+
+#[test]
+fn null_mask_column() {
+    assert_eq!(
+        text(ReadError::NullMaskColumn {
+            name: "mask_show",
+            position: 2,
+        }),
+        "read_x12: every column of mask_show must be a string; column 2 is NULL; remove it or \
+         name a column as table.column"
+    );
+}
+
+#[test]
+fn mask_columns() {
+    let source = ColumnListError::BothLists {
+        name: "claims.claim_id".to_owned(),
+    };
+    assert_eq!(
+        text(ReadError::MaskColumns { source }),
+        "read_x12: mask column \"claims.claim_id\" is listed both to show and to hide; keep it \
+         in one list"
     );
 }
 

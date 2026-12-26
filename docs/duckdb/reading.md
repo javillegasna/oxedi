@@ -138,6 +138,8 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 | `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on. A file of another transaction set still fails the query |
 | `mask_key` | none | hide patient data: a key of at least 16 bytes. NULL is refused. See [Sharing data without patient information](../python/without-patient-data.md) |
 | `mask_dates` | `'year'` | with `mask_key`, how masked dates change: `'year'`, `'shift'` or `'keep'`. An error without `mask_key` |
+| `mask_show` | none | with `mask_key`, a list of columns to read as without a mask, each `'table.column'` ([below](#choose-what-a-mask-shows-and-hides)). An error without `mask_key`; NULL is refused |
+| `mask_hide` | none | with `mask_key`, a list of columns to mask whatever the spec says, each `'table.column'`. An error without `mask_key`; NULL is refused |
 | `delimiters` | the ISA's | the delimiters to read every file with, the struct [`COPY`](writing.md#options) takes, such as `{'release': '?'}`: a field left out is `*`, `:`, `~`, repetition `^`, no release. NULL is refused. Give it for a file written with a release character, which the ISA cannot declare |
 | `segment_range` | every segment | with `table_name := 'segments'` or `'elements'`, build only the rows of these segments: `{'first': 24, 'count': 1}` ([below](#read-chosen-segments)). An error with any other table. NULL is refused |
 
@@ -199,6 +201,46 @@ ORDER BY claim;
 A table's name that starts with a digit is written in double quotes as a column (`s."2300"`).
 `oxedi_schema(transaction := '837')` lists the tables and their columns, `version`, `mask_key`
 and the other parameters work as for an 835, and `COPY` does not write an 837P.
+
+## Choose what a mask shows and hides
+
+With `mask_key`, `mask_show` lists the columns to read as without a mask and `mask_hide` the
+columns to mask whatever the spec says: text becomes a token, a date follows `mask_dates` and any
+other value is NULL. Each name is `'table.column'` of a table of the spec, an automatic table of
+an 837P included, and the lists apply to every table of the call, `*` too:
+
+```sql
+SELECT patient_last_name, patient_first_name, charge_amount
+FROM read_x12('remittance.835', mask_key := 'a-secret-of-at-least-16-bytes',
+              mask_show := ['claims.patient_last_name'], mask_hide := ['claims.charge_amount'])
+LIMIT 2;
+```
+
+```text
+┌───────────────────┬────────────────────┬───────────────┐
+│ patient_last_name │ patient_first_name │ charge_amount │
+│      varchar      │      varchar       │ decimal(38,2) │
+├───────────────────┼────────────────────┼───────────────┤
+│ DOE               │ c831a0a2f442d2be   │          NULL │
+│ ROE               │ 87490393d84749d0   │          NULL │
+└───────────────────┴────────────────────┴───────────────┘
+```
+
+```sql
+SELECT claim_information_clm01, claim_information_clm02
+FROM read_x12('claims.837', transaction := '837', mask_key := 'a-secret-of-at-least-16-bytes',
+              mask_show := ['2300.claim_information_clm01']);
+```
+
+The lists do what `Mask.with_columns` does in Python, with the same rules for what a shown or a
+hidden column changes: see
+[Choose what a mask shows and hides](../python/without-patient-data.md#choose-what-a-mask-shows-and-hides).
+A name is checked when the query is bound, against the built-in of `transaction` and `version`
+(the set's first version without `version`) or the `packages` stack: a name with no dot, a table
+or a column that spec lacks, a column of `parties`, `party_ids` or `edges` and a name in both
+lists are refused. Without `version`, a file that declares another version is read with its own
+built-in, and a list applies there by table and column name: a name that built-in lacks changes
+nothing, without an error. SQL does not report which listed columns were shown.
 
 ## See the columns without a file
 

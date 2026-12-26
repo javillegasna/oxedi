@@ -23,11 +23,15 @@ pub(crate) struct Shape {
 
 impl Shape {
     /// The shape of the table `options` names, or of the default table of
-    /// `builtin`'s spec, read for the segments the options choose.
-    pub(super) fn of(builtin: &SpecSchema, options: &Options) -> Result<Shape, ReadError> {
+    /// `builtin`'s spec, read for the segments the options choose under
+    /// `mask`, the options' mask over that spec.
+    pub(super) fn of(
+        builtin: &SpecSchema,
+        options: &Options,
+        mask: Option<&Mask>,
+    ) -> Result<Shape, ReadError> {
         let name = table_name(builtin, &options.table_name)?;
-        let (binary, mask) = (options.binary, options.mask.as_ref());
-        Shape::named(name, options.segments, builtin, binary, mask)
+        Shape::named(name, options.segments, builtin, options.binary, mask)
     }
 
     /// The shape of the table `name` read with `schema`'s spec for the

@@ -121,7 +121,7 @@ fn options_of(name: &str) -> Options {
 #[test]
 fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
     let builtins = Builtins::load();
-    let Err(error) = Shape::of(builtins.fallback(), &options_of("nope")) else {
+    let Err(error) = Shape::of(builtins.fallback(), &options_of("nope"), None) else {
         panic!("nope is not a table");
     };
     assert_eq!(
@@ -135,7 +135,7 @@ fn an_unknown_table_name_is_the_cores_error_with_the_diagnostics_hint() {
 #[test]
 fn the_file_table_is_the_cores_columns() {
     let builtins = Builtins::load();
-    let shape = Shape::of(builtins.fallback(), &options_of("file")).unwrap();
+    let shape = Shape::of(builtins.fallback(), &options_of("file"), None).unwrap();
     assert_eq!(
         (shape.table.as_str(), shape.columns.len(), shape.types.len()),
         ("file", 8, 8)
@@ -154,7 +154,7 @@ fn a_range_of_segments_is_kept_by_the_tables_with_a_row_per_segment_and_refused_
             segments: range,
             ..options_of(name)
         };
-        Shape::of(builtins.fallback(), &options).map(|shape| shape.source)
+        Shape::of(builtins.fallback(), &options, None).map(|shape| shape.source)
     };
     let kept = [
         ("segments", Source::Table(TableSource::Segments(range))),
@@ -168,7 +168,7 @@ fn a_range_of_segments_is_kept_by_the_tables_with_a_row_per_segment_and_refused_
             matches!(ranged(name), Err(ReadError::SegmentRangeTable { ref table }) if table == name),
             "{name}"
         );
-        let every = Shape::of(builtins.fallback(), &options_of(name));
+        let every = Shape::of(builtins.fallback(), &options_of(name), None);
         assert!(every.is_ok(), "{name}");
     }
 }

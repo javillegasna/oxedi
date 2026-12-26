@@ -8,6 +8,11 @@ and the extension has its own version.
 ## [Unreleased]
 
 ### Added
+- `read_x12(…, mask_key := …, mask_show := ['claims.patient_last_name'], mask_hide :=
+  ['claims.charge_amount'])` chooses columns a mask shows and hides, each `table.column` of a
+  declared or automatic table of the spec, as `Mask.with_columns` does in Python and with the same
+  rows. A name the spec refuses fails the bind with the core's reason, either list without
+  `mask_key` is an error, and NULL or a NULL column is refused.
 - Built for `windows_amd64_mingw` (DuckDB in R on Windows, MSYS2), on Rust's GNU target.
 - `read_x12(…, transaction := '837')` reads an 837P (`005010X222A1`) into the automatic tables of
   its spec: `2300`, its claims and the default table, `2400`, its service lines, `parties`, `edges`

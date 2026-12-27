@@ -51,7 +51,7 @@ crates/oxedi_py/python/oxedi/edi_835_parser/_frame.py	library	11	2
 crates/oxedi_py/scripts/check_wheel.py	main	20	4
 crates/oxedi_py/scripts/compat_oracle.py	compare	26	3
 crates/oxedi_py/scripts/compat_oracle.py	main	8	3
-crates/oxedi_py/src/import.rs	bytes	13	0
+crates/oxedi_py/src/import/mod.rs	bytes	13	0
 ui/src/components/ox-button/ox-button.ts	constructor	8	2
 ui/src/components/ox-overview-bar/draw.ts	ticks	10	2
 ui/src/components/ox-overview-bar/keys.ts	keyAction	17	1

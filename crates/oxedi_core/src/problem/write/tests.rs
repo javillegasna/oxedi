@@ -204,13 +204,24 @@ fn edge_errors_display_their_full_text() {
 }
 
 #[test]
-fn an_automatic_table_error_says_to_leave_it_out() {
-    let error = crate::write::WriteError::AutomaticTable {
-        table: "2000".into(),
+fn the_errors_about_the_tables_given_say_which_to_leave_out() {
+    let mixed = crate::write::WriteError::MixedTables {
+        declared: "claims".into(),
+        automatic: "2000".into(),
     };
     assert_eq!(
-        error.to_string(),
-        "table \"2000\" is an automatic table, which writing does not read yet: give the tables the spec declares and edges, and leave the automatic tables out"
+        mixed.to_string(),
+        "table \"claims\" is declared by the spec and table \"2000\" is an automatic table, and a write reads one set or the other: leave out the automatic tables, or the declared ones"
     );
-    assert!(std::error::Error::source(&error).is_none());
+    let several = crate::write::WriteError::SeveralInterchanges {
+        table: "interchange".into(),
+        rows: 2,
+    };
+    assert_eq!(
+        several.to_string(),
+        "table \"interchange\" has 2 rows, and a write makes one interchange: write the rows of each interchange on their own"
+    );
+    for error in [mixed, several] {
+        assert!(std::error::Error::source(&error).is_none());
+    }
 }

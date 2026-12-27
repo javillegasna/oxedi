@@ -64,6 +64,10 @@ The writer uses the spec that parsed the tables, else the built-in 5010 spec.
   the filled ones. Leave it out to write by the reference columns
   alone, for example after you change a reference or renumber a parent row. See
   [Writing from your own tables](own-tables.md#let-the-edges-fill-the-references).
+- The table names say what is written: the declared tables, or the automatic ones that
+  `tables=oxedi.TableSet.ALL` reads, never both. Of the automatic ones, `interchange` (one row),
+  `group` and `transaction` must be given; the envelope still gives their `ISA`, `GS` and `ST`
+  values. `parties` and `party_ids` are ignored.
 - Only what the tables hold is written. Segments no column reads are left out, for example the
   payer's `PER*CX` or the bank details of `BPR`.
 

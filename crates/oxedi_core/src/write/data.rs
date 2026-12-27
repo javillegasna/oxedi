@@ -2,11 +2,7 @@
 //! by name and checked against the types the spec gives them.
 
 use crate::column::{Cell, ColumnData, Table, Tables};
-use crate::spec::{
-    ROW_COLUMN, SEGMENT_COLUMN, Spec, TableDef, TableSet, UnknownTable, require_column,
-    table_columns,
-};
-use crate::spec_load::derivation;
+use crate::spec::{ROW_COLUMN, SEGMENT_COLUMN, TableDef, require_column, table_columns};
 use crate::value::ColumnType;
 
 use super::finding::WriteError;
@@ -91,8 +87,8 @@ impl<'t> Data<'t> {
     }
 }
 
-/// Binds every spec table to the caller's table of the same name, then
-/// reads the `edges` table when the caller gives one, once its columns'
+/// Binds every table the write reads to the caller's table of the same name,
+/// then reads the `edges` table when the caller gives one, once its columns'
 /// types are checked, keeps the edges whose child row is given, checks the
 /// rows' reference columns against them and fills the empty ones.
 pub(super) fn bind<'t>(
@@ -100,31 +96,14 @@ pub(super) fn bind<'t>(
     tables: &'t Tables,
 ) -> Result<(Vec<Data<'t>>, Option<Lineage>), WriteError> {
     for table in tables {
-        let known = written.spec.require_table(table.name());
-        known.map_err(|unknown| automatic_or_unknown(written.spec, unknown))?;
+        written.require(table.name())?;
     }
+    let given = |def: &TableDef| tables.get(&def.name).filter(|_| written.reads(def));
     let mut data: Vec<Data<'t>> = (written.all().iter())
-        .map(|def| bind_table(written, def, tables.get(&def.name)))
+        .map(|def| bind_table(written, def, given(def)))
         .collect::<Result<_, _>>()?;
     let lineage = checked_edges(written, tables, &mut data)?;
     Ok((data, lineage))
-}
-
-/// The refusal of a table name the spec does not declare: an automatic
-/// table, which writing does not read, or a name no table has. A spec whose
-/// automatic tables cannot be derived has none to name, so every name it
-/// does not declare is unknown and the derivation's error is not repeated
-/// here; reading every table reports it.
-fn automatic_or_unknown(spec: &Spec, unknown: UnknownTable) -> WriteError {
-    let every = spec.tables_with(TableSet::All, derivation());
-    match every {
-        Ok(tables) if tables.iter().any(|table| table.name == unknown.name) => {
-            WriteError::AutomaticTable {
-                table: unknown.name,
-            }
-        }
-        _ => WriteError::UnknownTable(unknown),
-    }
 }
 
 /// One spec table bound to the caller's table of that name, when given.

@@ -48,6 +48,12 @@ fn findings_display_their_full_text() {
             "table \"claims\" row index 3 column \"claim_id\" writes CLP01 with \"A:B\", which holds the component separator \":\"; a value cannot hold the interchange's delimiters",
         ),
         (
+            Finding::NoEnvelopeRow {
+                table: "group".into(),
+            },
+            "table \"group\" is not given or has no rows, so the file has no loop \"group\": give it a row per instance of the loop, as reading does",
+        ),
+        (
             Finding::MissingParent {
                 table: "services".into(),
                 row: 2,

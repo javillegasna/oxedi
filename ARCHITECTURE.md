@@ -193,7 +193,9 @@ batch, which reads the stream's segments up to the one that settles the answer a
 ```mermaid
 flowchart LR
   subgraph compile["Compile the plan"]
-    pl["column places (spec/places.rs)"] --> wp["WritePlan::new"]
+    wt["WrittenTables::of"] --> wp["WritePlan::of"]
+    wt -.->|declared and automatic together| mx["MixedTables"]
+    pl["column places (spec/places.rs)"] --> wp
     wp -.->|spec cannot be written| pe["PlanError with its Refusals"]
   end
   subgraph run["Write the tables"]
@@ -208,10 +210,10 @@ flowchart LR
   fr --> fi
   fi --> st["write::write: WriteError::Findings"]
   classDef bad fill:#fcd5d5,stroke:#b91c1c,color:#111
-  class pe,uk,fi,st bad
+  class pe,mx,uk,fi,st bad
 ```
 
-**Compile the plan.** `WritePlan::new` (`write/build.rs`) builds the plan from each column's
+**Compile the plan.** `WritePlan::of` (`write/build.rs`; `WritePlan::new` for the declared tables) builds the plan from each column's
 place (`spec/places.rs`), the place the reader reads: the occurrence a column lands in
 (`write/codes.rs`), the loop it reads and how that loop gets its instances.
 
@@ -223,8 +225,10 @@ each call. A spec that cannot be written is refused with a `PlanError` holding e
 
 | Step | Function | File | What it can raise |
 |---|---|---|---|
-| Bind | `bind` | `write/data.rs` | Matches the caller's tables and columns to the spec's. A table the spec does not define comes from `Spec::require_table` as `UnknownTable`. A column it does not have is an `UnknownColumn` from `spec::require_column` over `table_columns`. Both errors are in `spec/unknown.rs`, held by `WriteError`. `TableDef::require_column` is the same lookup over the declared columns only; the bindings call these instead of searching. A name that is no declared table but is an automatic one is `WriteError::AutomaticTable`: writing reads the declared tables and `edges` only. |
+| Choose | `WrittenTables::of` | `write/written.rs` | Deduces which tables the write reads, the declared or the automatic ones, from the names given; one of each is `WriteError::MixedTables`. The plan is compiled for that set. |
+| Bind | `bind` | `write/data.rs` | Matches the caller's tables and columns to the spec's. A table the spec does not define comes from `Spec::require_table` as `UnknownTable`. A column it does not have is an `UnknownColumn` from `spec::require_column` over `table_columns`. Both errors are in `spec/unknown.rs`, held by `WriteError`. `TableDef::require_column` is the same lookup over the declared columns only; the bindings call these instead of searching. `parties` and `party_ids` are not bound. |
 | Edges | `read_edges`, `Lineage`, `checked_edges` | `write/edges.rs`, `write/lineage.rs`, `write/settle.rs` | Reads a given `edges` table and checks it against the spec (`edges.rs`), keeps the edges of the rows the tables hold (`lineage.rs`) and checks them against the reference columns (`settle.rs`), in this order: its shape, the rows it names, its agreement with the columns. The first fault of the first check that fails is a `WriteError`. An empty reference column of a table anchored on a loop takes its value from the edges. |
+| Envelope rows | `WrittenTables::check_envelopes` | `write/written.rs` | For automatic tables: a table on an envelope loop with no rows is `Finding::NoEnvelopeRow`, and a second interchange row is `WriteError::SeveralInterchanges`. |
 | Nest | `nest` | `write/nest.rs` | Nests the rows under their parent rows by their reference columns. |
 | Layout | `Layout::new` | `write/layout.rs` | Works out the order of segments and loops. |
 | Emit | `Emitter::run` | `write/emit.rs` | Walks the loops and writes the bytes, recording which cell each written element came from. |
@@ -643,7 +647,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | balancing | Amounts that must add up inside a loop instance (charge − payment = adjustments). | `spec/balance_rule.rs`, `spec_load/balance.rs`, `check/balance.rs` |
 | vocabulary | The closed words a typed value is written as (`Vocabulary`), one table each; `Phi`, `Classified`, `DateMode` and `Pick` live with the trait. | `vocabulary/`, `spec_load/vocabulary.rs` |
 | PHI / mask / phi seed | Patient-data columns flagged in the spec (`Phi`); a keyed digest replaces them; the seed column keys the date shift. User docs say "patient data". | `vocabulary/` (`Phi`), `mask/`, `spec_load/phi.rs`, `project/mask.rs` |
-| written tables | The tables one write reads (`WrittenTables`), asked by index. | `write/written.rs` |
+| written tables | The tables one write reads (`WrittenTables`): the declared ones or the automatic ones, by the names given. | `write/written.rs` |
 | write plan | Where each written loop instance and element value comes from; built from the columns' places at the start of each write. | `write/plan.rs`, `write/build.rs` |
 | problem | What every error, diagnostic, finding or refusal is: a `kind`, a `place` and a text, and for some families a `detail` (`Problem`). | `problem/shape/` |
 | problem place | Where a problem points (`Place`): a file position (`FilePosition`), a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere. | `problem/shape/` |

@@ -226,25 +226,30 @@ def test_an_unbalanced_claim_is_refused_with_the_rule_it_breaks():
     assert [str(f) for f in findings] == [str(f) for f in info.value.findings]
 
 
-def test_writing_every_table_refuses_the_automatic_ones():
+def test_the_declared_and_the_automatic_tables_together_are_refused():
     every = oxedi.parse(read("balanced_5010_sample.txt"), tables=oxedi.TableSet.ALL).tables
     with pytest.raises(oxedi.WriteError) as info:
-        oxedi.write(every, envelope(delimiters=oxedi.Delimiters(component=b">", repetition=b"^")))
+        oxedi.write(every, envelope())
     assert str(info.value) == (
-        'table "1000A_additional_payer_identification" is an automatic table, '
-        "which writing does not read yet: give the tables the spec declares and edges, "
-        "and leave the automatic tables out"
+        'table "adjustments" is declared by the spec and table '
+        '"1000A_additional_payer_identification" is an automatic table, and a write reads one '
+        "set or the other: leave out the automatic tables, or the declared ones"
     )
 
 
-def test_a_mapping_holding_an_automatic_table_is_refused_with_the_reason():
-    every = oxedi.parse(read("balanced_5010_sample.txt"), tables=oxedi.TableSet.ALL).tables
-    with pytest.raises(oxedi.WriteError) as info:
-        oxedi.write({"2100": pyarrow.table(every["2100"])}, envelope())
-    assert str(info.value) == (
-        'table "2100" is an automatic table, which writing does not read yet: give the '
-        "tables the spec declares and edges, and leave the automatic tables out"
-    )
+def test_a_mapping_of_the_automatic_tables_writes_the_segments_no_declared_table_reads():
+    result = oxedi.parse(read("balanced_5010_sample.txt"), tables=oxedi.TableSet.ALL)
+    every = result.tables
+    declared = set(result.spec.tables())
+    frames = {
+        name: pyarrow.table(every[name])
+        for name in every.keys()
+        if name == "edges" or name not in declared
+    }
+    data = oxedi.write(frames, envelope())
+    assert b"~PER*CX*CLAIMS DEPT*TE*8005551234~" in data
+    again = oxedi.parse(data, tables=oxedi.TableSet.ALL).tables
+    assert pyarrow.table(again["2110"]).drop(["segment"]).equals(frames["2110"].drop(["segment"]))
 
 
 @pytest.mark.parametrize("kind", ["pyarrow", "polars", "pandas"])

@@ -7,6 +7,7 @@ impl Problem for Finding {
     fn kind(&self) -> &'static str {
         match self {
             Finding::DelimiterInValue { .. } => "DelimiterInValue",
+            Finding::NoEnvelopeRow { .. } => "NoEnvelopeRow",
             Finding::MissingParent { .. } => "MissingParent",
             Finding::MismatchedReference { .. } => "MismatchedReference",
             Finding::DuplicateRowNumber { .. } => "DuplicateRowNumber",
@@ -18,6 +19,11 @@ impl Problem for Finding {
 
     fn place(&self) -> Place<'_> {
         match self {
+            Finding::NoEnvelopeRow { table } => Place::Cell {
+                table,
+                row: None,
+                column: None,
+            },
             Finding::MissingParent {
                 table, row, column, ..
             }

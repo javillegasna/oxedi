@@ -14,7 +14,8 @@
 //! `writer.rs` (the entry points [`write()`] and [`write_with_findings`]),
 //! `envelope.rs` (the caller's [`Envelope`] and the envelope segments'
 //! values), `checked.rs` (the group codes and the checked date and time),
-//! `written.rs` (the tables a write reads), `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
+//! `written.rs` (which of the spec's tables a write reads, by the names
+//! given), `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
 //! `edges` table read and checked against the spec), `lineage.rs` (its edges
 //! as each instance's parent, kept for the rows the tables hold),
 //! `settle.rs` (the rows' reference columns checked against the edges, and

@@ -359,8 +359,8 @@ shape: (3, 4)
 
 The same link is in `edges`. Join its rows of `child_loop == "2400"` and
 `parent_loop == "2300"` to `2300` on `parent_ordinal`, and you get the same claim for each line.
-[Writing](writing.md) reads the declared tables and `edges`; `oxedi.write` refuses an automatic
-table and says so.
+[Writing](writing.md) takes the declared tables or the automatic ones, each with `edges`;
+`oxedi.write` refuses a mix of the two and says so.
 
 ## Get the file back byte for byte
 

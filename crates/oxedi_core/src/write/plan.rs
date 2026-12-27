@@ -12,7 +12,7 @@ pub enum Instances {
     /// One instance per envelope: the caller's envelope gives it.
     Envelope,
     /// One instance per row of the table anchored on the loop (an index into
-    /// [`Spec::tables`]).
+    /// [`Spec::tables_of`], the same in either set).
     Rows {
         /// The table.
         table: usize,

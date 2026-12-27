@@ -8,7 +8,7 @@ use crate::column::Cell;
 use crate::spec::{LoopId, Usage};
 
 use super::emit::Emitter;
-use super::plan::{Instances, SegmentSource, ValueSource};
+use super::plan::{ElementPlan, Instances, SegmentPlan, SegmentSource, ValueSource};
 
 /// The rows an instance sits in.
 #[derive(Debug, Clone)]
@@ -130,21 +130,28 @@ impl Emitter<'_> {
         instances
     }
 
-    /// Whether a column of `table` writes a value in loop `id`, or in a loop
-    /// inside it that the same row gives, for `row`.
+    /// Whether a column of `table` writes a value, or a table anchored on a
+    /// segment a row, in loop `id` or in a loop inside it that the same row
+    /// gives, for `row`.
     fn has_data(&self, id: LoopId, table: usize, row: usize) -> bool {
         let Some(data) = self.data.get(table) else {
             return false;
         };
-        let own = self.plan.loops.get(id.index()).is_some_and(|plan| {
-            plan.segments
-                .iter()
-                .filter(|segment| matches!(segment.source, SegmentSource::Row { table: t, .. } if t == table))
-                .flat_map(|segment| &segment.elements)
-                .any(|element| {
-                    matches!(element.value, ValueSource::Column { column } if data.cell(column, row) != Cell::Null)
-                })
-        });
+        let valued = |element: &ElementPlan| match element.value {
+            ValueSource::Column { column } => data.cell(column, row) != Cell::Null,
+            _ => false,
+        };
+        let written = |segment: &SegmentPlan| match segment.source {
+            SegmentSource::Row { table: other, .. } => {
+                other == table && segment.elements.iter().any(valued)
+            }
+            SegmentSource::Repeat { table } => {
+                !self.nest.repeat_rows(table, id.index(), row).is_empty()
+            }
+            SegmentSource::Envelope => false,
+        };
+        let own =
+            (self.plan.loops.get(id.index())).is_some_and(|plan| plan.segments.iter().any(written));
         own || self.spec.get(id).children.iter().any(|&child| {
             self.loop_instances(child) == Some(Instances::Inside { table })
                 && self.has_data(child, table, row)

@@ -189,6 +189,7 @@ fn a_case_fault_names_its_file() {
 fn finding_kinds_are_the_variant_names() {
     let kinds = [
         delimiter(cell()),
+        Finding::NoEnvelopeRow { table: "t".into() },
         Finding::MissingParent {
             table: "t".into(),
             row: 0,
@@ -235,6 +236,7 @@ fn finding_kinds_are_the_variant_names() {
         kinds,
         [
             "DelimiterInValue",
+            "NoEnvelopeRow",
             "MissingParent",
             "MismatchedReference",
             "DuplicateRowNumber",
@@ -269,18 +271,16 @@ fn write_error_places() {
             }
         )
     );
-    let automatic = WriteError::AutomaticTable {
-        table: "2000".into(),
+    let mixed = WriteError::MixedTables {
+        declared: "claims".into(),
+        automatic: "2000".into(),
     };
     let cell = Place::Cell {
         table: "2000",
         row: None,
         column: None,
     };
-    assert_eq!(
-        (automatic.kind(), automatic.place()),
-        ("AutomaticTable", cell)
-    );
+    assert_eq!((mixed.kind(), mixed.place()), ("MixedTables", cell));
     let unreadable = WriteError::Unreadable(DocumentError::Isa(not_isa()));
     assert_eq!(unreadable.kind(), "Unreadable");
     assert_eq!(unreadable.place(), DocumentError::Isa(not_isa()).place());
@@ -316,8 +316,13 @@ fn write_error_kinds() {
             name: "t".into(),
             tables: Vec::new(),
         }),
-        WriteError::AutomaticTable {
-            table: "2000".into(),
+        WriteError::MixedTables {
+            declared: "claims".into(),
+            automatic: "2000".into(),
+        },
+        WriteError::SeveralInterchanges {
+            table: "interchange".into(),
+            rows: 2,
         },
         WriteError::UnknownColumn(crate::spec::UnknownColumn {
             table: "t".into(),
@@ -358,7 +363,8 @@ fn write_error_kinds() {
         [
             "Plan",
             "UnknownTable",
-            "AutomaticTable",
+            "MixedTables",
+            "SeveralInterchanges",
             "UnknownColumn",
             "ColumnType",
             "SameDelimiter",

@@ -8722,7 +8722,7 @@ var d4 = {
 	"component"
 ], m4 = (e) => `FROM read_x12(?, table_name := 'elements'${e}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
 JOIN ${wy(a4.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
-ORDER BY e.segment, e.element NULLS FIRST, e.component NULLS FIRST`, h4 = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${m4("")}`, g4 = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${m4(", mask_key := ?")}`;
+ORDER BY e.segment, e.element NULLS FIRST, e.repetition NULLS FIRST, e.component NULLS FIRST`, h4 = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${m4("")}`, g4 = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${m4(", mask_key := ?")}`;
 function _4(e) {
 	let t = e.text("kind"), n = p4.find((e) => e === t);
 	if (n === void 0) throw new sy(f4, "column \"kind\"", JSON.stringify(t), "id, simple, composite or component");
@@ -9865,8 +9865,15 @@ var n8 = { kind: "none" }, r8 = (e) => e === void 0 ? n8 : {
 };
 function i8(e, t) {
 	if (t.kind !== "element" && t.kind !== "component") return n8;
-	let n = e.elements.find((e) => e.position === t.element);
-	return t.kind === "element" || n === void 0 ? r8(n) : r8(n.components.find((e) => e.position === t.component));
+	let n = e.elements.filter((e) => e.position === t.element);
+	return t.kind === "element" || n.length > 1 ? function(e) {
+		let [t, n] = [e[0], e.at(-1)];
+		return t === void 0 || n === void 0 ? n8 : {
+			kind: "span",
+			start: t.start,
+			end: n.end
+		};
+	}(n) : r8(n[0]?.components.find((e) => e.position === t.component));
 }
 function a8(e, t) {
 	let n = i8(e, t);
@@ -10608,24 +10615,25 @@ function T5({ position: e, components: t }, n) {
 		label: r ? x5(e) : `${x5(e)}-${t.position}`
 	}]);
 }
-function E5({ id: e, delimiters: t, elements: n }) {
+function E5({ id: e, line: t, delimiters: n, elements: r }) {
+	let i = e.kind === "named" ? e.id : "";
 	return [
 		{
 			kind: "id",
-			text: e.kind === "named" ? e.id : ""
+			text: i
 		},
-		...n.flatMap((e) => [{
+		...r.flatMap((e, a) => [{
 			kind: "delimiter",
-			text: t.element
+			text: t.slice(r[a - 1]?.end ?? i.length, e.start)
 		}, {
 			kind: "element",
 			key: S5(e.position),
 			label: x5(e.position),
-			parts: T5(e, t.component)
+			parts: T5(e, n.component)
 		}]),
 		{
 			kind: "delimiter",
-			text: t.terminator
+			text: n.terminator
 		}
 	];
 }

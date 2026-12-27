@@ -41,6 +41,7 @@ fn paid(kind: ElementType) -> ElementModel {
         min: None,
         max: None,
         codes: None,
+        max_repetitions: None,
         composite: BTreeMap::new(),
     }
 }
@@ -413,7 +414,7 @@ fn an_unknown_element_key_is_refused_with_the_keys_it_takes() {
         assert_eq!(
             read.unwrap_err().to_string(),
             format!(
-                "unknown field `{key}`, expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `composite`"
+                "unknown field `{key}`, expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `max_repetitions`, `composite`"
             )
         );
     }
@@ -469,6 +470,7 @@ fn the_element_model_lists_every_key_it_writes() {
         min: Some(1),
         max: Some(9),
         codes: Some(vec!["A".into()]),
+        max_repetitions: Some(3),
         composite: BTreeMap::from([(1, paid(ElementType::An))]),
     };
     let value = json_of(&element);

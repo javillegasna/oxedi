@@ -20,6 +20,8 @@ HIERARCHY_FORMAT = 6
 BLOCKS_FORMAT = 7
 # The format number of a package whose hierarchy declaration names the child code.
 CHILD_CODE_FORMAT = 8
+# The format number of a package that holds an element's `max_repetitions`.
+REPETITIONS_FORMAT = 9
 _AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _RELEASE = re.compile(r"[0-9]{6}")
 _TRANSACTION_SET = re.compile(r"[0-9]{3}")
@@ -94,23 +96,26 @@ class Header:
 
 @dataclass(frozen=True, slots=True)
 class Simple:
-    """An element with a type and lengths. `position` is the element's 1-based position."""
+    """An element with a type and lengths. `position` is the element's 1-based position and
+    `max_repetitions` the most times it repeats, 1 when it does not."""
 
     position: int
     name: str
     type: str
     min: int
     max: int
+    max_repetitions: int = 1
 
 
 @dataclass(frozen=True, slots=True)
 class Composite:
     """An element made of components; `parts` is never empty (a composite with no components is
-    not written)."""
+    not written) and no part repeats: the whole element does, up to `max_repetitions` times."""
 
     position: int
     name: str
     parts: tuple[Simple, ...]
+    max_repetitions: int = 1
 
 
 @dataclass(frozen=True, slots=True)

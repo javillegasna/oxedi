@@ -139,6 +139,7 @@ fn a_guide_and_the_dictionary_both_own_what_narrows_an_element() {
         "segments.AA.elements.1.min",
         "segments.AA.elements.1.max",
         "segments.AA.elements.1.usage",
+        "segments.AA.elements.1.max_repetitions",
         "segments.AA.elements.2.composite.1.codes",
     ] {
         let value = if path.ends_with("codes") {

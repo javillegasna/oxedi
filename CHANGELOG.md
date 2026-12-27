@@ -29,6 +29,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   read with, such as `X221A1`.
 - The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010
   guide shows its tables.
+- A spec's element takes `max_repetitions`, the most times it may repeat in one segment. Package
+  format 9 holds it: a package that writes the key declares `"format": 9`.
 
 ### Changed
 

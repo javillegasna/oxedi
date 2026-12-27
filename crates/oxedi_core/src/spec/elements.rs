@@ -23,6 +23,9 @@ pub struct ElementDef {
     /// The values the element may hold, sorted by their bytes; empty when
     /// any value of its type is accepted.
     pub codes: Vec<String>,
+    /// Most repetitions one segment's element may hold, at least 1; 1 for an
+    /// element that does not repeat, and for every component.
+    pub max_repetitions: usize,
 }
 
 impl ElementDef {

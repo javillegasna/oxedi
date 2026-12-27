@@ -135,8 +135,8 @@ const ELEMENTS: &[Key] = &[Key {
 
 // The dictionary defines what an element is; a guide may narrow what it
 // allows, so the leaves that narrow have both owners. A component follows the
-// same split and holds no composite of its own, so only an element adds the
-// `composite` row.
+// same split, holds no composite of its own and does not repeat, so only an
+// element adds those rows.
 macro_rules! element_keys {
     ($($extra:expr),*) => {
         &[
@@ -152,10 +152,13 @@ macro_rules! element_keys {
     };
 }
 
-const ELEMENT_KEYS: &[Key] = element_keys!(Key {
-    name: Name::Is("composite"),
-    owner: Owner::Keys(COMPONENTS),
-});
+const ELEMENT_KEYS: &[Key] = element_keys!(
+    Key::layers("max_repetitions", NARROWABLE),
+    Key {
+        name: Name::Is("composite"),
+        owner: Owner::Keys(COMPONENTS),
+    }
+);
 
 const COMPONENTS: &[Key] = &[Key {
     name: Name::Any,

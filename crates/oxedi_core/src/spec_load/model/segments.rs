@@ -59,6 +59,7 @@ pub(in crate::spec_load) const ELEMENT_MODEL_KEYS: &[&str] = &[
     "min",
     "max",
     "codes",
+    "max_repetitions",
     "composite",
 ];
 
@@ -95,6 +96,13 @@ pub struct ElementModel {
         deserialize_with = "present"
     )]
     pub codes: Option<Vec<String>>,
+    /// The most repetitions a segment's element may hold, when it repeats.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present"
+    )]
+    pub max_repetitions: Option<usize>,
     /// The components, by 1-based component position.
     #[serde(
         default,

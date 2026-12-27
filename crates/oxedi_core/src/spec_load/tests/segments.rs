@@ -210,6 +210,16 @@ fn bad_element_definitions_are_rejected_with_segment_position_and_reason() {
                 first: "2".into(),
             },
         ),
+        (
+            r#"{"1":{"name":"a","type":"AN","max_repetitions":0}}"#,
+            "1",
+            ElementDefError::ZeroRepetitions,
+        ),
+        (
+            r#"{"1":{"name":"a","type":"AN","composite":{"2":{"name":"b","type":"AN","max_repetitions":2}}}}"#,
+            "1.composite.2",
+            ElementDefError::RepetitionsOnComponent,
+        ),
     ];
     for (elements, expected_position, expected_reason) in cases {
         let err = element_error(elements);
@@ -218,6 +228,21 @@ fn bad_element_definitions_are_rejected_with_segment_position_and_reason() {
             "{elements}: {err:?}"
         );
     }
+}
+
+#[test]
+fn an_element_repeats_only_as_often_as_the_spec_says() {
+    let spec = Spec::from_json(
+        r#"{"name":"t","loops":{"a":{"trigger":{"segment":"AA"}}},"segments":{"AA":{"elements":{
+            "1":{"name":"race","type":"ID","max_repetitions":10},
+            "2":{"name":"code","type":"ID","max_repetitions":1},
+            "3":{"name":"id","type":"AN","composite":{"1":{"name":"part","type":"AN"}}}}}}}"#,
+    )
+    .unwrap();
+    let elements = &spec.segment(b"AA").unwrap().elements;
+    let most: Vec<usize> = elements.values().map(|def| def.max_repetitions).collect();
+    assert_eq!(most, [10, 1, 1]);
+    assert_eq!(elements[&3].composite[&1].max_repetitions, 1);
 }
 
 #[test]
@@ -260,8 +285,7 @@ fn segments_error(segments: &str) -> SpecError {
 fn an_element_the_model_refuses_fails_at_its_path() {
     let unknown = "type \"XX\" is not one of AN, ID, N0 to N9, R, DT, TM";
     let rule = "is not a position: positions are 1-based integers written in canonical form";
-    let keys =
-        "expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `composite`";
+    let keys = "expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `max_repetitions`, `composite`";
     let cases = [
         (
             r#"{"3":{"name":"p","type":"AN","min":"1"}}"#,

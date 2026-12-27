@@ -231,7 +231,7 @@ _PACKAGE_ORDERS: tuple[tuple[Pattern, tuple[str, ...]], ...] = (
     ((), ("package", "spec")),
     (("package",), ("format", "id", "layers", "bases")),
 )
-_ELEMENT = ("name", "type", "usage", "min", "max", "scale", "codes", "composite")
+_ELEMENT = ("name", "type", "usage", "min", "max", "scale", "codes", "max_repetitions", "composite")
 
 DICTIONARY = Layout(
     (

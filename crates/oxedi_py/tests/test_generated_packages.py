@@ -99,6 +99,22 @@ def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
     assert scales == {"CUR03": 6, "CLP12": 4, "CLP13": 4, "MOA01": 4, "TS216": 4}
 
 
+def test_a_dictionary_states_the_repeats_of_its_maps(tmp_path):
+    generate(tmp_path, ["999.5010.xml", "834.5010.X220.A1.xml"])
+    dictionary = (tmp_path / "oxedi/dictionary/005010.json").read_text()
+    package = json.loads(dictionary)
+    repeats = {
+        f"{segment}{int(position):02d}": element["max_repetitions"]
+        for segment, definition in package["spec"]["segments"].items()
+        for position, element in definition["elements"].items()
+        if "max_repetitions" in element
+    }
+    assert repeats == {"COB04": 9, "CTX01": 10, "DMG05": 10}
+    assert package["package"]["format"] == 9
+    spec = Spec.from_packages(dictionary, [builtin_package("oxedi/envelope/005010")])
+    assert json.loads(spec.to_json())["segments"]["CTX"]["elements"]["1"]["max_repetitions"] == 10
+
+
 def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
     # The 837 map alone gives a dictionary with no N1, which the blocks package names, so this set
     # stays on the dictionary as its base.

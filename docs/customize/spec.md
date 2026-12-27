@@ -358,7 +358,8 @@ component takes these keys:
 | `min`, `max` | no | Length bounds, counted as X12 counts them (digits only for `N` and `R`). | `ElementDef` |
 | `scale` | no | Decimal places of an `R` element, 2 by default, at most 18. Only `R` accepts it. | `ElementType::R` |
 | `codes` | no | The values the element may hold: non-empty, no empty or repeated code, each within `min` and `max`. Refused on `N0` to `N9` and `R`, and on an element with `composite`. | `ElementDef::codes` |
-| `composite` | no | Components by position, with these same keys. Only on `AN`, and not nested. | `ElementDef::composite` |
+| `max_repetitions` | no | The most times the element may repeat in one segment, at least 1. Left out, the element does not repeat. Refused on a component: a composite repeats whole. | `ElementDef::max_repetitions` |
+| `composite` | no | Components by position, with these same keys but `max_repetitions`. Only on `AN`, and not nested. | `ElementDef::composite` |
 
 The element checks of `project` and the writer's formatting read these.
 

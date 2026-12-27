@@ -149,6 +149,13 @@ class EmitTest(unittest.TestCase):
         lines = emit(HEADER, Dictionary((level, next_one))).splitlines()
         self.assertIn('    }, "syntax": ["P0102"], "hierarchy": {"id": 1, "parent": 2, "child_code": 4} },', lines)
 
+    def test_an_element_that_repeats_writes_how_often_before_its_components(self):
+        party = Composite(2, "party", (Simple(1, "code", "ID", 1, 2),), 3)
+        elements = (Simple(1, "race", "ID", 1, 1, 10), party)
+        text = emit(HEADER, Dictionary((Segment("DMG", elements, (), None),)))
+        self.assertIn('"1": {"name": "race", "type": "ID", "min": 1, "max": 1, "max_repetitions": 10}', text)
+        self.assertIn('"2": {"name": "party", "type": "AN", "max_repetitions": 3, "composite": {', text)
+
     def test_a_transaction_set_is_written_as_the_built_in_ones_are(self):
         header = Header(
             1,

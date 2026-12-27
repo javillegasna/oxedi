@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from tools.packages.dictionary import dictionary
 from tools.packages.maps.dataele import DataElement
@@ -10,6 +11,7 @@ from tools.packages.maps.model import (
     LoopNode,
     SegmentPlace,
     TransactionMap,
+    Unbounded,
     Usage,
 )
 from tools.packages.findings import Finding, FindingKind
@@ -66,6 +68,27 @@ class DictionaryTest(unittest.TestCase):
         package, findings = dictionary([transaction("a.xml", [segment(100, [listed, external])])], DATA)
         self.assertEqual(package.spec.segments[0].elements, (Simple(1, "entity_code", "ID", 2, 3), Simple(2, "name", "AN", 1, 60)))
         self.assertEqual(findings, ())
+
+    def test_an_element_that_repeats_states_how_often(self):
+        race = replace(element(1, "98"), repeat=Bounded(10))
+        procedure = replace(composite(2, element(1, "66")), repeat=Bounded(3))
+        package, findings = dictionary([transaction("a.xml", [segment(100, [race, procedure, element(3, "93")])])], DATA)
+        self.assertEqual([e.max_repetitions for e in package.spec.segments[0].elements], [10, 3, 1])
+        self.assertEqual(package.header.format, 9)
+        self.assertEqual(findings, ())
+
+    def test_places_that_repeat_differently_give_the_largest_with_a_finding(self):
+        places = [segment(100, [element(1, "98")]), segment(200, [replace(element(1, "98"), repeat=Bounded(9))])]
+        package, findings = dictionary([transaction("a.xml", places)], DATA)
+        self.assertEqual(package.spec.segments[0].elements[0].max_repetitions, 9)
+        detail = "places give the repeats 9, 1; the largest is used, at: a.xml · 1000A/N1, a.xml · 1000A/N1"
+        self.assertEqual(findings, (Finding(FindingKind.CONFLICTING_REPETITIONS, ("N1", "01"), detail),))
+
+    def test_an_element_that_repeats_without_a_limit_is_refused(self):
+        endless = replace(element(1, "98"), repeat=Unbounded())
+        with self.assertRaises(MapError) as raised:
+            dictionary([transaction("a.xml", [segment(100, [endless])])], DATA)
+        self.assertIn("the element repeats without a limit", str(raised.exception))
 
     def test_a_dropped_rule_is_a_finding(self):
         places = [segment(100, [element(1, "98"), element(2, "93")], "P0102"), segment(200, [element(1, "98")])]

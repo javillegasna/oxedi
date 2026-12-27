@@ -1,6 +1,6 @@
 # DuckDB extension (crates/oxedi_duckdb). Included by the root Makefile.
 .PHONY: configure_ci set_duckdb_version set_duckdb_tag set_duckdb_repository debug release test_debug test_release duckdb-oracle duckdb-version-check
-.PHONY: duckdb-wasm duckdb-wasm-emscripten-check duckdb-wasm-size-check duckdb-wasm-size-record duckdb-wasm-test
+.PHONY: wasm_eh duckdb-wasm duckdb-wasm-emscripten-check duckdb-wasm-size-check duckdb-wasm-size-record duckdb-wasm-test
 
 ##@ DuckDB extension (names fixed by DuckDB CI)
 # DuckDB's community CI runs set_duckdb_version, configure_ci, release (or debug) and
@@ -52,13 +52,18 @@ DUCKDB_WASM := $(DUCKDB_WASM_DIR)/$(EXT_NAME).duckdb_extension.wasm
 # their Python steps, standard library only, run on PYTHON_BIN. The native platform file is set
 # aside and put back, or the wasm_eh one removed, whether the build passes or fails: a native build
 # that read wasm_eh would carry the wrong platform. -j1, since the goals run in the order given.
-duckdb-wasm: duckdb-wasm-emscripten-check ## DuckDB extension: build it for DuckDB-WASM (wasm_eh) into build/wasm_eh/extension/oxedi
+# DuckDB's community CI runs `make wasm_eh` from the repository root, so the name is fixed by it.
+# Where rustup manages the toolchain, the pinned one may lack the wasm target.
+wasm_eh: ## DuckDB extension: build it for DuckDB-WASM into build/wasm_eh/extension/oxedi (name fixed by DuckDB CI)
 	mkdir -p $(EXT_DIR)/configure $(DUCKDB_WASM_DIR)
+	@if command -v rustup >/dev/null 2>&1; then rustup target add wasm32-unknown-emscripten; fi
 	@p=$(EXT_DIR)/configure/platform.txt; if [ -f $$p ]; then mv $$p $$p.native; fi; \
 	$(MAKE) -j1 -C $(EXT_DIR) -o check_configure DUCKDB_PLATFORM=wasm_eh PYTHON_VENV_BIN=$(PYTHON_BIN) \
 	  platform extension_version release move_wasm_extension; s=$$?; \
 	rm -f $$p; if [ -f $$p.native ]; then mv $$p.native $$p; fi; exit $$s
 	cp $(EXT_DIR)/$(DUCKDB_WASM) $(DUCKDB_WASM)
+
+duckdb-wasm: duckdb-wasm-emscripten-check wasm_eh ## DuckDB extension: check the Emscripten version, then build it for DuckDB-WASM (wasm_eh)
 
 duckdb-wasm-emscripten-check: ## fail unless emcc is the Emscripten version DuckDB's extension-ci-tools pin
 	$(DUCKDB_WASM_TOOL) emscripten

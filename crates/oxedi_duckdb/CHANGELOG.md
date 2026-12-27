@@ -7,6 +7,13 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
+### Fixed
+
+- The community build for DuckDB-WASM (`wasm_eh`): DuckDB's CI runs `make wasm_eh`, a target the
+  repository did not have, so 0.4.0 is not published for that platform.
+
 ## [0.4.0] - 2026-12-26
 
 The extension reads a second transaction set, the 837P, and its function is now named `read_x12`;
@@ -236,7 +243,8 @@ says what to change in a query.
   `read_835(...)` returns the payments, claims, services, adjustments, provider adjustments and
   diagnostics tables in SQL.
 
-[Unreleased]: https://github.com/javillegasna/oxedi/compare/duckdb-v0.4.0...HEAD
+[Unreleased]: https://github.com/javillegasna/oxedi/compare/duckdb-v0.4.1...HEAD
+[0.4.1]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.4.1
 [0.4.0]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.4.0
 [0.3.2]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.3.2
 [0.3.1]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.3.1

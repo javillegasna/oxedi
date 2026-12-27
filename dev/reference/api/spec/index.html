@@ -2166,6 +2166,62 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.VersionAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VersionAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="VersionAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.VersionAuto.FIRST" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIRST
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.GuideAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GuideAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GuideAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.GuideAuto.FIRST" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIRST
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.JsonValue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3828,6 +3884,62 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oxedi.VersionAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VersionAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="VersionAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.VersionAuto.FIRST" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIRST
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oxedi.GuideAuto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GuideAuto
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="GuideAuto">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#oxedi.GuideAuto.FIRST" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FIRST
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#oxedi.JsonValue" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4558,17 +4670,20 @@
 
 <a href="#oxedi.Spec.builtin" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">builtin</span><span class="p">(</span>
-    <span class="n">version</span><span class="p">:</span> <span class="n">Version</span> <span class="o">=</span> <span class="n">Version</span><span class="o">.</span><span class="n">V5010</span><span class="p">,</span>
+    <span class="n">version</span><span class="p">:</span> <span class="n">Version</span> <span class="o">|</span> <span class="n">VersionAuto</span> <span class="o">=</span> <span class="n">VersionAuto</span><span class="o">.</span><span class="n">FIRST</span><span class="p">,</span>
     <span class="n">transaction</span><span class="p">:</span> <span class="n">TransactionSet</span> <span class="o">=</span> <span class="n">TransactionSet</span><span class="o">.</span><span class="n">T835</span><span class="p">,</span>
+    <span class="n">guide</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">GuideAuto</span> <span class="o">=</span> <span class="n">GuideAuto</span><span class="o">.</span><span class="n">FIRST</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Spec</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The built-in spec of <code>transaction</code> at <code>version</code>; they default to the
-first of <code>TransactionSet.all()</code> and to <code>Spec.DEFAULT_VERSION</code>.
+        <p>The first built-in spec of <code>transaction</code>, at <code>version</code> and of <code>guide</code>
+(its name, e.g. <code>"X222A1"</code>) when they are given. <code>transaction</code> defaults
+to the first of <code>TransactionSet.all()</code>; a guide alone finds its version.
 Raises <code>TypeError</code> for a <code>version</code> that is not a <code>Version</code>, its text
-included, and <code>ValueError</code> for a version no built-in of the set covers.</p>
+included, and <code>ValueError</code> for a version no built-in of the set covers
+or a guide none of the set and version does.</p>
 
 
     </div>
@@ -5720,6 +5835,146 @@ IEA01.</p>
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.VersionAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">VersionAuto</span>
+
+
+<a href="#oxedi.VersionAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of <code>Spec.builtin</code>'s <code>version</code>: the core chooses it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.VersionAuto.FIRST" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FIRST</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.VersionAuto.FIRST" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">FIRST</span><span class="p">:</span> <span class="n">VersionAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The version of the first built-in of the set, or of its guide when one is named.</p>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="oxedi.GuideAuto" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">GuideAuto</span>
+
+
+<a href="#oxedi.GuideAuto" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The default of <code>Spec.builtin</code>'s <code>guide</code>: the core chooses it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="oxedi.GuideAuto.FIRST" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">FIRST</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#oxedi.GuideAuto.FIRST" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">FIRST</span><span class="p">:</span> <span class="n">GuideAuto</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>The guide of the first built-in of the set and version.</p>
+
+    </div>
+
+</div>
+
+
+
 
 
 

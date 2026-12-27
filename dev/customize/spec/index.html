@@ -2602,6 +2602,15 @@ built-in spec:</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>Spec(name='835', loops=8, tables=6) 4
 </code></pre></div>
+<p><code>guide</code> picks the built-in by the name of its guide, the last part of its <code>GS08</code> code: <code>X221A1</code>,
+<code>X091A1</code> or, with <code>transaction=oxedi.TransactionSet.T837</code>, <code>X222A1</code>. Without <code>version</code>, the guide's
+own version is used; a guide the set and version do not have is a <code>ValueError</code> that names the ones
+they have:</p>
+<div class="highlight"><pre><span></span><code><span class="n">by_guide</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">(</span><span class="n">guide</span><span class="o">=</span><span class="s2">"X091A1"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">by_guide</span><span class="o">.</span><span class="n">to_json</span><span class="p">()</span> <span class="o">==</span> <span class="n">spec</span><span class="o">.</span><span class="n">to_json</span><span class="p">())</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>True
+</code></pre></div>
 <p><code>result.spec</code> is the spec that projected the tables: the one you gave, or the built-in one
 selected from the file's version.</p>
 <h2 id="add-a-column-with-a-patch">Add a column with a patch<a class="headerlink" href="#add-a-column-with-a-patch" title="Permanent link">&para;</a></h2>

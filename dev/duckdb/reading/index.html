@@ -2654,9 +2654,14 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <td>the transaction set whose built-in spec gives the tables: <code>'835'</code> or <code>'837'</code> (<a href="#read-an-837p">the 837P</a>). NULL is the default</td>
 </tr>
 <tr>
+<td><code>guide</code></td>
+<td>the first of the set and version</td>
+<td>force the built-in spec of one guide, named as its GS08 code ends: <code>'X221A1'</code> (835, 5010), <code>'X091A1'</code> (835, 4010) or <code>'X222A1'</code> (837, 5010). Without <code>version</code>, the guide's own version is used. It is looked for in the set <code>transaction</code> names; NULL is the default</td>
+</tr>
+<tr>
 <td><code>packages</code></td>
 <td>none</td>
-<td>a stack of package files, bases first and the top last, read instead of a built-in; not with <code>version</code> or <code>transaction</code></td>
+<td>a stack of package files, bases first and the top last, read instead of a built-in; not with <code>version</code>, <code>transaction</code> or <code>guide</code></td>
 </tr>
 <tr>
 <td><code>binary</code></td>
@@ -2703,7 +2708,7 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <p><code>read_x12</code> refuses a file of another transaction set than the one <code>transaction</code> names, such as an
 837P read without <code>transaction := '837'</code> or an 835 read with it, with an error that names
 the file, the segment and the codes: its first <code>GS08</code> declares no version of the spec it is checked
-against and its <code>ST01</code> holds a code outside that spec's. Without <code>version</code>, the spec is the
+against and its <code>ST01</code> holds a code outside that spec's. Without <code>version</code> or <code>guide</code>, the spec is the
 built-in of that set the file's <code>GS08</code> chooses, or the set's first when it chooses none. A
 wrong <code>ST01</code> under the spec's own <code>GS08</code> is a diagnostic. The refusal fails the query, also with
 <code>ignore_errors := true</code> and for the <code>diagnostics</code> table: read a folder that mixes transaction sets
@@ -2771,10 +2776,10 @@ an 837P included, and the lists apply to every table of the call, <code>*</code>
 <p>The lists do what <code>Mask.with_columns</code> does in Python, with the same rules for what a shown or a
 hidden column changes: see
 <a href="../../python/without-patient-data/#choose-what-a-mask-shows-and-hides">Choose what a mask shows and hides</a>.
-A name is checked when the query is bound, against the built-in of <code>transaction</code> and <code>version</code>
-(the set's first version without <code>version</code>) or the <code>packages</code> stack: a name with no dot, a table
+A name is checked when the query is bound, against the built-in of <code>transaction</code>, <code>version</code> and
+<code>guide</code> (the set's first without the last two) or the <code>packages</code> stack: a name with no dot, a table
 or a column that spec lacks, a column of <code>parties</code>, <code>party_ids</code> or <code>edges</code> and a name in both
-lists are refused. Without <code>version</code>, a file that declares another version is read with its own
+lists are refused. Without <code>version</code> or <code>guide</code>, a file that declares another version is read with its own
 built-in, and a list applies there by table and column name: a name that built-in lacks changes
 nothing, without an error. SQL does not report which listed columns were shown.</p>
 <h2 id="see-the-columns-without-a-file">See the columns without a file<a class="headerlink" href="#see-the-columns-without-a-file" title="Permanent link">&para;</a></h2>
@@ -2818,9 +2823,10 @@ nothing, without an error. SQL does not report which listed columns were shown.<
 </tbody>
 </table>
 <p><code>version</code> picks the built-in spec, <code>'5010'</code> or <code>'4010'</code>; left out or <code>NULL</code>, it is <code>'5010'</code>.
-<code>transaction := '837'</code> describes the tables of the 837P instead of the 835's.
+<code>transaction := '837'</code> describes the tables of the 837P instead of the 835's, and <code>guide</code> picks a
+built-in as in <code>read_x12</code>: <code>oxedi_schema(guide := 'X091A1')</code> describes the 4010's.
 <code>binary := true</code> turns text columns into <code>BLOB</code>; <code>binary</code> must not be <code>NULL</code>. The types are the
-ones <code>DESCRIBE</code> gives for <code>read_x12</code> with the same <code>version</code> and <code>binary</code>.</p>
+ones <code>DESCRIBE</code> gives for <code>read_x12</code> with the same <code>version</code>, <code>guide</code> and <code>binary</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">table_name</span><span class="p">,</span><span class="w"> </span><span class="k">column_name</span><span class="p">,</span><span class="w"> </span><span class="n">parent</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">oxedi_schema</span><span class="p">()</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">parent</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
@@ -2843,7 +2849,7 @@ ones <code>DESCRIBE</code> gives for <code>read_x12</code> with the same <code>v
 <p><code>packages</code> describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
 DuckDB's file system and the stack is checked as <code>oxedi.validate_stack</code> checks it. It cannot be
-given with <code>version</code>, and it lists the whole stack (the shipped files too).</p>
+given with <code>version</code>, <code>transaction</code> or <code>guide</code>, and it lists the whole stack (the shipped files too).</p>
 <div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">oxedi_schema</span><span class="p">(</span><span class="n">packages</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'packages/oxedi/envelope/005010.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/dictionary/005010.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/blocks/005010.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/transaction-set/005010/835.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/guide/005010/835/X221A1.json'</span><span class="p">,</span><span class="w"> </span><span class="s1">'packages/oxedi/views/005010/835/X221A1.json'</span><span class="p">]);</span>
 </code></pre></div>
 <h2 id="read-the-file">Read the file<a class="headerlink" href="#read-the-file" title="Permanent link">&para;</a></h2>

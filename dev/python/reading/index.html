@@ -2647,7 +2647,7 @@ add <code>parties</code> and <code>party_ids</code> after them: one row per part
 <a href="../../reference/tables/#the-party_ids-table">the <code>party_ids</code> table</a>); read one alone with
 <code>oxedi.read_table(data, "parties")</code>.</p>
 <p>To see the 837P's tables without a file, or to patch its spec, ask for the built-in by its
-transaction set:</p>
+transaction set (and <a href="../../customize/spec/#choose-a-version">its guide</a>, <code>guide="X222A1"</code>, to name one):</p>
 <div class="highlight"><pre><span></span><code><span class="n">spec_837</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">(</span><span class="n">transaction</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TransactionSet</span><span class="o">.</span><span class="n">T837</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">spec_837</span><span class="o">.</span><span class="n">schema</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)))</span>
 </code></pre></div>

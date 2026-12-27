@@ -5,8 +5,8 @@ build-backend = "maturin"
 [project]
 name = "oxedi"
 dynamic = ["version"]
-description = "Lossless, fast X12 EDI 835 (healthcare remittance) parser and writer for Python, written in Rust"
-keywords = ["edi", "x12", "edi-835", "835", "era", "remittance", "healthcare", "parser", "arrow", "polars", "duckdb"]
+description = "Lossless, fast X12 EDI 835 (healthcare remittance) and 837P (professional claims) parser and writer for Python, written in Rust"
+keywords = ["edi", "x12", "edi-835", "835", "era", "remittance", "edi-837", "837", "837p", "claims", "healthcare", "parser", "arrow", "polars", "duckdb"]
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]

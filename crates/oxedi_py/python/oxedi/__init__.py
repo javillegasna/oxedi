@@ -1,4 +1,4 @@
-"""Lossless, fast, data-driven EDI 835 parser.
+"""Lossless, fast, data-driven X12 EDI parser and writer for the 835 and the 837P.
 
 ``parse`` reads a whole file into a document, typed tables and diagnostics.
 ``read_table`` reads one table alone.

@@ -910,7 +910,7 @@ class Spec:
     def builtin_packages() -> builtins.list[builtins.str]:
         r"""
         The package texts the library ships: the 835 5010 stack, then the 4010
-        editions, then the 837P's transaction set and guide over the 5010
+        editions, then the 837P's transaction set, guide and views over the 5010
         envelope, dictionary and blocks. They are the pool of `Spec.from_packages` and
         `validate_stack`.
         """

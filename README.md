@@ -51,7 +51,8 @@ for diagnostic in result.diagnostics:            # problems come back as data
     print(diagnostic)
 ```
 
-A file that is not an 835 raises `oxedi.ParseError`; anything else parses. `oxedi.stream`
+A file that is not X12, or is of a transaction set oxedi has no spec for, raises
+`oxedi.ParseError`; anything else parses. `oxedi.stream`
 yields one transaction at a time for large files.
 
 ## Write

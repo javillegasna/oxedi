@@ -1,6 +1,6 @@
 # Customizing the spec
 
-A JSON spec defines the structure of the 835 and the columns of each table. You can choose a
+A JSON spec defines the structure of a transaction set and the columns of each table. You can choose a
 version, or adapt the spec to a payer's variations with a patch, without touching the code.
 `parse`, `parse_file` and `stream` all accept `spec=`.
 
@@ -88,10 +88,10 @@ print(services.select("row", pl.col("claim_id", "procedure_code").cast(pl.String
 │ --- ┆ ---      ┆ ---            │
 │ i64 ┆ str      ┆ str            │
 ╞═════╪══════════╪════════════════╡
-│ 0   ┆ CLM1001  ┆ 99213          │
-│ 1   ┆ CLM1001  ┆ 85025          │
-│ 2   ┆ CLM1002  ┆ 97110          │
-│ 3   ┆ CLM2001  ┆ 99212          │
+│ 1   ┆ CLM1001  ┆ 99213          │
+│ 2   ┆ CLM1001  ┆ 85025          │
+│ 3   ┆ CLM1002  ┆ 97110          │
+│ 4   ┆ CLM2001  ┆ 99212          │
 └─────┴──────────┴────────────────┘
 ```
 
@@ -296,8 +296,7 @@ copies, so the compiled spec stays a tree. Every copy keeps the loop's name: rea
 under the innermost open parent that holds the loop, instances are numbered across all copies
 (`2300#3` is the third `2300` of the file, whichever parent holds it), and a table, a balancing rule or a batch that names the
 loop reads every copy. A guide sets a copy's `usage` and `max` with `under`, keyed by the parent.
-Tables on a listed parent that itself sits under another parent, together with tables on the loop
-and below it, are refused when the spec loads for now. Writing a declared table anchored on such a loop, or
+A table on the loop refers to every table above any of its copies. Writing a declared table anchored on such a loop, or
 its column that reads it under several parents at once, is refused with the loop and its parents; an
 automatic table on it is written.
 
@@ -320,7 +319,7 @@ opens on has the lowest `pos` of its loop.
 |-----|----------|---------|------|
 | `segment` | yes | Segment id. | `OccurrenceDef::segment` |
 | `pos` | yes | Order inside the loop; see "how positions are numbered" above. | `OccurrenceDef::pos` |
-| `block` | no | The block this occurrence is an instance of, e.g. `"party"`. The block must be declared under `blocks` and have a form for the occurrence's segment. No table uses it yet. | `OccurrenceDef::block` |
+| `block` | no | The block this occurrence is an instance of, e.g. `"party"`. The block must be declared under `blocks` and have a form for the occurrence's segment. The `parties` and `party_ids` tables and the mask read the `party` block. | `OccurrenceDef::block` |
 | `usage` | no | `required` or `situational` (the default). | `OccurrenceDef::usage` |
 | `max` | no | Most times it may repeat in one instance. | `OccurrenceDef::max` |
 | `qualifier` | no | Tells this occurrence apart from others of the same segment in the loop. | `Qualifier` |
@@ -440,7 +439,7 @@ value, empty text included, is written as given.
 
 ### `tables.<name>`
 
-A table's name is not `diagnostics`, `file`, `segments`, `*` or `edges`, and a loop that gets an
+A table's name is not `diagnostics`, `file`, `segments`, `elements`, `*` or `edges`, and a loop that gets an
 automatic table is not named like one: the spec is refused when it loads.
 
 | Key | Required | Meaning | Rust |

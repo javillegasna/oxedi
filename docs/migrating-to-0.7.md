@@ -45,7 +45,7 @@ result.payer["name"]
 
 Now (0.7):
 
-<!-- docs-test: skip 0.7 only: the release after it removes Result.summary, the next block runs -->
+<!-- docs-test: skip 0.7 only: 0.8 removes Result.summary, the next block runs -->
 ```python
 result = oxedi.parse(data)
 result.summary("count_claims")
@@ -55,8 +55,8 @@ result.summary("payer")["name"]
 A spec patch that removes a table or column a summary reads must remove that summary too (set it
 to `None`); otherwise `Spec.patch` raises `SpecError` naming the summary.
 
-The release after 0.7 removes summaries: `Result.summary` is gone and a spec with a `summaries` key
-fails to load. Read the tables instead:
+0.8 removes summaries: `Result.summary` is gone and a spec with a `summaries` key fails to load (see
+[Migrating to 0.8](migrating-to-0.8.md#summaries-are-gone)). Read the tables instead, in 0.7 too:
 
 ```python
 import polars as pl

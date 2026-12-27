@@ -8,7 +8,7 @@ repository.workspace = true
 homepage.workspace = true
 documentation.workspace = true
 publish = false
-description = "Lossless, fast, data-driven EDI 835 parser core (oxedi)"
+description = "Lossless, fast, data-driven X12 EDI parser core for the 835 and the 837P (oxedi)"
 
 [lints]
 workspace = true

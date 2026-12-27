@@ -138,7 +138,7 @@ print(finding.origin, finding.level, finding.path)
 ```
 
 ```text
-my-validator 2 interchange#1/group#1/transaction#1/2000#1/2100#1
+my-validator 2 interchange#1/group#1/transaction#1/1000A#1
 ```
 
 ## What to do about a diagnostic

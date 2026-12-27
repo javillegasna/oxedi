@@ -184,7 +184,8 @@ the newest release first; a guide with views before one without; then the latest
 addendum comes before the guide it amends. A call that leaves out the guide takes the first.
 
 The version each built-in declares is read from its packages' values, so choosing one for a file
-compiles none: a built-in compiles when its spec is first read (`LazySpec`).
+compiles none: a built-in compiles when its spec is first read (`LazySpec`). Two sets can share a
+version, as a request and its response do; then the transaction header (ST01) tells them apart.
 `Builtin::find` looks one up by the transaction set and version that identity names, and
 `api::builtin(Identity)` is the door's lookup.
 

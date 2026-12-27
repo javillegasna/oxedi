@@ -8,6 +8,7 @@ use super::{
     ColumnSource, EdgeColumn, LOOP_COLUMN, PARTY_ID_COLUMNS, PartyColumn, ROW_COLUMN,
     SEGMENT_COLUMN, Spec, TableDef, TableKind, UnknownColumn,
 };
+use crate::column::NestedType;
 use crate::value::{ColumnType, ElementType};
 
 /// What a column reads, in the spec's own terms.
@@ -61,7 +62,7 @@ pub struct ColumnSchema {
     /// The column's name.
     pub name: String,
     /// The type of its values.
-    pub kind: ColumnType,
+    pub kind: NestedType,
     /// For a reference column, the table whose `row`, the ancestor
     /// instance's ordinal, it holds; `None` for every other column.
     pub parent: Option<String>,
@@ -123,7 +124,7 @@ fn party_columns(columns: &[PartyColumn]) -> Vec<ColumnSchema> {
 fn plain(name: &str, kind: ColumnType) -> ColumnSchema {
     ColumnSchema {
         name: name.to_string(),
-        kind,
+        kind: kind.into(),
         parent: None,
     }
 }
@@ -140,7 +141,7 @@ fn declared_columns(spec: &Spec, table: &TableDef) -> Vec<ColumnSchema> {
         let def = spec.table_def(above);
         columns.push(ColumnSchema {
             name: def.reference.clone(),
-            kind: index_column,
+            kind: index_column.into(),
             parent: Some(def.name.clone()),
         });
     }
@@ -163,7 +164,7 @@ pub fn spec_schema(spec: &Spec) -> Vec<TableSchema> {
 
 /// Every column of a table the projector fills, with its type, in order;
 /// see [`table_schema`].
-pub fn table_columns(spec: &Spec, table: &TableDef) -> Vec<(String, ColumnType)> {
+pub fn table_columns(spec: &Spec, table: &TableDef) -> Vec<(String, NestedType)> {
     table_schema(spec, table)
         .columns
         .into_iter()
@@ -176,13 +177,13 @@ pub fn table_columns(spec: &Spec, table: &TableDef) -> Vec<(String, ColumnType)>
 /// [`UnknownColumn`] that lists every column of `columns`, in order.
 pub fn require_column(
     table: &str,
-    columns: &[(String, ColumnType)],
+    columns: &[(String, NestedType)],
     name: &str,
-) -> Result<(usize, ColumnType), UnknownColumn> {
+) -> Result<(usize, NestedType), UnknownColumn> {
     columns
         .iter()
         .enumerate()
-        .find_map(|(at, (column, kind))| (column == name).then_some((at, *kind)))
+        .find_map(|(at, (column, kind))| (column == name).then(|| (at, kind.clone())))
         .ok_or_else(|| UnknownColumn {
             table: table.to_owned(),
             column: name.to_owned(),

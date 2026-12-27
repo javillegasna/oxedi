@@ -7,7 +7,9 @@
 //! table, with a DuckDB type its values convert from.
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{ColumnType, TimeUnit, WriteError, require_column, table_columns};
+use oxedi_core::api::{
+    ColumnType, NestedType, TimeUnit, WriteError, require_column, table_columns,
+};
 
 use super::error::CopyError;
 use crate::builtins::SpecSchema;
@@ -205,35 +207,45 @@ pub fn bind(builtin: &SpecSchema, columns: &[InputColumn]) -> Result<Vec<BoundTa
 
 fn bind_field(
     table: &str,
-    columns: &[(String, ColumnType)],
+    columns: &[(String, NestedType)],
     field: &InputField,
 ) -> Result<BoundField, CopyError> {
-    let (_, kind) = require_column(table, columns, &field.name)
+    let (_, expected) = require_column(table, columns, &field.name)
         .map_err(|unknown| CopyError::Write(WriteError::UnknownColumn(unknown)))?;
-    if !field.kind.converts_to(kind) {
-        let float = matches!(field.kind, FieldType::Float | FieldType::Double);
-        let (table, field_name, found) = (table.to_owned(), field.name.clone(), field.sql.clone());
-        return Err(match (float, kind.takes_float()) {
-            (true, Err(source)) => CopyError::FloatForDecimal {
-                table,
-                field: field_name,
-                sql: found,
-                source,
-            },
-            _ => CopyError::FieldType {
-                table,
-                field: field_name,
-                found,
-                expected: kind,
-            },
-        });
-    }
+    let kind = (expected.scalar())
+        .filter(|&kind| field.kind.converts_to(kind))
+        .ok_or_else(|| refusal(table, field, expected))?;
     Ok(BoundField {
         name: field.name.clone(),
         kind,
         input: field.kind,
         dictionary: field.dictionary.clone(),
     })
+}
+
+/// Why `field` cannot fill a column of `expected`: a float for a decimal
+/// says what a float loses.
+fn refusal(table: &str, field: &InputField, expected: NestedType) -> CopyError {
+    let (table, field_name, found) = (table.to_owned(), field.name.clone(), field.sql.clone());
+    let float = matches!(field.kind, FieldType::Float | FieldType::Double);
+    let exact = expected
+        .scalar()
+        .filter(|_| float)
+        .map(ColumnType::takes_float);
+    match exact {
+        Some(Err(source)) => CopyError::FloatForDecimal {
+            table,
+            field: field_name,
+            sql: found,
+            source,
+        },
+        _ => CopyError::FieldType {
+            table,
+            field: field_name,
+            found,
+            expected,
+        },
+    }
 }
 
 /// What messages call a type DuckDB did not describe.

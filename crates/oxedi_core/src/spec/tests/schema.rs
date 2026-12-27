@@ -1,5 +1,6 @@
 //! The schema of a spec's tables, known without a file.
 
+use crate::column::NestedType;
 use crate::spec::test_support::{builtin, patched, spec, two_names, two_parents_with};
 use crate::spec::{
     ColumnSchema, EdgeKind, Spec, edges_table, require_column, spec_schema, table_columns,
@@ -13,7 +14,7 @@ const INDEX: ColumnType = ColumnType::Int64 { scale: 0 };
 fn column(name: &str, kind: ColumnType, parent: Option<&str>) -> ColumnSchema {
     ColumnSchema {
         name: name.to_string(),
-        kind,
+        kind: kind.into(),
         parent: parent.map(str::to_string),
     }
 }
@@ -76,7 +77,11 @@ fn the_edges_table_has_its_five_columns() {
             "kind"
         ]
     );
-    let kinds: Vec<ColumnType> = schema.columns.iter().map(|c| c.kind).collect();
+    let kinds: Vec<ColumnType> = schema
+        .columns
+        .iter()
+        .map(|c| c.kind.scalar().unwrap())
+        .collect();
     assert_eq!(
         kinds,
         [
@@ -108,10 +113,10 @@ fn the_tables_come_in_spec_order_with_their_columns() {
     let names: Vec<&str> = schema.iter().map(|table| table.name.as_str()).collect();
     assert_eq!(names, ["adjustments", "claims", "heads", "lines", "edges"]);
     for (table, def) in schema.iter().zip(spec.tables()) {
-        let pairs: Vec<(String, ColumnType)> = table
+        let pairs: Vec<(String, NestedType)> = table
             .columns
             .iter()
-            .map(|column| (column.name.clone(), column.kind))
+            .map(|column| (column.name.clone(), column.kind.clone()))
             .collect();
         assert_eq!(pairs, table_columns(&spec, def));
     }
@@ -137,10 +142,10 @@ fn a_patched_column_takes_its_element_type() {
     assert_eq!(check_date, &column("check_date", ColumnType::Date32, None));
 }
 
-fn two_columns() -> Vec<(String, ColumnType)> {
+fn two_columns() -> Vec<(String, NestedType)> {
     vec![
-        ("row".to_owned(), INDEX),
-        ("claim_id".to_owned(), ColumnType::Binary),
+        ("row".to_owned(), INDEX.into()),
+        ("claim_id".to_owned(), ColumnType::Binary.into()),
     ]
 }
 
@@ -183,7 +188,7 @@ fn the_835_tables_have_no_loop_column() {
 fn require_column_returns_the_position_and_type() {
     assert_eq!(
         require_column("claims", &two_columns(), "claim_id"),
-        Ok((1, ColumnType::Binary))
+        Ok((1, ColumnType::Binary.into()))
     );
 }
 

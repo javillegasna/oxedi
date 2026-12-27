@@ -5,7 +5,7 @@ use crate::api::{
     SegmentChoice, TableSource, elements_columns, elements_table, file_columns, file_table, read,
     segments_columns, segments_table,
 };
-use crate::column::RowError;
+use crate::column::{NestedType, RowError};
 use crate::document::Document;
 use crate::process::TableReadError;
 use crate::spec::{NamedTablesError, Spec, TableSet, TableSourceError, UnknownTable, WholeRead};
@@ -80,7 +80,11 @@ fn each_source_reads_the_rows_and_names_the_columns_of_its_own_function() {
     let (spec, mask) = (builtin.spec.as_ref(), None);
     let document = Document::parse(SAMPLE).unwrap();
     let read = |source: TableSource| source.read(spec, Some(builtin), &document, mask);
-    let columns = |source: TableSource| source.columns(spec, mask).unwrap();
+    let columns = |source: TableSource| {
+        let columns = source.columns(spec, mask).unwrap().into_iter();
+        let scalar = |(name, kind): (String, NestedType)| (name, kind.scalar().unwrap());
+        columns.map(scalar).collect::<Vec<_>>()
+    };
     let file = file_table(Some(builtin), &document).unwrap();
     assert_eq!(read(TableSource::File), Ok(file));
     assert_eq!(columns(TableSource::File), file_columns());
@@ -110,7 +114,7 @@ fn a_table_of_the_spec_read_alone_holds_the_rows_of_a_whole_read() {
         let kinds = table
             .columns()
             .iter()
-            .map(|(name, data)| (name.clone(), data.kind().scalar().unwrap()));
+            .map(|(name, data)| (name.clone(), data.kind()));
         assert_eq!(
             source.columns(&spec, None).unwrap(),
             kinds.collect::<Vec<_>>()

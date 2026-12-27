@@ -4,7 +4,7 @@
 
 use std::fmt;
 
-use super::{Cell, CellError, Column, ColumnData};
+use super::{Cell, CellError, Column, ColumnData, bytes_fit, offset_limit};
 use crate::value::ColumnType;
 
 /// The type of a column that may nest.
@@ -22,11 +22,8 @@ impl NestedType {
     /// The type of one value holding tables of these columns: a struct with
     /// one field per table, in order, each a list of structs, one per row,
     /// with the table's columns.
-    pub fn of_tables<K: Into<NestedType>>(tables: Vec<(String, Vec<(String, K)>)>) -> NestedType {
-        let rows = |(name, columns): (String, Vec<(String, K)>)| {
-            let row = columns.into_iter().map(|(name, kind)| (name, kind.into()));
-            (name, NestedType::list_of(NestedType::Struct(row.collect())))
-        };
+    pub fn of_tables(tables: Vec<(String, Vec<(String, NestedType)>)>) -> NestedType {
+        let rows = |(name, columns)| (name, NestedType::list_of(NestedType::Struct(columns)));
         NestedType::Struct(tables.into_iter().map(rows).collect())
     }
 
@@ -240,6 +237,47 @@ impl ColumnData {
             }),
         }
     }
+
+    /// Whether the items of `list` can be appended to this list column:
+    /// neither its items nor the bytes of a binary column under them pass
+    /// what `i32` offsets address.
+    pub(super) fn takes_items(&self, list: ListCell<'_>) -> Result<(), CellError> {
+        let Column::List { items, .. } = &self.column else {
+            return Ok(());
+        };
+        let rows = items.len().saturating_add(list.len);
+        if rows > offset_limit() {
+            return Err(CellError::ListOverflow { items: rows });
+        }
+        items.takes_rows(list.items, list.start, list.len)
+    }
+
+    /// Whether `cell`, a struct of this struct column's fields, can be appended.
+    pub(super) fn takes_struct(&self, cell: StructCell<'_>) -> Result<(), CellError> {
+        let Column::Struct(fields) = &self.column else {
+            return Ok(());
+        };
+        (fields.iter().zip(cell.fields))
+            .try_for_each(|((_, data), (_, from))| data.takes_rows(from, cell.row, 1))
+    }
+
+    /// Whether rows `start..start + len` of `from`, a column of this one's
+    /// type, can be appended.
+    fn takes_rows(&self, from: &ColumnData, start: usize, len: usize) -> Result<(), CellError> {
+        match (&self.column, &from.column) {
+            (Column::Binary { data, .. }, _) => {
+                let cells = (start..start.saturating_add(len)).filter_map(|row| from.get(row));
+                let added = cells.map(|cell| cell.byte_len());
+                bytes_fit(added.fold(data.len(), usize::saturating_add))
+            }
+            (Column::List { .. }, Column::List { offsets, items }) => {
+                list_cell(offsets, items, start, len).map_or(Ok(()), |list| self.takes_items(list))
+            }
+            (Column::Struct(fields), Column::Struct(theirs)) => (fields.iter().zip(theirs))
+                .try_for_each(|((_, data), (_, from))| data.takes_rows(from, start, len)),
+            _ => Ok(()),
+        }
+    }
 }
 
 impl Column {
@@ -259,6 +297,16 @@ impl Column {
             _ => return false,
         }
         true
+    }
+}
+
+impl Cell<'_> {
+    /// The bytes a binary column stores for the cell.
+    fn byte_len(&self) -> usize {
+        match self {
+            Cell::Binary(bytes) => bytes.len(),
+            _ => 0,
+        }
     }
 }
 

@@ -222,6 +222,12 @@ impl Vector {
             (Column::Binary { .. }, SqlType::Varchar | SqlType::Blob) => {
                 self.fill_bytes(data, sql, rows.clone(), place)
             }
+            (Column::List { offsets, items }, SqlType::List(item)) => {
+                self.fill_lists((offsets, items), item, rows.clone(), place)
+            }
+            (Column::Struct(columns), SqlType::Struct(fields)) => {
+                self.fill_fields(columns, fields, rows.clone(), place)
+            }
             (column, sql) => self.fill_fixed(column, sql, rows.clone(), place),
         }?;
         if data.null_count() > 0 {
@@ -317,6 +323,71 @@ impl Vector {
         }
         Some(())
     }
+
+    /// Copies the lists of `rows`: one entry per row over the child, which
+    /// gets the items of every row back to back.
+    fn fill_lists(
+        &mut self,
+        (offsets, items): (&[i32], &ColumnData),
+        item: &SqlType,
+        rows: Range<usize>,
+        place: &Place<'_>,
+    ) -> Result<(), ReadError> {
+        let at = (place.file, place.table);
+        let bounds = list_bounds(offsets, &rows, place)?;
+        let first = bounds.first().copied().unwrap_or_default();
+        let len = bounds.last().map_or(0, |last| last - first);
+        // SAFETY: the vector is a LIST, as its type says.
+        let mut child = unsafe { self.list_of(len, at) }?;
+        // SAFETY: a LIST vector stores one `duckdb_list_entry` per row.
+        let entries = unsafe { self.values::<ffi::duckdb_list_entry>(rows.len()) };
+        for (entry, (from, to)) in
+            (entries.iter_mut()).zip(bounds.iter().zip(bounds.iter().skip(1)))
+        {
+            *entry = ffi::duckdb_list_entry {
+                offset: idx(from - first, at)?,
+                length: idx(to - from, at)?,
+            };
+        }
+        let within = Place {
+            rows: None,
+            ..*place
+        };
+        // The row of an item is the last one whose list starts at or before it.
+        let row_of = |item: usize| rows.start + bounds.partition_point(|from| *from <= item) - 1;
+        (child.fill(items, item, first, len, &within))
+            .map_err(|error| error.in_row(|item| (row_of(item), place.row(row_of(item)))))
+    }
+
+    /// Copies `rows` of each field of a struct column.
+    fn fill_fields(
+        &mut self,
+        columns: &[(String, ColumnData)],
+        fields: &[(String, SqlType)],
+        rows: Range<usize>,
+        place: &Place<'_>,
+    ) -> Result<(), ReadError> {
+        for (index, ((_, data), (_, sql))) in columns.iter().zip(fields).enumerate() {
+            // SAFETY: the vector is a STRUCT with one field per column.
+            let mut field = unsafe { self.field(index, (place.file, place.table)) }?;
+            field.fill(data, sql, rows.start, rows.len(), place)?;
+        }
+        Ok(())
+    }
+}
+
+/// Where the lists of `rows` start in the items, and where the last ends.
+fn list_bounds(
+    offsets: &[i32],
+    rows: &Range<usize>,
+    place: &Place<'_>,
+) -> Result<Vec<usize>, ReadError> {
+    (offsets.get(rows.start..=rows.end))
+        .ok_or_else(|| place.short(rows.end))?
+        .iter()
+        .map(|offset| usize::try_from(*offset))
+        .collect::<Result<_, _>>()
+        .map_err(|error| internal((place.file, place.table), error))
 }
 
 /// A count or position as DuckDB's index type.
@@ -348,8 +419,8 @@ fn kind_name(column: &Column) -> &'static str {
         Column::Decimal128 { .. } => "decimal128",
         Column::Date32(_) => "date32",
         Column::Time32(_) => "time32",
+        Column::Coded { .. } => "coded",
         Column::List { .. } => "list",
         Column::Struct(_) => "struct",
-        Column::Coded { .. } => "coded",
     }
 }

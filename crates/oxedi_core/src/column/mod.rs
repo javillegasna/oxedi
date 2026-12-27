@@ -364,6 +364,11 @@ pub enum CellError {
         /// The column's byte length the value would have produced.
         bytes: usize,
     },
+    /// The items would take a list column past what `i32` offsets address.
+    ListOverflow {
+        /// The column's items the list would have brought it to.
+        items: usize,
+    },
     /// The bytes are none of the texts a coded column lists.
     NotListed {
         /// How many texts the column lists.
@@ -543,8 +548,12 @@ impl ColumnData {
     #[inline(never)]
     fn check_nested(&self, cell: Cell<'_>) -> Result<(), CellError> {
         match (&self.column, cell) {
-            (Column::List { items, .. }, Cell::List(list)) if list.is_of(items) => Ok(()),
-            (Column::Struct(fields), Cell::Struct(row)) if row.is_of(fields) => Ok(()),
+            (Column::List { items, .. }, Cell::List(list)) if list.is_of(items) => {
+                self.takes_items(list)
+            }
+            (Column::Struct(fields), Cell::Struct(row)) if row.is_of(fields) => {
+                self.takes_struct(row)
+            }
             _ => Err(CellError::TypeMismatch {
                 column: self.kind(),
                 cell: cell.kind_name(),

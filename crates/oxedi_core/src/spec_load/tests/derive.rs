@@ -385,7 +385,7 @@ fn the_parties_table_has_its_twelve_columns() {
     let table = spec.table_in(TableSet::All, "parties").unwrap().unwrap();
     let schema = table_schema(&spec, table);
     let columns: Vec<(&str, ColumnType)> = (schema.columns.iter())
-        .map(|column| (column.name.as_str(), column.kind))
+        .map(|column| (column.name.as_str(), column.kind.scalar().unwrap()))
         .collect();
     let (text, integer) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
     assert_eq!(
@@ -417,7 +417,10 @@ fn the_party_ids_table_has_its_six_columns() {
         names,
         ["loop", "row", "function", "id_qualifier", "id_kind", "id"]
     );
-    let kinds: Vec<ColumnType> = columns.iter().map(|column| column.kind).collect();
+    let kinds: Vec<ColumnType> = columns
+        .iter()
+        .map(|column| column.kind.scalar().unwrap())
+        .collect();
     let (text, integer) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
     assert_eq!(kinds, [text, integer, text, text, text, text]);
 }

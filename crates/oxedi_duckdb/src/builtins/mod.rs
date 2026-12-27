@@ -1,8 +1,8 @@
 //! The SQL schema of a spec: the built-ins' cache, and the schema of any spec.
 
 use oxedi_core::api::{
-    AutomaticTablesError, Builtin, ColumnType, Identity, NestedType, Spec, TableKind, TableSet,
-    UnknownBuiltin, UnknownTable, builtin, table_schema,
+    AutomaticTablesError, Builtin, Identity, NestedType, Spec, TableKind, TableSet, UnknownBuiltin,
+    UnknownTable, builtin, table_schema,
 };
 use std::sync::{Arc, OnceLock};
 
@@ -14,7 +14,7 @@ pub struct SchemaTable {
     /// The table's name.
     pub name: String,
     /// Each column's name and core type.
-    pub columns: Vec<(String, ColumnType)>,
+    pub columns: Vec<(String, NestedType)>,
     /// Per column, in the same order: the table a reference column points
     /// at, `None` for every other column.
     pub parents: Vec<Option<String>>,

@@ -209,7 +209,7 @@ fn field_type() {
             table: "claims".to_owned(),
             field: "charge_amount".to_owned(),
             found: "VARCHAR".to_owned(),
-            expected: DECIMAL,
+            expected: DECIMAL.into(),
         }),
         "x12: table \"claims\" field \"charge_amount\" is VARCHAR; the spec's column is \
          decimal128(38, 2), which takes DECIMAL or an integer type"
@@ -219,7 +219,7 @@ fn field_type() {
             table: "synthetic_table".to_owned(),
             field: "transmission_time".to_owned(),
             found: "VARCHAR".to_owned(),
-            expected: ColumnType::Time32,
+            expected: ColumnType::Time32.into(),
         }),
         "x12: table \"synthetic_table\" field \"transmission_time\" is VARCHAR; the spec's \
          column is time32 (seconds), which takes TIME or TIME_NS in whole seconds"
@@ -233,7 +233,7 @@ fn field_type_names_a_type_outside_the_common_ones() {
             table: "claims".to_owned(),
             field: "charge_amount".to_owned(),
             found,
-            expected: DECIMAL,
+            expected: DECIMAL.into(),
         })
     };
     assert_eq!(

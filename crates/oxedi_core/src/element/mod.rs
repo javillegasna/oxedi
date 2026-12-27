@@ -59,6 +59,42 @@ impl<'a> Element<'a> {
             Element::Composite(_) => None,
         }
     }
+
+    /// The value of the element, or of one of its components, as written.
+    /// Component 1 of a simple element is the element itself, and a
+    /// composite addressed without a component gives its first component.
+    /// `None` when the element does not have it.
+    #[inline]
+    pub(crate) fn leaf(&self, component: Option<usize>) -> Option<&[u8]> {
+        match (self, component) {
+            (Element::Simple(value), None | Some(1)) => Some(value),
+            (Element::Simple(_), Some(_)) => None,
+            (Element::Composite(parts), component) => component
+                .unwrap_or(1)
+                .checked_sub(1)
+                .and_then(|at| parts.get(at))
+                .map(AsRef::as_ref),
+        }
+    }
+
+    /// The whole text of the element: a composite's components are written
+    /// back into `joined` with `separator` between them.
+    #[inline]
+    pub(crate) fn text<'s>(&'s self, separator: u8, joined: &'s mut Vec<u8>) -> &'s [u8] {
+        match self {
+            Element::Simple(value) => value,
+            Element::Composite(parts) => {
+                joined.clear();
+                for (at, part) in parts.iter().enumerate() {
+                    if at > 0 {
+                        joined.push(separator);
+                    }
+                    joined.extend_from_slice(part);
+                }
+                joined
+            }
+        }
+    }
 }
 
 /// The pieces of `raw` between every unescaped `sep`, yielded one at a time

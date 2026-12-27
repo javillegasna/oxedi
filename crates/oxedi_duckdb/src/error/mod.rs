@@ -337,6 +337,18 @@ pub(crate) fn macro_hint(parameter: Option<&str>, value: &str) -> (String, Strin
     }
 }
 
+impl ReadError {
+    /// An error about an item of a list as one about the row that holds it:
+    /// `row_of` gives, for an item's position, the row's position and the
+    /// value of its `row` column.
+    pub(crate) fn in_row(mut self, row_of: impl Fn(usize) -> (usize, Option<i64>)) -> ReadError {
+        if let ReadError::InvalidUtf8 { row, index, .. } = &mut self {
+            (*index, *row) = row_of(*index);
+        }
+        self
+    }
+}
+
 impl From<PackagesError> for ReadError {
     fn from(source: PackagesError) -> ReadError {
         ReadError::Packages { source }

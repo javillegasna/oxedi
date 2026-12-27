@@ -5,8 +5,8 @@
 use std::fmt;
 
 use oxedi_core::api::{
-    ColumnType, DelimiterLength, EnvelopeValueError, FloatForDecimal, RowError, UnknownBuiltin,
-    WriteError,
+    ColumnType, DelimiterLength, EnvelopeValueError, FloatForDecimal, NestedType, RowError,
+    UnknownBuiltin, WriteError,
 };
 
 use crate::builtins::LookupError;
@@ -107,7 +107,7 @@ pub enum CopyError {
         /// The field's DuckDB type.
         found: String,
         /// The spec's type of the column.
-        expected: ColumnType,
+        expected: NestedType,
     },
     /// A float field for a decimal column: a float may not hold the amount
     /// exactly.
@@ -302,7 +302,7 @@ impl fmt::Display for CopyError {
                 f,
                 "{FORMAT}: table {table:?} field {field:?} is {found}; the spec's column is \
                  {expected}, which takes {}",
-                accepted(*expected)
+                accepted(expected)
             ),
             CopyError::FloatForDecimal {
                 table,
@@ -349,13 +349,17 @@ impl From<PackagesError> for CopyError {
 }
 
 /// The DuckDB types a column of the spec's type takes.
-pub fn accepted(kind: ColumnType) -> &'static str {
+pub fn accepted(kind: &NestedType) -> &'static str {
     match kind {
-        ColumnType::Binary => "VARCHAR, ENUM or BLOB",
-        ColumnType::Int64 { .. } => "an integer type or a FLOAT or DOUBLE holding whole numbers",
-        ColumnType::Decimal128 { .. } => "DECIMAL or an integer type",
-        ColumnType::Date32 => "DATE, or TIMESTAMP at midnight",
-        ColumnType::Time32 => "TIME or TIME_NS in whole seconds",
+        NestedType::Column(ColumnType::Binary) => "VARCHAR, ENUM or BLOB",
+        NestedType::Column(ColumnType::Int64 { .. }) => {
+            "an integer type or a FLOAT or DOUBLE holding whole numbers"
+        }
+        NestedType::Column(ColumnType::Decimal128 { .. }) => "DECIMAL or an integer type",
+        NestedType::Column(ColumnType::Date32) => "DATE, or TIMESTAMP at midnight",
+        NestedType::Column(ColumnType::Time32) => "TIME or TIME_NS in whole seconds",
+        NestedType::List(_) => "a LIST",
+        NestedType::Struct(_) => "a STRUCT",
     }
 }
 

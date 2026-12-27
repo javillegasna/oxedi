@@ -3,7 +3,8 @@
 //! that could not be parsed when `ignore_errors` is on.
 
 use oxedi_core::api::{
-    Cell, ColumnType, Detail, Diagnostic, LoopPath, Place, Problem, ReservedTable, Table,
+    Cell, ColumnType, Detail, Diagnostic, LoopPath, NestedType, Place, Problem, ReservedTable,
+    Table,
 };
 
 use crate::error::{FUNCTION, ReadError};
@@ -34,10 +35,10 @@ const COLUMNS: [(&str, ColumnType, bool); 10] = [
 ];
 
 /// The table's columns: name and core type.
-pub fn columns() -> Vec<(String, ColumnType)> {
+pub fn columns() -> Vec<(String, NestedType)> {
     COLUMNS
         .iter()
-        .map(|(name, kind, _)| ((*name).to_owned(), *kind))
+        .map(|(name, kind, _)| ((*name).to_owned(), (*kind).into()))
         .collect()
 }
 
@@ -58,7 +59,8 @@ pub fn types(binary: bool) -> Result<Vec<SqlType>, ReadError> {
 
 /// An empty `diagnostics` table.
 pub fn empty() -> Table {
-    Table::new(TABLE, columns())
+    let columns = COLUMNS.map(|(name, kind, _)| (name.to_owned(), kind));
+    Table::new(TABLE, columns)
 }
 
 /// A position as a BIGINT cell; one past `i64` cannot come from a file the

@@ -2,8 +2,8 @@
 //! settled and turned into the rows of the bound table.
 
 use oxedi_core::api::{
-    Builtin, ChosenSpec, Document, DocumentError, Identity, ReadOptions, Table, TableSource,
-    check_transaction, read,
+    Builtin, ChosenSpec, ColumnData, Document, DocumentError, Identity, NestedType, ReadOptions,
+    Table, TableSource, check_transaction, read,
 };
 
 use super::{Bound, BoundSpec, Rows, Source, every};
@@ -121,7 +121,10 @@ fn unparsable(
     source: DocumentError,
 ) -> Result<Table, ReadError> {
     if bound.ignore_errors && !matches!(bound.source, Source::Diagnostics) {
-        return Ok(Table::new(bound.table.clone(), bound.columns.clone()));
+        let empty =
+            |(name, kind): &(String, NestedType)| (name.clone(), ColumnData::new(kind.clone()));
+        let columns = bound.columns.iter().map(empty);
+        return Ok(Table::with_columns(bound.table.clone(), columns));
     }
     let datum = source.datum(bytes).to_vec();
     let error = ReadError::Parse {

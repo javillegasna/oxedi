@@ -1,4 +1,4 @@
-use oxedi_core::api::ColumnType;
+use oxedi_core::api::{ColumnType, NestedType};
 
 use super::super::error::CopyError;
 use super::super::input::{
@@ -15,7 +15,7 @@ fn spec(builtins: &Builtins) -> &SpecSchema {
     builtins.fallback()
 }
 
-fn schema(table: &str) -> Vec<(String, ColumnType)> {
+fn schema(table: &str) -> Vec<(String, NestedType)> {
     builtins()
         .fallback()
         .table(table)
@@ -62,7 +62,7 @@ fn whole(table: &str) -> (String, InputTable) {
         InputTable::Rows(
             schema(table)
                 .iter()
-                .map(|(name, kind)| natural(name, *kind))
+                .map(|(name, kind)| natural(name, kind.scalar().unwrap()))
                 .collect(),
         ),
     )

@@ -150,6 +150,43 @@ fn group_element(
     Ok(ColumnSource::GroupElement { offset, component })
 }
 
+/// Refuses a group whose element at `offset` may repeat, in any group of the
+/// anchor segment.
+fn group_is_single(
+    spec: &Spec,
+    anchor_segment: Option<&[u8]>,
+    repeat: Option<Repeat>,
+    offset: usize,
+) -> Result<(), TableDefError> {
+    let (Some(anchor), Some(repeat)) = (anchor_segment, repeat) else {
+        return Ok(());
+    };
+    let defined = spec.segment(anchor).into_iter();
+    let positions = defined.flat_map(|def| def.elements.keys().copied());
+    whole_repetitions(
+        spec,
+        anchor,
+        positions.filter(|&at| repeat.holds(offset, at)),
+    )
+}
+
+/// Refuses the first of `parts`, elements of `segment` a column reads in
+/// part, that may repeat.
+fn whole_repetitions(
+    spec: &Spec,
+    segment: &[u8],
+    parts: impl IntoIterator<Item = usize>,
+) -> Result<(), TableDefError> {
+    let repeating = |element: &usize| spec.repeats(segment, *element);
+    parts.into_iter().find(repeating).map_or(Ok(()), |element| {
+        Err(TableDefError::PartOfRepeating {
+            segment: String::from_utf8_lossy(segment).into_owned(),
+            element,
+            max: (spec.element_def(segment, element, None)).map_or(1, |def| def.max_repetitions),
+        })
+    })
+}
+
 /// The error of column `column` of table `table`.
 fn bad_column(table: &str, column: &str, reason: TableDefError) -> SpecError {
     SpecError::BadTable {
@@ -172,10 +209,16 @@ pub(super) fn compile_column(
 ) -> Result<ColumnSource, SpecError> {
     let fail = |reason| bad_column(table, column, reason);
     match check_keys(column, raw, anchor_segment).map_err(fail)? {
-        ColumnRead::Group(offset) => group_element(offset, raw.component, repeat).map_err(fail),
+        ColumnRead::Group(offset) => group_element(offset, raw.component, repeat)
+            .and_then(|source| {
+                group_is_single(spec, anchor_segment, repeat, offset).map(|()| source)
+            })
+            .map_err(fail),
         ColumnRead::Element(element) => {
-            Ok(locate(spec, table, column, raw, anchors, anchor_segment)?
-                .element(element, raw.component))
+            let read = locate(spec, table, column, raw, anchors, anchor_segment)?;
+            let part = raw.component.map(|_| element);
+            whole_repetitions(spec, &read.segment, part).map_err(fail)?;
+            Ok(read.element(element, raw.component))
         }
         ColumnRead::Index => Ok(locate(spec, table, column, raw, anchors, anchor_segment)?.index()),
     }

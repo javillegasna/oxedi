@@ -5,7 +5,7 @@
 use std::fmt;
 
 use super::{
-    ColumnSource, EdgeColumn, LOOP_COLUMN, PARTY_ID_COLUMNS, PartyColumn, ROW_COLUMN,
+    ColumnSource, EdgeColumn, ElementDef, LOOP_COLUMN, PARTY_ID_COLUMNS, PartyColumn, ROW_COLUMN,
     SEGMENT_COLUMN, Spec, TableDef, TableKind, UnknownColumn,
 };
 use crate::column::NestedType;
@@ -87,6 +87,43 @@ pub(crate) fn column_type(spec: &Spec, table: &TableDef, source: &ColumnSource) 
     }
 }
 
+/// The type of a declared column's cells: [`column_type`], or a list of
+/// [`repetition_type`] when the column reads an element that may repeat.
+fn cell_type(spec: &Spec, table: &TableDef, source: &ColumnSource) -> NestedType {
+    let repeated = match source {
+        ColumnSource::Element {
+            segment, element, ..
+        } => (spec.element_def(segment, *element, None))
+            .filter(|def| def.max_repetitions > 1)
+            .map(|def| NestedType::list_of(repetition_type(segment, *element, def))),
+        ColumnSource::GroupElement { .. } | ColumnSource::SegmentIndex { .. } => None,
+    };
+    repeated.unwrap_or_else(|| column_type(spec, table, source).into())
+}
+
+/// The type of one repetition of `element` of `segment`, defined by `def`:
+/// its own, or a record with one field per component `def` declares.
+pub(crate) fn repetition_type(segment: &[u8], element: usize, def: &ElementDef) -> NestedType {
+    let column = |def: &ElementDef| NestedType::from(ColumnType::of(Some(def.kind)));
+    if def.composite.is_empty() {
+        return column(def);
+    }
+    let field = |(&component, def): (&usize, &ElementDef)| {
+        (value_name(segment, element, Some(component)), column(def))
+    };
+    NestedType::Struct(def.composite.iter().map(field).collect())
+}
+
+/// `<segment id in lowercase><element>`, then `_<component>` for a component,
+/// each position in at least two digits: `svc01_02`.
+pub(crate) fn value_name(segment: &[u8], element: usize, component: Option<usize>) -> String {
+    let segment = String::from_utf8_lossy(segment).to_ascii_lowercase();
+    match component {
+        Some(component) => format!("{segment}{element:02}_{component:02}"),
+        None => format!("{segment}{element:02}"),
+    }
+}
+
 /// The schema of one table of `spec`: for a declared or automatic table, the row number,
 /// the anchor loop's name when the table is anchored on loops of several
 /// names ([`Spec::anchors_several_names`]), the anchor segment's index, a
@@ -121,7 +158,7 @@ fn party_columns(columns: &[PartyColumn]) -> Vec<ColumnSchema> {
 }
 
 /// A column that refers to no table.
-fn plain(name: &str, kind: ColumnType) -> ColumnSchema {
+fn plain(name: &str, kind: impl Into<NestedType>) -> ColumnSchema {
     ColumnSchema {
         name: name.to_string(),
         kind: kind.into(),
@@ -149,7 +186,7 @@ fn declared_columns(spec: &Spec, table: &TableDef) -> Vec<ColumnSchema> {
         table
             .columns
             .iter()
-            .map(|(name, source)| plain(name, column_type(spec, table, source))),
+            .map(|(name, source)| plain(name, cell_type(spec, table, source))),
     );
     columns
 }

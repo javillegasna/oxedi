@@ -22,10 +22,10 @@ ORDER BY "row";
 endloop
 
 query TT
-SELECT error_identification_ik301, business_unit_identifier_ctx01_02
+SELECT error_identification_ik301, business_unit_identifier_ctx01
 FROM read_x12('../oxedi_core/tests/fixtures/guides/acknowledgment_5010.999', transaction := '999', table_name := '2100');
 ----
-CLM	TESTCLAIM01
+CLM	[{'ctx01_01': CLM01, 'ctx01_02': TESTCLAIM01}]
 
 query I
 SELECT count(*)

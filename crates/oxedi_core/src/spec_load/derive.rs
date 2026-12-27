@@ -4,8 +4,6 @@
 //! inside a loop, then, when the spec marks a party, the `parties` and
 //! `party_ids` tables.
 
-use std::fmt::Write as _;
-
 use super::compile::link_automatic;
 use super::error::SpecError;
 use super::exposure::{exposures, take_exposures};
@@ -14,7 +12,7 @@ use super::table_error::{LoopNameClash, TableDefError};
 use crate::spec::{
     AUTOMATIC_COLUMNS, AutomaticTablesError, ClassifiedBy, ColumnSource, DerivedFrom, EDGES_TABLE,
     ElementDef, LoopDef, LoopId, OccurrenceDef, PARTY_BLOCK, ReservedTable, Spec, TableDef,
-    TableKind, parties_table, party_ids_table, unclassified,
+    TableKind, parties_table, party_ids_table, unclassified, value_name,
 };
 use crate::value::ColumnType;
 use crate::vocabulary::Pick;
@@ -322,14 +320,16 @@ fn segment_table(spec: &Spec, member: LoopId, occurrence: &OccurrenceDef) -> Tab
 
 impl Part<'_> {
     /// Adds to `table` a column per element the occurrence's segment
-    /// defines, or per component of a composite one, in position order.
+    /// defines, or per component of a composite one, in position order. An
+    /// element that may repeat gives one column, the list of its repetitions.
     fn push_columns(&self, spec: &Spec, table: &mut TableDef) {
         let Some(segment) = spec.segment(&self.occurrence.segment) else {
             return;
         };
         for (&element, def) in &segment.elements {
-            if def.composite.is_empty() {
+            if def.composite.is_empty() || def.max_repetitions > 1 {
                 self.push(table, def, element, None);
+                continue;
             }
             for (&component, def) in &def.composite {
                 self.push(table, def, element, Some(component));
@@ -378,18 +378,6 @@ fn column_name(
     element: usize,
     component: Option<usize>,
 ) -> String {
-    let segment = String::from_utf8_lossy(segment);
-    let prefix = occurrence.map_or(0, |name| name.len() + 1);
-    let mut name = String::with_capacity(prefix + segment.len() + 6);
-    if let Some(occurrence) = occurrence {
-        name.push_str(occurrence);
-        name.push('_');
-    }
-    name.extend(segment.chars().map(|c| c.to_ascii_lowercase()));
-    // Writing into a `String` cannot fail.
-    let _ = write!(name, "{element:02}");
-    if let Some(component) = component {
-        let _ = write!(name, "_{component:02}");
-    }
-    name
+    let value = value_name(segment, element, component);
+    occurrence.map_or(value.clone(), |occurrence| format!("{occurrence}_{value}"))
 }

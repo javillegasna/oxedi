@@ -2,7 +2,9 @@
 //! state, and the opening and closing of a row when an anchor loop opens and
 //! closes.
 
-use crate::column::{Cell, Coded, Table};
+use std::sync::Arc;
+
+use crate::column::{Cell, Coded, ColumnData, ListCell, Table};
 use crate::engine::Instance;
 use crate::spec::{LoopId, Relation, Watcher};
 use crate::vocabulary::Pick;
@@ -25,14 +27,16 @@ pub(super) enum Slot {
     Decimal(i128),
     Date(i32),
     Time(i32),
+    /// A list, as its 0-based position among the row's lists.
+    List(usize),
 }
 
 impl Slot {
-    /// The cell the slot gives a row of a table: an unset slot is null, and
-    /// a byte range is read from `bytes`, the row's buffer (null when it is
-    /// out of range).
+    /// The cell the slot gives a row of a table: an unset slot is null, a
+    /// byte range is read from `bytes`, the row's buffer, and a list from
+    /// `lists`, the row's (null when out of range).
     #[inline]
-    pub(super) fn cell(self, bytes: &[u8]) -> Cell<'_> {
+    pub(super) fn cell<'r>(self, bytes: &'r [u8], lists: &'r [Arc<ColumnData>]) -> Cell<'r> {
         match self {
             Slot::Unset | Slot::Null => Cell::Null,
             Slot::Bytes(start, end) => bytes.get(start..end).map_or(Cell::Null, Cell::Binary),
@@ -40,6 +44,9 @@ impl Slot {
             Slot::Decimal(value) => Cell::Decimal128(value),
             Slot::Date(value) => Cell::Date32(value),
             Slot::Time(value) => Cell::Time32(value),
+            Slot::List(at) => {
+                (lists.get(at)).map_or(Cell::Null, |items| Cell::List(ListCell::of(items)))
+            }
         }
     }
 }
@@ -60,6 +67,7 @@ pub(super) struct Row {
     /// that picks the n-th.
     pub(super) seen: Vec<usize>,
     pub(super) bytes: Vec<u8>,
+    pub(super) lists: Vec<Arc<ColumnData>>,
 }
 
 /// What the projector keeps for one table.
@@ -179,6 +187,26 @@ impl TableState {
         };
         destination.unless_picked(watcher.pick)
     }
+
+    /// The slot of `watcher`'s list column and the lists it names one of, in
+    /// the destination [`TableState::destination`] gave: a carried value
+    /// replaces its list.
+    pub(super) fn list_destination(
+        &mut self,
+        watcher: &Watcher,
+    ) -> Option<(&mut Slot, &mut Vec<Arc<ColumnData>>)> {
+        match watcher.relation {
+            Relation::Above { carried } => {
+                let carried = self.carried.get_mut(carried)?;
+                carried.lists.clear();
+                Some((&mut carried.slot, &mut carried.lists))
+            }
+            Relation::Anchor | Relation::Inside => {
+                let slot = self.row.cells.get_mut(watcher.column)?;
+                Some((slot, &mut self.row.lists))
+            }
+        }
+    }
 }
 
 impl Projector<'_> {
@@ -212,6 +240,7 @@ impl Projector<'_> {
         row.seen.clear();
         row.seen.resize(def.columns.len(), 0);
         row.bytes.clear();
+        row.lists.clear();
         row.segment = trigger;
         let state = &mut self.tables[index];
         for carried in &state.carried {

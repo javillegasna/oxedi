@@ -2,8 +2,11 @@
 //! of that loop captures segments, and copied into each row that opens
 //! inside it.
 
+use std::sync::Arc;
+
 use super::Projector;
 use super::row::{Row, Slot};
+use crate::column::ColumnData;
 use crate::spec::{ColumnPlace, LoopId};
 
 /// The value a column that reads a loop above its table's anchor holds,
@@ -18,6 +21,8 @@ pub(super) struct Carried {
     pub(super) seen: usize,
     /// The bytes a text slot ranges over; a new value replaces them.
     pub(super) bytes: Vec<u8>,
+    /// The list a list slot names; a new value replaces it.
+    pub(super) lists: Vec<Arc<ColumnData>>,
 }
 
 impl Carried {
@@ -27,6 +32,7 @@ impl Carried {
             slot: Slot::Unset,
             seen: 0,
             bytes: Vec::new(),
+            lists: Vec::new(),
         }
     }
 
@@ -35,10 +41,11 @@ impl Carried {
         self.slot = Slot::Unset;
         self.seen = 0;
         self.bytes.clear();
+        self.lists.clear();
     }
 
     /// Writes the value into its column of `row`, copying text into the
-    /// row's own bytes.
+    /// row's own bytes and sharing a list with it.
     pub(super) fn copy_into(&self, row: &mut Row) {
         let slot = match self.slot {
             Slot::Bytes(start, end) => {
@@ -46,6 +53,11 @@ impl Carried {
                 row.bytes
                     .extend_from_slice(self.bytes.get(start..end).unwrap_or_default());
                 Slot::Bytes(from, row.bytes.len())
+            }
+            Slot::List(at) => {
+                let to = row.lists.len();
+                row.lists.extend(self.lists.get(at).cloned());
+                Slot::List(to)
             }
             other => other,
         };

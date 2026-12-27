@@ -18,10 +18,13 @@ and the extension has its own version.
   the 277 `X214`, the 820 `X218` and the 999 `X231A1` and `X231`. At 4010: the 270 and 271 `X092A1`,
   the 276 and 277 `X093A1`, the 277 `X070`, the 820 `X061A1` and the 834 `X095A1`. Their tables are
   the automatic ones and none is the default, so `table_name` names one. The 820s' amounts are not
-  balanced, the 4010 guides have no `parties` table, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
+  balanced and the 4010 guides have no `parties` table.
 
 - `table_name := 'file'` has a last column, `guide`: the guide of the built-in each file is read with,
   such as `X221A1`.
+- An element that may repeat (`max_repetitions` in its spec) reads as a `LIST` column, of `STRUCT`
+  for a composite, and `oxedi_schema` gives its type. In the built-ins, only `CTX01` of the 999s is
+  one: a repeated context reads as its records.
 
 ### Changed
 

@@ -171,8 +171,24 @@ fn hd_datums(spec: &Spec) -> Vec<Vec<u8>> {
     let segments = crate::spec::test_support::segs(b"HD*A*B~");
     let at = |element, datum| external(String::new(), Some(0), element, datum);
     let mut found = vec![at(1, b"A"), at(2, b"B")];
-    DatumMask::new(spec, &mask(), HiddenPlaces::default()).apply(&mut found, segments.first());
+    DatumMask::new(spec, &mask(), HiddenPlaces::default(), None)
+        .apply(&mut found, segments.first());
     found.into_iter().map(|found| found.datum).collect()
+}
+
+#[test]
+fn an_external_message_hides_each_repetition_it_quotes() {
+    let spec = crate::spec::test_support::spec();
+    let segments = crate::spec::test_support::segs(b"HD*FIRSTVALUE^SECONDVALUE~");
+    let quoted = "Invalid value 'SECONDVALUE' in HD01".to_owned();
+    let mut found = vec![external(quoted, Some(0), 1, b"")];
+    DatumMask::new(&spec, &mask(), HiddenPlaces::default(), Some(b'^'))
+        .apply(&mut found, segments.first());
+    let masked = token(Phi::Id, b"SECONDVALUE");
+    assert_eq!(
+        message(&found[0]),
+        format!("Invalid value '{masked}' in HD01")
+    );
 }
 
 #[test]

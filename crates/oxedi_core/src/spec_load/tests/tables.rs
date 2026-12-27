@@ -844,6 +844,14 @@ fn table_errors_display_the_table_the_column_and_every_reason() {
             "\"component\" does not apply to \"segment_index\"",
         ),
         (
+            TableDefError::PartOfRepeating {
+                segment: "CTX".into(),
+                element: 1,
+                max: 10,
+            },
+            "element 1 of segment \"CTX\" repeats up to 10 times, so a column holds the list of its repetitions; read it whole, with \"element\": 1 and no \"component\" or \"group_element\"",
+        ),
+        (
             TableDefError::ParentOfSeveralNames {
                 parent: "parties".into(),
                 loops: vec!["p".into(), "q".into()],

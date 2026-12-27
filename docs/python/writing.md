@@ -137,10 +137,27 @@ BHT*0019*00*BATCH0904*20240301*1200*CH~
 A claim goes under the patient its `2000C` names, or under the subscriber its `2000B` names when
 `2000C` is empty. When it names both, the patient must sit under that subscriber.
 
+A null `HL01`, `HL02` or `HL04` is filled: the level's number in the transaction, the id of the level
+above it, and `1` or `0` for whether levels sit under it. A given one is written as given, and an
+`HL01` or `HL02` that does not fit is refused with what to write. So after adding or deleting
+levels, empty the three columns and the writer numbers them again:
+
+```python
+for table in ("2000A", "2000B", "2000C"):
+    numbers = [name for name in frames[table].columns if name.endswith(("_hl01", "_hl02", "_hl04"))]
+    empty = pl.lit(None, dtype=pl.String)
+    frames[table] = frames[table].with_columns(empty.alias(name) for name in numbers)
+
+data = oxedi.write(frames, envelope, spec=result.spec)
+print([segment for segment in data.decode().splitlines() if segment.startswith("HL")])
+```
+
+```text
+['HL*1**20*1~', 'HL*2*1*22*0~', 'HL*3**20*1~', 'HL*4*3*22*0~']
+```
+
 What the writer does not do for an 837P:
 
-- It does not number the levels. `HL01`, `HL02` and `HL04` are written as your tables give them, and
-  a number out of sequence is refused with the one to write.
 - It does not fill in the envelope tables. Give `interchange` (one row), `group` and `transaction`
   as a reading does.
 - `COPY` in DuckDB does not write it.

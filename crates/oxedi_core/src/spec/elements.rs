@@ -57,13 +57,17 @@ pub struct SegmentDef {
 }
 
 /// The elements of a hierarchical level's segment: one holds the level's id,
-/// the other the id of the level it sits under.
+/// another the id of the level it sits under, and one may say whether levels
+/// sit under it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Hierarchy {
     /// 1-based element position of the level's id.
     pub id: usize,
     /// 1-based element position of the parent level's id.
     pub parent: usize,
+    /// 1-based element position of the child code, `1` when the level has a
+    /// level under it and `0` when not; `None` when the segment has none.
+    pub child_code: Option<usize>,
 }
 
 /// Name of the automatic column that numbers a table's rows: the ordinal of

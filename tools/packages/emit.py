@@ -17,6 +17,7 @@ from .model import (
     GuideOccurrence,
     GuideUnder,
     Header,
+    Hierarchy,
     Loop,
     Narrowing,
     Occurrence,
@@ -73,12 +74,15 @@ def _element(element: Simple | Composite, path: _Path) -> dict[str, Json]:
     return {"name": element.name, "type": "AN", "composite": _keyed(((str(p.position), _simple(p)) for p in element.parts), at)}
 
 
+def _hierarchy(hierarchy: Hierarchy) -> dict[str, Json]:
+    child_code: dict[str, Json] = {} if hierarchy.child_code is None else {"child_code": hierarchy.child_code}
+    return {"id": hierarchy.id, "parent": hierarchy.parent, **child_code}
+
+
 def _segment(segment: Segment, path: _Path) -> dict[str, Json]:
     at = path.child(segment.id, "elements")
     syntax: dict[str, Json] = {"syntax": list(segment.syntax)} if segment.syntax else {}
-    hierarchy: dict[str, Json] = (
-        {"hierarchy": {"id": segment.hierarchy.id, "parent": segment.hierarchy.parent}} if segment.hierarchy else {}
-    )
+    hierarchy: dict[str, Json] = {"hierarchy": _hierarchy(segment.hierarchy)} if segment.hierarchy else {}
     return {"elements": _keyed(((str(e.position), _element(e, at)) for e in segment.elements), at), **syntax, **hierarchy}
 
 

@@ -401,21 +401,23 @@ name an element it removes.
 
 ### `segments.<id>.hierarchy`
 
-Optional. The two elements that make the segment a hierarchical level, as the X12 `HL` segment is:
-`{"id": <position>, "parent": <position>}`, each a 1-based element position.
+Optional. The elements that make the segment a hierarchical level, as the X12 `HL` segment is:
+`{"id": <position>, "parent": <position>, "child_code": <position>}`, each a 1-based element
+position.
 
 | Key | Meaning |
 |---|---|
 | `id` | The element that holds the level's id. |
 | `parent` | The element that holds the id of the level it sits under, its parent pointer. |
+| `child_code` | Optional. The element that says whether levels sit under this one: `1` when some do, `0` when none does. |
 
-Both are simple elements the segment defines in `elements`, not a `composite`, since each holds
-one number, and they are two different elements; a hierarchy that breaks one of these is refused
+They are simple elements the segment defines in `elements`, not a `composite`, since each holds
+one value, and they are different elements; a hierarchy that breaks one of these is refused
 with the segment in the error. In a stack the check runs after each package, as for `syntax`: an
 edition that removes one of the elements also drops the hierarchy.
 
 ```json
-{"segments": {"HL": {"hierarchy": {"id": 1, "parent": 2}}}}
+{"segments": {"HL": {"hierarchy": {"id": 1, "parent": 2, "child_code": 4}}}}
 ```
 
 A loop whose trigger segment declares a hierarchy is a hierarchical level. The levels count from 1
@@ -429,7 +431,12 @@ should carry, or the level the pointer should name, by its loop and ordinal as a
 them. The id or pointer as written is only their datum, which a mask rewrites, and the text never
 quotes the id written on another level. An empty id or pointer is left to the
 element's own usage, and a level opened without its trigger has no id to check. Writing reads the
-file back, so a written level that breaks either is a finding on its column.
+file back, so a written level that breaks either is a finding on its column. Reading does not check
+the child code.
+
+Writing fills the ones that are null: the id with the level's number, the parent pointer with the id
+written on the level above it (empty on a top level), and the child code with `1` or `0`. A given
+value, empty text included, is written as given.
 
 ### `tables.<name>`
 

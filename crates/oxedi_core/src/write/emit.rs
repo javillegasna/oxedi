@@ -9,19 +9,19 @@
 //! into segments where the values outside their groups (or their segment
 //! index) change, or when a segment holds as many groups as it can.
 
-use crate::column::Cell;
 use crate::spec::{ControlCount, EnvelopeField, LoopId, Spec};
 use crate::value::{date_display, time_display};
 
 use super::data::Data;
 use super::envelope::{Envelope, EnvelopeValue, Field, control_text, trigger_rule, trigger_values};
 use super::finding::{Finding, ValueOrigin};
+use super::hierarchy::OpenLevels;
 use super::layout::{Item, Layout};
 use super::nest::{Holder, Nest};
 use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource, WritePlan};
 use super::render::Part;
 use super::trace::{Src, Traces};
-use super::walk::Context;
+use super::walk::{Context, has_value};
 use super::written::WrittenTables;
 use crate::delimiters::{DelimiterRole, Syntax};
 use crate::message::ElementRef;
@@ -47,6 +47,8 @@ pub(super) struct Emitter<'a> {
     pub(super) last: Vec<Option<usize>>,
     /// By loop: the next control number.
     pub(super) counters: Vec<u64>,
+    /// The open instances, for the numbers of the hierarchical levels.
+    pub(super) levels: OpenLevels,
     pub(super) parts: Vec<Part>,
     pub(super) texts: Vec<u8>,
 }
@@ -79,6 +81,7 @@ impl Emitter<'_> {
         {
             self.enter(table, row);
         }
+        self.open_level(id);
         let start = self.traces.len();
         let mut children = 0;
         let mut control = None;
@@ -91,6 +94,7 @@ impl Emitter<'_> {
             }
         }
         self.close(id, start, children, control.unwrap_or_default());
+        self.close_level();
     }
 
     /// Writes what plan segment `at` of loop `id` gives in this instance;
@@ -250,10 +254,7 @@ impl Emitter<'_> {
             .and_then(|forced| forced.get(at))
             .copied()
             .unwrap_or(false);
-        let any = segment.elements.iter().any(|element| {
-            matches!(element.value, ValueSource::Column { column } if data.cell(column, row) != Cell::Null)
-        });
-        if !forced && !any {
+        if !forced && !has_value(segment, data, row) {
             return;
         }
         let spec = self.spec;
@@ -280,6 +281,9 @@ impl Emitter<'_> {
                 }
                 ValueSource::Group { .. } => {}
             }
+        }
+        if forced {
+            self.number_level(id, context);
         }
         self.finish_segment(id_bytes, Some((table, row)));
     }

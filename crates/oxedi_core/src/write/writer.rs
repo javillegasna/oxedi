@@ -18,6 +18,7 @@ use super::data::bind;
 use super::emit::Emitter;
 use super::envelope::{Envelope, delimiters, for_spec, interchange_version};
 use super::finding::{Finding, ValueOrigin, WriteError};
+use super::hierarchy::OpenLevels;
 use super::layout::Layout;
 use super::nest::nest;
 use super::plan::WritePlan;
@@ -40,6 +41,9 @@ use super::written::WrittenTables;
 /// segment; in the middle of a segment it is written as an empty element,
 /// which a parse reads back as empty text, not null. Only trailing nulls
 /// read back as null.
+///
+/// The null id, parent pointer and child code of a hierarchical level are
+/// the exception: they are written with the values the nesting gives them.
 pub fn write(spec: &Spec, tables: &Tables, envelope: &Envelope) -> Result<Vec<u8>, WriteError> {
     let (bytes, findings) = write_with_findings(spec, tables, envelope)?;
     if findings.is_empty() {
@@ -91,6 +95,7 @@ pub fn write_with_findings(
         findings: Vec::new(),
         last: vec![None; written.all().len()],
         counters: vec![envelope.control_number; spec.loops().len()],
+        levels: OpenLevels::default(),
         parts: Vec::new(),
         texts: Vec::new(),
     };

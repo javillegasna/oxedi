@@ -36,8 +36,8 @@ impl PackageHeader {
     /// Format 5 lets a trigger's `where` list several codes, a loop's `parent` several loops,
     /// and a guide's loop `under`. Format 6 lets a segment declare its `hierarchy`.
     /// Format 7 lets a spec declare `blocks`, in the layer of that name, and an occurrence
-    /// name its `block`.
-    pub const FORMAT: u32 = 7;
+    /// name its `block`. Format 8 lets a segment's `hierarchy` name its `child_code`.
+    pub const FORMAT: u32 = 8;
 }
 
 /// The two keys a package file holds; the spec is kept as a value.

@@ -11229,7 +11229,7 @@ var r9 = class extends _ {
 		e.target instanceof HTMLTextAreaElement && (this.value = e.target.value, this.announce("oxedi-statement-change"));
 	};
 	keyed = (e) => {
-		e.key === "Enter" && (e.ctrlKey || e.metaKey) && (e.preventDefault(), this.announce("oxedi-run"));
+		e.stopPropagation(), e.key === "Enter" && (e.ctrlKey || e.metaKey) && (e.preventDefault(), this.announce("oxedi-run"));
 	};
 	announce(e) {
 		this.dispatchEvent(new CustomEvent(e, {

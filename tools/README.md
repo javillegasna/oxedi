@@ -41,8 +41,9 @@ invented maps; `.github/scripts/lint.sh` runs it with the other tool tests.
 
 `python3 -B -m tools.packages --maps DIR --map FILE ... --out DIR` (run from the repository root) is the command: it writes the
 dictionary of the maps' release and each map's transaction set and guide under `--out`, prints one
-line per finding and their count (findings do not fail it; an error exits 2). What no map holds (a
-guide's `version` and `balancing`, a dictionary element's `scale`) comes from a `--supplement`
+line per finding and their count (findings do not fail it; an error exits 2). A guide's `version` is
+GS08 when its map gives GS08 the guide's own id and no other code. What no map holds (a
+guide's `balancing`, a dictionary element's `scale`) comes from a `--supplement`
 file: a JSON list of entries `{"package": id, "reason": text, "patch": {...}}`, each an RFC 7386
 patch of that package's `spec` that must say why, merged in file order; a member a removal leaves empty goes with it. Every package, supplemented
 or not, is written in the layout of the built-in packages. An empty list, an entry without a

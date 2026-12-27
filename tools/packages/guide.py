@@ -44,9 +44,12 @@ from .model import (
     Qualifier,
     Segment,
     SegmentNarrowing,
+    Selector,
 )
 
 FORMAT = 2
+# Every X12 group header holds the id of the guide its transactions follow in GS08.
+_GROUP_VERSION = Selector("GS", 8)
 # The types the core holds as numbers, on which it refuses a list of codes.
 _NUMERIC = re.compile(r"N[0-9]|R")
 # The walk keeps only the loops and places a map uses, so every usage it gives is one of these.
@@ -326,6 +329,14 @@ def _beyond_envelope(narrowed: Sequence[SegmentNarrowing], envelope: Envelope) -
     return tuple(n for n in built if n.elements)
 
 
+def _selector(guide_id: str, narrowed: Sequence[SegmentNarrowing]) -> Selector | None:
+    """GS08 when the map gives it the guide's own id and no other code; a map that lists another
+    guide's, or several, does not tell its files apart by it."""
+    at = _GROUP_VERSION
+    held = [e.codes for n in narrowed if n.segment == at.segment for e in n.elements if e.position == at.element]
+    return at if held == [(guide_id,)] else None
+
+
 def guide(
     model: TransactionMap,
     dictionary: DictionaryPackage,
@@ -344,5 +355,5 @@ def guide(
     segments = _beyond_envelope(whole, envelope)
     occurrences = _Occurrences(narrower, whole)
     transaction = occurrences.of(walked.transaction, (TRANSACTION,))
-    spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments)
+    spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments, _selector(model.guide, whole))
     return GuidePackage(_header(model, spec.loops), spec), tuple(narrower.findings)

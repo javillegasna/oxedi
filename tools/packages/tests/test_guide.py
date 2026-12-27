@@ -11,7 +11,7 @@ from tools.packages.maps.codes import read_code_sets
 from tools.packages.maps.dataele import read_data_elements
 from tools.packages.maps.model import Bounded, Unbounded, Usage
 from tools.packages.maps.reader import read_map
-from tools.packages.model import GuideOccurrence, GuideUnder, GuideUsage, Narrowing, Qualifier
+from tools.packages.model import GuideOccurrence, GuideUnder, GuideUsage, Narrowing, Qualifier, Selector
 
 MAPS = pathlib.Path(__file__).parent / "maps"
 REQUIRED, SITUATIONAL = GuideUsage.REQUIRED, GuideUsage.SITUATIONAL
@@ -64,6 +64,12 @@ def under_b(model, **values):
 
 
 class GuideTest(unittest.TestCase):
+    def test_gs08_selects_the_guide_when_the_map_gives_it_the_guides_own_id(self):
+        model = read_map(MAPS / "qualified.xml")
+        self.assertEqual(guided(model)[0].spec.version, Selector("GS", 8))
+        other = dataclasses.replace(model, guide="005010X997")
+        self.assertIsNone(guided(other)[0].spec.version)
+
     def test_a_loop_under_two_parents_says_under_the_second_what_differs(self):
         package, findings = generated("twice_nested.xml")
         claim = loop(package, "2300")

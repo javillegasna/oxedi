@@ -181,13 +181,6 @@
   },
   {
     "package": "oxedi/guide/005010/835/X221A1",
-    "reason": "no map declares which element selects the guide",
-    "patch": {
-      "version": {"segment": "GS", "element": 8}
-    }
-  },
-  {
-    "package": "oxedi/guide/005010/835/X221A1",
     "reason": "no map holds balancing rules",
     "patch": {"balancing": {
       "service_balance": {

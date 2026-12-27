@@ -82,8 +82,7 @@ topped by `oxedi/guide/004010/835/X091A1`. The 837P is the stack topped by
 `oxedi/views/005010/837/X222A1`, on the same 5010 envelope, dictionary and blocks as the 835. Its views
 package declares no table, only the default one (`2300`), so its tables are the automatic ones. Its
 transaction set and guide are generated from pyx12's 837P map and a
-supplement of three entries, each with its reason: the element that selects the guide, which no map
-declares, the removal of the 4010 code list the map keeps for ISA11, and ST03, required and fixed to
+supplement of two entries, each with its reason: the removal of the 4010 code list the map keeps for ISA11, and ST03, required and fixed to
 the guide's id. The 5010 dictionary is
 generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
 package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.

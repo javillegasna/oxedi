@@ -268,14 +268,23 @@ class GuideLoop:
 
 
 @dataclass(frozen=True, slots=True)
+class Selector:
+    """The element whose codes say a file follows the guide, by its 1-based position."""
+
+    segment: str
+    element: int
+
+
+@dataclass(frozen=True, slots=True)
 class Guide:
-    """`transaction` holds what the guide says of the envelope's transaction loop's occurrences,
+    """`version` is absent when the map does not say which element selects the guide; `transaction` holds what the guide says of the envelope's transaction loop's occurrences,
     `loops` the loops of the transaction set, in map order, and `segments` what it narrows of each
     segment, in the order the map first holds them."""
 
     transaction: tuple[GuideOccurrence, ...]
     loops: tuple[GuideLoop, ...]
     segments: tuple[SegmentNarrowing, ...]
+    version: Selector | None = None
 
 
 @dataclass(frozen=True, slots=True)

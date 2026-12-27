@@ -1,6 +1,7 @@
 //! Writing rows of a core column into a DuckDB output vector.
 
 use std::ffi::c_char;
+use std::ops::Range;
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{Cell, Column, ColumnData, TimeUnit};
@@ -29,6 +30,29 @@ impl Place<'_> {
         match self.rows?.get(index)? {
             Cell::Int64(row) => Some(row),
             _ => None,
+        }
+    }
+
+    /// The error of a column with fewer than `end` rows.
+    fn short(&self, end: usize) -> ReadError {
+        ReadError::Internal {
+            message: format!(
+                "{:?}, table {:?}, column {:?} has fewer than {end} rows",
+                self.file, self.table, self.column
+            ),
+        }
+    }
+
+    /// The error of a column whose vector is of another type.
+    fn mismatch(&self, column: &Column, sql: &SqlType) -> ReadError {
+        ReadError::Internal {
+            message: format!(
+                "{:?}, table {:?}, column {:?}: a {} column cannot fill a {sql} vector",
+                self.file,
+                self.table,
+                self.column,
+                kind_name(column)
+            ),
         }
     }
 }
@@ -78,6 +102,23 @@ impl Vector {
     /// The vector must be a LIST vector of at least one row, whose child no
     /// other row of this chunk uses.
     pub unsafe fn one_list(&mut self, len: usize, at: (&str, &str)) -> Result<Vector, ReadError> {
+        // SAFETY: the vector is a LIST (caller contract).
+        let child = unsafe { self.list_of(len, at) }?;
+        let length = idx(len, at)?;
+        // SAFETY: a LIST vector stores one `duckdb_list_entry` per row.
+        if let Some(entry) = unsafe { self.values::<ffi::duckdb_list_entry>(1) }.first_mut() {
+            *entry = ffi::duckdb_list_entry { offset: 0, length };
+        }
+        Ok(child)
+    }
+
+    /// The child of this LIST vector, sized to hold exactly the `len` items
+    /// of its rows.
+    ///
+    /// # Safety
+    ///
+    /// The vector must be a LIST vector whose items are not written yet.
+    unsafe fn list_of(&mut self, len: usize, at: (&str, &str)) -> Result<Vector, ReadError> {
         let length = idx(len, at)?;
         // SAFETY: the vector is a LIST (caller contract); reserving grows
         // its child and the child's own children to `len` rows.
@@ -91,10 +132,6 @@ impl Vector {
                 at,
                 format!("a list of {len} rows could not be reserved"),
             ));
-        }
-        // SAFETY: a LIST vector stores one `duckdb_list_entry` per row.
-        if let Some(entry) = unsafe { self.values::<ffi::duckdb_list_entry>(1) }.first_mut() {
-            *entry = ffi::duckdb_list_entry { offset: 0, length };
         }
         // SAFETY: as above; the child is reserved to `len` rows.
         let raw = unsafe { ffi::duckdb_list_vector_get_child(self.raw) };
@@ -171,103 +208,114 @@ impl Vector {
     }
 
     /// Copies rows `start..start + len` of `data` into the vector, which has
-    /// type `sql`.
+    /// type `sql` and has none of its rows written yet.
     pub fn fill(
         &mut self,
         data: &ColumnData,
-        sql: SqlType,
+        sql: &SqlType,
         start: usize,
         len: usize,
         place: &Place<'_>,
     ) -> Result<(), ReadError> {
-        let len = len.min(self.capacity);
-        let end = start.saturating_add(len);
-        let short = || ReadError::Internal {
-            message: format!(
-                "{:?}, table {:?}, column {:?} has fewer than {end} rows",
-                place.file, place.table, place.column
-            ),
-        };
+        let rows = start..start.saturating_add(len.min(self.capacity));
         match (data.column(), sql) {
-            (
-                Column::Binary {
-                    offsets,
-                    data: bytes,
-                },
-                SqlType::Varchar | SqlType::Blob,
-            ) => {
-                for row in start..end {
-                    if data.validity().get(row) == Some(false) {
-                        continue;
-                    }
-                    let cell = cell_bytes(offsets, bytes, row).ok_or_else(short)?;
-                    // This check is what reports invalid text: DuckDB's
-                    // checked assign would store NULL for it without an
-                    // error, and the unchecked one used after it stores the
-                    // bytes as they are.
-                    if sql == SqlType::Varchar && std::str::from_utf8(cell).is_err() {
-                        return Err(ReadError::InvalidUtf8 {
-                            file: place.file.to_owned(),
-                            table: place.table.to_owned(),
-                            column: place.column.to_owned(),
-                            row: place.row(row),
-                            index: row,
-                            bytes: cell.to_vec(),
-                        });
-                    }
-                    self.set_bytes(row - start, cell);
-                }
+            (Column::Binary { .. }, SqlType::Varchar | SqlType::Blob) => {
+                self.fill_bytes(data, sql, rows.clone(), place)
             }
-            (Column::Int64 { values, .. }, SqlType::Bigint) => {
-                let source = values.get(start..end).ok_or_else(short)?;
-                // SAFETY: BIGINT vectors store `i64`.
-                unsafe { self.values::<i64>(len) }.copy_from_slice(source);
-            }
-            (Column::Decimal128 { values, .. }, SqlType::Decimal { .. }) => {
-                let source = values.get(start..end).ok_or_else(short)?;
-                // SAFETY: DECIMAL vectors of width 19 to 38 store a 128-bit
-                // integer as `duckdb_hugeint`; `SqlType::of` only yields
-                // those widths.
-                let target = unsafe { self.values::<ffi::duckdb_hugeint>(len) };
-                for (slot, value) in target.iter_mut().zip(source) {
-                    *slot = hugeint(*value);
-                }
-            }
-            (Column::Date32(values), SqlType::Date) => {
-                let source = values.get(start..end).ok_or_else(short)?;
-                // SAFETY: DATE vectors store `duckdb_date`, an `i32` of days
-                // since 1970-01-01, the same count the core holds.
-                unsafe { self.values::<i32>(len) }.copy_from_slice(source);
-            }
-            (Column::Time32(values), SqlType::Time) => {
-                let source = values.get(start..end).ok_or_else(short)?;
-                // SAFETY: TIME vectors store `duckdb_time`, an `i64` of
-                // microseconds since midnight.
-                let target = unsafe { self.values::<i64>(len) };
-                for (slot, seconds) in target.iter_mut().zip(source) {
-                    *slot = i64::from(*seconds) * MICROS_PER_SECOND;
-                }
-            }
-            (column, sql) => {
-                return Err(ReadError::Internal {
-                    message: format!(
-                        "{:?}, table {:?}, column {:?}: a {} column cannot fill a {sql:?} vector",
-                        place.file,
-                        place.table,
-                        place.column,
-                        kind_name(column)
-                    ),
-                });
-            }
-        }
+            (column, sql) => self.fill_fixed(column, sql, rows.clone(), place),
+        }?;
         if data.null_count() > 0 {
-            for row in start..end {
-                if data.validity().get(row) == Some(false) {
-                    self.set_null(row - start);
-                }
-            }
+            (rows.enumerate())
+                .filter(|(_, row)| data.validity().get(*row) == Some(false))
+                .for_each(|(at, _)| self.set_null(at));
         }
         Ok(())
+    }
+
+    /// Copies the texts of `rows`, checked to be UTF-8 for a VARCHAR.
+    fn fill_bytes(
+        &mut self,
+        data: &ColumnData,
+        sql: &SqlType,
+        rows: Range<usize>,
+        place: &Place<'_>,
+    ) -> Result<(), ReadError> {
+        for (at, row) in rows.clone().enumerate() {
+            let bytes = match data.get(row) {
+                Some(Cell::Binary(bytes)) => bytes,
+                Some(_) => continue,
+                None => return Err(place.short(rows.end)),
+            };
+            // This check is what reports invalid text: DuckDB's checked
+            // assign would store NULL for it without an error, and the
+            // unchecked one used after it stores the bytes as they are.
+            if *sql == SqlType::Varchar && std::str::from_utf8(bytes).is_err() {
+                return Err(ReadError::InvalidUtf8 {
+                    file: place.file.to_owned(),
+                    table: place.table.to_owned(),
+                    column: place.column.to_owned(),
+                    row: place.row(row),
+                    index: row,
+                    bytes: bytes.to_vec(),
+                });
+            }
+            self.set_bytes(at, bytes);
+        }
+        Ok(())
+    }
+
+    /// Copies `rows` of a column of fixed-width values.
+    fn fill_fixed(
+        &mut self,
+        column: &Column,
+        sql: &SqlType,
+        rows: Range<usize>,
+        place: &Place<'_>,
+    ) -> Result<(), ReadError> {
+        // SAFETY: each arm names the physical type DuckDB stores for the
+        // vector's type: BIGINT an `i64`; DECIMAL of width 19 to 38, the only
+        // ones `SqlType::of` yields, a `duckdb_hugeint`; DATE an `i32` of days
+        // since 1970-01-01; TIME an `i64` of microseconds since midnight.
+        let copied = unsafe {
+            match (column, sql) {
+                (Column::Int64 { values, .. }, SqlType::Bigint) => {
+                    self.copy(values, rows.clone(), |value: i64| value)
+                }
+                (Column::Decimal128 { values, .. }, SqlType::Decimal { .. }) => {
+                    self.copy(values, rows.clone(), hugeint)
+                }
+                (Column::Date32(values), SqlType::Date) => {
+                    self.copy(values, rows.clone(), |days: i32| days)
+                }
+                (Column::Time32(values), SqlType::Time) => {
+                    let micros = |seconds| i64::from(seconds) * MICROS_PER_SECOND;
+                    self.copy(values, rows.clone(), micros)
+                }
+                (column, sql) => return Err(place.mismatch(column, sql)),
+            }
+        };
+        copied.ok_or_else(|| place.short(rows.end))
+    }
+
+    /// Stores each value of `rows` as `stored` gives it; `None` when there
+    /// are fewer.
+    ///
+    /// # Safety
+    ///
+    /// `T` must be the physical type DuckDB stores for the vector's type.
+    unsafe fn copy<S: Copy, T>(
+        &mut self,
+        values: &[S],
+        rows: Range<usize>,
+        stored: impl Fn(S) -> T,
+    ) -> Option<()> {
+        let source = values.get(rows)?;
+        // SAFETY: caller contract.
+        let target = unsafe { self.values::<T>(source.len()) };
+        for (slot, value) in target.iter_mut().zip(source) {
+            *slot = stored(*value);
+        }
+        Some(())
     }
 }
 
@@ -282,13 +330,6 @@ pub(super) fn internal((file, table): (&str, &str), what: impl std::fmt::Display
     ReadError::Internal {
         message: format!("{file:?}, table {table:?}: {what}"),
     }
-}
-
-/// The bytes of row `row` of a binary column.
-pub(super) fn cell_bytes<'a>(offsets: &[i32], bytes: &'a [u8], row: usize) -> Option<&'a [u8]> {
-    let from = usize::try_from(*offsets.get(row)?).ok()?;
-    let to = usize::try_from(*offsets.get(row.checked_add(1)?)?).ok()?;
-    bytes.get(from..to)
 }
 
 /// A 128-bit integer split as DuckDB's `hugeint` stores it.

@@ -5,7 +5,7 @@
 use std::fmt;
 
 use oxedi_core::api::{
-    ColumnListError, ColumnType, DocumentError, Identity, MaskError, OtherTransaction,
+    ColumnListError, DocumentError, Identity, MaskError, NestedType, OtherTransaction,
     ReservedTable, UnknownBuiltin, UnknownTable,
 };
 
@@ -215,7 +215,7 @@ pub enum ReadError {
         /// The column.
         column: String,
         /// The core's type.
-        kind: ColumnType,
+        kind: NestedType,
     },
     /// Something that should not happen: a panic caught before it could
     /// cross into DuckDB, or a handle or state DuckDB did not provide.

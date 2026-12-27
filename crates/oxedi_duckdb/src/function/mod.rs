@@ -22,7 +22,7 @@ use crate::error::{ALIAS, FUNCTION, ReadError};
 use crate::files::{self, CallerSettings, ClientContext, FileSystem};
 use crate::options::{NAMED, Options};
 use crate::scan::{Bound, Scan, Source};
-use crate::types::{self, LogicalType, SqlType};
+use crate::types::{self, SqlType};
 
 pub(crate) use shape::Shape;
 
@@ -297,16 +297,16 @@ fn bound_of(
 unsafe fn add_columns(info: ffi::duckdb_bind_info, bound: &Bound) -> Result<(), ReadError> {
     for ((column, _), sql) in bound.columns.iter().zip(&bound.types) {
         // SAFETY: `info` is the live bind info (caller contract).
-        unsafe { add_column(info, column, &sql.logical_type()) }?;
+        unsafe { add_column(info, column, sql) }?;
     }
     if let Source::Every(nested) = &bound.source {
-        let kind = types::nested_type(nested, bound.binary, (EVERY_TABLE, TABLES_COLUMN));
+        let kind = SqlType::of(EVERY_TABLE, TABLES_COLUMN, nested, bound.binary)?;
         // SAFETY: as above.
-        kind.and_then(|kind| unsafe { add_column(info, TABLES_COLUMN, &kind) })?;
+        unsafe { add_column(info, TABLES_COLUMN, &kind) }?;
     }
     if bound.filename {
         // SAFETY: as above.
-        unsafe { add_column(info, FILENAME_COLUMN, &SqlType::Varchar.logical_type()) }?;
+        return unsafe { add_column(info, FILENAME_COLUMN, &SqlType::Varchar) };
     }
     Ok(())
 }
@@ -319,8 +319,9 @@ unsafe fn add_columns(info: ffi::duckdb_bind_info, bound: &Bound) -> Result<(), 
 unsafe fn add_column(
     info: ffi::duckdb_bind_info,
     name: &str,
-    kind: &LogicalType,
+    sql: &SqlType,
 ) -> Result<(), ReadError> {
+    let kind = sql.logical_type()?;
     let c_name = CString::new(name).map_err(|_| ReadError::Internal {
         message: format!("the column name {name:?} holds a NUL byte"),
     })?;

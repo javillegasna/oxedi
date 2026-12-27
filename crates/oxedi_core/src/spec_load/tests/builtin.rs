@@ -6,7 +6,7 @@ use std::error::Error;
 use super::{package_of, shipped};
 use crate::document::Document;
 use crate::spec::{BlockPlace, CodeName, OccurrenceDef};
-use crate::spec_load::builtin::{first_named, load};
+use crate::spec_load::builtin::{PACKAGES, first_named, pool, registry};
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::package::Stack;
 use crate::spec_load::{Builtin, Package, PackageId, UnknownVersion, Version};
@@ -157,6 +157,14 @@ fn each_builtin_spec_is_compiled_from_its_model() {
 }
 
 #[test]
+fn the_version_read_without_compiling_is_the_specs() {
+    for builtin in Builtin::all() {
+        assert_eq!(builtin.declared.as_ref(), builtin.spec.version());
+        assert!(builtin.declared.is_some(), "{}", builtin.id);
+    }
+}
+
+#[test]
 fn the_lean_read_equals_the_checked_composition() {
     let pool = shipped();
     for builtin in Builtin::all() {
@@ -165,27 +173,15 @@ fn the_lean_read_equals_the_checked_composition() {
             .unwrap()
             .compose_checked()
             .unwrap();
-        // The lean chain lists the packages in the order the stack resolves them.
-        let chain_ids: Vec<String> = builtin
-            .chain()
-            .iter()
-            .map(|text| Package::from_json(text).unwrap().id().to_string())
-            .collect();
-        let stack_ids: Vec<String> = Stack::resolve(top, &pool)
-            .unwrap()
-            .steps()
-            .map(|step| step.package.id().to_string())
-            .collect();
-        assert_eq!(chain_ids, stack_ids);
         assert_eq!(builtin.model().unwrap(), checked.model);
         assert_eq!(
             builtin.model().unwrap().to_json().unwrap(),
             checked.model.to_json().unwrap()
         );
-        assert_eq!(builtin.json().unwrap(), checked.value);
+        assert_eq!(builtin.json(), checked.value);
         // Strictness is kept for the shipped texts: the strict reader takes
         // every merged built-in with no fault.
-        let strict = SpecModel::from_value(&builtin.json().unwrap()).unwrap();
+        let strict = SpecModel::from_value(&builtin.json()).unwrap();
         assert_eq!(strict, checked.model);
     }
 }
@@ -226,14 +222,34 @@ fn get_finds_no_builtin_for_another_id() {
 }
 
 #[test]
-fn the_shipped_packages_are_the_texts_of_the_built_ins_stacks() {
-    let packages = Builtin::packages();
-    assert_eq!(packages.len(), 12);
-    for builtin in Builtin::all() {
-        for text in builtin.chain() {
-            assert!(packages.contains(text), "{}", builtin.id);
-        }
-    }
+fn the_packages_are_every_embedded_text_in_the_order_of_the_stacks() {
+    let sorted = |texts: &[&'static str]| {
+        let mut texts = texts.to_vec();
+        texts.sort_unstable();
+        texts
+    };
+    assert_eq!(sorted(Builtin::packages()), sorted(PACKAGES));
+    let ids: Vec<String> = Builtin::packages()
+        .iter()
+        .map(|text| Package::from_json(text).unwrap().id().to_string())
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "oxedi/envelope/005010",
+            "oxedi/dictionary/005010",
+            "oxedi/blocks/005010",
+            "oxedi/transaction-set/005010/835",
+            "oxedi/guide/005010/835/X221A1",
+            "oxedi/views/005010/835/X221A1",
+            "oxedi/envelope/004010",
+            "oxedi/dictionary/004010",
+            "oxedi/guide/004010/835/X091A1",
+            "oxedi/transaction-set/005010/837",
+            "oxedi/guide/005010/837/X222A1",
+            "oxedi/views/005010/837/X222A1",
+        ]
+    );
 }
 
 #[test]
@@ -272,11 +288,8 @@ fn the_registry_keeps_its_order() {
     assert_eq!(found.id.as_str(), "oxedi/views/005010/837/X222A1");
     assert_eq!(Builtin::versions("837"), [Version::V5010]);
     let four = Builtin::find("835", Version::V4010).unwrap();
-    let in_837 = |text: &&str| {
-        let id = Package::from_json(text).unwrap().id().to_string();
-        id.contains("/837")
-    };
-    assert!(!four.chain().iter().any(in_837));
+    let mut steps = four.stack.steps();
+    assert!(!steps.any(|step| step.package.id().as_str().contains("/837")));
 }
 
 #[test]
@@ -412,17 +425,53 @@ fn an_unknown_guide_names_the_ones_the_set_and_version_have() {
     );
 }
 
-/// A second 837 guide at 5010: the 837P's stack under a top package of its own.
-fn two_guides() -> Vec<Builtin> {
-    let professional = Builtin::find("837", Version::V5010).unwrap().chain();
-    let top = r#"{"package":{"id":"test/guide/005010/837/X223A2"},"spec":{}}"#;
-    let second: Vec<&'static str> = professional.iter().copied().chain([top]).collect();
-    load(&[professional, second.leak()])
+/// The registry of the shipped packages and the guides `ids` name, each on the 837P's guide.
+fn with_guides(ids: &[&str]) -> Vec<Builtin> {
+    let guide = |id| {
+        format!(
+            r#"{{"package":{{"format":2,"id":"{id}","layers":["guide"],
+            "bases":["oxedi/guide/005010/837/X222A1"]}},"spec":{{}}}}"#
+        )
+    };
+    let added: Vec<String> = ids.iter().map(guide).collect();
+    let texts: Vec<&str> = PACKAGES
+        .iter()
+        .copied()
+        .chain(added.iter().map(String::as_str))
+        .collect();
+    registry(pool(&texts).leak())
+}
+
+#[test]
+fn a_guide_is_a_built_in_once_its_package_is_present() {
+    let ids: Vec<String> = with_guides(&[
+        "test/guide/005010/999/X231",
+        "test/guide/004010/270/X092A1",
+        "test/guide/005010/837/X223A2",
+        "test/guide/005010/999/X231A1",
+    ])
+    .iter()
+    .map(|builtin| builtin.id.to_string())
+    .collect();
+    // The default set, then by set; the newest release first; views before none, then the
+    // latest guide name.
+    assert_eq!(
+        ids,
+        [
+            "oxedi/views/005010/835/X221A1",
+            "oxedi/guide/004010/835/X091A1",
+            "test/guide/004010/270/X092A1",
+            "oxedi/views/005010/837/X222A1",
+            "test/guide/005010/837/X223A2",
+            "test/guide/005010/999/X231A1",
+            "test/guide/005010/999/X231",
+        ]
+    );
 }
 
 #[test]
 fn a_second_guide_of_one_set_and_version_is_reached_by_its_name() {
-    let builtins = two_guides();
+    let builtins = with_guides(&["test/guide/005010/837/X223A2"]);
     let id = |version, guide| {
         first_named(&builtins, "837", version, guide).map(|found| found.id.to_string())
     };

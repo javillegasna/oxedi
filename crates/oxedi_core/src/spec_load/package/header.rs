@@ -77,14 +77,15 @@ impl Package {
         if let Some(reason) = refuse(&header) {
             return Err(bad_header(reason));
         }
-        let body = value
-            .as_object_mut()
-            .and_then(|keys| keys.remove("spec"))
-            .ok_or_else(|| SpecError::Format {
-                path: ".".to_owned(),
-                source: de::Error::custom("missing field `spec`"),
-            })?;
-        Ok(Package { header, body })
+        spec_of(&mut value).map(|body| Package { header, body })
+    }
+
+    /// Reads a package known to be valid: its header's rules are not checked
+    /// and a fault carries no path.
+    pub(in crate::spec_load) fn trusted(json: &str) -> Result<Package, SpecError> {
+        let mut value: Value = serde_json::from_str(json).map_err(SpecError::Json)?;
+        let header = PackageHeader::deserialize(&value["package"]).map_err(SpecError::Json)?;
+        spec_of(&mut value).map(|body| Package { header, body })
     }
 
     /// The header.
@@ -101,6 +102,17 @@ impl Package {
     pub(in crate::spec_load) fn body(&self) -> &Value {
         &self.body
     }
+}
+
+/// The spec a package file holds, taken out of it.
+fn spec_of(package: &mut Value) -> Result<Value, SpecError> {
+    package
+        .as_object_mut()
+        .and_then(|keys| keys.remove("spec"))
+        .ok_or_else(|| SpecError::Format {
+            path: ".".to_owned(),
+            source: de::Error::custom("missing field `spec`"),
+        })
 }
 
 /// The first rule a header that read breaks: the id names the top layer, and

@@ -1,15 +1,18 @@
 //! The specs the core ships, found by transaction set, version and guide or by package identity.
 
-use std::fmt;
-use std::sync::{Arc, OnceLock};
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
+use std::sync::{Arc, LazyLock};
 
-use serde_json::{Value, json};
+use serde::Deserialize;
+use serde_json::Value;
 
-use super::model::SpecModel;
-use super::package::{Guide, PackageId, Release, TransactionSet};
+use super::build::compile_version;
+use super::model::{SegmentModel, SpecModel, VersionModel};
+use super::package::{Guide, Package, PackageId, Release, Stack, TransactionSet};
 use super::{LoadedSpec, SpecError, merge_patch};
 use crate::segment::Segment;
-use crate::spec::{Spec, chosen};
+use crate::spec::{DeclaredVersion, Spec, chosen};
 
 /// An X12 release a built-in spec covers. It is not specific to one
 /// transaction set: other sets share the releases.
@@ -56,6 +59,9 @@ impl Version {
     }
 }
 
+/// A built-in's spec, compiled the first time it is read.
+pub type LazySpec = LazyLock<Arc<Spec>, Box<dyn FnOnce() -> Arc<Spec> + Send>>;
+
 /// One spec the core ships, found by the identity of its top package, or by the
 /// transaction set, version and guide that identity names.
 #[derive(Debug)]
@@ -69,27 +75,23 @@ pub struct Builtin {
     /// The guide the id names, e.g. `X222A1`, read from it once.
     pub guide: Guide,
     /// The spec.
-    pub spec: Arc<Spec>,
-    chain: &'static [&'static str],
+    pub spec: LazySpec,
+    /// The version the spec declares.
+    pub(in crate::spec_load) declared: Option<DeclaredVersion>,
+    pub(in crate::spec_load) stack: Stack<'static>,
 }
 
 impl Builtin {
-    /// The package texts of the built-in, bases first and the top last.
-    #[cfg(test)]
-    pub(in crate::spec_load) fn chain(&self) -> &'static [&'static str] {
-        self.chain
-    }
-
     /// The built-in's JSON: its package stack composed into one value.
     #[cfg(test)]
-    pub(in crate::spec_load) fn json(&self) -> Result<Value, SpecError> {
-        merged(self.chain, self.id.spec_name())
+    pub(in crate::spec_load) fn json(&self) -> Value {
+        named_value(&self.stack)
     }
 
     /// The spec's model, composed now from the packages the built-in ships;
     /// the registry holds no model itself.
     pub fn model(&self) -> Result<SpecModel, SpecError> {
-        composed(self.chain, self.id.spec_name())
+        composed(&self.stack)
     }
 
     /// The built-in as a loader keeps it: its model, read now, beside its compiled spec.
@@ -102,11 +104,10 @@ impl Builtin {
 }
 
 impl Builtin {
-    /// Every package text the crate ships: the 835 5010 stack, then the 4010
-    /// editions, then the 837P's transaction set, guide and views over the
-    /// 5010 envelope, dictionary and blocks.
+    /// Every package text the crate ships, each once: the built-ins' stacks in
+    /// registry order, bases first.
     pub fn packages() -> &'static [&'static str] {
-        &PACKAGES
+        &TEXTS
     }
 }
 
@@ -127,141 +128,139 @@ impl Spec {
     }
 }
 
-/// Every package the crate ships: the 835 5010 stack, then the 4010's, then
-/// the 837P's own three. A `static`, so the texts are embedded once: a `const`
-/// is copied into every crate that uses it.
-pub(in crate::spec_load) static PACKAGES: [&str; 12] = [
-    include_str!("../../specs/oxedi/envelope/005010.json"),
-    include_str!("../../specs/oxedi/dictionary/005010.json"),
-    include_str!("../../specs/oxedi/blocks/005010.json"),
-    include_str!("../../specs/oxedi/transaction-set/005010/835.json"),
-    include_str!("../../specs/oxedi/guide/005010/835/X221A1.json"),
-    include_str!("../../specs/oxedi/views/005010/835/X221A1.json"),
-    include_str!("../../specs/oxedi/envelope/004010.json"),
-    include_str!("../../specs/oxedi/dictionary/004010.json"),
-    include_str!("../../specs/oxedi/guide/004010/835/X091A1.json"),
-    include_str!("../../specs/oxedi/transaction-set/005010/837.json"),
-    include_str!("../../specs/oxedi/guide/005010/837/X222A1.json"),
-    include_str!("../../specs/oxedi/views/005010/837/X222A1.json"),
-];
+/// Every package under `specs/`, in path order. A `static`, so the texts are embedded once: a
+/// `const` is copied into every crate that uses it.
+pub(in crate::spec_load) static PACKAGES: &[&str] =
+    &include!(concat!(env!("OUT_DIR"), "/packages.rs"));
 
-/// The 835 5010 stack is the first `STACK_5010` of `PACKAGES`.
-const STACK_5010: usize = 6;
+const VALID: &str = "a shipped package loads and a built-in's id names a transaction set, a guide \
+    and a known release; the tests of spec_load::tests::builtin check it";
 
-/// The 835 4010 is its editions over the 5010 stack: the first `STACK_4010` of
-/// `PACKAGES`.
-const STACK_4010: usize = 9;
+/// What a shipped package gives. A static text: formatting the error would
+/// link its `Debug` into every build.
+fn valid<T>(given: Result<T, SpecError>) -> T {
+    given.unwrap_or_else(|_| panic!("{VALID}"))
+}
 
-/// The 837P: its transaction set, guide and views over the 5010 envelope,
-/// dictionary and blocks.
-static P837: [&str; 6] = [
-    PACKAGES[0],
-    PACKAGES[1],
-    PACKAGES[2],
-    PACKAGES[9],
-    PACKAGES[10],
-    PACKAGES[11],
-];
-
-/// The package texts of each built-in, bases first and the top last; the
-/// fallback comes first.
-static BUILTINS: [&[&str]; 3] = [
-    PACKAGES.split_at(STACK_5010).0,
-    PACKAGES.split_at(STACK_4010).0,
-    &P837,
-];
-
-// The value a built-in is: the spec of each package merged in order under the
-// name the top package's id gives. The packages' headers are not checked here;
-// `spec_load::tests::builtin::the_lean_read_equals_the_checked_composition`
-// proves this read gives what the checked composer gives.
-fn merged(chain: &[&str], name: &str) -> Result<Value, SpecError> {
-    let packages = chain
+/// The packages of `texts`, read without the strict reader: tests prove the
+/// shipped ones load through it, so the browser module carries no path-tracking reader.
+pub(in crate::spec_load) fn pool(texts: &[&str]) -> Vec<Package> {
+    texts
         .iter()
-        .enumerate()
-        .map(|(position, text)| {
-            serde_json::from_str::<Value>(text).map_err(|error| {
-                shipped_fault(format_args!(
-                    "shipped package {} of {} is not JSON: {error}",
-                    position + 1,
-                    chain.len()
-                ))
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut value = json!({ "name": name });
-    for (position, package) in packages.iter().enumerate() {
-        let body = package.get("spec").ok_or_else(|| {
-            shipped_fault(format_args!(
-                "shipped package {} of {} has no \"spec\"",
-                position + 1,
-                packages.len()
-            ))
-        })?;
-        merge_patch(&mut value, body);
-    }
-    Ok(value)
-}
-
-fn shipped_fault(reason: impl fmt::Display) -> SpecError {
-    SpecError::Format {
-        path: ".".to_owned(),
-        source: <serde_json::Error as serde::de::Error>::custom(reason),
-    }
-}
-
-// The built-in's model, read without the strict reader: the shipped texts are
-// proved to load through it (`spec_load::tests::builtin`), so the browser module
-// carries no path-tracking reader. A spec a caller gives keeps the strict read.
-fn composed(chain: &[&str], name: &str) -> Result<SpecModel, SpecError> {
-    merged(chain, name).and_then(|value| {
-        <SpecModel as serde::Deserialize>::deserialize(&value).map_err(SpecError::Json)
-    })
-}
-
-// The identity the last package of `chain` declares.
-fn top_id(chain: &[&str]) -> Option<PackageId> {
-    let top: Value = serde_json::from_str(chain.last()?).ok()?;
-    PackageId::parse(top.pointer("/package/id")?.as_str()?).ok()
-}
-
-const KEYS: &str = "a built-in's id names a transaction set, a guide and a known release; \
-    spec_load::tests::builtin::every_builtin_takes_its_keys_from_its_id checks it";
-
-// Each built-in compiles from its packages merged by value, and takes its
-// transaction set, version and guide from the id of its top package; no model
-// is written back to JSON here.
-pub(in crate::spec_load) fn load(chains: &[&'static [&'static str]]) -> Vec<Builtin> {
-    chains
-        .iter()
-        .map(|&chain| {
-            let id = top_id(chain).expect(KEYS);
-            let transaction = id.transaction_set().cloned().expect(KEYS);
-            let version = Version::of_release(id.release()).expect(KEYS);
-            let guide = id.guide().cloned().expect(KEYS);
-            let spec = composed(chain, id.spec_name())
-                .and_then(|model| model.compile())
-                .unwrap_or_else(|_| {
-                    // A static text: formatting the error would link its `Debug`
-                    // into every build.
-                    panic!(
-                        "a built-in spec is valid; \
-                         spec_load::tests::builtin::each_builtin_spec_is_compiled_from_its_model checks it"
-                    )
-                });
-            Builtin {
-                id,
-                transaction,
-                version,
-                guide,
-                spec: Arc::new(spec),
-                chain,
-            }
-        })
+        .map(|text| valid(Package::trusted(text)))
         .collect()
 }
 
-static ALL: OnceLock<Vec<Builtin>> = OnceLock::new();
+/// The packages of `pool` that top a built-in: of each guide, the one no
+/// other package of the same guide builds on. Another guide may build on it.
+fn tops(pool: &[Package]) -> impl Iterator<Item = &Package> {
+    let same_guide = |one: &PackageId, other: &PackageId| {
+        one.release() == other.release() && one.scope() == other.scope()
+    };
+    pool.iter().filter(move |top| {
+        let id = top.id();
+        let mut over = pool.iter().filter(|other| same_guide(other.id(), id));
+        id.guide().is_some() && !over.any(|other| other.header().bases.contains(id))
+    })
+}
+
+/// The order of the built-ins: the default set, then by set; the newest
+/// release first; a guide with views before one without, then the latest
+/// guide name, so an addendum (`X231A1`) comes before what it amends (`X231`).
+fn rank(id: &PackageId) -> impl Ord + use<'_> {
+    let set = id.transaction_set().map(TransactionSet::as_str);
+    (
+        set != Some(DEFAULT_SET),
+        set,
+        Reverse(id.release().as_str()),
+        Reverse(id.layer()),
+        Reverse(id.guide().map(Guide::as_str)),
+    )
+}
+
+/// The values the packages of `stack` write at `path`, merged in order.
+fn merged(stack: &Stack<'_>, path: &str) -> Value {
+    let mut value = Value::Null;
+    for written in stack
+        .steps()
+        .filter_map(|step| step.package.body().pointer(path))
+    {
+        merge_patch(&mut value, written);
+    }
+    value
+}
+
+// The version the spec of `stack` declares, read from the two values it is
+// compiled from, so choosing a built-in for a file compiles none.
+fn declared(stack: &Stack<'_>) -> Result<Option<DeclaredVersion>, SpecError> {
+    let Some(version) =
+        Option::<VersionModel>::deserialize(&merged(stack, "/version")).map_err(SpecError::Json)?
+    else {
+        return Ok(None);
+    };
+    let segment = merged(stack, &format!("/segments/{}", version.segment));
+    let segment = SegmentModel::deserialize(&segment).map_err(SpecError::Json)?;
+    let segments = BTreeMap::from([(version.segment.clone(), segment)]);
+    compile_version(&version, &segments).map(Some)
+}
+
+// The built-in's model, its packages merged by value under the name the top
+// package's id gives. The headers are not checked here;
+// `spec_load::tests::builtin::the_lean_read_equals_the_checked_composition`
+// proves this read gives what the checked composer gives.
+fn composed(stack: &Stack<'_>) -> Result<SpecModel, SpecError> {
+    SpecModel::deserialize(&named_value(stack)).map_err(SpecError::Json)
+}
+
+fn named_value(stack: &Stack<'_>) -> Value {
+    let mut value = merged(stack, "");
+    value["name"] = stack.top().id().spec_name().into();
+    value
+}
+
+fn compiled(stack: &Stack<'_>) -> Arc<Spec> {
+    Arc::new(valid(composed(stack).and_then(|model| model.compile())))
+}
+
+impl Builtin {
+    fn of(top: &'static Package, pool: &'static [Package]) -> Builtin {
+        let id = top.id().clone();
+        let stack = valid(Stack::resolve(top, pool));
+        let of_spec = stack.clone();
+        Builtin {
+            transaction: id.transaction_set().cloned().expect(VALID),
+            version: Version::of_release(id.release()).expect(VALID),
+            guide: id.guide().cloned().expect(VALID),
+            declared: valid(declared(&stack)),
+            spec: LazyLock::new(Box::new(move || compiled(&of_spec))),
+            id,
+            stack,
+        }
+    }
+}
+
+/// The built-ins the packages of `pool` give, in registry order; none is
+/// compiled until its spec is asked for.
+pub(in crate::spec_load) fn registry(pool: &'static [Package]) -> Vec<Builtin> {
+    let mut tops: Vec<&Package> = tops(pool).collect();
+    tops.sort_by(|one, other| rank(one.id()).cmp(&rank(other.id())));
+    tops.into_iter().map(|top| Builtin::of(top, pool)).collect()
+}
+
+/// The text of each shipped package, in the order the stacks of `builtins`
+/// first name it.
+fn texts(builtins: &[Builtin], pool: &[Package]) -> Vec<&'static str> {
+    let named = builtins.iter().flat_map(|builtin| builtin.stack.steps());
+    distinct(named.map(|step| step.package.id()))
+        .into_iter()
+        .filter_map(|id| pool.iter().position(|package| package.id() == id))
+        .filter_map(|at| PACKAGES.get(at).copied())
+        .collect()
+}
+
+static POOL: LazyLock<Vec<Package>> = LazyLock::new(|| pool(PACKAGES));
+static ALL: LazyLock<Vec<Builtin>> = LazyLock::new(|| registry(&POOL));
+static TEXTS: LazyLock<Vec<&'static str>> = LazyLock::new(|| texts(&ALL, &POOL));
 
 /// `items` with each value once, where it comes first.
 fn distinct<T: PartialEq>(items: impl Iterator<Item = T>) -> Vec<T> {
@@ -305,13 +304,17 @@ pub(in crate::spec_load) fn first_named<'b>(
     })
 }
 
+/// The transaction set of the built-in [`Builtin::fallback`] returns.
+const DEFAULT_SET: &str = "835";
+
 impl Builtin {
     /// The version of the built-in [`Builtin::fallback`] returns.
     pub const DEFAULT_VERSION: Version = Version::V5010;
 
-    /// Every built-in, loaded once per process; the first is the fallback.
+    /// Every built-in, found once per process and compiled when its spec is
+    /// first read; the first is the fallback.
     pub fn all() -> &'static [Builtin] {
-        ALL.get_or_init(|| load(&BUILTINS))
+        &ALL
     }
 
     /// The built-in used when a file declares no version a built-in covers.
@@ -366,8 +369,8 @@ impl Builtin {
     /// fallback; the rule of [`Spec::select`], sharing its code.
     pub fn select<'s>(segments: impl IntoIterator<Item = Segment<'s>>) -> &'static Builtin {
         let all = Builtin::all();
-        let specs: Vec<&Spec> = all.iter().map(|b| b.spec.as_ref()).collect();
-        chosen(&specs, segments)
+        let declared: Vec<_> = all.iter().map(|b| b.declared.as_ref()).collect();
+        chosen(&declared, segments)
             .and_then(|at| all.get(at))
             .unwrap_or_else(|| Builtin::fallback())
     }

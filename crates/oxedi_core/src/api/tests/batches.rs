@@ -189,7 +189,7 @@ fn an_unknown_batch_loop_lists_each_name_once() {
 /// What the stream's check and the document's say of `bytes` read with the
 /// built-in of `transaction` at `version`: one answer, asserted equal.
 fn checked(bytes: &[u8], transaction: &str, version: Version) -> Result<(), OtherTransaction> {
-    let spec = &Builtin::find(transaction, version).unwrap().spec;
+    let spec = &*Builtin::find(transaction, version).unwrap().spec;
     let options = ReadOptions {
         spec: SpecChoice::Given(spec),
         ..ReadOptions::default()

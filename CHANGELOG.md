@@ -17,6 +17,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - `VersionAuto.FIRST` and `GuideAuto.FIRST` name the defaults of `Spec.builtin`: the first built-in
   of the set. `Spec.builtin()` still gives the 835 at 5010.
 
+### Changed
+
+- The first read of a process compiles only the built-in spec it uses, not every one: it takes about
+  a third of the time.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed

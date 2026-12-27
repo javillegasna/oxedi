@@ -408,7 +408,8 @@ sample, a masked read, a `COPY` and a pattern's refusal with `crates/oxedi_duckd
 the native rows that `make duckdb-oracle` checks and `UPDATE_GOLDEN=1 make duckdb-oracle` writes.
 
 `make duckdb-wasm` first checks that `emcc` is the Emscripten version DuckDB's extension-ci-tools
-pin. The size check fails when the gzipped extension is more than `ALLOWED_GROWTH_PERCENT` of
+pin. The build itself is `make wasm_eh`, the name DuckDB's community CI runs from the
+repository root. The size check fails when the gzipped extension is more than `ALLOWED_GROWTH_PERCENT` of
 `crates/oxedi_duckdb/scripts/duckdb_wasm.py` above the size in `crates/oxedi_duckdb/wasm-size.txt`;
 when the growth is wanted, `make duckdb-wasm-size-record` (in the sandbox too) writes the new size, to commit with the change.
 

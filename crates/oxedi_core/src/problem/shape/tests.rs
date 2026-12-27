@@ -410,6 +410,12 @@ fn an_edge_error_points_at_its_cell_of_the_edges_table() {
             value: 2,
             edges: 1,
         },
+        EdgeFault::PassedBy {
+            table: "2300".into(),
+            table_row: 0,
+            column: "2000C".into(),
+            value: 1,
+        },
     ];
     let errors = faults.map(|fault| WriteError::Edge { row: 6, fault });
     let places: Vec<Place<'_>> = errors.iter().map(Problem::place).collect();
@@ -426,6 +432,7 @@ fn an_edge_error_points_at_its_cell_of_the_edges_table() {
             cell(Some("parent_loop")),
             cell(None),
             cell(Some("parent_ordinal")),
+            cell(None),
             cell(None)
         ]
     );

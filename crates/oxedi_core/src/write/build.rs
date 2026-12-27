@@ -11,7 +11,6 @@ use crate::spec::{
 use crate::vocabulary::Pick;
 
 use super::codes::{implied_rest, landing};
-use super::parents::listed_parents;
 use super::plan::{
     ElementPlan, Instances, LoopPlan, SegmentPlan, SegmentSource, ValueSource, WritePlan,
 };
@@ -20,7 +19,7 @@ use super::required::add_qualifier;
 use super::written::WrittenTables;
 
 /// A refusal carried as the `Err` of a check, boxed to keep the `Result` small.
-type Refused = Box<Refusal>;
+pub(super) type Refused = Box<Refusal>;
 
 /// A column value that lands in one segment: which column, which repeat
 /// and which element.
@@ -196,10 +195,10 @@ impl Builder<'_> {
 
     /// A table without a segment gives one instance of its anchor loop per
     /// row, or is refused when another table already gives that loop its
-    /// rows, or when it has several anchor loops: nothing in a row says
-    /// which of them it opens.
+    /// rows, or when it anchors on loops of several names: nothing in a row
+    /// says which of them it opens.
     fn anchor(&mut self, index: usize, table: &TableDef) {
-        if table.loops.len() > 1 {
+        if self.spec.anchors_several_names(table) {
             self.refusals.push(Refusal::SeveralAnchorLoops {
                 table: table.name.clone(),
                 loops: table
@@ -258,18 +257,25 @@ impl Builder<'_> {
         table: &TableDef,
         write: &ColumnWrite<'_>,
     ) -> Result<(), Refused> {
-        let reader = write.read.loop_id;
-        // A column that reads one copy writes the lineage it reads; one that
-        // reads several has no row value that says which copy it goes in.
-        if write.copies > 1
-            && let Some((listed, parents)) = listed_parents(self.spec, reader)
-        {
-            let refusal = self.several_parents(table, Some(write.name), reader, listed, parents);
-            return Err(Box::new(refusal));
+        self.reads_one_parent(table, write.name, write.reads)?;
+        for read in write.reads {
+            self.land_in(index, table, write, read)?;
         }
-        let (at, codes) = self.occurrence_of(table, write)?;
+        Ok(())
+    }
+
+    /// Places a column in one of the copies of the loop it reads.
+    fn land_in(
+        &mut self,
+        index: usize,
+        table: &TableDef,
+        write: &ColumnWrite<'_>,
+        read: &LoopRead,
+    ) -> Result<(), Refused> {
+        let reader = read.loop_id;
+        let (at, codes) = self.occurrence_of(table, write, read)?;
         if self.spec.get(reader).is_envelope_trigger(at) {
-            return self.envelope_column(table, write, at);
+            return self.envelope_column(table, write, reader, at);
         }
         if let Some(kind) = instances(write.relation, index) {
             self.give_instances(reader, kind, index, write.column)?;
@@ -293,10 +299,11 @@ impl Builder<'_> {
         &self,
         table: &TableDef,
         write: &ColumnWrite<'_>,
+        read: &LoopRead,
     ) -> Result<(usize, Codes), Refused> {
-        let reader = write.read.loop_id;
+        let reader = read.loop_id;
         let def = self.spec.get(reader);
-        match landing(def, write.read.place, write.segment) {
+        match landing(def, read.place, write.segment) {
             Ok(at) => Ok((at, implied_rest(def, at, write.conditions))),
             Err(candidates) => Err(Box::new(Refusal::AmbiguousSource {
                 table: table.name.clone(),
@@ -315,12 +322,13 @@ impl Builder<'_> {
         &self,
         table: &TableDef,
         write: &ColumnWrite<'_>,
+        reader: LoopId,
         at: usize,
     ) -> Result<(), Refused> {
         if table.kind == TableKind::Automatic {
             return Ok(());
         }
-        let def = self.spec.get(write.read.loop_id);
+        let def = self.spec.get(reader);
         Err(Box::new(Refusal::EnvelopeColumn {
             table: table.name.clone(),
             column: write.name.to_string(),
@@ -424,10 +432,9 @@ fn written_element(column: usize, target: Target, from: usize) -> Option<Element
 struct ColumnWrite<'s> {
     column: usize,
     name: &'s str,
-    read: &'s LoopRead,
-    /// How many copies of the loop the column reads, one per lineage in
-    /// line with the anchor.
-    copies: usize,
+    /// The copies of the loop the column reads, one per lineage in line with
+    /// the anchor.
+    reads: &'s [LoopRead],
     relation: Relation,
     segment: &'s [u8],
     conditions: &'s [(usize, Vec<u8>)],
@@ -463,8 +470,7 @@ impl<'s> ColumnWrite<'s> {
         Some(ColumnWrite {
             column,
             name,
-            read: reads.first()?,
-            copies: reads.len(),
+            reads,
             relation: *relation,
             segment,
             conditions,

@@ -73,6 +73,17 @@ impl fmt::Display for EdgeFault {
                  {value}: make them agree, or leave the column empty to take the edges' value",
                 RowIndex(*table_row)
             ),
+            EdgeFault::PassedBy {
+                table,
+                table_row,
+                column,
+                value,
+            } => write!(
+                f,
+                "lead table {table:?} {} through no {column:?}, but its column {column:?} is \
+                 {value}: make them agree, or leave the column empty",
+                RowIndex(*table_row)
+            ),
         }
     }
 }
@@ -86,7 +97,7 @@ impl fmt::Display for AtRow<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let Self(row, fault) = *self;
         match fault {
-            EdgeFault::Contradicts { .. } => write!(
+            EdgeFault::Contradicts { .. } | EdgeFault::PassedBy { .. } => write!(
                 f,
                 "the edges from table {EDGES_TABLE:?} {} {fault}",
                 RowIndex(row)

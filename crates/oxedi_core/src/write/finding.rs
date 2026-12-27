@@ -297,6 +297,18 @@ pub enum EdgeFault {
         /// The 1-based ordinal of the instance the edges reach.
         edges: i64,
     },
+    /// The edges lead a row's instance to a table farther out without passing
+    /// one its reference column names: the fault of the row's own edge.
+    PassedBy {
+        /// The table of the row.
+        table: String,
+        /// The row's 0-based position in that table.
+        table_row: usize,
+        /// The reference column, named after the ancestor table it refers to.
+        column: String,
+        /// The 1-based ordinal the column holds.
+        value: i64,
+    },
 }
 
 impl WriteError {

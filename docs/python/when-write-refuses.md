@@ -144,7 +144,8 @@ The checks run in this order, and each reports its first fault:
    whose child row you do not give is not used, so you can drop rows and keep the edges you
    read.
 3. The agreement: an edge chain that reaches a row's ancestor and disagrees with its reference
-   column.
+   column, or that passes by the one the column names (a claim whose edges lead to the subscriber,
+   when its `2000C` names a patient).
 
 For example, an edge that names a claim row the table does not hold:
 

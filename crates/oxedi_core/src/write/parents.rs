@@ -1,16 +1,20 @@
-//! The refusal of a table or column that writes a loop under several
-//! parents: nothing in a row says under which parent it goes.
+//! The refusal of a declared table or column that writes a loop under several
+//! parents: nothing says that its row carries a reference to each. A row of
+//! an automatic table does, and goes under the nearest parent it refers to.
 
-use crate::spec::{LoopId, Spec, TableDef};
+use crate::spec::{LoopId, LoopRead, Spec, TableDef, TableKind};
 
-use super::build::Builder;
+use super::build::{Builder, Refused};
 use super::refusal::Refusal;
 
 impl Builder<'_> {
-    /// Whether every anchor loop of table `index` sits under one parent;
-    /// otherwise refuses the table, naming the first that does not, so none
-    /// of its rows or columns is placed.
+    /// Whether every anchor loop of declared table `index` sits under one
+    /// parent; otherwise refuses the table, naming the first that does not,
+    /// so none of its rows or columns is placed.
     pub(super) fn anchors_under_one_parent(&mut self, index: usize, table: &TableDef) -> bool {
+        if table.kind == TableKind::Automatic {
+            return true;
+        }
         let found = (table.loops.iter()).find_map(|&id| Some((id, listed_parents(self.spec, id)?)));
         let Some((anchor, (listed, parents))) = found else {
             return true;
@@ -21,9 +25,30 @@ impl Builder<'_> {
         false
     }
 
+    /// Refuses column `name` of a declared table when it reads several copies
+    /// of a loop; one that reads one copy writes the lineage it reads.
+    pub(super) fn reads_one_parent(
+        &self,
+        table: &TableDef,
+        name: &str,
+        reads: &[LoopRead],
+    ) -> Result<(), Refused> {
+        let [first, _, ..] = reads else {
+            return Ok(());
+        };
+        if table.kind == TableKind::Automatic {
+            return Ok(());
+        }
+        let reader = first.loop_id;
+        listed_parents(self.spec, reader).map_or(Ok(()), |(listed, parents)| {
+            let refusal = self.several_parents(table, Some(name), reader, listed, parents);
+            Err(Box::new(refusal))
+        })
+    }
+
     /// The refusal of table `table` (or of its `column`) writing loop `id`,
     /// which the parent list of `listed` puts under `parents`.
-    pub(super) fn several_parents(
+    fn several_parents(
         &self,
         table: &TableDef,
         column: Option<&str>,
@@ -45,7 +70,7 @@ impl Builder<'_> {
 /// such ancestor, with the names of its parents; `None` when `id` has one
 /// copy. Every copied loop has such a loop, since a list of one parent makes
 /// one copy.
-pub(super) fn listed_parents(spec: &Spec, id: LoopId) -> Option<(LoopId, Vec<String>)> {
+fn listed_parents(spec: &Spec, id: LoopId) -> Option<(LoopId, Vec<String>)> {
     spec.copies(id).nth(1)?;
     let mut at = id;
     loop {

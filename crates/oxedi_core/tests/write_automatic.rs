@@ -4,38 +4,17 @@
 
 mod common;
 
-use common::{rebuild, set};
+use common::{rebuild, set, tables_but as tables, without_references};
 use oxedi_core::column::{Cell, Table, Tables};
 use oxedi_core::delimiters::Delimiters;
-use oxedi_core::document::Document;
-use oxedi_core::process::Processor;
 use oxedi_core::spec::{ColumnSource, EDGES_TABLE, PARTIES_TABLE, PARTY_IDS_TABLE};
-use oxedi_core::spec::{Spec, TableDef, TableKind, TableSet};
-use oxedi_core::spec_load::derivation;
+use oxedi_core::spec::{Spec, TableDef, TableKind};
 use oxedi_core::write::{Envelope, Finding, WriteError, write, write_with_findings};
 
 const FILE: &str = "balanced_5010_sample.txt";
 
 fn envelope() -> Envelope {
     Envelope::new("ZZ", "SENDER", "ZZ", "RECEIVER", 19_723, 45_000)
-}
-
-/// Every table `bytes` reads into but the ones of a kind in `left_out`.
-fn tables(spec: &Spec, bytes: &[u8], delims: Delimiters, left_out: &[TableKind]) -> Tables {
-    let document = Document::with_delimiters(bytes, delims).expect("the file reads");
-    let every = Processor::run_with(spec, &document, None, TableSet::All, derivation());
-    let (tables, _) = every.expect("the built-ins derive their automatic tables");
-    let defs = spec.tables_of(TableSet::All).expect("derived above");
-    let kind = |table: &Table| {
-        defs.iter()
-            .find(|def| def.name == table.name())
-            .unwrap()
-            .kind
-    };
-    let kept = tables
-        .iter()
-        .filter(|table| !left_out.contains(&kind(table)));
-    Tables::new(kept.cloned().collect())
 }
 
 /// The 835 spec and the tables but the declared ones [`FILE`] reads into.
@@ -50,25 +29,6 @@ fn read() -> (Spec, Tables) {
 fn without(tables: &Tables, names: &[&str]) -> Tables {
     let kept = tables.iter().filter(|table| !names.contains(&table.name()));
     Tables::new(kept.cloned().collect())
-}
-
-/// The tables with every column of a loop table that refers to a table above
-/// it empty.
-fn without_references(spec: &Spec, tables: &Tables) -> Tables {
-    let every = spec.tables_of(TableSet::All).unwrap();
-    let loops = every
-        .iter()
-        .filter(|def| def.kind == TableKind::Automatic && def.segment.is_none());
-    loops.fold(tables.clone(), |tables, def| {
-        let refers = |name: &str| {
-            def.ancestors
-                .iter()
-                .any(|&above| every[above].reference == name)
-        };
-        rebuild(&tables, &def.name, None, |column, _, cell| {
-            if refers(column) { Cell::Null } else { cell }
-        })
-    })
 }
 
 /// Whether a column holds what the written file says its own way: the index

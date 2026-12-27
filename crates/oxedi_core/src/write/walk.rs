@@ -8,6 +8,7 @@ use crate::column::Cell;
 use crate::spec::{LoopId, Usage};
 
 use super::emit::Emitter;
+use super::nest::Holder;
 use super::plan::{ElementPlan, Instances, SegmentPlan, SegmentSource, ValueSource};
 
 /// The rows an instance sits in.
@@ -41,17 +42,13 @@ impl Emitter<'_> {
         self.plan.loops.get(id.index()).map(|plan| plan.instances)
     }
 
-    /// The rows of `table` in the context: those its parent row holds, cut
-    /// to the context's run when the run is of that table.
-    fn rows_in(&self, table: usize, context: &Context) -> &[usize] {
-        let parent = self.tables.get(table).and_then(|def| def.parent);
-        let rows = match parent {
-            Some(parent) => match context.row(parent) {
-                Some(at) => self.nest.rows(table, Some(at)),
-                None => &[],
-            },
-            None => self.nest.rows(table, None),
-        };
+    /// The rows of `table` that give instances of loop `id` in the context:
+    /// those of the row that holds them, cut to the context's run when the
+    /// run is of that table.
+    fn rows_in(&self, id: LoopId, table: usize, context: &Context) -> &[usize] {
+        let holder = Holder::above(self.spec, self.plan, id)
+            .and_then(|holder| Some((holder, context.row(holder.table)?)));
+        let rows = self.nest.rows(table, holder);
         match context.run {
             Some((run_table, from, to)) if run_table == table => rows.get(from..to).unwrap_or(&[]),
             _ => rows,
@@ -64,7 +61,7 @@ impl Emitter<'_> {
         match self.loop_instances(id) {
             None | Some(Instances::Absent) => Vec::new(),
             Some(Instances::Envelope) => one(true),
-            Some(Instances::Rows { table }) => (self.rows_in(table, context).iter())
+            Some(Instances::Rows { table }) => (self.rows_in(id, table, context).iter())
                 .map(|&row| context.at(table, row, None))
                 .collect(),
             Some(Instances::Groups { table }) => self.groups(id, table, context),
@@ -85,7 +82,7 @@ impl Emitter<'_> {
     /// One instance per run of consecutive rows of `table` whose columns
     /// reading loop `id` hold the same values.
     fn groups(&self, id: LoopId, table: usize, context: &Context) -> Vec<Context> {
-        let rows = self.rows_in(table, context);
+        let rows = self.rows_in(id, table, context);
         let offset = match context.run {
             Some((run_table, from, _)) if run_table == table => from,
             _ => 0,
@@ -133,8 +130,9 @@ impl Emitter<'_> {
             SegmentSource::Row { table: other, .. } => {
                 other == table && segment.elements.iter().any(valued)
             }
-            SegmentSource::Repeat { table } => {
-                !self.nest.repeat_rows(table, id.index(), row).is_empty()
+            SegmentSource::Repeat { table: other } => {
+                let holder = Holder::new(self.spec, id, table);
+                !self.nest.rows(other, Some((holder, row))).is_empty()
             }
             SegmentSource::Envelope => false,
         };

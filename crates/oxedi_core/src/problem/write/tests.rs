@@ -170,6 +170,18 @@ fn edge_errors_display_their_full_text() {
             ),
             "the edges from table \"edges\" row index 9 lead table \"services\" row index 2 to \"claim\" 1, but its column \"claim\" is 2: make them agree, or leave the column empty to take the edges' value",
         ),
+        (
+            edge(
+                9,
+                EdgeFault::PassedBy {
+                    table: "2300".into(),
+                    table_row: 0,
+                    column: "2000C".into(),
+                    value: 1,
+                },
+            ),
+            "the edges from table \"edges\" row index 9 lead table \"2300\" row index 0 through no \"2000C\", but its column \"2000C\" is 1: make them agree, or leave the column empty",
+        ),
     ];
     for (text, expected) in cases {
         assert_eq!(text, format!("{first} {expected}"));

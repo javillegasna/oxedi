@@ -16,35 +16,112 @@ use super::written::WrittenTables;
 /// Where every row goes.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Nest {
-    /// By table: the rows each row of its parent table holds, by the
-    /// parent's position; a table with no parent has one list, at 0.
-    pub(super) children: Vec<Vec<Vec<usize>>>,
-    /// By table anchored on a segment: its rows by `(anchor loop, position
-    /// of the row whose instance holds them)`.
-    pub(super) repeats: Vec<HashMap<(usize, usize), Vec<usize>>>,
-    /// By table anchored on a segment, by row: the table whose reference
-    /// placed the row.
-    pub(super) placed_by: Vec<Vec<Option<usize>>>,
+    /// By table: its rows by the instance that holds them.
+    placed: Vec<Placed>,
+    /// By table: what may hold its rows, the nearest first.
+    holders: Vec<Vec<Holder>>,
+}
+
+/// The rows of one table, by the instance that holds them.
+#[derive(Debug, Clone)]
+enum Placed {
+    /// Every row, in no instance.
+    Top(Vec<usize>),
+    /// By holder, in the order of the table's holders: the rows each of the
+    /// holding table's rows holds, by its position.
+    Under(Vec<Vec<Vec<usize>>>),
+}
+
+/// A table whose rows hold the rows of another, in the instance of `anchor`,
+/// the first copy of a loop, that each gives.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Holder {
+    anchor: LoopId,
+    pub(super) table: usize,
+}
+
+impl Holder {
+    /// The holder that gives the instances of `anchor` from `table`.
+    pub(super) fn new(spec: &Spec, anchor: LoopId, table: usize) -> Self {
+        let anchor = spec.first_copy(anchor);
+        Holder { anchor, table }
+    }
+
+    /// What holds the instances of loop `id`: the nearest loop above it with
+    /// one instance per row of a table; `None` when no loop above has.
+    pub(super) fn above(spec: &Spec, plan: &WritePlan, id: LoopId) -> Option<Self> {
+        let up = |&at: &LoopId| spec.get(at).parent;
+        std::iter::successors(up(&id), up).find_map(|above| {
+            match plan.loops.get(above.index())?.instances {
+                Instances::Rows { table } => Some(Holder::new(spec, above, table)),
+                _ => None,
+            }
+        })
+    }
+
+    /// What holds the segments a table of kind `kind` gives in loop `id`: the
+    /// table whose row gives the instance.
+    fn of_segment(spec: &Spec, plan: &WritePlan, kind: TableKind, id: LoopId) -> Option<Self> {
+        match plan.loops.get(id.index())?.instances {
+            Instances::Rows { table } => Some(Holder::new(spec, id, table)),
+            // A declared table may anchor on two loops inside one row, which
+            // its reference to the row does not tell apart.
+            Instances::Inside { table } if kind == TableKind::Automatic => {
+                Some(Holder::new(spec, id, table))
+            }
+            _ => None,
+        }
+    }
+
+    /// Everything that may hold a row of `def`, the deepest first: a row goes
+    /// under the first it has a reference to.
+    fn all(spec: &Spec, plan: &WritePlan, def: &TableDef) -> Vec<Self> {
+        let mut found: Vec<(usize, Holder)> = (def.loops.iter())
+            .filter_map(|&id| {
+                let holder = match def.segment {
+                    Some(_) => Holder::of_segment(spec, plan, def.kind, id),
+                    None => Holder::above(spec, plan, id),
+                };
+                Some((spec.ancestors(id).len(), holder?))
+            })
+            .collect();
+        found.sort_by_key(|(depth, _)| Reverse(*depth));
+        let mut holders: Vec<Holder> = Vec::with_capacity(found.len());
+        for (_, holder) in found {
+            if !holders.contains(&holder) {
+                holders.push(holder);
+            }
+        }
+        holders
+    }
 }
 
 impl Nest {
-    /// The rows of `table` that the row at `parent` (of its parent table)
-    /// holds; every row for a table with no parent.
-    pub(super) fn rows(&self, table: usize, parent: Option<usize>) -> &[usize] {
-        self.children
-            .get(table)
-            .and_then(|lists| lists.get(parent.unwrap_or(0)))
-            .map_or(&[], Vec::as_slice)
+    /// The rows of `table` in the instance of `holder` its row `row` gives;
+    /// every row for a table nothing holds.
+    pub(super) fn rows(&self, table: usize, holder: Option<(Holder, usize)>) -> &[usize] {
+        let rows = match (self.placed.get(table), holder) {
+            (Some(Placed::Top(rows)), _) => Some(rows),
+            (Some(Placed::Under(lists)), Some((holder, row))) => (self.holders.get(table))
+                .and_then(|holders| holders.iter().position(|other| *other == holder))
+                .and_then(|at| lists.get(at)?.get(row)),
+            _ => None,
+        };
+        rows.map_or(&[], Vec::as_slice)
     }
 
-    /// The rows of `table` that go in the instance of `anchor` opened by
-    /// the row at `owner`.
-    pub(super) fn repeat_rows(&self, table: usize, anchor: usize, owner: usize) -> &[usize] {
-        self.repeats
-            .get(table)
-            .and_then(|map| map.get(&(anchor, owner)))
-            .map_or(&[], Vec::as_slice)
+    /// The table whose reference places row `row` of `rows`, the data of
+    /// `table`.
+    pub(super) fn placed_by(&self, table: usize, rows: &Data<'_>, row: usize) -> Option<usize> {
+        nearest(self.holders.get(table)?, rows, row).map(|(_, holder)| holder.table)
     }
+}
+
+/// The first of `holders` that row `row` has a reference to, with its
+/// position among them.
+fn nearest(holders: &[Holder], rows: &Data<'_>, row: usize) -> Option<(usize, Holder)> {
+    (holders.iter().copied().enumerate())
+        .find(|(_, holder)| rows.reference(holder.table, row).is_some())
 }
 
 /// Nests every row, and reports the rows that cannot be placed and the row
@@ -66,18 +143,14 @@ pub(super) fn nest(
     };
     let mut nest = Nest::default();
     for (index, (def, rows)) in tables.all().iter().zip(data).enumerate() {
-        let (mut children, mut repeats, mut placed_by) = Default::default();
-        if def.segment.is_some() {
-            let holders = segment_holders(tables.spec, plan, def);
-            (repeats, placed_by) = nesting.segment_rows(index, rows, &holders);
-        } else if let Some(parent) = def.parent {
-            children = nesting.loop_rows(index, rows, parent);
-        } else {
-            children = vec![(0..rows.rows).collect()];
-        }
-        nest.children.push(children);
-        nest.repeats.push(repeats);
-        nest.placed_by.push(placed_by);
+        let holders = Holder::all(tables.spec, plan, def);
+        nest.placed
+            .push(if def.segment.is_none() && holders.is_empty() {
+                Placed::Top((0..rows.rows).collect())
+            } else {
+                Placed::Under(nesting.rows_under(index, rows, &holders))
+            });
+        nest.holders.push(holders);
     }
     nest
 }
@@ -113,37 +186,6 @@ fn row_keys(
     keys
 }
 
-/// A table whose rows may hold the rows of another, and the loop of the
-/// instance that holds them.
-#[derive(Debug, Clone, Copy)]
-struct Holder {
-    anchor: LoopId,
-    table: usize,
-}
-
-/// The tables whose rows hold the segments of `def`, a table anchored on a
-/// segment, the deepest anchor first: a row with a reference to a row
-/// anchored deeper goes in that row's instance.
-fn segment_holders(spec: &Spec, plan: &WritePlan, def: &TableDef) -> Vec<Holder> {
-    let holder = |&anchor: &LoopId| {
-        let table = match plan.loops.get(anchor.index())?.instances {
-            Instances::Rows { table } => table,
-            // A declared table may anchor on two loops inside one row, which
-            // its reference to the row does not tell apart.
-            Instances::Inside { table } if def.kind == TableKind::Automatic => table,
-            _ => return None,
-        };
-        Some(Holder { anchor, table })
-    };
-    let mut holders: Vec<Holder> = def.loops.iter().filter_map(holder).collect();
-    holders.sort_by_key(|holder| Reverse(spec.ancestors(holder.anchor).len()));
-    holders
-}
-
-/// The rows by `(anchor loop, position of the row that holds them)`, and by
-/// row the table whose reference placed it.
-type SegmentRows = (HashMap<(usize, usize), Vec<usize>>, Vec<Option<usize>>);
-
 /// What placing a row reads and where it reports.
 struct Nesting<'a, 't> {
     tables: WrittenTables<'a>,
@@ -154,34 +196,25 @@ struct Nesting<'a, 't> {
 }
 
 impl Nesting<'_, '_> {
-    /// The rows of table `index`, anchored on a segment, by the instance
-    /// that holds them.
-    fn segment_rows(&mut self, index: usize, rows: &Data<'_>, holders: &[Holder]) -> SegmentRows {
-        let mut held: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
-        let mut placed_by = Vec::with_capacity(rows.rows);
-        // The table a row with no reference at all is reported against.
+    /// The rows of table `index` by holder and by the holder's row; a row
+    /// with no reference to any is reported against the outermost.
+    fn rows_under(
+        &mut self,
+        index: usize,
+        rows: &Data<'_>,
+        holders: &[Holder],
+    ) -> Vec<Vec<Vec<usize>>> {
+        let held = |holder: &Holder| self.data.get(holder.table).map_or(0, |data| data.rows);
+        let mut lists: Vec<_> = (holders.iter())
+            .map(|holder| vec![Vec::new(); held(holder)])
+            .collect();
         let last = holders.last().map_or(index, |holder| holder.table);
         for row in 0..rows.rows {
-            let holder =
-                (holders.iter()).find(|holder| rows.reference(holder.table, row).is_some());
-            let at = self.place(index, row, holder.map_or(last, |holder| holder.table));
-            let placed = holder.zip(at);
-            if let Some((holder, at)) = placed {
-                held.entry((holder.anchor.index(), at))
-                    .or_default()
-                    .push(row);
-            }
-            placed_by.push(placed.map(|(holder, _)| holder.table));
-        }
-        (held, placed_by)
-    }
-
-    /// The rows of table `index` that each row of `parent` holds.
-    fn loop_rows(&mut self, index: usize, rows: &Data<'_>, parent: usize) -> Vec<Vec<usize>> {
-        let parents = self.data.get(parent).map_or(0, |data| data.rows);
-        let mut lists = vec![Vec::new(); parents];
-        for row in 0..rows.rows {
-            let list = (self.place(index, row, parent)).and_then(|at| lists.get_mut(at));
+            let holder = nearest(holders, rows, row);
+            let at = self.place(index, row, holder.map_or(last, |(_, holder)| holder.table));
+            let list = holder
+                .zip(at)
+                .and_then(|((holder, _), at)| lists.get_mut(holder)?.get_mut(at));
             if let Some(list) = list {
                 list.push(row);
             }

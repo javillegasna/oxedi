@@ -6,6 +6,11 @@ use std::path::{Path, PathBuf};
 
 use oxedi_core::column::{Cell, Table, Tables};
 use oxedi_core::conformance::{Line, first_difference};
+use oxedi_core::delimiters::Delimiters;
+use oxedi_core::document::Document;
+use oxedi_core::process::Processor;
+use oxedi_core::spec::{Spec, TableKind, TableSet};
+use oxedi_core::spec_load::derivation;
 use oxedi_core::value::ColumnType;
 
 /// The two large samples, whose goldens keep a summary instead of every line.
@@ -542,5 +547,42 @@ pub fn set<'a>(
         } else {
             old
         }
+    })
+}
+
+/// Every table `bytes` reads into but the ones of a kind in `left_out`.
+pub fn tables_but(spec: &Spec, bytes: &[u8], delims: Delimiters, left_out: &[TableKind]) -> Tables {
+    let document = Document::with_delimiters(bytes, delims).expect("the file reads");
+    let every = Processor::run_with(spec, &document, None, TableSet::All, derivation());
+    let (tables, _) = every.expect("the built-ins derive their automatic tables");
+    let defs = spec.tables_of(TableSet::All).expect("derived above");
+    let kind = |table: &Table| {
+        defs.iter()
+            .find(|def| def.name == table.name())
+            .unwrap()
+            .kind
+    };
+    let kept = tables
+        .iter()
+        .filter(|table| !left_out.contains(&kind(table)));
+    Tables::new(kept.cloned().collect())
+}
+
+/// The tables with every column of a loop table that refers to a table above
+/// it empty.
+pub fn without_references(spec: &Spec, tables: &Tables) -> Tables {
+    let every = spec.tables_of(TableSet::All).unwrap();
+    let loops = every
+        .iter()
+        .filter(|def| def.kind == TableKind::Automatic && def.segment.is_none());
+    loops.fold(tables.clone(), |tables, def| {
+        let refers = |name: &str| {
+            def.ancestors
+                .iter()
+                .any(|&above| every[above].reference == name)
+        };
+        rebuild(&tables, &def.name, None, |column, _, cell| {
+            if refers(column) { Cell::Null } else { cell }
+        })
     })
 }

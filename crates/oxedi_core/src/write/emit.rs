@@ -17,7 +17,7 @@ use super::data::Data;
 use super::envelope::{Envelope, EnvelopeValue, Field, control_text, trigger_rule, trigger_values};
 use super::finding::{Finding, ValueOrigin};
 use super::layout::{Item, Layout};
-use super::nest::Nest;
+use super::nest::{Holder, Nest};
 use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource, WritePlan};
 use super::render::Part;
 use super::trace::{Src, Traces};
@@ -145,16 +145,10 @@ impl Emitter<'_> {
         let Some(previous) = previous.filter(|&previous| row < previous) else {
             return;
         };
-        let def = self.tables.get(table);
-        let above = match def.and_then(|def| def.segment.as_ref()) {
-            Some(_) => self
-                .nest
-                .placed_by
-                .get(table)
-                .and_then(|rows| rows.get(row).copied().flatten()),
-            None => def.and_then(|def| def.parent),
+        let Some(data) = self.data.get(table) else {
+            return;
         };
-        let (Some(above), Some(data)) = (above, self.data.get(table)) else {
+        let Some(above) = self.nest.placed_by(table, data, row) else {
             return;
         };
         self.findings.push(Finding::OutOfOrder {
@@ -355,9 +349,9 @@ impl<'a> Emitter<'a> {
             Some(Instances::Rows { table } | Instances::Inside { table }) => table,
             _ => return &[],
         };
-        context
-            .row(owner)
-            .map_or(&[], |row| nest.repeat_rows(table, id.index(), row))
+        context.row(owner).map_or(&[], |row| {
+            nest.rows(table, Some((Holder::new(self.spec, id, owner), row)))
+        })
     }
 }
 

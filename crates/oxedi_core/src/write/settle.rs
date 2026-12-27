@@ -32,9 +32,11 @@ pub(super) fn checked_edges(
 /// followed up; where it reaches an instance of an ancestor table's anchor
 /// loop, a reference column to that table holding another ordinal refuses
 /// the row's own edge, the first in row order, and an empty one takes the
-/// instance's ordinal. A row whose instance has no edge, or a chain that
-/// stops before an ancestor, decides nothing for it: the reference column
-/// places the row, and an empty one stays a missing parent.
+/// instance's ordinal. A chain that passes by a table the row refers to, a
+/// patient when the edges put a claim under its subscriber, refuses it too.
+/// A row whose instance has no edge, or a chain that stops before an
+/// ancestor, decides nothing for it: the reference column places the row,
+/// and an empty one stays a missing parent.
 fn settle(
     tables: WrittenTables<'_>,
     lineage: &Lineage,
@@ -106,16 +108,43 @@ impl<'a, 't> Climb<'a, 't> {
     /// fault of the row's own edge, returned with that edge's 0-based row.
     fn walk(&self, row: usize, derived: &mut Derived) -> Option<(usize, EdgeFault)> {
         let at = self.lineage.find(self.loop_id, self.rows.key(row))?;
-        for (above, edges) in self.reached(at) {
-            match self.rows.given_reference(above, row) {
-                None => derive(derived, above, row, self.rows.rows, edges),
-                Some(value) if value != edges => {
-                    return self.contradicts(at, row, above, value, edges);
-                }
-                Some(_) => {}
+        let mut nearer = self.rows.refs.len();
+        for (position, above, edges) in self.reached(at) {
+            let skipped = position + 1..nearer;
+            nearer = position;
+            let given = self.rows.given_reference(above, row);
+            let fault = self.passed_by(at, row, skipped).or_else(|| {
+                let value = given.filter(|&value| value != edges)?;
+                self.contradicts(at, row, above, value, edges)
+            });
+            if fault.is_some() {
+                return fault;
+            }
+            if given.is_none() {
+                derive(derived, above, row, self.rows.rows, edges);
             }
         }
         None
+    }
+
+    /// The fault of link `at`, the own edge of `row`, when the row refers to
+    /// a table the chain passes by: one of `skipped`, a range of its
+    /// references, which are the outermost first.
+    fn passed_by(
+        &self,
+        at: usize,
+        row: usize,
+        skipped: std::ops::Range<usize>,
+    ) -> Option<(usize, EdgeFault)> {
+        let (above, value) = (self.rows.refs.get(skipped)?.iter())
+            .find_map(|&(above, _)| Some((above, self.rows.given_reference(above, row)?)))?;
+        let fault = EdgeFault::PassedBy {
+            table: self.rows.name.clone(),
+            table_row: row,
+            column: self.tables.reference(above),
+            value,
+        };
+        Some((self.lineage.edge_row(at)?, fault))
     }
 
     /// The fault of link `at`, the own edge of `row`, whose reference
@@ -141,19 +170,20 @@ impl<'a, 't> Climb<'a, 't> {
     }
 
     /// The ancestor tables of the rows that the chain above link `at`
-    /// reaches, nearest first, each with the ordinal of the instance reached.
+    /// reaches, nearest first, each with its position among the references
+    /// and the ordinal of the instance reached.
     /// The walk ends at the last ancestor and takes at most as many steps as
     /// the spec has loops, so a chain the given edges close into a cycle
     /// ends too.
-    fn reached(&self, at: usize) -> impl Iterator<Item = (usize, i64)> + '_ {
+    fn reached(&self, at: usize) -> impl Iterator<Item = (usize, usize, i64)> + '_ {
         let lineage = self.lineage;
-        let ancestor = |table: &usize| self.rows.refs.iter().any(|(above, _)| above == table);
+        let position = |table| (self.rows.refs.iter()).position(|&(above, _)| above == table);
         std::iter::successors(Some(at), move |&at| lineage.up_from(at))
             .take(self.tables.spec.loops().len())
             .filter_map(move |at| lineage.parent_at(at))
             .filter_map(move |(loop_id, ordinal)| {
                 let table = self.tables.anchored(loop_id)?;
-                ancestor(&table).then_some((table, ordinal))
+                Some((position(table)?, table, ordinal))
             })
             .take(self.rows.refs.len())
     }

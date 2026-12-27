@@ -12,6 +12,7 @@ FROM (DESCRIBE SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_501
 segment	BIGINT
 kind	VARCHAR
 element	BIGINT
+repetition	BIGINT
 component	BIGINT
 start	BIGINT
 end	BIGINT
@@ -72,15 +73,15 @@ JOIN read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_nam
 
 # With a mask the range and the value are not there; the structure and the names are as unmasked.
 
-query ITIIT
+query ITIIIT
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements',
                        mask_key := 'oxedi-test-key-0')
 WHERE segment = 24 AND element IS DISTINCT FROM 1 AND element IS DISTINCT FROM 4;
 ----
-24	id	NULL	NULL	NULL
-24	simple	2	NULL	line_item_charge_amount
-24	simple	3	NULL	line_item_provider_payment_amount
-24	simple	5	NULL	units_of_service_paid_count
+24	id	NULL	NULL	NULL	NULL
+24	simple	2	NULL	NULL	line_item_charge_amount
+24	simple	3	NULL	NULL	line_item_provider_payment_amount
+24	simple	5	NULL	NULL	units_of_service_paid_count
 
 query I
 SELECT count(*) FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'elements',

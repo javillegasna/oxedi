@@ -344,7 +344,7 @@ In Python the same fields are on each `oxedi.Diagnostic`. See
 
 `diagnostics`, `file`, `segments` and `elements` are tables oxedi gives on its own, besides the
 spec's. `file` holds facts about the file, `segments` one row per piece of it and `elements` one
-row per element and component of each segment's text; the last two take a segment range to build
+row per element, repetition and component of each segment's text; the last two take a segment range to build
 the rows of chosen segments only. Read them with `oxedi.read_table` in Python (see
 [Read one table alone](../python/reading.md#read-one-table-alone)) or `table_name :=` in SQL (see
 [Reading with SQL](../duckdb/reading.md), which describes each). `diagnostics` and `*` are tables

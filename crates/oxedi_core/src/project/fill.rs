@@ -45,7 +45,7 @@ impl<'s> Projector<'s> {
                         &self.checked,
                         segment,
                         at,
-                        self.separator,
+                        self.delimiters.component,
                         joined,
                         destination.bytes,
                     )
@@ -71,7 +71,7 @@ impl<'s> Projector<'s> {
             };
             let mut start = Some(repeat.from);
             while let Some(position) = start.filter(|&at| at <= segment.elements.len()) {
-                if segment.element(position).is_some_and(has_content) {
+                if segment.element(position).is_some_and(Element::has_content) {
                     self.segment_row(index, segment, Some(position), joined);
                 }
                 start = position.checked_add(repeat.step);
@@ -117,7 +117,7 @@ impl<'s> Projector<'s> {
                         component,
                         kind,
                     },
-                    self.separator,
+                    self.delimiters.component,
                     joined,
                     &mut row.bytes,
                 ),
@@ -204,30 +204,22 @@ fn reads(watcher: &Watcher, matched: Option<OccurrenceId>, segment: &Segment<'_>
     watcher.place.admits(matched) && segment.holds(&watcher.conditions)
 }
 
-/// `true` when an element has a non-empty value or component.
-fn has_content(element: &Element<'_>) -> bool {
-    match element {
-        Element::Simple(value) => !value.is_empty(),
-        Element::Composite(parts) => parts.iter().any(|part| !part.is_empty()),
-    }
-}
-
-/// The text of an element, or of one of its components. An element read
-/// whole that the file split into components is written back into
-/// `joined` with the component separator between them; component 1 of a
+/// The text of an element, or of one of its components; empty when it does
+/// not have it. An element read whole that the file split into components is
+/// written back into `joined` with `separator` between them; component 1 of a
 /// simple element is the element itself.
+#[inline]
 pub(super) fn leaf_text<'a>(
-    segment: &'a Segment<'_>,
-    element: usize,
+    element: Option<&'a Element<'_>>,
     component: Option<usize>,
     separator: u8,
     joined: &'a mut Vec<u8>,
 ) -> &'a [u8] {
-    match component {
-        None => segment.text(element, separator, joined),
-        Some(_) => segment.leaf(element, component),
-    }
-    .unwrap_or_default()
+    let text = element.and_then(|element| match component {
+        None => Some(element.text(separator, joined)),
+        Some(_) => element.leaf(component),
+    });
+    text.unwrap_or_default()
 }
 
 /// `true` when the segment has the element, or the component, a column
@@ -266,13 +258,13 @@ fn read(
     let value = match known {
         Some(checked) => checked.value,
         None => {
-            let text = leaf_text(segment, at.element, at.component, separator, joined);
+            let text = leaf_text(segment.element(at.element), at.component, separator, joined);
             at.kind.parse(text)
         }
     };
     match value {
         Some(Parsed::Text) => {
-            let text = leaf_text(segment, at.element, at.component, separator, joined);
+            let text = leaf_text(segment.element(at.element), at.component, separator, joined);
             let start = bytes.len();
             bytes.extend_from_slice(text);
             Slot::Bytes(start, bytes.len())

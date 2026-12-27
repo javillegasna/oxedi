@@ -46,7 +46,10 @@
 //! lists its own (a segment that matches no occurrence takes the
 //! definition's). An element defined without components is read as one text,
 //! with any component separator it contains kept in place; components are
-//! read only where the definition declares them. A column reads the value
+//! read only where the definition declares them. An element that may repeat
+//! is cut at the interchange's repetition separator and each repetition is
+//! checked as the element; in an element that may not repeat that separator
+//! is text. A column reads the value
 //! the check already parsed, so no element is parsed twice. In a text column an
 //! element (or component) the segment does not have is null and one it has
 //! but leaves empty is the empty text. In the other columns a value that is
@@ -98,6 +101,7 @@ mod check;
 mod edges;
 mod fill;
 mod hidden;
+mod lists;
 mod mask;
 mod parties;
 mod plan;
@@ -139,7 +143,7 @@ pub struct Projector<'s> {
     defs: &'s [TableDef],
     /// What reading `defs` needs per loop and per segment id.
     reads: Reads<'s>,
-    separator: u8,
+    delimiters: Delimiters,
     tables: Vec<TableState>,
     /// Per segment id: the element checks of the segment when it is captured.
     checks: Checks<'s>,
@@ -249,7 +253,7 @@ impl<'s> Projector<'s> {
             spec,
             defs,
             reads,
-            separator: delimiters.component,
+            delimiters: *delimiters,
             tables,
             checks,
             checked: Vec::new(),

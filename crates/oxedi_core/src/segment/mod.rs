@@ -115,6 +115,32 @@ impl<'a> Segment<'a> {
         (self.element(element)).map(|element| element.text(separator, joined))
     }
 
+    /// The repetitions of the element at 1-based `position`, each split into
+    /// its components: its text as written, cut at every unescaped
+    /// repetition separator `delims` has. One for an element with no
+    /// separator in it, none for an empty element or one the segment does
+    /// not have.
+    pub(crate) fn repetitions(&self, position: usize, delims: &Delimiters) -> Vec<Element<'a>> {
+        let end = self.raw.len() - usize::from(self.terminated && !self.raw.is_empty());
+        let written = Pieces::new(
+            self.raw.get(..end).unwrap_or_default(),
+            delims.element,
+            delims.release,
+        )
+        .nth(position)
+        .unwrap_or_default();
+        if written.is_empty() {
+            return Vec::new();
+        }
+        let parse = |piece| Element::parse(piece, delims.component, delims.release);
+        match delims.repetition {
+            Some(separator) => (Pieces::new(written, separator, delims.release))
+                .map(parse)
+                .collect(),
+            None => vec![parse(written)],
+        }
+    }
+
     /// `true` when every `(position, value)` holds: the element at the
     /// position is simple and equal to the value. Trigger and column
     /// conditions read this way on purpose: a composite never satisfies a

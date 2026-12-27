@@ -265,7 +265,7 @@ file of any transaction set:
 |---|---|
 | `file` | file: spec version, transaction set, segments, bytes, delimiters and guide |
 | `segments` | piece of the file: index, id, byte range, bytes and loop |
-| `elements` | element and component of each segment's text, with its range, value and name |
+| `elements` | element, repetition and component of each segment's text, with its range, value and name |
 
 `segment_range` builds the `segments` and `elements` rows of chosen segments only. `first` is the
 0-based index of the first segment:

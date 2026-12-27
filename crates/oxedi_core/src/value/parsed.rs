@@ -22,6 +22,7 @@ impl ColumnType {
     /// element type ([`parse_n`], [`parse_r`], [`parse_dt`], [`parse_tm`]);
     /// any text is a `Binary` value. `None` for an empty text, which is no
     /// value, and for a text the parser refuses.
+    #[inline]
     pub fn parse(self, text: &[u8]) -> Option<Parsed> {
         if text.is_empty() {
             return None;

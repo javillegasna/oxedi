@@ -385,8 +385,8 @@ write it.
 spec = json.loads(oxedi.Spec.builtin().to_json())
 del spec["name"]
 whole = json.dumps({
-    "package": {"format": 4, "id": "acme/views/005010/835/X221A1",
-                "layers": ["envelope", "dictionary", "transaction-set", "guide", "views"],
+    "package": {"format": 8, "id": "acme/views/005010/835/X221A1",
+                "layers": ["envelope", "dictionary", "blocks", "transaction-set", "guide", "views"],
                 "bases": []},
     "spec": spec,
 })
@@ -472,12 +472,12 @@ applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expe
 ## Not in the format yet
 
 - No way to name a shared definition: a value two places hold is written twice. Equal element definitions
-  repeat inside the dictionary and the envelope (`reference_identification` eight times), equal
+  repeat inside the dictionary (`reference_identification` sixteen times), equal
   code lists repeat inside one guide (the PLB composite six times), and the 4010 guide restates per
   segment the PER codes the 5010 guide sets per occurrence.
-- The 5010 dictionary holds what the 835 uses, not the whole release: some lengths are the
-  guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), elements the 835 does not use are absent
-  (CUR04 to CUR21, QTY03, part of TS3), and element names are the guide's.
+- The 5010 dictionary holds what the 835 and the 837P use, not the whole release: some lengths are
+  the guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), some elements neither uses are absent
+  (QTY03), and element names are the guide's.
 - The browser viewer reads with the built-in stacks only. Packages load from Python, from the
   Rust core and from SQL, where `read_x12`, `oxedi_schema` and `COPY` take `packages` (see
   [Reading with SQL](../duckdb/reading.md)).

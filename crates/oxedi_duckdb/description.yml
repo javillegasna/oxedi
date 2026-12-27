@@ -1,7 +1,7 @@
 extension:
   name: oxedi
-  description: Read X12 EDI 835 remittance files as tables, losslessly, and write tables back into an 835
-  version: 0.3.2
+  description: Read X12 EDI 835 remittance and 837P claim files as tables, losslessly, and write tables back into an 835
+  version: 0.4.0
   language: Rust
   build: cargo
   license: MIT
@@ -19,7 +19,8 @@ docs:
   extended_description: |
     Parses X12 EDI 835 remittance advice into tables (payments, claims, services, adjustments,
     provider adjustments and diagnostics) without dropping a byte, and writes tables back into an
-    835 with the `x12` COPY format. Documentation: https://javillegas.dev/oxedi/latest/duckdb/
+    835 with the `x12` COPY format. Reads 837P professional claims into one table per loop with
+    `transaction := '837'`. Documentation: https://javillegas.dev/oxedi/latest/duckdb/
   hello_world: |
     INSTALL oxedi FROM community;
     LOAD oxedi;
@@ -31,6 +32,9 @@ docs:
 
     -- Findings of the parse (also for files that are not valid 835)
     FROM read_x12('remits/*.835', table_name := 'diagnostics', ignore_errors := true);
+
+    -- Claims of an 837P
+    FROM read_x12('claims.837', transaction := '837');
 
     -- Every table's columns and types, without a file
     FROM oxedi_schema(version := '5010');

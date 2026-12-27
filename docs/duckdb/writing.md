@@ -87,7 +87,7 @@ same defaults.
 `packages` writes with a stack of package files of your own, as
 [`read_x12`](reading.md#parameters) reads with one. This writes the tables of
 `payments`, `claims`, `services`, `adjustments` and `provider_adjustments` (read above) with the
-five files of the 5010 stack, then reads the result back with the same stack:
+six files of the 5010 stack, then reads the result back with the same stack:
 
 ```sql
 COPY (

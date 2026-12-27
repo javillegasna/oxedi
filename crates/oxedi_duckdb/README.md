@@ -1,7 +1,7 @@
 # oxedi, the DuckDB extension
 
-`oxedi` reads X12 EDI 835 remittance files as DuckDB tables, and writes tables back into an
-835, with the same parser and writer as the [oxedi](../../README.md) Python package and the tables
+`oxedi` reads X12 EDI 835 remittance and 837P claim files as DuckDB tables, and writes tables back
+into an 835, with the same parser and writer as the [oxedi](../../README.md) Python package and the tables
 its spec declares ([Tables and columns](../../docs/reference/tables.md) lists the ones only one of
 the two has).
 Every DuckDB client (Python, R, Java, Node, Go, .NET, Rust, the CLI) gets it. It loads on

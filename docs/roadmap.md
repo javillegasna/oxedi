@@ -8,14 +8,13 @@ starting, so two people do not take the same piece. The
 [contributor guide](https://github.com/javillegasna/oxedi/blob/master/CONTRIBUTING.md) says how
 to build, test and send a change.
 
-## Working on now: a solid base for more transaction sets
+## Done: a solid base for more transaction sets
 
-oxedi reads and writes the 835, and its structure already comes from a spec that is plain data.
-Before adding other X12 transaction sets, the code underneath is being simplified so that a new
-transaction set is a new spec, not new code. Expected outputs stay byte for byte, except
-the few changes the changelog lists.
+oxedi reads and writes the 835 and the 837P, and their structure comes from specs that are plain
+data. The code underneath was simplified so that a new transaction set is a new spec, not new code.
+The 837P is the first one added that way.
 
-- **Thin bindings** (done). Python, DuckDB and the browser viewer no longer repeat rules that
+- **Thin bindings** (done). Python and DuckDB, which the browser viewer runs, no longer repeat rules that
   belong in the Rust core: converting values before writing, picking the spec version of a file,
   turning diagnostics into rows and choosing a masked or unmasked run each live in the core once.
 - **One home for X12 values and a typed spec** (done). Element types, number and date parsing
@@ -32,7 +31,7 @@ the few changes the changelog lists.
 - **One shape for every problem** (done). Every error, diagnostic, finding and refusal is written in
   one place and has the same parts: what kind it is, where it points and its text; the bindings
   read those parts from the core.
-- **One door for the bindings** (done). Python, DuckDB and the browser viewer reach the core
+- **One door for the bindings** (done). Python and DuckDB reach the core
   through one module that owns every option and its default; Python's defaults are typed
   values instead of `None`, and SQL reads and writes a stack of package files you give
   (`packages :=`).
@@ -62,7 +61,7 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
   which elements are a level's id and parent; the 837P does. See
   [Diagnostics](python/diagnostics.md).
 - **Read an 837P**: a file declaring `005010X222A1` reads with its own built-in, generated from
-  pyx12's map, into loops and diagnostics.
+  pyx12's map, into loops, diagnostics and the automatic tables below.
 - **Read an 837P in SQL**: `read_x12(…, transaction := '837')` reads its claims, service lines and
   parties in DuckDB. See [Reading with SQL](duckdb/reading.md#read-an-837p).
 - **Every spec has automatic tables** with every element of the file, and an 837P reads into them
@@ -88,7 +87,7 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
 - **Write your own vocabulary as packages**, in a stable format, on the built-in layers, check it with
   `oxedi.validate_stack` (what it can read, write and mask, and what it changes) and run its
   conformance kit with `oxedi.run_kit`. See [Packages and layers](customize/packages.md).
-- **Try it in your browser.** Drop an 835 on the viewer of
+- **Try it in your browser.** Drop an 835 or an 837P on the viewer of
   [Try it in your browser](start/viewer.md); the file is read in the browser.
 - **Hide patient data** with keyed tokens and coarser dates, in Python, in the viewer and in
   DuckDB (extension 0.3.0 or later). See

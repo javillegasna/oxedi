@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/oxedi_core", "crates/oxedi_py", "crates/oxedi_duckdb"]
 
 [workspace.package]
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 license = "MIT"
 authors = ["javillegasna <javillegasna@gmail.com>"]

@@ -7,102 +7,102 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+The extension reads a second transaction set, the 837P, and its function is now named `read_x12`;
+`read_835` stays. Two changes are marked **Breaking** below, and
+[Migrating to 0.8](https://javillegas.dev/oxedi/latest/migrating-to-0.8/#sql-the-duckdb-extension-04)
+says what to change in a query.
+
 ### Added
+- `read_x12` is the table function's name and `x12` the `COPY` format's (`FORMAT x12`), since the
+  core reads more than one transaction set. `read_835` and `FORMAT edi835` stay as the same
+  function and format under their earlier names, with the same parameters and result, and an error
+  names the one the statement used.
+- `read_x12(…, transaction := '837')` reads an 837P (`005010X222A1`) into the automatic tables of
+  its spec: `2300`, its claims and the default table, `2400`, its service lines, `parties`,
+  `party_ids`, `edges` and one per other loop or segment that repeats; `table_name := '*'`,
+  `version`, `mask_key` and the reserved tables work as for an 835.
+  `oxedi_schema(transaction := '837')` describes them. Without the parameter, or with NULL, the 835
+  is read as before. An unknown set or version is refused naming the ones there are, and `packages`
+  refuses `transaction` as it refuses `version`. `COPY` does not write an 837P.
 - `read_x12(…, mask_key := …, mask_show := ['claims.patient_last_name'], mask_hide :=
   ['claims.charge_amount'])` chooses columns a mask shows and hides, each `table.column` of a
   declared or automatic table of the spec, as `Mask.with_columns` does in Python and with the same
   rows. A name the spec refuses fails the bind with the core's reason, either list without
   `mask_key` is an error, and NULL or a NULL column is refused.
-- Built for `windows_amd64_mingw` (DuckDB in R on Windows, MSYS2), on Rust's GNU target.
-- `read_x12(…, transaction := '837')` reads an 837P (`005010X222A1`) into the automatic tables of
-  its spec: `2300`, its claims and the default table, `2400`, its service lines, `parties`, `edges`
-  and one per other loop or segment that repeats; `table_name := '*'`, `version`, `mask_key` and
-  the reserved tables work as for an 835. `oxedi_schema(transaction := '837')` describes them.
-  Without the parameter, or with NULL, the 835 is read as before. An unknown set or version is
-  refused naming the ones there are, `packages` refuses `transaction` as it refuses `version`, and
-  a file of another set than the one named is refused by name. `COPY` does not write an 837P.
-- `read_x12` is the table function's name and `x12` the `COPY` format's (`FORMAT x12`), since the
-  core reads more than one transaction set. `read_835` and `FORMAT edi835` stay as the same
-  function and format under their earlier names, with the same result, and an error names the
-  one the statement used. What is read does not change: a file of another transaction set, such
-  as an 837, is still refused.
-- `read_835(…, segment_range := {'first': 24, 'count': 1})` builds only the rows of the chosen
-  segments of the `segments` and `elements` tables, the rows a `WHERE` on `segment` gives, without
-  building the rest of the file's; a range past the file's last segment stops there, and any other
-  table refuses the parameter.
-- `read_835(…, table_name := 'elements')` reads one row per piece of each segment's text, as the
+- `read_x12(…, table_name := 'edges')` reads one row per loop instance with the instance it sits
+  in, each named by its loop and its 1-based ordinal among the instances of that loop name in the
+  file.
+- `read_x12(…, table_name := 'file')` reads one row per file with the spec version and transaction
+  set it was read with, its number of segments and bytes, and its delimiters (the repetition one is
+  NULL when the file has none).
+- `read_x12(…, table_name := 'segments')` reads one row per piece of the file with its index,
+  identifier, byte range, original bytes and the loop instance that holds it; with a mask the `raw`
+  column is left out.
+- `read_x12(…, table_name := 'elements')` reads one row per piece of each segment's text, as the
   core splits it: the segment identifier, each element and each component of a composite, with its
   byte range in the file, its value and the name the spec gives the place; with a mask the `start`,
   `end` and `value` columns are left out.
-- `read_835(…, table_name := '*')` reads one row per file whose one column, `tables`, is a STRUCT
-  of every table of the spec as a list of rows: the input `COPY … (FORMAT edi835)` takes.
-- `read_835(…, table_name := 'segments')` reads one row per piece of the file with its index,
-  identifier, byte range, original bytes and the loop instance that holds it; with a mask the `raw`
-  column is left out.
-- `read_835(…, table_name := 'file')` reads one row per file with the spec version and transaction
-  set it was read with, its number of segments and bytes, and its delimiters (the repetition one is
-  NULL when the file has none).
-- The extension builds for DuckDB-WASM (`wasm_eh`), and the community descriptor no longer
-  excludes `wasm_eh`.
-- `oxedi_schema` lists the `edges` table.
-- `read_835(…, table_name := 'edges')` reads one row per loop instance with the instance it sits
-  in, each named by its loop and its 1-based ordinal among the instances of that loop name in the
-  file.
-- A table anchored on loops of several names, in a spec from `packages`, has a `loop` column after
-  `row` with each row's loop name, since ordinals count each name apart.
-- `COPY … (FORMAT edi835)` checks an `edges` field given with the tables: a missing column, an
-  unknown loop, an unknown kind, an empty cell, an ordinal below 1, a parent the spec does not
-  allow, an instance with two parents, an edge naming a parent row the tables do not hold, or an
-  edge that contradicts a row's reference column is refused. The checks run in that order (the
-  cells, the rows named, the reference columns), and the first that fails names its first faulty
-  row. An edge whose child row is not given is left out.
-- A table anchored on a loop and written by `COPY … (FORMAT edi835)` with an `edges` field may
-  leave its reference columns empty: each row takes its parents from the edges; where both are
+- `read_x12(…, segment_range := {'first': 24, 'count': 1})` builds only the rows of the chosen
+  segments of the `segments` and `elements` tables, the rows a `WHERE` on `segment` gives, without
+  building the rest of the file's; a range past the file's last segment stops there, and any other
+  table refuses the parameter.
+- `read_x12(…, table_name := '*')` reads one row per file whose one column, `tables`, is a STRUCT
+  of every table of the spec as a list of rows: the input `COPY … (FORMAT x12)` takes.
+- `oxedi_schema` lists the `edges`, `file`, `segments` and `elements` tables too.
+- `COPY … (FORMAT x12)` takes an `edges` field with the tables. A table anchored on a loop may then
+  leave its reference columns empty, and each row takes its parents from the edges; where both are
   given they must agree. A table anchored on a segment (`adjustments`, `provider_adjustments`)
   keeps its reference columns: an adjustment with an empty `service` is a claim-level adjustment,
-  as before.
+  as before. An `edges` field with a missing column, an unknown loop or kind, an empty cell, an
+  ordinal below 1, a parent the spec does not allow, an instance with two parents, an edge naming a
+  parent row the tables do not hold, or an edge that contradicts a row's reference column is
+  refused. The checks run in that order (the cells, the rows named, the reference columns), and the
+  first that fails names its first faulty row. An edge whose child row is not given is left out.
+- A table anchored on loops of several names, in a spec from `packages`, has a `loop` column after
+  `row` with each row's loop name, since ordinals count each name apart.
+- Built for `windows_amd64_mingw` (DuckDB in R on Windows, MSYS2), on Rust's GNU target, and for
+  DuckDB-WASM (`wasm_eh`); the community descriptor no longer excludes them. In DuckDB-WASM,
+  `read_x12` refuses a path with a glob pattern, saying that patterns are not expanded there and to
+  list the files.
 
 ### Changed
+- **Breaking:** a table's `row` is the 1-based ordinal of its loop instance in the file (a table on a
+  segment numbers its rows from 1), and the reference columns (`payment`, `claim`, `service`) hold
+  that `row` of the row above; both counted from 0 before. Joins of a reference to the parent's
+  `row` work as before. A query that selects a row by its number (`WHERE "row" = 0`) adds 1; one
+  that uses `row` or a reference as a position looks the row up by its `row` value instead; for
+  `COPY ... (FORMAT x12)`, the rows below a table given without its `row` column refer to its rows
+  from 1. Errors name a position in a table as `row index N` and a value of the column as `"row" N`.
+- **Breaking:** a spec with a table (or a repeating loop) named `diagnostics`, `file`, `segments`,
+  `elements` or `*` is refused when it loads: the extension gives those names a meaning of its own.
 - The `diagnostics` row of a file that is not an X12 interchange (`ignore_errors := true`) has
   `origin` `read_x12`, and its `rule` starts with `read_x12:`, whichever name the query called.
   A filter on `origin = 'read_835'` now matches nothing.
-- With a mask, the automatic tables `read_835(…, table_name := …)` reads show a party's entity code and id qualifier, and the name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter); any other party's name is a name token, and every id of a party stays a token.
-- With `mask_key`, `read_835` hides eleven more columns of the 835 tables that may identify a person (the list is in the [Python changelog](../../CHANGELOG.md)); the other 48 are declared clear.
+- A file of another transaction set or guide than the one read is refused, such as an 837 without
+  `transaction := '837'`, where it was read as an 835 before: a file whose first GS08 is none of the
+  versions of the spec it is checked against, and whose `ST01` holds a code outside that spec's, is
+  an error naming the file, the segment, the code, the codes and the versions, for the `diagnostics`
+  table too, so it fails the query, also with `ignore_errors := true`. Without `version :=`, a file
+  is checked against the built-in of the set its first GS08 chooses (a 4010 file against the 4010),
+  else against the set's default; with `version :=` or `packages :=`, against the spec named or
+  given. A wrong `ST01` under that spec's own GS08 is read with a diagnostic, as before.
+- With `mask_key`, eleven more columns of the 835 tables are hidden, because they may identify a
+  person (the list is in the [Python changelog](../../CHANGELOG.md)); the other 48 are declared
+  clear. The masking rules for a spec from `packages` and for the values the `diagnostics` table
+  quotes change as they do there: a column with no `phi` is hidden by its type, a value is quoted
+  only at a place the spec declares clear, and a spec that flags no column masks every one.
+- The `diagnostics` table reports a broken syntax rule of the 835 (a pair, a required one, an
+  exclusion, a conditional or a list conditional of elements of a segment) as a SNIP 2 row.
 - A `packages` list for the built-in 5010 stack must include `blocks/005010.json`.
-- `read_835(…, segment_range := …)` with a `table_name` that is no table of the spec reports that
-  only `segments` and `elements` take a range, before it reports the unknown name.
-- In DuckDB-WASM, `read_835` refuses a path with a glob pattern, saying that patterns are not
-  expanded there and to list the files, instead of reporting that no file matches.
-- **Breaking:** a spec with a table (or a repeating loop) named `diagnostics`, `file`, `segments`,
-  `elements` or `*` is refused when it loads: the extension gives those names a meaning of its own.
-- `oxedi_schema` also lists the `file`, `segments` and `elements` tables, after `diagnostics`.
-- **Breaking:** in `read_835`, a table's `row` is the 1-based ordinal of its loop instance in the
-  file (a table on a segment numbers its rows from 1), and the reference columns (`payment`, `claim`,
-  `service`) hold that `row` of the row above; both counted from 0 before. Joins of a reference to
-  the parent's `row` work as before. A query that selects a row by its number (`WHERE "row" = 0`)
-  adds 1; one that uses `row` or a reference as a position looks the row up by its `row` value
-  instead; for `COPY ... (FORMAT edi835)`, the rows below a table given without its `row` column
-  refer to its rows from 1. Errors name a position in a table as `row index N` and a value of the
-  column as `"row" N`.
-- `read_835` refuses a file of another transaction set or guide, such as an 837, where it read it
-  as an 835 before: a file whose first GS08 is none of the versions of the spec it is checked
-  against, and whose `ST01` holds a code outside that spec's, is an error naming the file, the
-  segment, the code, the codes and the versions, for the `diagnostics` table too, so it fails the
-  query, also with `ignore_errors := true`. Without `version :=`, a file is checked against the 835
-  built-in its first GS08 chooses (a 4010 file against the 4010), else against the default 835;
-  with `version :=` or `packages :=`, against the spec named or given. A wrong `ST01` under that
-  spec's own GS08 is read with a diagnostic, as before.
-- With `mask_key`, a `packages :=` stack whose spec flags no column as patient data (one with no
-  tables) masks every value the `diagnostics` table quotes as a token, instead of none.
-- The `diagnostics` table of `read_835` reports a broken syntax rule of the 835 (a pair, a required
-  one, an exclusion, a conditional or a list conditional of elements of a segment) as a SNIP 2 row.
 - A table in a spec from `packages` whose anchor loops sit under different tables (a loop under
   several parents with tables on every level) now loads instead of being refused: it has a
   reference column for every table above any of its anchors, empty on the rows that do not sit
   under that table.
 
 ### Fixed
-- `read_835(…, mask_dates := 'shift')` no longer keeps a patient's dates as written: a patient
+- `read_x12(…, mask_dates := 'shift')` no longer keeps a patient's dates as written: a patient
   whose shift was 0 days now moves by 183, so masked output with `shift` changes for those
   patients only.
 
@@ -236,7 +236,10 @@ and the extension has its own version.
   `read_835(...)` returns the payments, claims, services, adjustments, provider adjustments and
   diagnostics tables in SQL.
 
-[Unreleased]: https://github.com/javillegasna/oxedi/compare/duckdb-v0.3.0...HEAD
+[Unreleased]: https://github.com/javillegasna/oxedi/compare/duckdb-v0.4.0...HEAD
+[0.4.0]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.4.0
+[0.3.2]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.3.2
+[0.3.1]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.3.1
 [0.3.0]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.3.0
 [0.2.0]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.2.0
 [0.1.2]: https://github.com/javillegasna/oxedi/releases/tag/duckdb-v0.1.2

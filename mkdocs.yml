@@ -1,5 +1,5 @@
 site_name: oxedi
-site_description: Lossless, fast X12 EDI 835 parser and writer for Python and DuckDB
+site_description: Lossless, fast X12 EDI 835 and 837P parser and writer for Python and DuckDB
 site_url: https://javillegas.dev/oxedi/
 repo_url: https://github.com/javillegasna/oxedi
 repo_name: javillegasna/oxedi
@@ -142,6 +142,7 @@ nav:
           - edi_835_parser: reference/api/edi_835_parser.md
   - About:
       - Migrating from edi-835-parser: migrating-from-edi-835-parser.md
+      - Migrating to 0.8: migrating-to-0.8.md
       - Migrating to 0.7: migrating-to-0.7.md
       - Roadmap: roadmap.md
       - Changelog: https://github.com/javillegasna/oxedi/blob/master/CHANGELOG.md

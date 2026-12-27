@@ -6,7 +6,8 @@ read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## What oxedi is
 
-oxedi reads X12 835 remittance files into typed tables and writes tables back into an 835. The
+oxedi reads X12 835 remittance and 837P claim files into typed tables and writes the tables back into
+a file. The
 core is a Rust library with no I/O; Python and DuckDB are thin bindings over it, and the browser
 viewer (`ui/`) runs the DuckDB extension. One promise shapes everything: **every input byte lands in exactly one segment's raw bytes,
 and nothing is dropped**. Input the parser does not understand is kept and reported as a
@@ -33,9 +34,9 @@ flowchart LR
   class specs data
 ```
 
-The structure of the 835 is data, not code. Loops, segments, tables and balancing rules live in
+The structure of each transaction set is data, not code. Loops, segments, tables and balancing rules live in
 JSON packages (`crates/oxedi_core/specs/`, one file per package id). No code in the core is
-specific to the 835 beyond loading those files (the rule is in
+specific to the 835 or the 837P beyond loading those files (the rule is in
 [CONTRIBUTING.md](CONTRIBUTING.md#code-conventions)).
 
 | Crate | What it is | Depends on |

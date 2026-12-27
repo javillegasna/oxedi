@@ -9,150 +9,135 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-26
+
+oxedi now reads and writes a second transaction set, the 837P. This release also breaks the
+Python API in a few places; each break is marked **Breaking** below, and
+[Migrating to 0.8](https://javillegas.dev/oxedi/latest/migrating-to-0.8/) shows it before and
+after.
+
 ### Added
-- The browser viewer opens an 837P (`005010X222A1`) as it opens an 835: its loops, diagnostics and text, and SQL over its automatic tables, with examples of its own. The set is taken from the file. A table name that starts with a digit is listed in the double quotes a statement needs.
-- `oxedi.write` writes an 837P from its automatic tables: each claim goes under the patient or the subscriber it refers to, and the file has the segments of the one it was read from. A null `HL01`, `HL02` or `HL04` is filled with the level's number, the id of the level above it and whether levels sit under it; a given one is written as given, and an `HL01` or `HL02` that does not fit is refused with what to write. The built-in 837P requires `ST03` with the guide's id, `005010X222A1`: a file without it, or with another, reads with a diagnostic.
-- `oxedi.write` takes the automatic tables a reading with `tables=TableSet.ALL` gives, so a written 835 keeps the segments no declared table reads. The table names say which set is written; declared and automatic tables together are refused, naming one of each. The tables `interchange` (one row), `group` and `transaction` must be given, their `ISA`, `GS` and `ST` values come from the `Envelope`, and `parties` and `party_ids` are ignored.
-- The built-in 837P declares its default table, `2300` (its claims), in the new package `oxedi/views/005010/837/X222A1`, now the top of its stack: `Spec.builtin_packages()` returns twelve texts. `default_table` may name an automatic table. The error of a version no built-in of a set other than the 835 covers names the set (`unknown version "4010" of transaction "837"`).
-- `Spec.builtin(version, transaction)` takes the transaction set as an `oxedi.TransactionSet` (`T835`, the default, or `T837`), so `Spec.builtin(transaction=oxedi.TransactionSet.T837)` gives the built-in 837P spec to patch, to ask its classification or to build a mask's column lists. A version no built-in of the set covers raises `ValueError`; `TransactionSet.all()` lists the sets.
-- `Mask.with_columns(spec, show=(), hide=())` returns a mask that also shows and hides the columns it names (`table.column`): a shown column reads as without a mask, a hidden one is masked by its type, and its values are masked in the diagnostics too. A name with no dot, a table or column the spec does not have, a column of `parties`, `party_ids` or `edges` and a name in both lists raise `ValueError`; a column that holds structure is accepted and changes nothing. A hide reaches every column that reads the same element; a list applies by table and column name, so read with another spec it applies to that spec's column of the same name. The result of `parse`, a `stream`, the tables and each table say in `shown` which masked columns were shown on purpose.
-- A column of a spec can be written `"phi": "clear"`: it says the column holds no patient data, so a mask shows it.
-- `Spec.classification(which)` gives what a mask does with each column of the tables of `which` (the declared tables by default, `TableSet.ALL` adds the automatic tables, `parties` and `party_ids`), as a table: its type, whether it is `clear`, `masked` (as a `name`, `id`, `date` or `empty`) or decided `by_row`, and who decided: the `package`, the party `block`, the `structure`, `nobody` or the `row_codes`.
-- A reading can give the table `parties` for the 835 and the 837P: one row per party with its loop, its ordinal, its function, the loop it belongs to, its entity code and role, name, first name, id qualifier, id kind and id. Ask for it by name or with every table; DuckDB does not read it yet. Under a mask, the name and the id of a party are hidden unless the block says its entity code and its id qualifier are not patient data; a code the block does not name is hidden.
-- A reading can give the table `party_ids` for the 835 and the 837P: one row per id a party carries in its own segment and one per ids segment (`REF`) of the loop the party opens whose qualifier is an id kind of the block, with the party's loop, ordinal and function, the id qualifier, the id kind and the id. Under a mask an id is hidden by the rule `parties` uses. DuckDB does not read it yet.
-- An occurrence can name the block it is an instance of with the key `block`; the transaction-set layer writes it.
-- Packages take the layer `blocks` and the spec key `blocks` (package format 7). Nothing a file reads into changes yet.
-- The crate ships the package `oxedi/blocks/005010` with the block `party`: where NM1 and N1 hold a party's name and id, the names of the entity codes and of the id qualifiers, and which of them name the patient. No table reads it yet.
+- The 837 professional claim (837P, `005010X222A1`) is a built-in, generated from pyx12's 837P map
+  and a supplement of three recorded entries. A file whose GS08 declares it is read into the 837P's
+  own loops, with its diagnostics, by `oxedi.parse`, `parse_file`, `parse_document`, `stream` and
+  `read_table`, where it was read as an 835 before. Its spec declares no table of its own: its data
+  is in the automatic tables (below), `2300` (the claims) is its default table, and `result.tables`
+  holds only `edges` unless the reading asks for every table. `ST03` is required with the guide's
+  id, `005010X222A1`: a file without it, or with another, reads with a diagnostic.
+- `Spec.builtin(version, transaction)` takes the transaction set as an `oxedi.TransactionSet`
+  (`T835`, the default, or `T837`; `TransactionSet.all()` lists them), so
+  `Spec.builtin(transaction=oxedi.TransactionSet.T837)` gives the 837P spec to patch, to ask its
+  classification or to build a mask's column lists. A version no built-in of the set covers raises
+  `ValueError`, which names a set other than the 835 (`unknown version "4010" of transaction
+  "837"`). `Spec.builtin_packages()` returns twelve texts, the 837P's three last.
+- Every spec has automatic tables, which hold every element of the file, derived when first asked
+  for: one for each loop that repeats, with the loops that appear at most once flattened into its
+  columns, and one for each segment that repeats inside a loop. A table is named after its loop
+  (`2300`) or its loop and segment (`2300_ambulance_certification`), a column after its segment's
+  place and its element (`claim_information_clm01`), and each refers to every table above it by
+  that table's name. `oxedi.parse`, `parse_file` and `stream` fill them with
+  `tables=oxedi.TableSet.ALL`; `Spec.tables` and `Spec.schema` list them with
+  `which=oxedi.TableSet.ALL`, and a spec that cannot derive them raises `SpecError` with the reason.
+  Reading a table a parse did not fill is a `KeyError` that says to parse with `TableSet.ALL`.
+- `oxedi.write` writes a file from its automatic tables, so an 837P can be written, and a written
+  835 keeps the segments no declared table reads. The table names say which set is written;
+  declared and automatic tables together are refused, naming one of each. The tables `interchange`
+  (one row), `group` and `transaction` must be given, their `ISA`, `GS` and `ST` values come from
+  the `Envelope`, and `parties` and `party_ids` are ignored. In an 837P each claim goes under the
+  patient or the subscriber it refers to. A null `HL01`, `HL02` or `HL04` is filled with the level's
+  number, the id of the level above it and whether levels sit under it; a given one is written as
+  given, and an `HL01` or `HL02` that does not fit is refused with what to write.
+- The `edges` table: every spec lists it after its declared tables, with one row per loop instance
+  and the instance it sits in (`child_loop`, `child_ordinal`, `parent_loop`, `parent_ordinal` and
+  `kind`, today always `nesting`). Ordinals count each loop name from 1 across the file, and an
+  interchange, which sits in nothing, has no row. `edges` is reserved as a table name and as a `ref`.
+- `oxedi.write` takes an `edges` table with the declared or the automatic ones. A table anchored on
+  a loop may then leave its reference columns empty, and each row takes its parents from the edges;
+  where both are given they must agree. A table anchored on a segment (`adjustments`,
+  `provider_adjustments`) keeps its reference columns: an adjustment with an empty `service` is a
+  claim-level adjustment, as before. An `edges` table with a missing column, an unknown loop or
+  kind, an empty cell, an ordinal below 1, a parent the spec does not allow, an instance with two
+  parents, an edge naming a parent row the tables do not hold, or an edge that contradicts a row's
+  reference column is refused. The checks run in that order (the cells, the rows named, the
+  reference columns), and the first that fails names its first faulty row. An edge whose child row
+  is not given is left out, so rows can be dropped with the edges kept whole.
+- The tables `parties` and `party_ids`, for the 835 and the 837P, read by name with
+  `oxedi.read_table` or with `TableSet.ALL`. `parties` has one row per party with its loop, its
+  ordinal, its function, the loop it belongs to, its entity code and role, name, first name, id
+  qualifier, id kind and id. `party_ids` has one row per id a party carries in its own segment and
+  one per `REF` of the loop the party opens whose qualifier is a known id kind. Under a mask, a
+  party's name and ids are hidden unless its entity code and its id qualifier are known not to be
+  the patient's; a code that is not known is hidden.
 - `oxedi.read_table(data, table_name)` reads one table alone and builds no other, with the names,
-  columns and rows of `read_835(table_name := …)` in DuckDB: a table of the spec, automatic ones
+  columns and rows of `read_x12(table_name := …)` in DuckDB: a table of the spec, automatic ones
   included, or `file`, `segments` and `elements`, the tables about the file itself, which a file of
   any transaction set gives. `segment_range=oxedi.SegmentRange(first, count)` builds the `segments`
   and `elements` rows of chosen segments only, and `mask=` masks as `parse` does.
+- `Mask.with_columns(spec, show=(), hide=())` returns a mask that also shows and hides the columns
+  it names (`table.column`): a shown column reads as without a mask, a hidden one is masked by its
+  type, and its values are masked in the diagnostics too. A name with no dot, a table or column the
+  spec does not have, a column of `parties`, `party_ids` or `edges` and a name in both lists raise
+  `ValueError`; a column that holds structure is accepted and changes nothing. A hide reaches every
+  column that reads the same element; a list applies by table and column name, so read with another
+  spec it applies to that spec's column of the same name. The result of `parse`, a `stream`, the
+  tables and each table say in `shown` which masked columns were shown on purpose.
+- `Spec.classification(which)` gives, as a table, what a mask does with each column of the tables of
+  `which` (the declared tables by default, `TableSet.ALL` adds the automatic tables, `parties` and
+  `party_ids`): its type, whether it is `clear`, `masked` (as a `name`, `id`, `date` or `empty`) or
+  decided `by_row`, and who decided: the `package`, the party `block`, the `structure`, `nobody` or
+  the `row_codes`. A column of a spec can be written `"phi": "clear"`: it says the column holds no
+  patient data, so a mask shows it.
+- Reading checks the syntax rules between the elements of a segment (such as `P0304`: elements 3
+  and 4 go together). The 835 declares those of BPR, REF, DTM, N1, N4, PER, CAS, NM1, QTY, LQ, PLB
+  and CUR; the 4010 edition drops the rules of `N4` and `NM1` that name an element it removes. A
+  broken rule is a SNIP 2 `SyntaxRuleBroken` diagnostic, one per rule. Writing reads the file back,
+  so a row that breaks a rule is a finding on the column of the element at fault, also when its cell
+  is null.
+- Reading checks the hierarchical levels (`HL`) of an 837P with two SNIP 2 diagnostics:
+  `HierarchyIdOutOfSequence` for an id out of sequence and `HierarchyParentMismatch` for a parent
+  pointer that disagrees with the nesting of the file.
+- In a spec (the package format goes from 3 to 8, and packages of a lower format load as before):
+  - `segments.<id>.syntax` declares syntax rules in the five X12 kinds (format 4).
+  - A loop's trigger can list several codes at one element (`"where": {"1": ["DN", "P3"]}`): any of
+    them opens the loop. A spec whose sibling loops select, at one element of the same segment,
+    codes that overlap without being equal is refused, naming the shared code (format 5).
+  - A loop's `parent` can list several loops (`"parent": ["2000B", "2000C"]`): the loop, with every
+    loop under it, sits under each of them. Reading opens it under the innermost open parent that
+    holds it, also when it opens implicitly, and numbers its instances across every parent
+    (`2300#3` is the third `2300` of the file, whichever parent holds it). `Spec.loops()` lists it
+    once, and a table on it, balancing rules and batches read every copy. A declared table on such a
+    loop, or on a loop inside it, or with a column that reads it under several parents at once, is
+    read but not written: writing refuses it with the loop and its parents, and says that the
+    automatic tables write it. A spec whose parent lists would compile to more than 4,096 loops, or
+    whose copies weigh more than 65,536 (one per copy, plus one per occurrence, element entry and
+    code each copy lists), is refused (format 5).
+  - `under` gives such a loop its own `usage` and `max` under one of its parents
+    (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A
+    key that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0
+    are refused (format 5).
+  - `segments.<id>.hierarchy` says which element is a hierarchical level's id, which its parent
+    pointer (format 6) and which its child code, `child_code` (format 8).
+  - `blocks`, in a layer of the same name, says where a concept sits in each segment, what its codes
+    mean and which of them name the patient, and an occurrence's `block` names the one it is an
+    instance of (format 7). The package `oxedi/blocks/005010` ships the block `party`, over NM1 and
+    N1, which `parties`, `party_ids` and the mask read. A block whose forms or ids name a segment,
+    an element or a component the spec does not define is refused at load.
+  - `default_table` may name an automatic table.
+  - A table anchored on loops of several names has a `loop` column with each row's loop name, since
+    ordinals count each name apart. `loop` is reserved as a column name and as a `ref`, and a table
+    under such a table is refused at load: its reference column could not tell the rows apart.
 - The documentation's page [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/)
-  holds the viewer itself: a file opens in the Loops, Diagnostics, Text and SQL views, read by
-  DuckDB-WASM with the oxedi extension in the browser, with patient data masked until you switch
-  the mask off. The home page links to it.
-- Every spec lists an `edges` table, after its declared tables, and `edges` is reserved as a table
-  name and as a `ref`.
-- The `edges` table holds one row per loop instance with the instance it sits in: `child_loop`,
-  `child_ordinal`, `parent_loop`, `parent_ordinal` and `kind` (today always `nesting`); ordinals
-  count each loop name from 1 across the file; an interchange, which sits in nothing, has no row.
-- A table anchored on loops of several names has a `loop` column with each row's loop name, since
-  ordinals count each name apart. `loop` is reserved as a column name and as a `ref`. A table under
-  such a table is refused at load: its reference column could not tell the rows apart.
-- Writing checks an `edges` table given with the tables: a missing column, an unknown loop, an
-  unknown kind, an empty cell, an ordinal below 1, a parent the spec does not allow, an instance
-  with two parents, an edge naming a parent row the tables do not hold, or an edge that contradicts
-  a row's reference column is refused. The checks run in that order (the cells, the rows named,
-  the reference columns), and the first that fails names its first faulty row. An edge whose child
-  row is not given is left out, so rows can be dropped with the edges kept whole.
-- A table anchored on a loop and written with an `edges` table may leave its reference columns
-  empty: each row takes its parents from the edges; where both are given they must agree. A table
-  anchored on a segment (`adjustments`, `provider_adjustments`) keeps its reference columns: an
-  adjustment with an empty `service` is a claim-level adjustment, as before.
-- A spec can declare syntax rules per segment (`segments.<id>.syntax`, such as `["P0304"]`) in the
-  five X12 kinds. They are read, checked for form, checked against a file and written back.
-  Package format 4 carries them.
-- The 835 dictionary declares the syntax rules of BPR, REF, DTM, N1, N4, PER, CAS, NM1, QTY, LQ and
-  PLB. Reading a file reports a rule it breaks as a SNIP 2 `SyntaxRuleBroken` diagnostic, one per
-  broken rule. Writing reads the file back, so a row that breaks a rule is a finding on the column of
-  the element at fault, also when its cell is null. The 4010 edition drops the rules of `N4` and
-  `NM1` that name an element it removes.
-- A loop's trigger can list several codes at one element (`"where": {"1": ["DN", "P3"]}`): any of
-  them opens the loop. A single code stays a text. Package format 5 carries the lists. A spec
-  whose sibling loops select, at one element of the same segment, codes that overlap without being
-  equal is refused, naming the shared code.
-- A loop's `parent` can list several loops (`"parent": ["2000B", "2000C"]`): the loop, with every
-  loop under it, sits under each of them. A single parent stays a text. A spec whose parent lists
-  would compile to more than 4,096 loops, or whose copies weigh more than 65,536 (one per copy,
-  plus one per occurrence, element entry and code each copy lists), is refused. Reading opens such
-  a loop under the innermost open parent that holds it, also when it opens implicitly, and numbers
-  its instances across every parent (`2300#3` is the third `2300` of the file, whichever parent holds it). `Spec.loops()`
-  lists it once. A table on it, balancing rules and batches read every copy; tables on a listed
-  parent that sits under another parent, together with tables on the loop and below it, are not
-  supported yet. A declared table does not write it yet: a table anchored on it or on a loop inside it,
-  or a column that reads it under several parents at once, is refused with the loop and its
-  parents, and the refusal says that the automatic tables of the spec write it.
-- A guide can give a loop under several parents its own `usage` and `max` under one of them
-  (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
-  that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
-  refused. Package format 5 carries it.
-- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map and three
-  recorded supplement entries, is chosen
-  when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
-  `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops
-  and report its diagnostics, where they read it as an 835 before. It has no curated tables yet:
-  `result.tables` holds `edges` only, another table asked for by name raises `KeyError`. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
-  `Spec.builtin` still names the 835.
-- A file of another transaction set or guide than the spec reads is refused when both of its marks
-  disagree with the spec: its first GS08 is none of the versions the spec declares, and its `ST01`
-  (any element of the transaction header the spec gives codes) holds a code outside the spec's. Then
-  `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream` (before its first batch) raise `ParseError`
-  naming the segment, the code, the spec's codes and versions, and the viewer shows that error. So
-  an 837 read with `spec=Spec.builtin(...)`, or an 837 whose GS08 no built-in declares (read with
-  the default 835), is refused instead of read as an 835. A wrong `ST01` under the spec's own GS08
-  is read with a diagnostic, as before, and a spec that declares no version or gives the header no
-  codes refuses nothing.
-  `oxedi.parse_document` does not check. Rust: `api::check_transaction`,
-  `Batches::check_transaction` and `OtherTransaction` are new.
-- With a mask, a spec that flags no column as patient data (one with no tables, such as the 837P
-  built-in) masks every value its diagnostics quote as a token, instead of none: `mask=` of
-  `oxedi.parse`, `oxedi.parse_file` and `oxedi.stream`, `Mask.diagnostics`,
-  `oxedi.pyx12.validate`, and the viewer's **Hide patient data**. A spec that flags a column masks
-  as before.
-- A dictionary segment may declare its `hierarchy`: which element is a hierarchical level's id and
-  which its parent pointer (package format 6), and which its child code, `child_code` (package
-  format 8).
-- The built-in 005010 dictionary declares the HL segment's hierarchy, so an 837P file's hierarchical
-  ids and parent pointers are checked.
-- Two SNIP 2 diagnostics check hierarchical levels: `HierarchyIdOutOfSequence` and
-  `HierarchyParentMismatch`, for a spec whose dictionary declares a `hierarchy`.
-- Every spec has automatic tables, derived when first asked for: one for each loop that repeats, with
-  the loops that appear at most once flattened into its columns, and one for each segment that repeats
-  inside a loop, which serves the 837P among the transaction sets. A table is named after its loop
-  (`2300`) or after its loop and segment (`2300_ambulance_certification`), a column after its
-  segment's place and its element (`claim_information_clm01`), and each refers to every table above it
-  by that table's name. `oxedi.parse` and `oxedi.stream` fill them with `tables=oxedi.TableSet.ALL`;
-  `Spec.tables` and `Spec.schema` list them with `which=oxedi.TableSet.ALL`, and a spec that cannot
-  derive them raises `SpecError` with the reason. Reading a table a parse did not fill is a `KeyError`
-  that says to parse with `TableSet.ALL`. Under a mask every automatic column is masked: text becomes
-  a token, dates follow the date mode, other values are empty. `oxedi.write` refuses an automatic
-  table with its reason: writing does not read them yet.
+  holds a new viewer: an 835 or an 837P opens in the Loops, Diagnostics, Text and SQL views, read by
+  DuckDB-WASM with the oxedi extension in the browser, with patient data masked until you switch the
+  mask off. The transaction set is taken from the file, and the SQL view offers examples for each.
 
 ### Changed
-- `oxedi.validate_stack` reports `can write` for a stack that declares no table, such as the 835 guide's or the 837P's: a write reads its automatic tables. It reported `the stack has no tables` before; a stack with declared tables reports as before.
-- Under a mask a declared column with no `phi` that the party block does not classify is hidden by its type: text becomes an `id` token, a date follows the date mode, and a number or a time is null; before it was shown as read. A segment index and an envelope control number or count still show as read. A spec of your own that relies on the old default must write `"phi": "clear"` on the columns it shows; the built-in specs and the `edi_835_parser` spec classify every column, so their output does not change. A validation now says a spec can be masked when one of its columns is not clear.
-- Under a mask the automatic tables show a party's entity code and id qualifier, and the name and first name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter, the receiver); the name of a patient, an insured or any party whose role is not fixed is masked as a name, so its token equals the one `parties` gives. Every id of a party stays masked.
-- A declared column with no `phi` that reads a party takes the block's state the same way, classified by the block; a `phi` word the package writes on such a column is kept, `"clear"` included.
-- Under a mask the `edi_835_parser` tables now hide the columns that can hold patient data: names, ids, addresses and cities, and dates; before they hid none. Every other column is declared clear.
-- Under a mask a diagnostic's datum is written as read only where the spec declares its place clear in every occurrence of the segment; anywhere else, and in a diagnostic that names no element or a balance diagnostic, it is a token or a reduced date. A rule's text still states the amounts, control numbers and segment ids it compares.
-- Under a mask the 835 tables hide eleven more columns, because they may identify a person: `payments` `trace_number`, `payee_id`, `payee_address`, `payee_city`, `payer_technical_contact_name`, `payer_technical_contact_number`, `payment_date`, `production_date`; `claims` `rendering_provider_id`; `provider_adjustments` `provider_id`, `fiscal_period_date`. The other 48 columns are declared clear.
-- The built-in 835 and 837P mark their parties: every NM1 and N1 occurrence carries `"block": "party"`. `tools/packages --blocks` writes the marks. No table reads them yet.
-- The 835 and 837P transaction sets build on `oxedi/blocks/005010`. A list of package files for the built-in 5010 stack must include `blocks/005010.json`. `tools/packages` takes `--blocks`.
-- A block whose forms or ids name a segment, an element or a component the spec does not define is refused when the spec loads.
-- The refusal of a loop whose name would name a reserved table says which name it clashes with:
-  an automatic column, the `edges` table or a table a binding reserves (`LoopNameClash`).
 - **Breaking:** summaries are removed. `Result.summary(name)` is gone, and a spec that declares
   `summaries` fails to load with an error that names the key. Read the table instead: the rows of
   `claims` (`claims.height` in Polars), `claims["patient_id"].drop_nulls().n_unique()` for the
   patients, `payments["total_payment_amount"].sum()` for the payments (a `Decimal`), and the
   `payer_*` and `payee_*` columns of `payments`. `oxedi.edi_835_parser` keeps `count_claims()`,
   `count_patients()`, `sum_payments()`, `payer` and `payee`.
-- **Breaking:** Rust: the `summary` module (`summarize`, `SummaryError`, `SummaryErrorClass`,
-  `SummaryValue`), `Summary`, `Spec::summaries`, `Spec::summary`, the `Summary*Model` types of
-  `spec_load` and `SummaryDefError` are removed.
-- **Breaking:** Rust: `Segment::write_to` and `SegmentWriteError` are removed; `write` writes a
-  file from tables.
-- **Breaking:** Rust: `oxedi_core::api` no longer exports `BatchLoopError`, `Control`,
-  `ConvertError`, `FilePosition`, `IsaError`, `LoopDef`, `LoopId`, `NamedTablesError`,
-  `SpecPlace`, `Tokenizer`, `UnknownLevel` and `ValueOrigin`; they stay public at their own
-  modules.
-- **Breaking:** a custom spec with a table named `diagnostics`, `file`, `segments`, `elements` or
-  `*`, or a repeating (or top-level) loop with one of those names, is refused at load: they are names a
-  binding gives a meaning of its own. Rename the table or the loop.
-- **Breaking:** a custom spec whose loop is named `row`, `loop`, `segment` or `edges` and repeats (or
-  is a top-level loop) is refused at load: the automatic table of that loop and its reference column
-  would take the name of an automatic column or of the `edges` table. Rename the loop.
 - **Breaking:** a table's `row` is the 1-based ordinal of its loop instance in the file (a table on a
   segment numbers its rows from 1), and the reference columns (`payment`, `claim`, `service`) hold that
   `row` of the row above; both counted from 0 before. Joins of a reference to the parent's `row` work
@@ -161,40 +146,6 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   written without its `row` column numbers its rows from 1, as reading does, and the rows below it
   refer to them that way. Findings and errors name a position in a table as `row index N` and a
   value of the column as `"row" N`.
-- The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
-  spec built on it, the 835 included, also defines the 837P's segments.
-- A spec of your own that maps one side of a syntax rule without the other, or none of a required
-  rule's elements (a rule whose elements have no column and no code to write), is now refused for
-  writing, with a remedy that says which columns to add or remove.
-- The built-in dictionary packages declare format 4 (004010) and format 6 (005010).
-- Rust: `Trigger` has a public `choices` field, and `TriggerModel.conditions` and `LoopModel.parent`
-  hold `TextOrList` values; `TextOrList`, `ListProblem`, `SpecError::BadList`,
-  `SpecError::TooManyCopies`, `SpecError::CopiesTooLarge` and `Refusal::LoopUnderSeveralParents` are
-  new. `LoopModel` has an `under` map of the new `UnderModel`; `SpecError::BadUnder` and
-  `UnderProblem` are new.
-- Rust: `Refusal::remedy` now returns `Cow<'static, str>`.
-- Rust: `SpecError::OverlappingCodes`, `SpecError::TriggerQualifierNarrower` and `Trigger::tested`
-  are new, and `SpecError::AmbiguousTrigger` holds the shared `trigger: Box<Trigger>` instead of
-  its `segment` and `conditions`.
-- The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
-  and a supplement that holds, each with its reason, what the map does not (element names, scales,
-  REF04, the version element, balancing and the PLB05 to PLB13 reason codes). `CUR04` to `CUR21`
-  and the unused `TS3` positions are now checked when a file carries them, and `CUR`'s syntax rules
-  apply on reading and writing. An element the guide requires at one place is now required there:
-  `PER03`/`PER04` of the payer's web site and the claim contact, `N103`/`N104` of the payee,
-  `NM108`/`NM109` of the insured, service provider, crossover carrier and corrected priority payer
-  names, and `NM103` of the last two. A file that lacks one gets a new diagnostic.
-- The built-in 4010 composes over these packages, so a 4010 file gets the same requirements
-  (`N103`/`N104` of the payee, `NM108`/`NM109` of the insured, service provider, crossover carrier
-  and corrected priority payer names, `NM103` of the last two) and the `CUR04` to `CUR21` checks
-  and `CUR` syntax rules; the two `PER` places and the `TS3` positions stay as the 4010 defines them.
-- A 4010 claim's patient name now needs its last and first name (`NM103` and `NM104` of `NM1*QC`),
-  as the 4010 guide states: a file that lacks one gets a diagnostic, and writing refuses an empty
-  one.
-- The browser viewer's WebAssembly module is 235 KB gzipped, down from 273 KB.
-- A table whose anchor loops sit under different tables (a loop under several parents with tables on
-  every level) now loads instead of being refused: it has a reference column for every table above
-  any of its anchors, empty on the rows that do not sit under that table.
 - **Breaking:** `Spec.builtin` takes an `oxedi.Version` only, as its signature says: a version
   given as text, such as `Spec.builtin("4010")`, raises `TypeError`
   (`Spec.builtin(version='4010'): version must be an oxedi.Version, not str`). Pass
@@ -203,18 +154,78 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `oxedi.Envelope.DEFAULT_DELIMITERS`: delimiters given by hand have one default for reading and
   writing, the one the DuckDB extension's `delimiters` option has. `repetition=None` is still no
   repetition separator; pass it for a file that has none and holds `^` in its data.
-- The wheel's native module holds the built-in package texts once instead of twice: it is 7.08 MB,
-  down from 7.25 MB.
+- **Breaking:** a custom spec with a table named `diagnostics`, `file`, `segments`, `elements` or
+  `*`, or a repeating (or top-level) loop with one of those names, is refused at load: they are names
+  a binding gives a meaning of its own. So is one whose loop is named `row`, `loop`, `segment` or
+  `edges` and repeats (or is a top-level loop): the automatic table of that loop and its reference
+  column would take the name of an automatic column or of the `edges` table. The refusal says which
+  name it clashes with; rename the table or the loop.
+- **Breaking:** Rust (the core crate is not published): the `summary` module, `Summary`,
+  `Spec::summaries`, `Spec::summary`, the `Summary*Model` types and `SummaryDefError`,
+  `Segment::write_to` and `SegmentWriteError`, `element::split_raw`, `read_tree`, `read_tree_with`,
+  `LoopTree::owner`, `Problem::record` and `ProblemRecord` are removed, and `oxedi_core::api` no
+  longer exports the types no binding uses (`LoopTree`, `LoopDef`, `Tokenizer`, `Control` and
+  others), which stay public at their own modules.
+- A file of another transaction set or guide than the spec reads is refused instead of read as an
+  835, when both of its marks disagree with the spec: its first GS08 is none of the versions the
+  spec declares, and its `ST01` (any element of the transaction header the spec gives codes) holds a
+  code outside the spec's. Then `oxedi.parse`, `parse_file` and `stream` (before its first batch)
+  raise `ParseError` naming the segment, the code, the spec's codes and versions. So an 837 read with
+  the 835's spec, or an 837 whose GS08 no built-in declares, is refused. A wrong `ST01` under the
+  spec's own GS08 is read with a diagnostic, as before, and a spec that declares no version or gives
+  the header no codes refuses nothing. `oxedi.parse_document` does not check.
+- Under a mask the 835 tables hide eleven more columns, because they may identify a person: `payments`
+  `trace_number`, `payee_id`, `payee_address`, `payee_city`, `payer_technical_contact_name`,
+  `payer_technical_contact_number`, `payment_date`, `production_date`; `claims`
+  `rendering_provider_id`; `provider_adjustments` `provider_id`, `fiscal_period_date`. The other 48
+  columns are declared clear. The `edi_835_parser` tables, which hid none, now hide the columns that
+  can hold patient data: names, ids, addresses and cities, and dates.
+- Under a mask a column with no `phi` is hidden by its type: text becomes an `id` token, a date
+  follows the date mode, and a number or a time is null; before it was shown as read. A segment index
+  and an envelope control number or count still show as read, and a column that reads a party takes
+  what the party block says: its entity code and id qualifier show, its name and first name show when
+  the spec fixes its role to one that is not the patient (a provider, a payer, the submitter, the
+  receiver) and are a name token otherwise, and its id is a token. The automatic tables follow the
+  same rule. A spec of your own that relies on the old default must write `"phi": "clear"` on the
+  columns it shows; a `phi` it writes is kept. The built-in specs and the `edi_835_parser` spec
+  classify every column they declare. A validation says a spec can be masked when one of its columns
+  is not clear.
+- Under a mask a diagnostic's datum is written as read only where the spec declares its place clear in
+  every occurrence of the segment; anywhere else, and in a diagnostic that names no element or a
+  balance diagnostic, it is a token or a reduced date. With a spec that flags no column, such as the
+  837P's, every datum is a token. A rule's text still states the amounts, control numbers and segment
+  ids it compares. This holds for `mask=` of `oxedi.parse`, `parse_file` and `stream`,
+  `Mask.diagnostics` and `oxedi.pyx12.validate`.
+- The built-in 5010 835 dictionary, transaction set and guide are generated from pyx12's 835 map
+  and a supplement that holds, each with its reason, what the map does not (element names, scales,
+  REF04, the version element, balancing and the PLB05 to PLB13 reason codes). `CUR04` to `CUR21`
+  and the unused `TS3` positions are now checked when a file carries them. An element the guide
+  requires at one place is now required there: `PER03`/`PER04` of the payer's web site and the claim
+  contact, `N103`/`N104` of the payee, `NM108`/`NM109` of the insured, service provider, crossover
+  carrier and corrected priority payer names, and `NM103` of the last two. A file that lacks one gets
+  a new diagnostic.
+- The built-in 4010 composes over these packages, so a 4010 file gets the same requirements, but for
+  the two `PER` places and the `TS3` positions, which stay as the 4010 defines them. A 4010 claim's
+  patient name now needs its last and first name (`NM103` and `NM104` of `NM1*QC`), as the 4010 guide
+  states: a file that lacks one gets a diagnostic, and writing refuses an empty one.
+- The built-in 005010 dictionary is generated from the 835 and 837P maps together, so every 5010
+  spec built on it, the 835 included, also defines the 837P's segments.
+- The 835 and 837P transaction sets build on `oxedi/blocks/005010`: a list of package files for the
+  built-in 5010 stack must include `blocks/005010.json`.
+- A spec of your own that maps one side of a syntax rule without the other, or none of a required
+  rule's elements (a rule whose elements have no column and no code to write), is now refused for
+  writing, with a remedy that says which columns to add or remove.
+- A table whose anchor loops sit under different tables (a loop under several parents with tables on
+  every level) now loads instead of being refused: it has a reference column for every table above
+  any of its anchors, empty on the rows that do not sit under that table.
+- `oxedi.validate_stack` reports `can write` for a stack that declares no table, such as the 835
+  guide's or the 837P's: a write reads its automatic tables. It reported `the stack has no tables`
+  before; a stack with declared tables reports as before.
+- The wheel's native module holds the built-in package texts once instead of twice.
 
 ### Removed
-- The earlier browser viewer, the page served at `/viewer/` beside the documentation, is gone, and
-  the next deploy removes that address: the viewer is the one on
-  [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/).
-- **Breaking:** Rust: `oxedi_core::api` no longer exports `read_tree`, `read_tree_with`,
-  `LoopTree`, `Node`, `NodeId` and `ProblemRecord`. `read_tree`, `read_tree_with`,
-  `LoopTree::owner`, `Problem::record` and `ProblemRecord` are removed; `LoopTree::build` still
-  gives the loop tree, and `Problem::kind`, `place` and `detail` what a record held.
-- **Breaking:** Rust: `element::split_raw` is removed.
+- The earlier browser viewer, the page served at `/viewer/` beside the documentation: the viewer is
+  now the one on [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/).
 
 ### Fixed
 - A mask with `DateMode.SHIFT` no longer keeps a patient's dates as written: a patient whose shift
@@ -638,7 +649,8 @@ First usable version of oxedi835.
 
 Release candidate of 0.1.0, published to TestPyPI only. Same code as 0.1.0.
 
-[Unreleased]: https://github.com/javillegasna/oxedi/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/javillegasna/oxedi/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.8.0
 [0.7.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.7.0
 [0.6.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.6.0
 [0.5.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.5.0

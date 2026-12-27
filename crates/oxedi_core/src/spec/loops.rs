@@ -143,6 +143,12 @@ impl LoopDef {
             .position(|occurrence| occurrence.opens_on(&self.trigger))
     }
 
+    /// Whether the occurrence at 0-based index `at` is the header segment
+    /// of an envelope loop.
+    pub(crate) fn is_envelope_trigger(&self, at: usize) -> bool {
+        self.control.is_some() && self.trigger_occurrence() == Some(at)
+    }
+
     /// The occurrence the loop's trigger opens on, if the loop declares one.
     pub(crate) fn trigger_entry(&self) -> Option<&OccurrenceDef> {
         self.trigger_occurrence()

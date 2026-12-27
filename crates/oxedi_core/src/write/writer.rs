@@ -1,11 +1,11 @@
 //! The entry points: tables and an envelope in, the file's bytes out.
 //!
-//! Writing compiles the spec's write plan, binds the caller's tables to the
-//! spec's, nests the rows by their references, walks the loops and then
-//! reads the written file back with the spec: every diagnostic of that read
-//! is a finding, named by the cell, row or envelope field behind it. The
-//! read is skipped when a value holds a delimiter, because the file then
-//! splits where the data does not.
+//! Writing deduces the set of tables given, compiles its write plan, binds
+//! the caller's tables to the spec's, nests the rows by their references,
+//! walks the loops and then reads the written file back with the spec: every
+//! diagnostic of that read is a finding, named by the cell, row or envelope
+//! field behind it. The read is skipped when a value holds a delimiter,
+//! because the file then splits where the data does not.
 
 use crate::column::Tables;
 use crate::delimiters::version_carries_repetition;
@@ -27,9 +27,14 @@ use super::written::WrittenTables;
 /// Writes `tables` as one interchange of `spec`, or returns every finding
 /// that keeps them from making a valid file, and nothing else.
 ///
-/// `tables` hold the spec's tables by name, with the columns and types a
-/// parse with the spec gives; a table left out has no rows and a column
-/// left out is null.
+/// `tables` hold the spec's declared tables by name, or its automatic ones,
+/// with the columns and types a parse with the spec gives; a table left out
+/// has no rows and a column left out is null. The names say which of the two
+/// sets is written, a mix is refused, and `parties` and `party_ids` are
+/// ignored.
+///
+/// The headers come from `envelope`; the automatic tables of the envelope
+/// loops give how many there are and their other segments.
 ///
 /// A null cell writes nothing, so its element is left out at the end of a
 /// segment; in the middle of a segment it is written as an empty element,
@@ -57,7 +62,7 @@ pub fn write_with_findings(
     tables: &Tables,
     envelope: &Envelope,
 ) -> Result<(Vec<u8>, Vec<Finding>), WriteError> {
-    let written = WrittenTables::declared(spec);
+    let written = WrittenTables::of(spec, tables)?;
     let plan = WritePlan::of(written)?;
     // A given edges table is checked and fills the empty ancestor columns:
     // rows are placed by their ancestor columns.
@@ -68,6 +73,7 @@ pub fn write_with_findings(
     let envelope = &*effective;
     let delimiters = delimiters(envelope, carries.then_some(version.as_slice()))?;
     let mut findings = Vec::new();
+    written.check_envelopes(&data, &mut findings)?;
     let nest = nest(written, &plan, &data, &mut findings);
     let layout = Layout::new(written, &plan);
     let mut emitter = Emitter {

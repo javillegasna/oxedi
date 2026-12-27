@@ -58,6 +58,12 @@ pub enum Finding {
         /// What the delimiter does in the file.
         role: DelimiterRole,
     },
+    /// The automatic table of an envelope loop is not given or is empty, so
+    /// nothing says how many instances of the loop the file has.
+    NoEnvelopeRow {
+        /// The table, named like its loop.
+        table: String,
+    },
     /// A row's reference to the table above it is null or names no row of
     /// that table, so the row has no place in the file.
     MissingParent {
@@ -148,11 +154,21 @@ pub enum WriteError {
     Plan(PlanError),
     /// A table the spec does not define.
     UnknownTable(UnknownTable),
-    /// An automatic table, which writing does not read: it reads the
-    /// declared tables and `edges`.
-    AutomaticTable {
-        /// The table's name.
+    /// Declared and automatic tables given together: they hold the same
+    /// values, so a write reads one set or the other.
+    MixedTables {
+        /// The first declared table given.
+        declared: String,
+        /// The first automatic table given.
+        automatic: String,
+    },
+    /// The automatic table of the outermost envelope loop has several rows,
+    /// and a write makes one interchange.
+    SeveralInterchanges {
+        /// The table.
         table: String,
+        /// How many rows it has.
+        rows: usize,
     },
     /// A column the spec's table does not have.
     UnknownColumn(UnknownColumn),
@@ -301,7 +317,8 @@ impl std::error::Error for WriteError {
         match self {
             WriteError::Plan(_)
             | WriteError::UnknownTable(_)
-            | WriteError::AutomaticTable { .. }
+            | WriteError::MixedTables { .. }
+            | WriteError::SeveralInterchanges { .. }
             | WriteError::UnknownColumn(_)
             | WriteError::ColumnType { .. }
             | WriteError::SameDelimiter { .. }

@@ -41,6 +41,11 @@ impl fmt::Display for Finding {
                 role_phrase(*role),
                 Quoted(&[*delimiter])
             ),
+            Finding::NoEnvelopeRow { table } => write!(
+                f,
+                "table {table:?} is not given or has no rows, so the file has no loop {table:?}: \
+                 give it a row per instance of the loop, as reading does"
+            ),
             Finding::MissingParent {
                 table,
                 row,
@@ -116,10 +121,19 @@ impl fmt::Display for WriteError {
         match self {
             WriteError::Plan(error) => write!(f, "{error}"),
             WriteError::UnknownTable(error) => write!(f, "{error}"),
-            WriteError::AutomaticTable { table } => write!(
+            WriteError::MixedTables {
+                declared,
+                automatic,
+            } => write!(
                 f,
-                "table {table:?} is an automatic table, which writing does not read yet: give the \
-                 tables the spec declares and edges, and leave the automatic tables out"
+                "table {declared:?} is declared by the spec and table {automatic:?} is an automatic \
+                 table, and a write reads one set or the other: leave out the automatic tables, or \
+                 the declared ones"
+            ),
+            WriteError::SeveralInterchanges { table, rows } => write!(
+                f,
+                "table {table:?} has {rows} rows, and a write makes one interchange: write the \
+                 rows of each interchange on their own"
             ),
             WriteError::UnknownColumn(error) => write!(f, "{error}"),
             WriteError::ColumnType {

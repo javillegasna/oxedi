@@ -289,7 +289,8 @@ refused when the spec loads. See [Customizing the spec](../customize/spec.md#tab
 Under a mask, every automatic column is hidden, but for a party's codes and the name of a party
 whose role the spec fixes to one the block names as not the patient: see
 [Sharing data without patient information](../python/without-patient-data.md#what-is-masked).
-Writing does not read them: [`oxedi.write`](../python/writing.md) refuses an automatic table.
+[`oxedi.write`](../python/writing.md) writes a file from the automatic tables or from the declared
+ones, and refuses the two together.
 
 ### The `parties` table
 

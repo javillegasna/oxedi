@@ -313,9 +313,18 @@ impl Spec {
     ) -> Result<Reads<'_>, AutomaticTablesError> {
         let automatic = match set {
             TableSet::Declared => None,
-            TableSet::All => Some(&self.every(derivation)?.reads),
+            TableSet::All => Some(self.automatic_reads(derivation)?),
         };
         Ok(Reads::new(&self.reads, automatic))
+    }
+
+    /// What reading the automatic tables needs, derived as
+    /// [`Spec::tables_with`] derives them.
+    pub(crate) fn automatic_reads(
+        &self,
+        derivation: Derivation,
+    ) -> Result<&ReadIndex, AutomaticTablesError> {
+        Ok(&self.every(derivation)?.reads)
     }
 
     /// A table of either set by its 0-based index in [`Spec::tables_of`], an

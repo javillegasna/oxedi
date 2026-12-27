@@ -345,7 +345,7 @@ impl<'a> Emitter<'a> {
     fn repeat_rows(&self, id: LoopId, table: usize, context: &Context) -> &'a [usize] {
         let nest = self.nest;
         let owner = match self.loop_instances(id) {
-            Some(Instances::Rows { table }) => table,
+            Some(Instances::Rows { table } | Instances::Inside { table }) => table,
             _ => return &[],
         };
         (context.rows.get(owner).copied().flatten())

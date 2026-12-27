@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 
 use crate::spec::{
-    ColumnPlace, ColumnSource, LoopId, LoopRead, OccurrenceDef, Reading, Relation, Selector, Spec,
-    TableDef, Target,
+    ColumnPlace, ColumnSource, LoopDef, LoopId, LoopRead, OccurrenceDef, OccurrencePlace, Reading,
+    Relation, Selector, Spec, TableDef, TableKind, Target, Unplaced,
 };
 use crate::vocabulary::Pick;
 
@@ -268,7 +268,9 @@ impl Builder<'_> {
             return Err(Box::new(refusal));
         }
         let (at, codes) = self.occurrence_of(table, write)?;
-        self.not_the_envelope(table, write, at)?;
+        if self.spec.get(reader).is_envelope_trigger(at) {
+            return self.envelope_column(table, write, at);
+        }
         if let Some(kind) = instances(write.relation, index) {
             self.give_instances(reader, kind, index, write.column)?;
         }
@@ -306,18 +308,19 @@ impl Builder<'_> {
         }
     }
 
-    /// Refuses a column that reads the segment an envelope loop's `control`
-    /// writes.
-    fn not_the_envelope(
+    /// A column that reads the segment an envelope loop's `control` writes:
+    /// refused in a declared table and not written from an automatic one,
+    /// which holds every element of the file.
+    fn envelope_column(
         &self,
         table: &TableDef,
         write: &ColumnWrite<'_>,
         at: usize,
     ) -> Result<(), Refused> {
-        let def = self.spec.get(write.read.loop_id);
-        if def.control.is_none() || def.trigger_occurrence() != Some(at) {
+        if table.kind == TableKind::Automatic {
             return Ok(());
         }
+        let def = self.spec.get(write.read.loop_id);
         Err(Box::new(Refusal::EnvelopeColumn {
             table: table.name.clone(),
             column: write.name.to_string(),
@@ -348,7 +351,7 @@ impl Builder<'_> {
         for &anchor in &table.loops {
             self.repeats.push((index, anchor, segment.clone()));
             let def = self.spec.get(anchor);
-            match landing(def, def.place_of(segment, &[]), segment) {
+            match landing(def, segment_place(def, table, segment), segment) {
                 Ok(at) => self.repeat_segment(index, anchor, at, elements.clone()),
                 Err(candidates) => self.refusals.push(Refusal::AmbiguousSource {
                     table: table.name.clone(),
@@ -383,6 +386,18 @@ impl Builder<'_> {
             loop_plan.segments.push(plan);
         }
     }
+}
+
+/// The occurrence of `def` the rows of `table`, anchored on `segment`, are
+/// written in: the one the table names, else the one its segment chooses.
+fn segment_place(def: &LoopDef, table: &TableDef, segment: &[u8]) -> OccurrencePlace {
+    let Some(name) = &table.occurrence else {
+        return def.place_of(segment, &[]);
+    };
+    def.occurrence_named(name).map_or(
+        OccurrencePlace::Unplaced(Unplaced::NoOccurrence),
+        OccurrencePlace::Named,
+    )
 }
 
 /// The element a column of a table anchored on a segment is written in; the

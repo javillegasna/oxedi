@@ -6,7 +6,7 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
-use crate::spec::{LoopId, Spec, TableDef};
+use crate::spec::{LoopId, Spec, TableDef, TableKind};
 
 use super::data::Data;
 use super::finding::Finding;
@@ -128,6 +128,9 @@ fn segment_holders(spec: &Spec, plan: &WritePlan, def: &TableDef) -> Vec<Holder>
     let holder = |&anchor: &LoopId| {
         let table = match plan.loops.get(anchor.index())?.instances {
             Instances::Rows { table } => table,
+            // A declared table may anchor on two loops inside one row, which
+            // its reference to the row does not tell apart.
+            Instances::Inside { table } if def.kind == TableKind::Automatic => table,
             _ => return None,
         };
         Some(Holder { anchor, table })

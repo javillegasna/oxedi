@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Lossless, fast X12 EDI 835 parser and writer for Python and DuckDB">
+        <meta name="description" content="Lossless, fast X12 EDI 835 and 837P parser and writer for Python and DuckDB">
       
       
       
@@ -1811,6 +1811,8 @@
       
         
       
+        
+      
     
     
     
@@ -1871,6 +1873,34 @@
     
   
     Migrating from edi-835-parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating-to-0.8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating to 0.8
   
 
     
@@ -1996,10 +2026,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
             
   
   
@@ -2017,8 +2047,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2349,7 +2379,7 @@ same defaults.</p>
 <p><code>packages</code> writes with a stack of package files of your own, as
 <a href="../reading/#parameters"><code>read_x12</code></a> reads with one. This writes the tables of
 <code>payments</code>, <code>claims</code>, <code>services</code>, <code>adjustments</code> and <code>provider_adjustments</code> (read above) with the
-five files of the 5010 stack, then reads the result back with the same stack:</p>
+six files of the 5010 stack, then reads the result back with the same stack:</p>
 <div class="highlight"><pre><span></span><code><span class="k">COPY</span><span class="w"> </span><span class="p">(</span>
 <span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="err">{</span>
 <span class="w">    </span><span class="s1">'payments'</span><span class="p">:</span><span class="w">             </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="n">list</span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="ss">"row"</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="n">t</span><span class="p">),</span>

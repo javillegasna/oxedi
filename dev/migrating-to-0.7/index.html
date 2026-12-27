@@ -6,14 +6,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Lossless, fast X12 EDI 835 parser and writer for Python and DuckDB">
+        <meta name="description" content="Lossless, fast X12 EDI 835 and 837P parser and writer for Python and DuckDB">
       
       
       
         <link rel="canonical" href="https://javillegas.dev/oxedi/dev/migrating-to-0.7/">
       
       
-        <link rel="prev" href="../migrating-from-edi-835-parser/">
+        <link rel="prev" href="../migrating-to-0.8/">
       
       
         <link rel="next" href="../roadmap/">
@@ -1706,6 +1706,8 @@
       
         
       
+        
+      
     
     
     
@@ -1769,6 +1771,34 @@
     
   
     Migrating from edi-835-parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migrating-to-0.8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating to 0.8
   
 
     
@@ -1999,10 +2029,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="">
             
   
   
@@ -2020,8 +2050,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2289,15 +2319,15 @@ result.count_claims()
 result.payer["name"]
 </code></pre></div>
 <p>Now (0.7):</p>
-<!-- docs-test: skip 0.7 only: the release after it removes Result.summary, the next block runs -->
+<!-- docs-test: skip 0.7 only: 0.8 removes Result.summary, the next block runs -->
 <div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"count_claims"</span><span class="p">)</span>
 <span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"payer"</span><span class="p">)[</span><span class="s2">"name"</span><span class="p">]</span>
 </code></pre></div>
 <p>A spec patch that removes a table or column a summary reads must remove that summary too (set it
 to <code>None</code>); otherwise <code>Spec.patch</code> raises <code>SpecError</code> naming the summary.</p>
-<p>The release after 0.7 removes summaries: <code>Result.summary</code> is gone and a spec with a <code>summaries</code> key
-fails to load. Read the tables instead:</p>
+<p>0.8 removes summaries: <code>Result.summary</code> is gone and a spec with a <code>summaries</code> key fails to load (see
+<a href="../migrating-to-0.8/#summaries-are-gone">Migrating to 0.8</a>). Read the tables instead, in 0.7 too:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">polars</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pl</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
@@ -2408,7 +2438,7 @@ loops state no <code>control.fields</code> writes the sender, receiver, date and
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../migrating-from-edi-835-parser/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Migrating from edi-835-parser">
+          <a href="../migrating-to-0.8/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Migrating to 0.8">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2418,7 +2448,7 @@ loops state no <code>control.fields</code> writes the sender, receiver, date and
                 Previous
               </span>
               <div class="md-ellipsis">
-                Migrating from edi-835-parser
+                Migrating to 0.8
               </div>
             </div>
           </a>

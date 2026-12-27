@@ -1,15 +1,15 @@
 # oxedi
 
-> oxedi is a lossless, fast parser and writer for X12 EDI 835 healthcare remittance files, for Python and DuckDB. Every input byte is kept, and problems come back as diagnostics instead of errors.
+> oxedi is a lossless, fast parser and writer for X12 EDI 835 healthcare remittance files and 837P professional claims, for Python and DuckDB. Every input byte is kept, and problems come back as diagnostics instead of errors.
 
-Read an 835 into payment, claim, service line and adjustment tables for Polars, pandas, pyarrow or DuckDB, validate it, and write an 835 back from tables. Install with `pip install oxedi`. The browser viewer reads files in the browser.
+Read an 835 into payment, claim, service line and adjustment tables for Polars, pandas, pyarrow or DuckDB, validate it, and write an 835 back from tables. Read an 837P into one table per loop, and write it back from Python. Install with `pip install oxedi`. The browser viewer reads files in the browser.
 
 ## Get started
 
 - [Get started](https://javillegas.dev/oxedi/latest/start/): What oxedi is and where to begin
 - [Install](https://javillegas.dev/oxedi/latest/start/install/): Install the Python package
 - [The 835 in five minutes](https://javillegas.dev/oxedi/latest/start/the-835/): What an 835 remittance contains and how oxedi models it
-- [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/): The viewer, on the page itself: drop an 835 to see its loops, diagnostics and text and to query its tables with SQL; the file is read in the browser
+- [Try it in your browser](https://javillegas.dev/oxedi/latest/start/viewer/): The viewer, on the page itself: drop an 835 or an 837P to see its loops, diagnostics and text and to query its tables with SQL; the file is read in the browser
 
 ## Python
 
@@ -52,6 +52,7 @@ Read an 835 into payment, claim, service line and adjustment tables for Polars, 
 ## About
 
 - [Migrating from edi-835-parser](https://javillegas.dev/oxedi/latest/migrating-from-edi-835-parser/): Move existing code to oxedi
+- [Migrating to 0.8](https://javillegas.dev/oxedi/latest/migrating-to-0.8/): What to change in code and SQL written for 0.7
 - [Roadmap](https://javillegas.dev/oxedi/latest/roadmap/): What is available now, next and being considered
 
 ## Optional

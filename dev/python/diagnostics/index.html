@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Lossless, fast X12 EDI 835 parser and writer for Python and DuckDB">
+        <meta name="description" content="Lossless, fast X12 EDI 835 and 837P parser and writer for Python and DuckDB">
       
       
       
@@ -1833,6 +1833,8 @@
       
         
       
+        
+      
     
     
     
@@ -1893,6 +1895,34 @@
     
   
     Migrating from edi-835-parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating-to-0.8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating to 0.8
   
 
     
@@ -2018,10 +2048,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
             
   
   
@@ -2039,8 +2069,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2489,7 +2519,7 @@ masks its own.</p>
 <span class="n">finding</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">Diagnostic</span><span class="o">.</span><span class="n">external</span><span class="p">(</span><span class="s2">"my-validator"</span><span class="p">,</span> <span class="s2">"claim looks wrong"</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">segment</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="n">path</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="n">finding</span><span class="o">.</span><span class="n">origin</span><span class="p">,</span> <span class="n">finding</span><span class="o">.</span><span class="n">level</span><span class="p">,</span> <span class="n">finding</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>my-validator 2 interchange#1/group#1/transaction#1/2000#1/2100#1
+<div class="highlight"><pre><span></span><code>my-validator 2 interchange#1/group#1/transaction#1/1000A#1
 </code></pre></div>
 <h2 id="what-to-do-about-a-diagnostic">What to do about a diagnostic<a class="headerlink" href="#what-to-do-about-a-diagnostic" title="Permanent link">&para;</a></h2>
 <p>A diagnostic describes the file, not a failure of the parse. You decide what to do with it:</p>

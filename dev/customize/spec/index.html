@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Lossless, fast X12 EDI 835 parser and writer for Python and DuckDB">
+        <meta name="description" content="Lossless, fast X12 EDI 835 and 837P parser and writer for Python and DuckDB">
       
       
       
@@ -1971,6 +1971,8 @@
       
         
       
+        
+      
     
     
     
@@ -2031,6 +2033,34 @@
     
   
     Migrating from edi-835-parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating-to-0.8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating to 0.8
   
 
     
@@ -2156,10 +2186,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
             
   
   
@@ -2177,8 +2207,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2549,7 +2579,7 @@
 
 
 <h1 id="customizing-the-spec">Customizing the spec<a class="headerlink" href="#customizing-the-spec" title="Permanent link">&para;</a></h1>
-<p>A JSON spec defines the structure of the 835 and the columns of each table. You can choose a
+<p>A JSON spec defines the structure of a transaction set and the columns of each table. You can choose a
 version, or adapt the spec to a payer's variations with a patch, without touching the code.
 <code>parse</code>, <code>parse_file</code> and <code>stream</code> all accept <code>spec=</code>.</p>
 <p>The built-in specs are stacks of packages, one per layer. To write a package of your own, check it
@@ -2618,10 +2648,10 @@ column gives each service its claim's id:</p>
 │ --- ┆ ---      ┆ ---            │
 │ i64 ┆ str      ┆ str            │
 ╞═════╪══════════╪════════════════╡
-│ 0   ┆ CLM1001  ┆ 99213          │
-│ 1   ┆ CLM1001  ┆ 85025          │
-│ 2   ┆ CLM1002  ┆ 97110          │
-│ 3   ┆ CLM2001  ┆ 99212          │
+│ 1   ┆ CLM1001  ┆ 99213          │
+│ 2   ┆ CLM1001  ┆ 85025          │
+│ 3   ┆ CLM1002  ┆ 97110          │
+│ 4   ┆ CLM2001  ┆ 99212          │
 └─────┴──────────┴────────────────┘
 </code></pre></div>
 <p><code>Spec.column_source(table, column)</code> says which segment, element and component a column reads, as the spec resolved it:</p>
@@ -2952,8 +2982,7 @@ copies, so the compiled spec stays a tree. Every copy keeps the loop's name: rea
 under the innermost open parent that holds the loop, instances are numbered across all copies
 (<code>2300#3</code> is the third <code>2300</code> of the file, whichever parent holds it), and a table, a balancing rule or a batch that names the
 loop reads every copy. A guide sets a copy's <code>usage</code> and <code>max</code> with <code>under</code>, keyed by the parent.
-Tables on a listed parent that itself sits under another parent, together with tables on the loop
-and below it, are refused when the spec loads for now. Writing a declared table anchored on such a loop, or
+A table on the loop refers to every table above any of its copies. Writing a declared table anchored on such a loop, or
 its column that reads it under several parents at once, is refused with the loop and its parents; an
 automatic table on it is written.</p>
 <p><code>control</code>, four required keys and one optional (this is how <code>ST</code>/<code>SE</code>, <code>GS</code>/<code>GE</code> and <code>ISA</code>/<code>IEA</code> are checked):</p>
@@ -3015,7 +3044,7 @@ opens on has the lowest <code>pos</code> of its loop.</p>
 <tr>
 <td><code>block</code></td>
 <td>no</td>
-<td>The block this occurrence is an instance of, e.g. <code>"party"</code>. The block must be declared under <code>blocks</code> and have a form for the occurrence's segment. No table uses it yet.</td>
+<td>The block this occurrence is an instance of, e.g. <code>"party"</code>. The block must be declared under <code>blocks</code> and have a form for the occurrence's segment. The <code>parties</code> and <code>party_ids</code> tables and the mask read the <code>party</code> block.</td>
 <td><code>OccurrenceDef::block</code></td>
 </tr>
 <tr>
@@ -3222,7 +3251,7 @@ the child code.</p>
 written on the level above it (empty on a top level), and the child code with <code>1</code> or <code>0</code>. A given
 value, empty text included, is written as given.</p>
 <h3 id="tablesname"><code>tables.&lt;name&gt;</code><a class="headerlink" href="#tablesname" title="Permanent link">&para;</a></h3>
-<p>A table's name is not <code>diagnostics</code>, <code>file</code>, <code>segments</code>, <code>*</code> or <code>edges</code>, and a loop that gets an
+<p>A table's name is not <code>diagnostics</code>, <code>file</code>, <code>segments</code>, <code>elements</code>, <code>*</code> or <code>edges</code>, and a loop that gets an
 automatic table is not named like one: the spec is refused when it loads.</p>
 <table>
 <thead>

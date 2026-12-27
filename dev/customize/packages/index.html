@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Lossless, fast X12 EDI 835 parser and writer for Python and DuckDB">
+        <meta name="description" content="Lossless, fast X12 EDI 835 and 837P parser and writer for Python and DuckDB">
       
       
       
@@ -1894,6 +1894,8 @@
       
         
       
+        
+      
     
     
     
@@ -1954,6 +1956,34 @@
     
   
     Migrating from edi-835-parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating-to-0.8/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating to 0.8
   
 
     
@@ -2079,10 +2109,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_6" >
         
           
-          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7_6" id="__nav_7_6_label" tabindex="0">
             
   
   
@@ -2100,8 +2130,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7_5">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2931,8 +2961,8 @@ write it.</p>
 <div class="highlight"><pre><span></span><code><span class="n">spec</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">oxedi</span><span class="o">.</span><span class="n">Spec</span><span class="o">.</span><span class="n">builtin</span><span class="p">()</span><span class="o">.</span><span class="n">to_json</span><span class="p">())</span>
 <span class="k">del</span> <span class="n">spec</span><span class="p">[</span><span class="s2">"name"</span><span class="p">]</span>
 <span class="n">whole</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span>
-    <span class="s2">"package"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"acme/views/005010/835/X221A1"</span><span class="p">,</span>
-                <span class="s2">"layers"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"envelope"</span><span class="p">,</span> <span class="s2">"dictionary"</span><span class="p">,</span> <span class="s2">"transaction-set"</span><span class="p">,</span> <span class="s2">"guide"</span><span class="p">,</span> <span class="s2">"views"</span><span class="p">],</span>
+    <span class="s2">"package"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"format"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"acme/views/005010/835/X221A1"</span><span class="p">,</span>
+                <span class="s2">"layers"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"envelope"</span><span class="p">,</span> <span class="s2">"dictionary"</span><span class="p">,</span> <span class="s2">"blocks"</span><span class="p">,</span> <span class="s2">"transaction-set"</span><span class="p">,</span> <span class="s2">"guide"</span><span class="p">,</span> <span class="s2">"views"</span><span class="p">],</span>
                 <span class="s2">"bases"</span><span class="p">:</span> <span class="p">[]},</span>
     <span class="s2">"spec"</span><span class="p">:</span> <span class="n">spec</span><span class="p">,</span>
 <span class="p">})</span>
@@ -3074,12 +3104,12 @@ write now.</p>
 <h2 id="not-in-the-format-yet">Not in the format yet<a class="headerlink" href="#not-in-the-format-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>No way to name a shared definition: a value two places hold is written twice. Equal element definitions
-  repeat inside the dictionary and the envelope (<code>reference_identification</code> eight times), equal
+  repeat inside the dictionary (<code>reference_identification</code> sixteen times), equal
   code lists repeat inside one guide (the <abbr title="Provider adjustment segment">PLB</abbr> composite six times), and the 4010 guide restates per
   segment the <abbr title="Contact information segment">PER</abbr> codes the 5010 guide sets per occurrence.</li>
-<li>The 5010 dictionary holds what the 835 uses, not the whole release: some lengths are the
-  guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), elements the 835 does not use are absent
-  (CUR04 to CUR21, QTY03, part of TS3), and element names are the guide's.</li>
+<li>The 5010 dictionary holds what the 835 and the 837P use, not the whole release: some lengths are
+  the guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), some elements neither uses are absent
+  (QTY03), and element names are the guide's.</li>
 <li>The browser viewer reads with the built-in stacks only. Packages load from Python, from the
   Rust core and from SQL, where <code>read_x12</code>, <code>oxedi_schema</code> and <code>COPY</code> take <code>packages</code> (see
   <a href="../../duckdb/reading/">Reading with SQL</a>).</li>

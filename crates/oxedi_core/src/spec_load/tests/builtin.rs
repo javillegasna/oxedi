@@ -6,7 +6,7 @@ use std::error::Error;
 use super::{package_of, shipped};
 use crate::document::Document;
 use crate::spec::{BlockPlace, CodeName, OccurrenceDef};
-use crate::spec_load::builtin::{PACKAGES, first_named, pool, registry};
+use crate::spec_load::builtin::{PACKAGES, SET_HEADER, declared_in, first_named, pool, registry};
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::package::Stack;
 use crate::spec_load::{Builtin, Package, PackageId, UnknownVersion, Version};
@@ -271,6 +271,37 @@ fn the_837p_is_chosen_from_gs08() {
         chosen(header("005010X221A1", "835")),
         Builtin::all()[0].id.to_string()
     );
+}
+
+#[test]
+fn built_ins_that_share_a_version_are_told_apart_by_the_transaction_header() {
+    // The added guide takes the 837P's version from its base.
+    let builtins = with_guides(&["test/guide/005010/838/X222A1"]);
+    let chosen = |gs08: &str, headers: &str| {
+        let text = format!(
+            "ISA*00*          *00*          *ZZ*A              *ZZ*B              *200101*1200*^*00501*000000001*0*P*:~GS*HC*S*R*20260101*1200*1*X*{gs08}~{headers}"
+        );
+        let document = Document::parse(text.into_bytes()).unwrap();
+        declared_in(&builtins, document.segments()).map(|found| found.id.to_string())
+    };
+    let professional = Some("oxedi/views/005010/837/X222A1".to_owned());
+    let added = Some("test/guide/005010/838/X222A1".to_owned());
+    assert_eq!(chosen("005010X222A1", "ST*837*1~"), professional);
+    assert_eq!(chosen("005010X222A1", "ST*838*1~ST*837*2~"), added);
+    for headers in ["", "ST*999*1~", "ST~"] {
+        assert_eq!(chosen("005010X222A1", headers), professional, "{headers}");
+    }
+    assert_eq!(chosen("005010X223A2", "ST*838*1~"), None);
+}
+
+#[test]
+fn every_built_in_reads_its_set_at_the_transaction_header() {
+    let (id, element) = SET_HEADER;
+    for builtin in Builtin::all() {
+        let header = builtin.spec.segment(id).unwrap();
+        let codes = &header.elements[&element].codes;
+        assert_eq!(codes, &[builtin.transaction.as_str()], "{}", builtin.id);
+    }
 }
 
 #[test]

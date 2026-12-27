@@ -304,6 +304,38 @@ pub(in crate::spec_load) fn first_named<'b>(
     })
 }
 
+/// The transaction header and the element that names its set. X12 fixes both,
+/// so they are read before any spec is chosen.
+pub(in crate::spec_load) const SET_HEADER: (&[u8], usize) = (b"ST", 1);
+
+/// The one of `builtins` that [`Builtin::select`] chooses by its declared
+/// version, if any. Segments past that version are read only when several
+/// built-ins declare it: a request and its response can share a guide.
+pub(in crate::spec_load) fn declared_in<'b, 's>(
+    builtins: &'b [Builtin],
+    segments: impl IntoIterator<Item = Segment<'s>>,
+) -> Option<&'b Builtin> {
+    let mut segments = segments.into_iter();
+    let declared: Vec<_> = builtins.iter().map(|b| b.declared.as_ref()).collect();
+    let first = builtins.get(chosen(&declared, &mut segments)?)?;
+    let same: Vec<&Builtin> = builtins
+        .iter()
+        .filter(|b| b.declared == first.declared)
+        .collect();
+    if same.len() == 1 {
+        return Some(first);
+    }
+    let (id, element) = SET_HEADER;
+    let header = segments.find(|segment| segment.id == id);
+    let named = |b: &&Builtin| {
+        let set = b.transaction.as_str().as_bytes().to_vec();
+        header
+            .as_ref()
+            .is_some_and(|header| header.holds(&[(element, set)]))
+    };
+    Some(same.into_iter().find(named).unwrap_or(first))
+}
+
 /// The transaction set of the built-in [`Builtin::fallback`] returns.
 const DEFAULT_SET: &str = "835";
 
@@ -366,13 +398,11 @@ impl Builtin {
     }
 
     /// The built-in whose declared version `segments` carry, else the
-    /// fallback; the rule of [`Spec::select`], sharing its code.
+    /// fallback; the rule of [`Spec::select`], sharing its code. Of several
+    /// that declare that version, it is the one of the set the transaction
+    /// header names, else the first.
     pub fn select<'s>(segments: impl IntoIterator<Item = Segment<'s>>) -> &'static Builtin {
-        let all = Builtin::all();
-        let declared: Vec<_> = all.iter().map(|b| b.declared.as_ref()).collect();
-        chosen(&declared, segments)
-            .and_then(|at| all.get(at))
-            .unwrap_or_else(|| Builtin::fallback())
+        declared_in(Builtin::all(), segments).unwrap_or_else(|| Builtin::fallback())
     }
 }
 

@@ -69,8 +69,10 @@ def write(
     Arrow, Polars or pandas tables with the spec's columns (a table left out
     has no rows, a column left out is null). ``spec`` defaults to
     ``TablesAuto.FROM_TABLES``: the spec that parsed the tables, else the
-    built-in 5010 spec. The written file is
-    read back with the spec, and every diagnostic of that read is a finding.
+    built-in 5010 spec. The tables are the spec's declared ones or its
+    automatic ones, not both; an 837P is written from the automatic ones. The
+    written file is read back with the spec, and every diagnostic of that read
+    is a finding.
 
     A null cell in the middle of a segment is written as an empty element,
     which reads back as empty text; only trailing nulls read back as null.

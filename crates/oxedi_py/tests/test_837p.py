@@ -3,6 +3,7 @@ nothing in them either, and both put every segment in the same loops. The
 fixture of hierarchy faults is where they report alike, or differ with a reason."""
 
 import collections
+import datetime
 import io
 import json
 import re
@@ -66,6 +67,34 @@ def test_pyx12_finds_nothing_in_each_837p_fixture(name):
 def test_oxedi_finds_nothing_in_each_837p_fixture(name):
     diagnostics = oxedi.parse(path_837p(name).read_bytes()).diagnostics
     assert diagnostics == [], "\n".join(str(d) for d in diagnostics)
+
+
+def _rewritten(name):
+    """The file oxedi writes from the automatic tables of a fixture."""
+    envelope = oxedi.Envelope(
+        sender_id="DEMOSUBMITTER",
+        receiver_id="DEMORECEIVER",
+        date=datetime.date(2024, 3, 1),
+        time=datetime.time(12, 0),
+        usage_indicator="T",
+    )
+    tables = oxedi.parse(path_837p(name).read_bytes(), tables=oxedi.TableSet.ALL).tables
+    return oxedi.write(tables, envelope, allow_findings=True)
+
+
+@pytest.mark.parametrize("name", FIXTURES_837P)
+def test_pyx12_finds_nothing_in_each_837p_oxedi_writes(name):
+    data, findings = _rewritten(name)
+    assert findings == [], "\n".join(str(f) for f in findings)
+    found = validate(data)
+    assert found == [], "\n".join(str(f) for f in found)
+
+
+@pytest.mark.parametrize("name", FIXTURES_837P_FAULTS)
+def test_pyx12_finds_in_a_faulty_837p_oxedi_writes_what_it_finds_in_the_file(name):
+    data, _ = _rewritten(name)
+    found = [str(f) for f in validate(data)]
+    assert found == [str(f) for f in validate(path_837p(name).read_bytes())]
 
 
 @pytest.mark.parametrize("name", FIXTURES_837P + FIXTURES_837P_FAULTS)

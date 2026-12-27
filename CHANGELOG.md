@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- `oxedi.write` writes an 837P from its automatic tables: each claim goes under the patient or the subscriber it refers to, and the file has the segments of the one it was read from. The `HL` numbers are written as given, and one out of sequence is refused with the number to write. The built-in 837P requires `ST03` with the guide's id, `005010X222A1`: a file without it, or with another, reads with a diagnostic.
 - `oxedi.write` takes the automatic tables a reading with `tables=TableSet.ALL` gives, so a written 835 keeps the segments no declared table reads. The table names say which set is written; declared and automatic tables together are refused, naming one of each. The tables `interchange` (one row), `group` and `transaction` must be given, their `ISA`, `GS` and `ST` values come from the `Envelope`, and `parties` and `party_ids` are ignored.
 - The built-in 837P declares its default table, `2300` (its claims), in the new package `oxedi/views/005010/837/X222A1`, now the top of its stack: `Spec.builtin_packages()` returns twelve texts. `default_table` may name an automatic table. The error of a version no built-in of a set other than the 835 covers names the set (`unknown version "4010" of transaction "837"`).
 - `Spec.builtin(version, transaction)` takes the transaction set as an `oxedi.TransactionSet` (`T835`, the default, or `T837`), so `Spec.builtin(transaction=oxedi.TransactionSet.T837)` gives the built-in 837P spec to patch, to ask its classification or to build a mask's column lists. A version no built-in of the set covers raises `ValueError`; `TransactionSet.all()` lists the sets.
@@ -75,7 +76,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
   that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
   refused. Package format 5 carries it.
-- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map and two
+- A built-in 837 professional claim (`005010X222A1`), generated from pyx12's 837P map and three
   recorded supplement entries, is chosen
   when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
   `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops

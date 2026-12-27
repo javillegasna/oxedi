@@ -1,7 +1,8 @@
 # Writing 835 files
 
 `oxedi.write` turns tables into an 835 file. The tables can come from a parse, or be your own
-Arrow, Polars or pandas tables with the spec's columns.
+Arrow, Polars or pandas tables with the spec's columns. It also writes an 837P from its automatic
+tables: see [Write an 837P](#write-an-837p).
 
 To reproduce a parsed file byte for byte, you do not need the writer: use
 `result.document.write()` (see [Reading](reading.md#get-the-file-back-byte-for-byte)).
@@ -72,8 +73,8 @@ The writer uses the spec that parsed the tables, else the built-in 5010 spec.
   payer's `PER*CX` or the bank details of `BPR`.
 
 ??? note "Details: the transaction header"
-    The transaction set header carries no implementation convention reference, so a written
-    5010 header is `ST*835*0001~`.
+    An 835's transaction set header carries no implementation convention reference, so a written
+    5010 header is `ST*835*0001~`. An 837P's does: `ST*837*0001*005010X222A1~`.
 
 <a id="envelope"></a>
 
@@ -108,6 +109,41 @@ The writer works out the rest:
   ([The envelope package](../customize/packages.md#the-envelope-package)).
 - Every other envelope element: the first code its rule allows, padded to its fixed width (numbers with leading zeros)
   (for example ISA14 `0`).
+
+## Write an 837P
+
+The 837P declares no tables of its own, so it is written from the automatic ones. Read every table,
+change what you need and write them all back:
+
+```python
+result = oxedi.parse_file("claims.837", tables=oxedi.TableSet.ALL)
+frames = result.tables.to_polars()
+frames["2300"] = frames["2300"].with_columns(
+    claim_information_clm01=pl.concat_str(pl.lit("NEW-"), pl.col("row"))
+)
+
+data = oxedi.write(frames, envelope, spec=result.spec)
+segments = data.decode().splitlines()
+print("\n".join(segments[2:4]))
+print([segment.split("*")[1] for segment in segments if segment.startswith("CLM")])
+```
+
+```text
+ST*837*0001*005010X222A1~
+BHT*0019*00*BATCH0904*20240301*1200*CH~
+['NEW-1', 'NEW-2']
+```
+
+A claim goes under the patient its `2000C` names, or under the subscriber its `2000B` names when
+`2000C` is empty. When it names both, the patient must sit under that subscriber.
+
+What the writer does not do for an 837P:
+
+- It does not number the levels. `HL01`, `HL02` and `HL04` are written as your tables give them, and
+  a number out of sequence is refused with the one to write.
+- It does not fill in the envelope tables. Give `interchange` (one row), `group` and `transaction`
+  as a reading does.
+- `COPY` in DuckDB does not write it.
 
 ## Write from SQL
 

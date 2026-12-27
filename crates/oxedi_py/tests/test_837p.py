@@ -9,6 +9,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 
+import polars as pl
 import pyarrow as pa
 import pytest
 
@@ -69,17 +70,37 @@ def test_oxedi_finds_nothing_in_each_837p_fixture(name):
     assert diagnostics == [], "\n".join(str(d) for d in diagnostics)
 
 
+ENVELOPE = oxedi.Envelope(
+    sender_id="DEMOSUBMITTER",
+    receiver_id="DEMORECEIVER",
+    date=datetime.date(2024, 3, 1),
+    time=datetime.time(12, 0),
+    usage_indicator="T",
+)
+
+
+def _every_table(name):
+    return oxedi.parse(path_837p(name).read_bytes(), tables=oxedi.TableSet.ALL).tables
+
+
 def _rewritten(name):
     """The file oxedi writes from the automatic tables of a fixture."""
-    envelope = oxedi.Envelope(
-        sender_id="DEMOSUBMITTER",
-        receiver_id="DEMORECEIVER",
-        date=datetime.date(2024, 3, 1),
-        time=datetime.time(12, 0),
-        usage_indicator="T",
-    )
-    tables = oxedi.parse(path_837p(name).read_bytes(), tables=oxedi.TableSet.ALL).tables
-    return oxedi.write(tables, envelope, allow_findings=True)
+    return oxedi.write(_every_table(name), ENVELOPE, allow_findings=True)
+
+
+def _without_level_numbers(frames):
+    """`frames` with HL01, HL02 and HL04 null in the table of every level."""
+    null = pl.lit(None, dtype=pl.Binary)
+    return frames | {
+        level: frames[level].with_columns(
+            null.alias(name) for name in frames[level].columns if re.search("_hl0[124]$", name)
+        )
+        for level in ("2000A", "2000B", "2000C")
+    }
+
+
+def _levels(data):
+    return [s.strip() for s in data.decode("ascii").split("~") if s.strip().startswith("HL*")]
 
 
 @pytest.mark.parametrize("name", FIXTURES_837P)
@@ -88,6 +109,29 @@ def test_pyx12_finds_nothing_in_each_837p_oxedi_writes(name):
     assert findings == [], "\n".join(str(f) for f in findings)
     found = validate(data)
     assert found == [], "\n".join(str(f) for f in found)
+
+
+def test_null_level_numbers_write_the_file_the_read_ones_do():
+    tables = _every_table("two_billing_providers.837")
+    frames = _without_level_numbers(tables.to_polars())
+    assert frames["2000B"]["subscriber_hierarchical_level_hl01"].null_count() == 2
+    data = oxedi.write(frames, ENVELOPE, spec=tables.spec)
+    assert data == oxedi.write(tables, ENVELOPE)
+    assert validate(data) == []
+
+
+def test_a_deleted_subscriber_leaves_a_valid_file_once_the_level_numbers_are_null():
+    tables = _every_table("two_subscribers.837")
+    kept = {
+        name: frame.filter(pl.col("2000B").ne_missing(1)) if "2000B" in frame.columns else frame
+        for name, frame in tables.to_polars().items()
+    }
+    kept["2000B"] = kept["2000B"].filter(pl.col("row") != 1)
+    with pytest.raises(oxedi.WriteError, match="this is level 2: write 2 "):
+        oxedi.write(kept, ENVELOPE, spec=tables.spec)
+    data = oxedi.write(_without_level_numbers(kept), ENVELOPE, spec=tables.spec)
+    assert _levels(data) == ["HL*1**20*1", "HL*2*1*22*0"]
+    assert validate(data) == []
 
 
 @pytest.mark.parametrize("name", FIXTURES_837P_FAULTS)

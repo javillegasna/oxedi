@@ -144,10 +144,10 @@ class EmitTest(unittest.TestCase):
         self.assertEqual(emit(HEADER, tiny()), EXPECTED.read_text())
 
     def test_a_hierarchy_is_written_after_the_syntax_rules_on_one_line(self):
-        level = Segment("LV", (Simple(1, "id", "AN", 1, 12), Simple(2, "parent", "AN", 1, 12)), ("P0102",), Hierarchy(1, 2))
+        level = Segment("LV", (Simple(1, "id", "AN", 1, 12), Simple(2, "parent", "AN", 1, 12)), ("P0102",), Hierarchy(1, 2, 4))
         next_one = Segment("ZZ", (Simple(1, "name", "AN", 1, 60),), (), None)
         lines = emit(HEADER, Dictionary((level, next_one))).splitlines()
-        self.assertIn('    }, "syntax": ["P0102"], "hierarchy": {"id": 1, "parent": 2} },', lines)
+        self.assertIn('    }, "syntax": ["P0102"], "hierarchy": {"id": 1, "parent": 2, "child_code": 4} },', lines)
 
     def test_a_transaction_set_is_written_as_the_built_in_ones_are(self):
         header = Header(

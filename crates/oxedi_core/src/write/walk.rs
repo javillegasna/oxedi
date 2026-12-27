@@ -7,9 +7,10 @@
 use crate::column::Cell;
 use crate::spec::{LoopId, Usage};
 
+use super::data::Data;
 use super::emit::Emitter;
 use super::nest::Holder;
-use super::plan::{ElementPlan, Instances, SegmentPlan, SegmentSource, ValueSource};
+use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource};
 
 /// The rows an instance sits in.
 #[derive(Debug, Clone)]
@@ -35,6 +36,15 @@ impl Context {
         }
         Context { rows, run }
     }
+}
+
+/// Whether a column of `segment` has a value in row `row` of `data`, its
+/// table's.
+pub(super) fn has_value(segment: &SegmentPlan, data: &Data<'_>, row: usize) -> bool {
+    segment.elements.iter().any(|element| match element.value {
+        ValueSource::Column { column } => data.cell(column, row) != Cell::Null,
+        _ => false,
+    })
 }
 
 impl Emitter<'_> {
@@ -66,8 +76,18 @@ impl Emitter<'_> {
                 .collect(),
             Some(Instances::Groups { table }) => self.groups(id, table, context),
             Some(Instances::Inside { table }) => one(self.is_inside(id, table, context)),
-            Some(Instances::Implied) => one((self.spec.get(id).children.iter())
-                .any(|&child| !self.instances(child, context).is_empty())),
+            Some(Instances::Implied) => {
+                one((self.spec.get(id).children.iter())
+                    .any(|&child| self.has_instance(child, context)))
+            }
+        }
+    }
+
+    /// Whether loop `id` has an instance inside an instance with `context`.
+    pub(super) fn has_instance(&self, id: LoopId, context: &Context) -> bool {
+        match self.loop_instances(id) {
+            Some(Instances::Rows { table }) => !self.rows_in(id, table, context).is_empty(),
+            _ => !self.instances(id, context).is_empty(),
         }
     }
 
@@ -122,13 +142,9 @@ impl Emitter<'_> {
         let Some(data) = self.data.get(table) else {
             return false;
         };
-        let valued = |element: &ElementPlan| match element.value {
-            ValueSource::Column { column } => data.cell(column, row) != Cell::Null,
-            _ => false,
-        };
         let written = |segment: &SegmentPlan| match segment.source {
             SegmentSource::Row { table: other, .. } => {
-                other == table && segment.elements.iter().any(valued)
+                other == table && has_value(segment, data, row)
             }
             SegmentSource::Repeat { table: other } => {
                 let holder = Holder::new(self.spec, id, table);

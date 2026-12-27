@@ -1175,6 +1175,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-another-transaction-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read another transaction set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-what-a-mask-shows-and-hides" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2360,6 +2371,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-another-transaction-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read another transaction set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-what-a-mask-shows-and-hides" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2651,12 +2673,12 @@ parent loop is <code>2000</code>, the header number group, so a claim has no sin
 <tr>
 <td><code>transaction</code></td>
 <td><code>'835'</code></td>
-<td>the transaction set whose built-in spec gives the tables: <code>'835'</code> or <code>'837'</code> (<a href="#read-an-837p">the 837P</a>). NULL is the default</td>
+<td>the transaction set whose built-in spec gives the tables: <code>'835'</code>, <code>'837'</code> (<a href="#read-an-837p">the 837P</a>) or <a href="#read-another-transaction-set">another built-in set</a>. NULL is the default</td>
 </tr>
 <tr>
 <td><code>guide</code></td>
 <td>the first of the set and version</td>
-<td>force the built-in spec of one guide, named as its GS08 code ends: <code>'X221A1'</code> (835, 5010), <code>'X091A1'</code> (835, 4010) or <code>'X222A1'</code> (837, 5010). Without <code>version</code>, the guide's own version is used. It is looked for in the set <code>transaction</code> names; NULL is the default</td>
+<td>force the built-in spec of one guide, named as its GS08 code ends: <code>'X221A1'</code> (835, 5010), <code>'X091A1'</code> (835, 4010) <code>'X222A1'</code> (837, 5010) or one of <a href="#read-another-transaction-set">another set</a>. Without <code>version</code>, the guide's own version is used. It is looked for in the set <code>transaction</code> names; NULL is the default</td>
 </tr>
 <tr>
 <td><code>packages</code></td>
@@ -2751,6 +2773,21 @@ segment's place and element, and a table refers to the ones above it by their <c
 <p>A table's name that starts with a digit is written in double quotes as a column (<code>s."2300"</code>).
 <code>oxedi_schema(transaction := '837')</code> lists the tables and their columns, <code>version</code>, <code>mask_key</code>
 and the other parameters work as for an 835, and <code>COPY</code> does not write an 837P.</p>
+<h2 id="read-another-transaction-set">Read another transaction set<a class="headerlink" href="#read-another-transaction-set" title="Permanent link">&para;</a></h2>
+<p><code>transaction</code> also names the other built-in sets, whose guides are listed in
+<a href="../../customize/packages/#guides-with-automatic-tables-only">Packages</a>. Their tables are the automatic ones and none is the
+default, so <code>table_name</code> names one; without it the error lists them. The transactions a 999 rejects:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">transaction_set_response_header_ak202</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">control</span><span class="p">,</span><span class="w"> </span><span class="n">transaction_set_response_trailer_ik501</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">result</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'received.999'</span><span class="p">,</span><span class="w"> </span><span class="k">transaction</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'999'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'2000'</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="k">result</span><span class="w"> </span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="s1">'A'</span><span class="p">;</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>┌─────────┬─────────┐
+│ control │ result  │
+│ varchar │ varchar │
+├─────────┼─────────┤
+│ 0001    │ R       │
+└─────────┴─────────┘
+</code></pre></div>
 <h2 id="choose-what-a-mask-shows-and-hides">Choose what a mask shows and hides<a class="headerlink" href="#choose-what-a-mask-shows-and-hides" title="Permanent link">&para;</a></h2>
 <p>With <code>mask_key</code>, <code>mask_show</code> lists the columns to read as without a mask and <code>mask_hide</code> the
 columns to mask whatever the spec says: text becomes a token, a date follows <code>mask_dates</code> and any
@@ -2892,6 +2929,11 @@ given with <code>version</code>, <code>transaction</code> or <code>guide</code>,
 <td><code>repetition</code></td>
 <td><code>VARCHAR</code></td>
 <td>the repetition delimiter; NULL when the file has none (a 4010 file)</td>
+</tr>
+<tr>
+<td><code>guide</code></td>
+<td><code>VARCHAR</code></td>
+<td>the guide of that spec, such as <code>X221A1</code>, as the <code>guide</code> parameter takes it; NULL for a spec from <code>packages</code></td>
 </tr>
 </tbody>
 </table>

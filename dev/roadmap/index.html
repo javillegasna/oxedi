@@ -2277,11 +2277,13 @@ The 837P is the first one added that way.</p>
 <h2 id="specs-for-other-x12-transaction-sets">Specs for other X12 transaction sets<a class="headerlink" href="#specs-for-other-x12-transaction-sets" title="Permanent link">&para;</a></h2>
 <p>Writing a spec by hand takes hundreds of lines, while the open source
 <a href="https://github.com/azoner/pyx12">pyx12</a> project already maps the 270/271, 276/277, 820, 834, 837
-and 999. The 837P's packages are generated from its pyx12 map, and every spec gets automatic
-tables (one per loop, one per repeating segment), so a further transaction set is a generated
-pair of packages, not new code. None is scheduled: open an issue to say which one you need.</p>
+and 999. The packages of every set but the 835 are generated from its pyx12 map, and every spec gets
+automatic tables (one per loop, one per repeating segment), so a further guide is a generated
+pair of packages, not new code. Open an issue to say which one you need.</p>
 <h2 id="available-now">Available now<a class="headerlink" href="#available-now" title="Permanent link">&para;</a></h2>
 <ul>
+<li><strong>Read a 270, 271, 276, 277, 820, 834 or 999</strong>: each declares its guide in <code>GS08</code> and reads with its own
+  built-in into the automatic tables. See <a href="../customize/packages/#guides-with-automatic-tables-only">the built-in guides</a>.</li>
 <li><strong>Write an 837P</strong> from the automatic tables a reading gives, changed or not. See
   <a href="../python/writing/#write-an-837p">Writing</a>.</li>
 <li><strong>Match the claims of an 837P with the payments of an 835</strong> by the claim's own number. See

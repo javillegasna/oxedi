@@ -1034,6 +1034,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#guides-with-automatic-tables-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guides with automatic tables only
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2289,6 +2300,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#guides-with-automatic-tables-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guides with automatic tables only
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2592,13 +2614,100 @@ topped by <code>oxedi/guide/004010/835/X091A1</code>. The 837P is the stack topp
 <code>oxedi/views/005010/837/X222A1</code>, on the same 5010 envelope, dictionary and blocks as the 835. Its views
 package declares no table, only the default one (<code>2300</code>), so its tables are the automatic ones. Its
 transaction set and guide are generated from pyx12's 837P map and a
-supplement of three entries, each with its reason: the element that selects the guide, which no map
-declares, the removal of the 4010 code list the map keeps for ISA11, and ST03, required and fixed to
+supplement of two entries, each with its reason: the removal of the 4010 code list the map keeps for ISA11, and ST03, required and fixed to
 the guide's id. The 5010 dictionary is
-generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
-package <code>edi-835-parser/patch/005010/835/X221A1</code>, built on the 5010 views.
-<code>oxedi.Spec.builtin_packages()</code> returns the twelve texts: the 835's six 5010 packages first, then the three 4010
-packages, then the three of the 837P.</p>
+generated from the maps of every 5010 guide together, so it holds the segments of all. The edi_835_parser compatibility tables are the patch
+package <code>edi-835-parser/patch/005010/835/X221A1</code>, built on the 5010 views.</p>
+<h3 id="guides-with-automatic-tables-only">Guides with automatic tables only<a class="headerlink" href="#guides-with-automatic-tables-only" title="Permanent link">&para;</a></h3>
+<p>Eleven more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
+5010 ones build on the same 5010 packages as the 835; the 4010 ones on <code>oxedi/envelope/004010</code> and
+<code>oxedi-full/dictionary/004010</code>, a dictionary generated from their maps. It has another author because
+<code>oxedi/dictionary/004010</code> is the 4010 835's own: a delta over the 5010 dictionary, which stays as it is
+for the stacks built on it. They declare no table, so their tables are the
+<a href="../../reference/tables/#automatic-tables">automatic ones</a> and a call that reads one table names it:</p>
+<table>
+<thead>
+<tr>
+<th>Transaction set</th>
+<th>Guide</th>
+<th>Version</th>
+<th>What the file is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>270</td>
+<td><code>X092A1</code></td>
+<td>4010</td>
+<td>an inquiry about eligibility for a benefit</td>
+</tr>
+<tr>
+<td>271</td>
+<td><code>X092A1</code></td>
+<td>4010</td>
+<td>the answer to a 270</td>
+</tr>
+<tr>
+<td>276</td>
+<td><code>X093A1</code></td>
+<td>4010</td>
+<td>an inquiry about the status of claims</td>
+</tr>
+<tr>
+<td>277</td>
+<td><code>X214</code></td>
+<td>5010</td>
+<td>the acknowledgment of the claims received</td>
+</tr>
+<tr>
+<td>277</td>
+<td><code>X093A1</code></td>
+<td>4010</td>
+<td>the answer to a 276</td>
+</tr>
+<tr>
+<td>277</td>
+<td><code>X070</code></td>
+<td>4010</td>
+<td>the status of claims, sent without a 276</td>
+</tr>
+<tr>
+<td>820</td>
+<td><code>X218</code></td>
+<td>5010</td>
+<td>a payment of premiums; its amounts are not balanced</td>
+</tr>
+<tr>
+<td>820</td>
+<td><code>X061A1</code></td>
+<td>4010</td>
+<td>the same, at 4010; not balanced either</td>
+</tr>
+<tr>
+<td>834</td>
+<td><code>X095A1</code></td>
+<td>4010</td>
+<td>an enrollment in a benefit plan</td>
+</tr>
+<tr>
+<td>999</td>
+<td><code>X231A1</code></td>
+<td>5010</td>
+<td>the acknowledgment of the transactions received</td>
+</tr>
+<tr>
+<td>999</td>
+<td><code>X231</code></td>
+<td>5010</td>
+<td>the same, before its addendum</td>
+</tr>
+</tbody>
+</table>
+<p>A set with several guides gives the first of the table when no guide or version is named. The 270 and
+the 271 share their <code>GS08</code> code, and so do the 276 and the 277 <code>X093A1</code>: such a file is told apart by its
+<code>ST01</code>. The 4010 guides build on no blocks package, so they have no <code>parties</code> table.
+<code>oxedi.Spec.builtin_packages()</code> returns every text once: the 835's six 5010 packages first, then the three 4010
+packages, then each other set's.</p>
 <p>The blocks package names <abbr title="Individual or organization name segment">NM1</abbr> and <abbr title="Party identification segment (payer or payee)">N1</abbr>, so a stack that builds on it needs a dictionary that defines both. A
 transaction set generated alone from a map without <abbr title="Party identification segment (payer or payee)">N1</abbr> keeps the dictionary as its base (no <code>--blocks</code>).
 With <code>--blocks</code>, the tool also writes <code>"block"</code> on every occurrence whose segment is a form of a block of
@@ -3107,8 +3216,8 @@ write now.</p>
   repeat inside the dictionary (<code>reference_identification</code> sixteen times), equal
   code lists repeat inside one guide (the <abbr title="Provider adjustment segment">PLB</abbr> composite six times), and the 4010 guide restates per
   segment the <abbr title="Contact information segment">PER</abbr> codes the 5010 guide sets per occurrence.</li>
-<li>The 5010 dictionary holds what the 835 and the 837P use, not the whole release: some lengths are
-  the guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), some elements neither uses are absent
+<li>The 5010 dictionary holds what the built-in guides use, not the whole release: some lengths are
+  the guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), some elements none uses are absent
   (QTY03), and element names are the guide's.</li>
 <li>The browser viewer reads with the built-in stacks only. Packages load from Python, from the
   Rust core and from SQL, where <code>read_x12</code>, <code>oxedi_schema</code> and <code>COPY</code> take <code>packages</code> (see

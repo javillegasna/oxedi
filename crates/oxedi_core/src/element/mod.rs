@@ -95,6 +95,21 @@ impl<'a> Element<'a> {
             }
         }
     }
+
+    /// `true` when the element has a non-empty value or component.
+    #[inline]
+    pub(crate) fn has_content(&self) -> bool {
+        self.parts().iter().any(|part| !part.is_empty())
+    }
+
+    /// The components of the element; a simple one is its own only component.
+    #[inline]
+    pub(crate) fn parts(&self) -> &[Value<'a>] {
+        match self {
+            Element::Composite(parts) => parts,
+            Element::Simple(value) => std::slice::from_ref(value),
+        }
+    }
 }
 
 /// The pieces of `raw` between every unescaped `sep`, yielded one at a time

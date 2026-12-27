@@ -141,7 +141,7 @@ fn one_segment_of_the_elements_table_is_its_identifier_and_its_elements() {
     let table = elements_table(&Spec::builtin_835(), &document, one, None).unwrap();
     assert_eq!(
         table.render_row(0).unwrap(),
-        "17 | id | ∅ | ∅ | 550 | 553 | CLP | ∅"
+        "17 | id | ∅ | ∅ | ∅ | 550 | 553 | CLP | ∅"
     );
     assert!(lines_of(&table, &(17..18)).len() == table.len() && table.len() > 1);
 }

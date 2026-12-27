@@ -84,13 +84,13 @@ fn check_segment(
             (
                 String::from_utf8(bytes(&row[1]).unwrap()).unwrap(),
                 number(&row[2]),
-                number(&row[3]),
-                bytes(&row[6]),
+                number(&row[4]),
+                bytes(&row[7]),
             )
         })
         .collect();
     assert_eq!(found, parsed(segment), "{what}");
-    let range = |row: &Vec<Cell<'_>>| (number(&row[4]).unwrap(), number(&row[5]).unwrap());
+    let range = |row: &Vec<Cell<'_>>| (number(&row[5]).unwrap(), number(&row[6]).unwrap());
     let whole = |at: usize| i64::try_from(at).unwrap();
     // `next` is where the next element starts, `inner` where the next
     // component does, and `open` the end of the composite being read.

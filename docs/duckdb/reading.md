@@ -361,13 +361,14 @@ first element, so a malformed piece can still show data there, as `diagnostics` 
 
 `table_name := 'elements'` returns one row for each part of each segment's text, in file order, as
 oxedi splits it: the segment identifier, then each element, and after a composite element one row
-for each of its components.
+for each of its components. An element that may repeat has these rows once per repetition.
 
 | Column | Type | Meaning |
 |---|---|---|
 | `segment` | `BIGINT` | the 0-based index of the segment, the `segment` of [`segments`](#read-the-segments) |
 | `kind` | `VARCHAR` | `id` (the segment identifier), `simple` (an element with one value), `composite` (an element with components) or `component` (one value of a composite) |
 | `element` | `BIGINT` | the element's position, from 1: `2` for `CLP02`; NULL for the `id` row |
+| `repetition` | `BIGINT` | the repetition's position in its element, from 1; NULL for an element that may not repeat |
 | `component` | `BIGINT` | the component's position in its composite, from 1; NULL for the other kinds |
 | `start`, `end` | `BIGINT` | the byte range of the part in the file, from 0, as `segments` counts; `end` is one past the last byte, and the delimiters around the part are outside the range |
 | `value` | `VARCHAR` | the part's value; empty for an empty element, NULL for a `composite` row, whose values are in its `component` rows |
@@ -396,8 +397,8 @@ WHERE segment = 24;
 ```
 
 A segment without text, such as a line break alone at the end of the file, has no row here. An
-element is split only on the component delimiter, never on the repetition delimiter, and every
-segment is split the same way: the last element of the `ISA`, which holds the component delimiter
+element is split on the repetition delimiter only when the spec lets it repeat, and then on the
+component delimiter, as every segment is: the last element of the `ISA`, which holds the component delimiter
 itself, is a `composite` of two empty components. With a release character (`delimiters`), `start`
 and `end` cover the part as written and `value` is the part without its release characters. The
 names come from the spec the file was read with, so a place a 4010 file's spec does not define has

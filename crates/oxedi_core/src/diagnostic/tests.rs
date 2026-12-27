@@ -168,6 +168,16 @@ fn every_rule_names_its_variant() {
             "CompositeShape",
         ),
         (
+            Rule::RepetitionsOverMax {
+                segment_id: id(),
+                element: 1,
+                name: "n".into(),
+                max: 1,
+                found: 2,
+            },
+            "RepetitionsOverMax",
+        ),
+        (
             Rule::CodeNotInList {
                 segment_id: id(),
                 element: 1,

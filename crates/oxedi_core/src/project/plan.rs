@@ -39,13 +39,17 @@ pub(super) struct ElementCheck<'s> {
     /// The element itself when it is simple, else each declared component,
     /// in position order.
     pub(super) leaves: Vec<LeafCheck<'s>>,
+    /// The most times it may repeat; `None` when it may not.
+    pub(super) repeats: Option<usize>,
 }
 
 impl<'s> ElementCheck<'s> {
     /// The check of the element at `position` of segment `id`, whose leaves
     /// are marked read from the projector's indexes.
     pub(super) fn new(reads: Reads<'_>, id: &[u8], position: usize, def: &'s ElementDef) -> Self {
-        let read = |component| reads.is_read(id, position, component);
+        let repeats = Some(def.max_repetitions).filter(|&max| max > 1);
+        // The check parses one repetition, never the whole element.
+        let read = |component| repeats.is_none() && reads.is_read(id, position, component);
         let leaves = if def.composite.is_empty() {
             vec![LeafCheck::new(None, def, read(None))]
         } else {
@@ -59,6 +63,7 @@ impl<'s> ElementCheck<'s> {
             def,
             composite: def.composite.keys().next_back().copied(),
             leaves,
+            repeats,
         }
     }
 }
@@ -75,6 +80,8 @@ pub(super) struct RuleCheck<'s> {
 #[derive(Debug, Clone, Default)]
 pub(super) struct SegmentCheck<'s> {
     pub(super) elements: Vec<ElementCheck<'s>>,
+    /// Whether any of the elements may repeat.
+    pub(super) repeats: bool,
     pub(super) rules: Vec<RuleCheck<'s>>,
 }
 
@@ -82,6 +89,7 @@ impl<'s> SegmentCheck<'s> {
     /// The checks of segment `id`, defined by `def`.
     pub(super) fn new(reads: Reads<'_>, id: &[u8], def: &'s SegmentDef) -> Self {
         Self {
+            repeats: def.elements.values().any(|def| def.max_repetitions > 1),
             elements: def
                 .elements
                 .iter()

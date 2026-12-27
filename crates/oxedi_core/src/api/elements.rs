@@ -18,10 +18,11 @@ pub const ELEMENTS_TABLE: &str = ReservedTable::Elements.name();
 
 /// The table's columns, in order. Text is the bytes of a kind's word, of a
 /// value or of a name.
-const COLUMNS: [(&str, ColumnType); 8] = [
+const COLUMNS: [(&str, ColumnType); 9] = [
     ("segment", ColumnType::Int64 { scale: 0 }),
     ("kind", ColumnType::Binary),
     ("element", ColumnType::Int64 { scale: 0 }),
+    ("repetition", ColumnType::Int64 { scale: 0 }),
     ("component", ColumnType::Int64 { scale: 0 }),
     ("start", ColumnType::Int64 { scale: 0 }),
     ("end", ColumnType::Int64 { scale: 0 }),
@@ -70,6 +71,8 @@ struct Piece<'a> {
     kind: Kind,
     /// 1-based element position; `None` for the identifier.
     element: Option<usize>,
+    /// 1-based repetition; `None` for an element that does not repeat.
+    repetition: Option<usize>,
     /// 1-based component position; `Some` for a component only.
     component: Option<usize>,
     /// The piece's bytes in the file, 0-based, the end one past the last.
@@ -86,7 +89,7 @@ struct Rows<'a> {
     masked: bool,
     /// 0-based index of the segment whose pieces are being appended.
     segment: usize,
-    release: Option<u8>,
+    delimiters: Delimiters,
     /// The spec's definition of the current segment's elements, if any.
     def: Option<&'a SegmentDef>,
 }
@@ -94,7 +97,9 @@ struct Rows<'a> {
 /// The `elements` table of `document`: for each segment `segments` chooses
 /// that has text, in document order, a row for its identifier (`id`) and one per element
 /// (`simple`, or `composite` followed by one `component` row per value), as
-/// the segment parser splits them. `segment` is the 0-based index the
+/// the segment parser splits them. An element the spec says may repeat gives
+/// those rows once per repetition, numbered from 1 in `repetition`, which is
+/// NULL in every other row. `segment` is the 0-based index the
 /// `segments` table and the diagnostics use; `element` and `component` are
 /// 1-based, NULL where the kind has none. `start` and `end` (one past the
 /// last byte) are 0-based offsets in the file of the piece as written,
@@ -114,7 +119,7 @@ pub fn elements_table(
         table: Table::new(ELEMENTS_TABLE, elements_columns(mask)),
         masked: mask.is_some(),
         segment: 0,
-        release: delims.release,
+        delimiters: *delims,
         def: None,
     };
     for at in segments.indexes(document.len()) {
@@ -128,7 +133,7 @@ pub fn elements_table(
             continue;
         };
         rows.segment = at;
-        rows.segment_rows(spec, body, span.body.start, delims)?;
+        rows.segment_rows(spec, body, span.body.start)?;
     }
     Ok(rows.table)
 }
@@ -157,63 +162,101 @@ impl<'a> Rows<'a> {
         spec: &'a Spec,
         body: &[u8],
         body_start: usize,
-        delims: &Delimiters,
     ) -> Result<(), RowError> {
-        let pieces = placed(body, delims.element, self.release, body_start);
+        let pieces = placed(
+            body,
+            self.delimiters.element,
+            self.delimiters.release,
+            body_start,
+        );
         for (position, (range, written)) in pieces.enumerate() {
             if position == 0 {
                 self.def = spec.segment(written);
                 self.push(&Piece {
                     kind: Kind::Id,
                     element: None,
+                    repetition: None,
                     component: None,
                     range,
                     written,
                     name: None,
                 })?;
             } else {
-                self.element_rows(position, range, written, delims.component)?;
+                self.element_rows(position, range, written)?;
             }
         }
         Ok(())
     }
 
-    /// Appends the rows of the element at 1-based `position`: one `simple`
-    /// row when its text holds no unescaped component separator, as the
-    /// segment parser decides, else a `composite` row and its components.
+    /// Appends the rows of the element at 1-based `position`: once, or once
+    /// per repetition of an element the spec says may repeat.
     fn element_rows(
         &mut self,
         position: usize,
         range: Range<usize>,
         written: &[u8],
-        separator: u8,
     ) -> Result<(), RowError> {
         let def = self.def.and_then(|def| def.elements.get(&position));
         let mut whole = Piece {
             kind: Kind::Simple,
             element: Some(position),
+            repetition: None,
             component: None,
-            range: range.clone(),
+            range,
             written,
             name: def.map(|def| def.name.as_str()),
         };
-        let mut parts = Pieces::new(written, separator, self.release);
+        let repeats = def.is_some_and(|def| def.max_repetitions > 1);
+        let separator = self.delimiters.repetition;
+        let Some(separator) = separator.filter(|_| repeats) else {
+            whole.repetition = repeats.then_some(1);
+            return self.whole_rows(whole, def);
+        };
+        let repetitions = placed(
+            written,
+            separator,
+            self.delimiters.release,
+            whole.range.start,
+        );
+        for (at, (range, written)) in repetitions.enumerate() {
+            let repetition = Some(at + 1);
+            let one = Piece {
+                repetition,
+                range,
+                written,
+                ..whole
+            };
+            self.whole_rows(one, def)?;
+        }
+        Ok(())
+    }
+
+    /// Appends the rows of `whole`, an element or one repetition of it: one
+    /// `simple` row when its text holds no unescaped component separator, as
+    /// the segment parser decides, else a `composite` row and its components.
+    fn whole_rows(
+        &mut self,
+        mut whole: Piece<'_>,
+        def: Option<&ElementDef>,
+    ) -> Result<(), RowError> {
+        let (separator, release) = (self.delimiters.component, self.delimiters.release);
+        let mut parts = Pieces::new(whole.written, separator, release);
         parts.next();
         if parts.is_done() {
             return self.push(&whole);
         }
         whole.kind = Kind::Composite;
         self.push(&whole)?;
-        let components = placed(written, separator, self.release, range.start);
+        let components = placed(whole.written, separator, release, whole.range.start);
         for (at, (range, written)) in components.enumerate() {
             let component = at + 1;
             self.push(&Piece {
                 kind: Kind::Component,
-                element: Some(position),
                 component: Some(component),
                 range,
                 written,
                 name: def.and_then(|def| component_name(def, component)),
+                ..whole
             })?;
         }
         Ok(())
@@ -221,9 +264,10 @@ impl<'a> Rows<'a> {
 
     /// Appends one row; a masked table takes no range and no value.
     fn push(&mut self, piece: &Piece<'_>) -> Result<(), RowError> {
-        let [segment, element, component, start, end] = integers([
+        let [segment, element, repetition, component, start, end] = integers([
             ("segment", Some(self.segment)),
             ("element", piece.element),
+            ("repetition", piece.repetition),
             ("component", piece.component),
             ("start", Some(piece.range.start)),
             ("end", Some(piece.range.end)),
@@ -236,12 +280,13 @@ impl<'a> Rows<'a> {
         if self.masked {
             return self
                 .table
-                .push_row(&[segment, kind, element, component, name]);
+                .push_row(&[segment, kind, element, repetition, component, name]);
         }
-        let value = piece.value(self.release);
+        let value = piece.value(self.delimiters.release);
         let value = value.as_deref().map_or(Cell::Null, Cell::Binary);
-        self.table
-            .push_row(&[segment, kind, element, component, start, end, value, name])
+        self.table.push_row(&[
+            segment, kind, element, repetition, component, start, end, value, name,
+        ])
     }
 }
 

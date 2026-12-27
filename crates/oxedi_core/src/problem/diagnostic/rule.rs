@@ -142,6 +142,17 @@ impl fmt::Display for Rule {
                 "element {} ({name}) has {found} components; the spec declares {declared}",
                 ElementRef::simple(segment_id, *element)
             ),
+            Rule::RepetitionsOverMax {
+                segment_id,
+                element,
+                name,
+                max,
+                found,
+            } => write!(
+                f,
+                "element {} ({name}) repeats {found} times; the spec allows {max}",
+                ElementRef::simple(segment_id, *element)
+            ),
             Rule::CodeNotInList {
                 segment_id,
                 element,

@@ -29,6 +29,8 @@ and the extension has its own version.
   and says to pass `guide`, which picks the version too.
 - `LOAD oxedi` compiles no built-in spec and describes no table: each spec is compiled and described
   the first time a call uses it.
+- **Breaking**: the `elements` table has a `repetition` column, between `element` and `component`,
+  NULL for an element that may not repeat.
 
 ## [0.4.1] - 2026-12-27
 

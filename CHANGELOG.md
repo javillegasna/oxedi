@@ -31,9 +31,13 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   guide shows its tables.
 - A spec's element takes `max_repetitions`, the most times it may repeat in one segment. Package
   format 9 holds it: a package that writes the key declares `"format": 9`.
+- Each repetition of an element that may repeat is checked as the element, and more repetitions than
+  the spec allows are the new diagnostic `RepetitionsOverMax`.
 
 ### Changed
 
+- **Breaking**: the `elements` table has a `repetition` column, between `element` and `component`,
+  null for an element that may not repeat.
 - The first read of a process compiles only the built-in spec it uses, not every one, so it starts
   sooner.
 

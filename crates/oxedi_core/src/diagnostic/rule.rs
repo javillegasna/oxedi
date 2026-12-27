@@ -147,6 +147,19 @@ pub enum Rule {
         /// Components found in the file.
         found: usize,
     },
+    /// An element repeats more times than its definition allows.
+    RepetitionsOverMax {
+        /// The segment id.
+        segment_id: Vec<u8>,
+        /// 1-based element position.
+        element: usize,
+        /// The element's name in the spec.
+        name: String,
+        /// Most repetitions the definition allows.
+        max: usize,
+        /// Repetitions found in the file.
+        found: usize,
+    },
     /// A value is not in its element's code list.
     CodeNotInList {
         /// The segment id.
@@ -363,6 +376,7 @@ impl Rule {
             | Rule::TypeMismatch { .. }
             | Rule::LengthOutOfRange { .. }
             | Rule::CompositeShape { .. }
+            | Rule::RepetitionsOverMax { .. }
             | Rule::CodeNotInList { .. }
             | Rule::ValueDropped { .. }
             | Rule::RowDropped { .. }
@@ -390,6 +404,7 @@ impl Rule {
             | Rule::TypeMismatch { segment_id, .. }
             | Rule::LengthOutOfRange { segment_id, .. }
             | Rule::CompositeShape { segment_id, .. }
+            | Rule::RepetitionsOverMax { segment_id, .. }
             | Rule::CodeNotInList { segment_id, .. }
             | Rule::UnknownOccurrence { segment_id, .. }
             | Rule::SyntaxRuleBroken { segment_id, .. }
@@ -416,6 +431,7 @@ impl Rule {
             Rule::ValueDropped { .. } => "ValueDropped",
             Rule::RowDropped { .. } => "RowDropped",
             Rule::CompositeShape { .. } => "CompositeShape",
+            Rule::RepetitionsOverMax { .. } => "RepetitionsOverMax",
             Rule::CodeNotInList { .. } => "CodeNotInList",
             Rule::RequiredOccurrenceMissing { .. } => "RequiredOccurrenceMissing",
             Rule::OccurrenceOverMax { .. } => "OccurrenceOverMax",

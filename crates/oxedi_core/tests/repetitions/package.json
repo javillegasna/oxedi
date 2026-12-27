@@ -1,0 +1,53 @@
+{
+  "package": {
+    "format": 9,
+    "id": "test/views/005010/999/TEST",
+    "layers": ["dictionary", "transaction-set", "guide", "views"],
+    "bases": ["oxedi/envelope/005010"]
+  },
+  "spec": {
+    "version": {"segment": "GS", "element": 8, "values": ["005010X231A1"]},
+    "loops": {
+      "2100": {
+        "parent": "transaction",
+        "trigger": {"segment": "IK3"},
+        "occurrences": {
+          "error": {"segment": "IK3", "pos": 300, "max": 1},
+          "context": {"segment": "CTX", "pos": 400, "max": 1},
+          "demographics": {"segment": "DMG", "pos": 500}
+        }
+      }
+    },
+    "segments": {
+      "GS": {"elements": {"1": {"codes": ["FA"]}, "8": {"codes": ["005010X231A1"]}}},
+      "ST": {"elements": {"1": {"codes": ["999"]}}},
+      "IK3": {"elements": {
+        "1": {"name": "segment_id", "type": "ID", "usage": "required", "min": 2, "max": 3}
+      }},
+      "CTX": {"elements": {
+        "1": {"name": "context", "type": "AN", "max_repetitions": 3, "composite": {
+          "1": {"name": "context_name", "type": "AN", "usage": "required", "min": 1, "max": 35},
+          "2": {"name": "context_reference", "type": "AN", "min": 1, "max": 12}
+        }},
+        "2": {"name": "context_date", "type": "DT", "max_repetitions": 3, "min": 8, "max": 8},
+        "3": {"name": "note", "type": "AN", "min": 1, "max": 35},
+        "4": {"name": "place", "type": "AN", "composite": {
+          "1": {"name": "place_segment", "type": "AN"},
+          "2": {"name": "place_element", "type": "N0"}
+        }}
+      }},
+      "DMG": {"elements": {
+        "1": {"name": "race_code", "type": "ID", "usage": "required", "max_repetitions": 2, "min": 1, "max": 1, "codes": ["A", "B", "C"]}
+      }}
+    },
+    "tables": {
+      "errors": {"loops": ["2100"], "columns": {
+        "contexts": {"segment": "CTX", "element": 1, "phi": "id"},
+        "dates": {"segment": "CTX", "element": 2, "phi": "clear"},
+        "note": {"segment": "CTX", "element": 3, "phi": "clear"},
+        "segment_id": {"segment": "IK3", "element": 1, "phi": "clear"}
+      }}
+    },
+    "default_table": "errors"
+  }
+}

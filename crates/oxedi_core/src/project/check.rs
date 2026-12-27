@@ -1,8 +1,6 @@
 //! Element checks: the values a segment's elements parse to, the syntax rules
 //! on which of them are present, and the diagnostics both raise.
 
-use std::borrow::Cow;
-
 use crate::diagnostic::Rule;
 use crate::element::Element;
 use crate::segment::Segment;
@@ -35,38 +33,72 @@ impl<'s> Projector<'s> {
         joined: &mut Vec<u8>,
     ) {
         self.checked.clear();
-        let mut present = PositionSet::default();
-        for check in &segment_check.elements {
-            if self.check_element(check, segment, joined) {
-                // Rules name positions 1 to 99 only, so a position the set
-                // cannot hold is never tested and may be left out.
-                present = present.with(check.position).unwrap_or(present);
-            }
-        }
+        let elements = &segment_check.elements;
+        let present = if segment_check.repeats {
+            self.check_repeating(elements, segment, joined)
+        } else {
+            self.check_each(elements, segment, joined)
+        };
         for rule in &segment_check.rules {
             self.test_rule(rule, present, segment);
         }
     }
 
-    /// Checks one element and returns whether it is present: a simple
-    /// element when its text is not empty, a composite when any of its
-    /// components is not empty. The components of an empty composite are
-    /// not checked.
-    fn check_element(
+    /// Checks every element of a segment in which none may repeat, and
+    /// returns the positions of those present.
+    fn check_each(
+        &mut self,
+        checks: &[ElementCheck<'_>],
+        segment: &Segment<'_>,
+        joined: &mut Vec<u8>,
+    ) -> PositionSet {
+        let mut present = PositionSet::default();
+        for check in checks {
+            if self.check_one(check, segment, segment.element(check.position), joined) {
+                // Rules name positions 1 to 99 only, so a position the set
+                // cannot hold is never tested and may be left out.
+                present = present.with(check.position).unwrap_or(present);
+            }
+        }
+        present
+    }
+
+    /// Checks `repetition` as the element, out of line, so that the check of
+    /// an element that does not repeat stays inside its loop.
+    #[inline(never)]
+    pub(super) fn check_repetition(
         &mut self,
         check: &ElementCheck<'_>,
         segment: &Segment<'_>,
+        repetition: Option<&Element<'_>>,
+        joined: &mut Vec<u8>,
+    ) -> bool {
+        self.check_one(check, segment, repetition, joined)
+    }
+
+    /// Checks `element`, the whole element or one repetition of it, and
+    /// returns whether it is present: a simple element when its text is not
+    /// empty, a composite when any of its components is not empty. The
+    /// components of an empty composite are not checked.
+    // Inlined, as the checks it calls: it runs once per element of the file.
+    #[inline(always)]
+    fn check_one(
+        &mut self,
+        check: &ElementCheck<'_>,
+        segment: &Segment<'_>,
+        element: Option<&Element<'_>>,
         joined: &mut Vec<u8>,
     ) -> bool {
         let composite = check
             .composite
-            .map(|declared| self.composite_holds(check, declared, segment));
+            .map(|declared| self.composite_holds(check, declared, segment, element));
         if composite == Some(false) {
             return false;
         }
         let mut written = false;
         for leaf in &check.leaves {
-            written |= self.check_leaf(check.position, leaf, segment, joined);
+            let text = leaf_text(element, leaf.component, self.delimiters.component, joined);
+            written |= self.check_leaf(check.position, leaf, segment, text);
         }
         composite.unwrap_or(written)
     }
@@ -113,9 +145,10 @@ impl<'s> Projector<'s> {
         check: &ElementCheck<'_>,
         declared: usize,
         segment: &Segment<'_>,
+        element: Option<&Element<'_>>,
     ) -> bool {
         let position = check.position;
-        let parts = composite_parts(segment, position);
+        let parts = element.map_or(&[][..], Element::parts);
         if parts.iter().all(|part| part.is_empty()) {
             let rule = ElementRule::at(check.def, self.occurrence, position, None);
             if rule.required {
@@ -154,16 +187,16 @@ impl<'s> Projector<'s> {
         true
     }
 
-    /// Checks one leaf, keeps its parsed value when a column reads it and
-    /// returns whether its text is not empty.
+    /// Checks one leaf, whose text is `text`, keeps its parsed value when a
+    /// column reads it and returns whether its text is not empty.
+    #[inline(always)]
     fn check_leaf(
         &mut self,
         position: usize,
         leaf: &LeafCheck<'_>,
         segment: &Segment<'_>,
-        joined: &mut Vec<u8>,
+        text: &[u8],
     ) -> bool {
-        let text = leaf_text(segment, position, leaf.component, self.separator, joined);
         let rule = ElementRule::at(leaf.def, self.occurrence, position, leaf.component);
         let value = self.check_value(segment, position, leaf.component, rule, text, leaf.read);
         if leaf.read {
@@ -181,6 +214,7 @@ impl<'s> Projector<'s> {
     /// returns the parsed value (`None` when missing or of the wrong type).
     /// When no column reads it (`keep` false) the value is only validated
     /// and `None` is returned; the diagnostics are the same.
+    #[inline(always)]
     fn check_value(
         &mut self,
         segment: &Segment<'_>,
@@ -265,15 +299,5 @@ impl<'s> Projector<'s> {
             );
         }
         value
-    }
-}
-
-/// The components of the element at `position`; a simple element is its own
-/// only component, a missing one has none.
-fn composite_parts<'a>(segment: &'a Segment<'_>, position: usize) -> &'a [Cow<'a, [u8]>] {
-    match segment.element(position) {
-        Some(Element::Composite(parts)) => parts,
-        Some(Element::Simple(value)) => std::slice::from_ref(value),
-        None => &[],
     }
 }

@@ -1,12 +1,12 @@
 //! The text of a package id, header, stack, change or kit that was refused, and of
-//! a version no built-in covers.
+//! a version or guide no built-in covers.
 
 use std::fmt;
 
 use crate::problem::text::render_names;
 use crate::spec_load::{
     Builtin, Change, ChangeKind, HeaderError, IdError, KitError, Layer, PackageId, StackError,
-    UnknownVersion,
+    UnknownBuiltin, UnknownGuide, UnknownVersion,
 };
 use crate::vocabulary::words_text;
 
@@ -177,5 +177,30 @@ impl fmt::Display for UnknownVersion {
             write!(f, " of transaction {:?}", self.transaction)?;
         }
         write!(f, "; version must be one of {}", render_names(&self.known))
+    }
+}
+
+impl fmt::Display for UnknownGuide {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // The set is named even when it is the fallback's: a guide of another
+        // set needs `transaction` too.
+        write!(
+            f,
+            "unknown guide {:?} of transaction {:?}",
+            self.guide, self.transaction
+        )?;
+        if let Some(version) = &self.version {
+            write!(f, " at version {version:?}")?;
+        }
+        write!(f, "; guide must be one of {}", render_names(&self.known))
+    }
+}
+
+impl fmt::Display for UnknownBuiltin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            UnknownBuiltin::Version(error) => error.fmt(f),
+            UnknownBuiltin::Guide(error) => error.fmt(f),
+        }
     }
 }

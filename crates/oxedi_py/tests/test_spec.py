@@ -257,6 +257,44 @@ def test_a_version_no_builtin_of_the_transaction_set_covers_is_refused():
     )
 
 
+GUIDES = [
+    (Version.V5010, TransactionSet.T835, "X221A1", "005010X221A1"),
+    (Version.V4010, TransactionSet.T835, "X091A1", "004010X091A1"),
+    (Version.V5010, TransactionSet.T837, "X222A1", "005010X222A1"),
+]
+
+
+@pytest.mark.parametrize("version, transaction, guide, code", GUIDES, ids=[row[2] for row in GUIDES])
+def test_the_builtin_of_a_guide_with_and_without_its_version(version, transaction, guide, code):
+    named = Spec.builtin(version, transaction, guide)
+    assert json.loads(named.to_json())["segments"]["GS"]["elements"]["8"]["codes"][0] == code
+    assert Spec.builtin(transaction=transaction, guide=guide).to_json() == named.to_json()
+    assert Spec.builtin(version, transaction).to_json() == named.to_json()
+    first = Spec.builtin(oxedi.VersionAuto.FIRST, transaction, oxedi.GuideAuto.FIRST)
+    assert first.to_json() == Spec.builtin(transaction=transaction).to_json()
+
+
+def test_a_guide_no_builtin_of_the_set_and_version_covers_is_refused():
+    with pytest.raises(ValueError) as info:
+        Spec.builtin(Version.V5010, guide="X091A1")
+    assert str(info.value) == (
+        'Spec.builtin(transaction="835", guide="X091A1"): '
+        'unknown guide "X091A1" of transaction "835" at version "5010"; guide must be one of "X221A1"'
+    )
+    with pytest.raises(ValueError) as info:
+        Spec.builtin(transaction=TransactionSet.T837, guide="x222a1")
+    assert str(info.value) == (
+        'Spec.builtin(transaction="837", guide="x222a1"): '
+        'unknown guide "x222a1" of transaction "837"; guide must be one of "X222A1"'
+    )
+
+
+def test_builtin_takes_a_guide_only_as_text():
+    with pytest.raises(TypeError) as info:
+        Spec.builtin(guide=None)  # type: ignore[arg-type]
+    assert str(info.value) == "must be a str or GuideAuto.FIRST, not NoneType"
+
+
 def test_builtin_takes_only_a_transaction_set():
     with pytest.raises(TypeError, match="TransactionSet"):
         Spec.builtin(transaction="837")  # type: ignore[arg-type]
@@ -289,7 +327,7 @@ def test_a_version_whose_repr_fails_is_still_named_by_its_type():
 def test_builtin_runtime_parameters_are_pinned():
     # The stub test allows the default's runtime text (`...`); the parameters stay pinned here.
     parameters = inspect.signature(Spec.builtin).parameters
-    assert list(parameters) == ["version", "transaction"]
+    assert list(parameters) == ["version", "transaction", "guide"]
     for parameter in parameters.values():
         assert parameter.kind is inspect.Parameter.POSITIONAL_OR_KEYWORD
     assert Spec.builtin().to_json() == Spec.builtin(Spec.DEFAULT_VERSION).to_json()

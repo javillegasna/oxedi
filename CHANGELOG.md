@@ -9,6 +9,14 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+### Added
+
+- `Spec.builtin(guide="X222A1")` picks a built-in spec by its guide, the last part of its `GS08`
+  code, next to `version` and `transaction`. Without `version`, the guide's own version is used; a
+  guide the set and version do not have is a `ValueError` that names the ones they have.
+- `VersionAuto.FIRST` and `GuideAuto.FIRST` name the defaults of `Spec.builtin`: the first built-in
+  of the set. `Spec.builtin()` still gives the 835 at 5010.
+
 ## [0.8.1] - 2026-12-27
 
 ### Fixed

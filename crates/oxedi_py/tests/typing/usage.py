@@ -47,6 +47,9 @@ from oxedi.pyx12 import validate
 def results(data: bytes, path: str) -> list[Result]:
     spec: Spec = Spec.builtin(version=Version.V4010).patch({"name": "x"}).patch('{"name": "y"}')
     nested: Spec = spec.patch({"name": "x", "tables": {"claims": {"loops": ("2100",)}}})
+    guide: Spec = Spec.builtin(oxedi.VersionAuto.FIRST, oxedi.TransactionSet.T837, "X222A1")
+    first: Spec = Spec.builtin(guide=oxedi.GuideAuto.FIRST)
+    print(guide, first)
     codes: dict[str, list[str]] = {"name": ["x"]}
     typed: JsonValue = codes
     object_: JsonObject = {"name": "x"}

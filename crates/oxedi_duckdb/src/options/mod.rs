@@ -10,7 +10,7 @@ mod segment_range;
 use std::ffi::CString;
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{DelimiterChoice, Identity, SegmentChoice, UnknownVersion};
+use oxedi_core::api::{DelimiterChoice, Identity, SegmentChoice, UnknownBuiltin};
 
 use crate::builtins::{Builtins, LookupError, SpecSchema};
 use crate::copy::{OptionValue, delimiters, option_value};
@@ -121,8 +121,8 @@ pub enum VersionOption {
 
 impl VersionOption {
     /// The built-in this option names in `set`: the set's first for
-    /// `FromFile`; texts no built-in covers are the core's `UnknownVersion`.
-    pub fn identity(&self, set: &SetOption) -> Result<Identity<'static>, UnknownVersion> {
+    /// `FromFile`; texts no built-in covers are the core's `UnknownBuiltin`.
+    pub fn identity(&self, set: &SetOption) -> Result<Identity<'static>, UnknownBuiltin> {
         let transaction = match set {
             SetOption::Fallback => None,
             SetOption::Named(text) => Some(text.as_str()),
@@ -131,7 +131,7 @@ impl VersionOption {
             VersionOption::FromFile => None,
             VersionOption::Named(text) => Some(text.as_str()),
         };
-        Identity::of_texts(transaction, version)
+        Identity::of_texts(transaction, version, None)
     }
 
     /// The spec a bind reads with over `schema`: `Given` when a version was

@@ -16,6 +16,10 @@ The structure of the 835 and the columns of each table. See [The spec](../../cus
 
 ::: oxedi.TransactionSet
 
+::: oxedi.VersionAuto
+
+::: oxedi.GuideAuto
+
 ::: oxedi.JsonValue
 
 ::: oxedi.JsonObject

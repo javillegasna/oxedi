@@ -306,7 +306,7 @@ add `parties` and `party_ids` after them: one row per party, and one per id of a
 `oxedi.read_table(data, "parties")`.
 
 To see the 837P's tables without a file, or to patch its spec, ask for the built-in by its
-transaction set:
+transaction set (and [its guide](../customize/spec.md#choose-a-version), `guide="X222A1"`, to name one):
 
 ```python
 spec_837 = oxedi.Spec.builtin(transaction=oxedi.TransactionSet.T837)

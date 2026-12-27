@@ -17,7 +17,7 @@ use std::sync::Arc;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
     Builtin, ChosenSpec, ColumnType, DelimiterChoice, Identity, Mask, NestedType, ROW_COLUMN, Spec,
-    SpecChoice, Table, TableSource, Tables, UnknownVersion, builtin,
+    SpecChoice, Table, TableSource, Tables, UnknownBuiltin, builtin,
 };
 
 use crate::builtins::Builtins;
@@ -90,7 +90,7 @@ impl BoundSpec {
     /// The spec the columns were bound with: the default built-in for
     /// `Declared`, else the one given. Every file must be of its transaction
     /// set.
-    pub fn columns_spec(&self) -> Result<&Spec, UnknownVersion> {
+    pub fn columns_spec(&self) -> Result<&Spec, UnknownBuiltin> {
         match self {
             BoundSpec::Declared { bound } => builtin(*bound).map(|known| known.spec.as_ref()),
             BoundSpec::Given(spec, _) => Ok(spec),

@@ -1,4 +1,4 @@
-//! The specs the core ships, found by transaction set and version or by package identity.
+//! The specs the core ships, found by transaction set, version and guide or by package identity.
 
 use std::fmt;
 use std::sync::{Arc, OnceLock};
@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use serde_json::{Value, json};
 
 use super::model::SpecModel;
-use super::package::{PackageId, Release, TransactionSet};
+use super::package::{Guide, PackageId, Release, TransactionSet};
 use super::{LoadedSpec, SpecError, merge_patch};
 use crate::segment::Segment;
 use crate::spec::{Spec, chosen};
@@ -57,7 +57,7 @@ impl Version {
 }
 
 /// One spec the core ships, found by the identity of its top package, or by the
-/// transaction set and version that identity names.
+/// transaction set, version and guide that identity names.
 #[derive(Debug)]
 pub struct Builtin {
     /// The identity of the built-in's top package.
@@ -66,6 +66,8 @@ pub struct Builtin {
     pub transaction: TransactionSet,
     /// The version of the id's release, read from it once.
     pub version: Version,
+    /// The guide the id names, e.g. `X222A1`, read from it once.
+    pub guide: Guide,
     /// The spec.
     pub spec: Arc<Spec>,
     chain: &'static [&'static str],
@@ -223,19 +225,20 @@ fn top_id(chain: &[&str]) -> Option<PackageId> {
     PackageId::parse(top.pointer("/package/id")?.as_str()?).ok()
 }
 
-const KEYS: &str = "a built-in's id names a transaction set and a known release; \
+const KEYS: &str = "a built-in's id names a transaction set, a guide and a known release; \
     spec_load::tests::builtin::every_builtin_takes_its_keys_from_its_id checks it";
 
 // Each built-in compiles from its packages merged by value, and takes its
-// transaction set and version from the id of its top package; no model is
-// written back to JSON here.
-fn load() -> Vec<Builtin> {
-    BUILTINS
-        .into_iter()
-        .map(|chain| {
+// transaction set, version and guide from the id of its top package; no model
+// is written back to JSON here.
+pub(in crate::spec_load) fn load(chains: &[&'static [&'static str]]) -> Vec<Builtin> {
+    chains
+        .iter()
+        .map(|&chain| {
             let id = top_id(chain).expect(KEYS);
             let transaction = id.transaction_set().cloned().expect(KEYS);
             let version = Version::of_release(id.release()).expect(KEYS);
+            let guide = id.guide().cloned().expect(KEYS);
             let spec = composed(chain, id.spec_name())
                 .and_then(|model| model.compile())
                 .unwrap_or_else(|_| {
@@ -250,6 +253,7 @@ fn load() -> Vec<Builtin> {
                 id,
                 transaction,
                 version,
+                guide,
                 spec: Arc::new(spec),
                 chain,
             }
@@ -259,13 +263,55 @@ fn load() -> Vec<Builtin> {
 
 static ALL: OnceLock<Vec<Builtin>> = OnceLock::new();
 
+/// `items` with each value once, where it comes first.
+fn distinct<T: PartialEq>(items: impl Iterator<Item = T>) -> Vec<T> {
+    let mut seen = Vec::new();
+    for item in items {
+        if !seen.contains(&item) {
+            seen.push(item);
+        }
+    }
+    seen
+}
+
+/// The first of `builtins` of `transaction` that `version` and `guide` name;
+/// `None` for either takes any.
+pub(in crate::spec_load) fn first_named<'b>(
+    builtins: &'b [Builtin],
+    transaction: &str,
+    version: Option<&str>,
+    guide: Option<&str>,
+) -> Result<&'b Builtin, UnknownBuiltin> {
+    let at_version: Vec<&Builtin> = builtins
+        .iter()
+        .filter(|b| b.transaction.as_str() == transaction)
+        .filter(|b| version.is_none_or(|text| b.version.text() == text))
+        .collect();
+    let Some(first) = at_version.first() else {
+        let version = version.unwrap_or(Builtin::DEFAULT_VERSION.text());
+        return Err(UnknownVersion::new(transaction, version).into());
+    };
+    let Some(guide) = guide else {
+        return Ok(first);
+    };
+    let found = at_version.iter().find(|b| b.guide.as_str() == guide);
+    found.copied().ok_or_else(|| {
+        UnknownBuiltin::Guide(UnknownGuide {
+            transaction: transaction.to_owned(),
+            version: version.map(str::to_owned),
+            guide: guide.to_owned(),
+            known: distinct(at_version.iter().map(|b| b.guide.as_str().to_owned())),
+        })
+    })
+}
+
 impl Builtin {
     /// The version of the built-in [`Builtin::fallback`] returns.
     pub const DEFAULT_VERSION: Version = Version::V5010;
 
     /// Every built-in, loaded once per process; the first is the fallback.
     pub fn all() -> &'static [Builtin] {
-        ALL.get_or_init(load)
+        ALL.get_or_init(|| load(&BUILTINS))
     }
 
     /// The built-in used when a file declares no version a built-in covers.
@@ -293,33 +339,27 @@ impl Builtin {
             .and_then(|version| Builtin::find(transaction, version))
     }
 
-    /// The first built-in of `transaction` in registry order; a set no
-    /// built-in covers is reported at the default version.
-    pub fn first_of(transaction: &str) -> Result<&'static Builtin, UnknownVersion> {
-        Builtin::all()
-            .iter()
-            .find(|b| b.transaction.as_str() == transaction)
-            .ok_or_else(|| UnknownVersion::new(transaction, Builtin::DEFAULT_VERSION.text()))
+    /// The first built-in of `transaction`, in registry order, at the version
+    /// and of the guide the texts name; `None` for either takes any.
+    pub fn named(
+        transaction: &str,
+        version: Option<&str>,
+        guide: Option<&str>,
+    ) -> Result<&'static Builtin, UnknownBuiltin> {
+        first_named(Builtin::all(), transaction, version, guide)
     }
 
     /// The transaction sets the built-ins cover, in registry order.
     pub fn transactions() -> Vec<&'static str> {
-        let mut sets: Vec<&'static str> = Vec::new();
-        for set in Builtin::all().iter().map(|b| b.transaction.as_str()) {
-            if !sets.contains(&set) {
-                sets.push(set);
-            }
-        }
-        sets
+        distinct(Builtin::all().iter().map(|b| b.transaction.as_str()))
     }
 
-    /// The versions of `transaction`'s built-ins, in registry order.
+    /// The versions of `transaction`'s built-ins, in registry order, each once.
     pub fn versions(transaction: &str) -> Vec<Version> {
-        Builtin::all()
+        let of_set = Builtin::all()
             .iter()
-            .filter(|b| b.transaction.as_str() == transaction)
-            .map(|b| b.version)
-            .collect()
+            .filter(|b| b.transaction.as_str() == transaction);
+        distinct(of_set.map(|b| b.version))
     }
 
     /// The built-in whose declared version `segments` carry, else the
@@ -359,3 +399,36 @@ impl UnknownVersion {
 }
 
 impl std::error::Error for UnknownVersion {}
+
+/// A guide no built-in of the set, at the version when one is named, covers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownGuide {
+    /// The transaction set asked for.
+    pub transaction: String,
+    /// The version asked for; `None` when the call named none.
+    pub version: Option<String>,
+    /// The guide asked for.
+    pub guide: String,
+    /// The guides the built-ins of that set and version cover.
+    pub known: Vec<String>,
+}
+
+impl std::error::Error for UnknownGuide {}
+
+/// Why a transaction set, a version and a guide name no built-in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnknownBuiltin {
+    /// No built-in covers the set, or the version of it.
+    Version(UnknownVersion),
+    /// No built-in of the set and version covers the guide.
+    Guide(UnknownGuide),
+}
+
+impl From<UnknownVersion> for UnknownBuiltin {
+    fn from(error: UnknownVersion) -> UnknownBuiltin {
+        UnknownBuiltin::Version(error)
+    }
+}
+
+/// `Display` prints the inner error in full, so there is no `source`.
+impl std::error::Error for UnknownBuiltin {}

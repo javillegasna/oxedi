@@ -132,8 +132,8 @@ fn no_default_table() {
 #[test]
 fn unknown_version() {
     assert_eq!(
-        text(ReadError::UnknownVersion {
-            source: Builtin::find_text("835", "3070").unwrap_err(),
+        text(ReadError::UnknownBuiltin {
+            source: Builtin::find_text("835", "3070").unwrap_err().into(),
         }),
         "read_x12: unknown version \"3070\"; version must be one of \"5010\", \"4010\""
     );
@@ -287,8 +287,8 @@ fn no_read_error_has_a_source() {
         file: "a.835".to_owned(),
         message: "denied".to_owned(),
     };
-    let version = ReadError::UnknownVersion {
-        source: Builtin::find_text("835", "3070").unwrap_err(),
+    let version = ReadError::UnknownBuiltin {
+        source: Builtin::find_text("835", "3070").unwrap_err().into(),
     };
     let table = ReadError::UnknownTable {
         source: UnknownTable {

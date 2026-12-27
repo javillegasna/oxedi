@@ -201,6 +201,8 @@ mod by_module {
     use oxedi_core::spec_load::TriggerModel;
     use oxedi_core::spec_load::UnderModel;
     use oxedi_core::spec_load::UnderProblem;
+    use oxedi_core::spec_load::UnknownBuiltin;
+    use oxedi_core::spec_load::UnknownGuide;
     use oxedi_core::spec_load::UnknownVersion;
     use oxedi_core::spec_load::Version;
     use oxedi_core::spec_load::VersionError;
@@ -375,7 +377,9 @@ mod api_door {
     use oxedi_core::api::TableSourceError;
     use oxedi_core::api::Tables;
     use oxedi_core::api::TimeUnit;
+    use oxedi_core::api::UnknownBuiltin;
     use oxedi_core::api::UnknownColumn;
+    use oxedi_core::api::UnknownGuide;
     use oxedi_core::api::UnknownTable;
     use oxedi_core::api::UnknownVersion;
     use oxedi_core::api::Unlistable;
@@ -420,8 +424,8 @@ mod api_door {
 }
 use oxedi_core::api::{
     Builtin, CaseFault, DateMode, Delimiters, Diagnostic, DocumentError, Envelope, Finding,
-    LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownVersion, Validation,
-    Version, WriteError, validate,
+    Identity, LoadedSpec, Segment, SnipLevel, Spec, SpecError, Tables, TimeUnit, UnknownBuiltin,
+    UnknownVersion, Validation, Version, WriteError, validate,
 };
 use oxedi_core::delimiters::IsaError;
 use oxedi_core::spec::DeclaredVersion;
@@ -458,10 +462,11 @@ fn builtin_items() {
     let _: fn() -> &'static Builtin = Builtin::fallback;
     let _: fn(&str, Version) -> Result<&'static Builtin, UnknownVersion> = Builtin::find;
     let _: fn(&str, &str) -> Result<&'static Builtin, UnknownVersion> = Builtin::find_text;
-    let _: fn(&str) -> Result<oxedi_core::api::Identity<'static>, UnknownVersion> =
-        oxedi_core::api::Identity::at_text;
-    let _: fn(Option<&str>, Option<&str>) -> Result<oxedi_core::api::Identity<'static>, _> =
-        oxedi_core::api::Identity::of_texts;
+    type Text<'t> = Option<&'t str>;
+    type Found<T> = Result<T, UnknownBuiltin>;
+    let _: fn(&str, Text<'_>, Text<'_>) -> Found<&'static Builtin> = Builtin::named;
+    let _: fn(&str) -> Found<Identity<'static>> = Identity::at_text;
+    let _: fn(Text<'_>, Text<'_>, Text<'_>) -> Found<Identity<'static>> = Identity::of_texts;
     let _: fn(&str) -> Vec<Version> = Builtin::versions;
     let _: fn(&oxedi_core::spec_load::PackageId) -> Option<&'static Builtin> = Builtin::get;
     let _: fn(Version) -> &'static str = Version::release;

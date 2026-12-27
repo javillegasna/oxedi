@@ -6,6 +6,7 @@ use std::error::Error;
 use super::{package_of, shipped};
 use crate::document::Document;
 use crate::spec::{BlockPlace, CodeName, OccurrenceDef};
+use crate::spec_load::builtin::{first_named, load};
 use crate::spec_load::model::SpecModel;
 use crate::spec_load::package::Stack;
 use crate::spec_load::{Builtin, Package, PackageId, UnknownVersion, Version};
@@ -193,6 +194,7 @@ fn the_lean_read_equals_the_checked_composition() {
 fn every_builtin_takes_its_keys_from_its_id() {
     for builtin in Builtin::all() {
         assert_eq!(Some(&builtin.transaction), builtin.id.transaction_set());
+        assert_eq!(Some(&builtin.guide), builtin.id.guide());
         assert_eq!(
             Version::of_release(builtin.id.release()),
             Some(builtin.version)
@@ -354,4 +356,86 @@ fn the_built_ins_mark_their_parties() {
             builtin.id
         );
     }
+}
+
+#[test]
+fn a_built_in_is_found_by_its_set_version_and_guide() {
+    let keys = [
+        ("835", "5010", "X221A1"),
+        ("835", "4010", "X091A1"),
+        ("837", "5010", "X222A1"),
+    ];
+    assert_eq!(keys.len(), Builtin::all().len());
+    for ((set, version, guide), known) in keys.into_iter().zip(Builtin::all()) {
+        for version in [Some(version), None] {
+            let found = Builtin::named(set, version, Some(guide)).unwrap();
+            assert!(std::ptr::eq(found, known), "{guide}");
+        }
+        let unnamed = Builtin::named(set, Some(version), None).unwrap();
+        assert!(std::ptr::eq(
+            unnamed,
+            Builtin::find_text(set, version).unwrap()
+        ));
+    }
+}
+
+#[test]
+fn an_unknown_guide_names_the_ones_the_set_and_version_have() {
+    let text = |set, version, guide| {
+        let error = Builtin::named(set, version, Some(guide)).unwrap_err();
+        assert!(error.source().is_none());
+        error.to_string()
+    };
+    assert_eq!(
+        text("837", Some("5010"), "X223A2"),
+        "unknown guide \"X223A2\" of transaction \"837\" at version \"5010\"; guide must be \
+         one of \"X222A1\""
+    );
+    assert_eq!(
+        text("835", Some("5010"), "X091A1"),
+        "unknown guide \"X091A1\" of transaction \"835\" at version \"5010\"; guide must be \
+         one of \"X221A1\""
+    );
+    assert_eq!(
+        text("835", None, "x221a1"),
+        "unknown guide \"x221a1\" of transaction \"835\"; guide must be one of \"X221A1\", \
+         \"X091A1\""
+    );
+    // The set and the version are checked first.
+    assert_eq!(
+        text("277", None, "X212"),
+        "no built-in spec covers transaction \"277\"; transaction must be one of \"835\", \"837\""
+    );
+    assert_eq!(
+        text("835", Some("3070"), "X221A1"),
+        "unknown version \"3070\"; version must be one of \"5010\", \"4010\""
+    );
+}
+
+/// A second 837 guide at 5010: the 837P's stack under a top package of its own.
+fn two_guides() -> Vec<Builtin> {
+    let professional = Builtin::find("837", Version::V5010).unwrap().chain();
+    let top = r#"{"package":{"id":"test/guide/005010/837/X223A2"},"spec":{}}"#;
+    let second: Vec<&'static str> = professional.iter().copied().chain([top]).collect();
+    load(&[professional, second.leak()])
+}
+
+#[test]
+fn a_second_guide_of_one_set_and_version_is_reached_by_its_name() {
+    let builtins = two_guides();
+    let id = |version, guide| {
+        first_named(&builtins, "837", version, guide).map(|found| found.id.to_string())
+    };
+    let first = Ok("oxedi/views/005010/837/X222A1".to_owned());
+    let second = Ok("test/guide/005010/837/X223A2".to_owned());
+    for version in [None, Some("5010")] {
+        assert_eq!(id(version, None), first);
+        assert_eq!(id(version, Some("X222A1")), first);
+        assert_eq!(id(version, Some("X223A2")), second);
+    }
+    assert_eq!(
+        id(None, Some("X224A2")).unwrap_err().to_string(),
+        "unknown guide \"X224A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
+         \"X223A2\""
+    );
 }

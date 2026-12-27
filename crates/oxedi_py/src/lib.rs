@@ -70,7 +70,7 @@ fn core_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Every exception, class and function of the module, one registration each.
-fn members() -> [Register; 50] {
+fn members() -> [Register; 52] {
     [
         |m| m.add("ParseError", m.py().get_type::<document::ParseError>()),
         |m| m.add("SpecError", m.py().get_type::<spec::SpecError>()),
@@ -80,6 +80,8 @@ fn members() -> [Register; 50] {
         |m| m.add_class::<auto::PyGroupAuto>(),
         |m| m.add_class::<auto::PyTablesAuto>(),
         |m| m.add_class::<auto::PySegmentRangeAuto>(),
+        |m| m.add_class::<auto::PyVersionAuto>(),
+        |m| m.add_class::<auto::PyGuideAuto>(),
         |m| m.add_class::<diagnostic::PyDiagnostic>(),
         |m| m.add_class::<document::PyDelimiters>(),
         |m| m.add_class::<document::PyDocument>(),

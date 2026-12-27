@@ -6,7 +6,7 @@ use std::fmt;
 
 use oxedi_core::api::{
     ColumnListError, ColumnType, DocumentError, MaskError, OtherTransaction, ReservedTable,
-    UnknownTable, UnknownVersion,
+    UnknownBuiltin, UnknownTable,
 };
 
 use crate::builtins::LookupError;
@@ -122,9 +122,9 @@ pub enum ReadError {
         tables: Vec<String>,
     },
     /// `transaction` or `version` names no built-in spec.
-    UnknownVersion {
-        /// The core's account of the version given and the versions there are.
-        source: UnknownVersion,
+    UnknownBuiltin {
+        /// The core's account of the one given and the ones there are.
+        source: UnknownBuiltin,
     },
     /// A glob pattern was given while the caller's `enable_external_access`
     /// is off, so it may not be expanded.
@@ -346,7 +346,7 @@ impl From<PackagesError> for ReadError {
 impl From<LookupError> for ReadError {
     fn from(error: LookupError) -> ReadError {
         match error.split() {
-            Ok(source) => ReadError::UnknownVersion { source },
+            Ok(source) => ReadError::UnknownBuiltin { source },
             Err(message) => ReadError::Internal { message },
         }
     }
@@ -444,7 +444,7 @@ impl fmt::Display for ReadError {
                     .join(", "),
                 reserved_tables()
             ),
-            ReadError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
+            ReadError::UnknownBuiltin { source } => write!(f, "{FUNCTION}: {source}"),
             ReadError::PatternWithoutExternalAccess { pattern } => write!(
                 f,
                 "{FUNCTION}: the pattern {pattern:?} cannot be expanded while \
@@ -524,7 +524,7 @@ impl fmt::Display for ReadError {
 
 impl std::error::Error for ReadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        // `Parse`, `Mask`, `MaskColumns`, `Delimiters`, `UnknownTable`, `UnknownVersion` and
+        // `Parse`, `Mask`, `MaskColumns`, `Delimiters`, `UnknownTable`, `UnknownBuiltin` and
         // `OtherTransaction` print the error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
@@ -544,7 +544,7 @@ impl std::error::Error for ReadError {
             | ReadError::SegmentRangeTable { .. }
             | ReadError::UnknownTable { .. }
             | ReadError::NoDefaultTable { .. }
-            | ReadError::UnknownVersion { .. }
+            | ReadError::UnknownBuiltin { .. }
             | ReadError::PatternWithoutExternalAccess { .. }
             | ReadError::PatternInWasm { .. }
             | ReadError::NoFiles { .. }

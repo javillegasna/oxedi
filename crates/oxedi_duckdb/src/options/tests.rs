@@ -197,7 +197,7 @@ fn a_set_alone_binds_its_first_built_in_and_a_text_no_built_in_covers_is_refused
         let error = version
             .identity(&SetOption::Named(set.to_owned()))
             .unwrap_err();
-        ReadError::UnknownVersion { source: error }.to_string()
+        ReadError::UnknownBuiltin { source: error }.to_string()
     };
     assert_eq!(
         text("277", VersionOption::FromFile),

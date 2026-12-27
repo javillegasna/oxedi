@@ -1,14 +1,16 @@
-//! The built-in a transaction set and a version name.
+//! The built-in a transaction set, a version and a guide name.
 
-use crate::spec_load::{Builtin, UnknownVersion, Version};
+use crate::spec_load::{Builtin, UnknownBuiltin, Version};
 
-/// A transaction set and a version, which together name a built-in.
+/// A transaction set, a version and a guide, which together name a built-in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Identity<'t> {
     /// The transaction set, as the registry writes it.
     pub transaction: &'t str,
     /// The version of that set.
     pub version: Version,
+    /// The guide of that version, as the built-in's package id ends.
+    pub guide: &'t str,
 }
 
 impl Identity<'static> {
@@ -18,32 +20,27 @@ impl Identity<'static> {
         Identity::of(Builtin::fallback())
     }
 
-    /// The fallback's transaction set at `version`.
-    pub fn at(version: Version) -> Self {
-        Identity {
-            transaction: Builtin::fallback().transaction.as_str(),
-            version,
-        }
+    /// The first built-in of the fallback's transaction set at `version`.
+    pub fn at(version: Version) -> Result<Self, UnknownBuiltin> {
+        Identity::at_text(version.text())
     }
 
-    /// The fallback's transaction set at the version `text` names; a text that
-    /// names no built-in of that set is the registry's [`UnknownVersion`].
-    pub fn at_text(text: &str) -> Result<Self, UnknownVersion> {
-        Identity::of_texts(None, Some(text))
+    /// The first built-in of the fallback's transaction set at the version
+    /// `text` names; a text that names none is the registry's error.
+    pub fn at_text(text: &str) -> Result<Self, UnknownBuiltin> {
+        Identity::of_texts(None, Some(text), None)
     }
 
-    /// The built-in the texts name: the set `transaction` names, the
-    /// fallback's when `None`, at `version`, the set's first when `None`.
+    /// The first built-in the texts name, in registry order: of the set
+    /// `transaction` names, the fallback's when `None`, at `version` and of
+    /// `guide`, any when `None`. So a guide alone finds its own version.
     pub fn of_texts(
         transaction: Option<&str>,
         version: Option<&str>,
-    ) -> Result<Self, UnknownVersion> {
+        guide: Option<&str>,
+    ) -> Result<Self, UnknownBuiltin> {
         let set = transaction.unwrap_or(Builtin::fallback().transaction.as_str());
-        match version {
-            Some(text) => Builtin::find_text(set, text),
-            None => Builtin::first_of(set),
-        }
-        .map(Identity::of)
+        Builtin::named(set, version, guide).map(Identity::of)
     }
 }
 
@@ -53,11 +50,16 @@ impl<'t> Identity<'t> {
         Identity {
             transaction: builtin.transaction.as_str(),
             version: builtin.version,
+            guide: builtin.guide.as_str(),
         }
     }
 }
 
-/// The built-in `identity` names, or the version no built-in covers.
-pub fn builtin(identity: Identity<'_>) -> Result<&'static Builtin, UnknownVersion> {
-    Builtin::find(identity.transaction, identity.version)
+/// The built-in `identity` names, or the part of it no built-in covers.
+pub fn builtin(identity: Identity<'_>) -> Result<&'static Builtin, UnknownBuiltin> {
+    Builtin::named(
+        identity.transaction,
+        Some(identity.version.text()),
+        Some(identity.guide),
+    )
 }

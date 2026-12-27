@@ -125,9 +125,9 @@ fn packages_does_not_chain_its_source() {
 }
 
 #[test]
-fn unknown_version() {
-    let error = CopyError::UnknownVersion {
-        source: Builtin::find_text("835", "3070").unwrap_err(),
+fn unknown_builtin() {
+    let error = CopyError::UnknownBuiltin {
+        source: Builtin::find_text("835", "3070").unwrap_err().into(),
     };
     assert_eq!(
         error.to_string(),

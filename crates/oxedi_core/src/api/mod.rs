@@ -10,7 +10,7 @@
 //! `elements.rs` (the `elements` table), `every.rs` (the `*` table),
 //! `source.rs` (each of those tables and a spec's, read alone through one type),
 //! `identity.rs` (the built-in a
-//! transaction set and a version name), `mask.rs` (masking an external
+//! transaction set, a version and a guide name), `mask.rs` (masking an external
 //! validator's diagnostics), `transaction.rs` (refusing a file of another
 //! transaction set than the spec reads) and `tests/`.
 
@@ -61,7 +61,8 @@ pub use crate::spec::{
     table_columns, table_schema,
 };
 pub use crate::spec_load::{
-    Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownVersion, Version,
+    Builtin, Change, ChangeKind, Kit, KitOutput, LoadedSpec, SpecError, UnknownBuiltin,
+    UnknownGuide, UnknownVersion, Version,
 };
 pub use crate::validate::{Capability, Invalid, Reasons, Valid, Validation, validate};
 

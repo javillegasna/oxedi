@@ -5,7 +5,7 @@
 use std::fmt;
 
 use oxedi_core::api::{
-    ColumnType, DelimiterLength, EnvelopeValueError, FloatForDecimal, RowError, UnknownVersion,
+    ColumnType, DelimiterLength, EnvelopeValueError, FloatForDecimal, RowError, UnknownBuiltin,
     WriteError,
 };
 
@@ -70,9 +70,9 @@ pub enum CopyError {
         source: EnvelopeValueError,
     },
     /// `version` names no built-in spec.
-    UnknownVersion {
-        /// The core's account of the version given and the versions there are.
-        source: UnknownVersion,
+    UnknownBuiltin {
+        /// The core's account of the one given and the ones there are.
+        source: UnknownBuiltin,
     },
     /// The `packages` given do not make a stack.
     Packages {
@@ -237,7 +237,7 @@ fn quoted<S: AsRef<str>>(names: &[S]) -> String {
 impl From<LookupError> for CopyError {
     fn from(error: LookupError) -> CopyError {
         match error.split() {
-            Ok(source) => CopyError::UnknownVersion { source },
+            Ok(source) => CopyError::UnknownBuiltin { source },
             Err(message) => CopyError::Internal { message },
         }
     }
@@ -275,7 +275,7 @@ impl fmt::Display for CopyError {
                 value,
                 source,
             } => write!(f, "{FORMAT}: the option {name:?} is {value}: {source}"),
-            CopyError::UnknownVersion { source } => write!(f, "{FORMAT}: {source}"),
+            CopyError::UnknownBuiltin { source } => write!(f, "{FORMAT}: {source}"),
             CopyError::Packages { source } => write!(f, "{FORMAT}: {source}"),
             CopyError::Delimiters(source) => write!(f, "{FORMAT}: {source}"),
             CopyError::ColumnCount { found } => write!(
@@ -368,7 +368,7 @@ impl FromPanic for CopyError {
 impl std::error::Error for CopyError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         // `Envelope`, `Delimiters`, `FloatForDecimal`, `Row`, `Write`,
-        // `UnknownVersion` and `Packages` print their inner error in
+        // `UnknownBuiltin` and `Packages` print their inner error in
         // full, so the chain stops here instead of printing it a second time.
         match self {
             CopyError::UnknownOption { .. }
@@ -377,7 +377,7 @@ impl std::error::Error for CopyError {
             | CopyError::NoValue { .. }
             | CopyError::OptionValue { .. }
             | CopyError::Envelope { .. }
-            | CopyError::UnknownVersion { .. }
+            | CopyError::UnknownBuiltin { .. }
             | CopyError::Packages { .. }
             | CopyError::Delimiters(_)
             | CopyError::ColumnCount { .. }

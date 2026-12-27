@@ -183,8 +183,8 @@ fn macro_parameter_without_a_name() {
 #[test]
 fn unknown_version() {
     assert_eq!(
-        SchemaError::UnknownVersion {
-            source: Builtin::find_text("835", "6020").unwrap_err(),
+        SchemaError::UnknownBuiltin {
+            source: Builtin::find_text("835", "6020").unwrap_err().into(),
         }
         .to_string(),
         "oxedi_schema: unknown version \"6020\"; version must be one of \"5010\", \"4010\""
@@ -221,8 +221,8 @@ fn internal() {
 
 #[test]
 fn no_schema_error_has_a_source() {
-    let version = SchemaError::UnknownVersion {
-        source: Builtin::find_text("835", "3070").unwrap_err(),
+    let version = SchemaError::UnknownBuiltin {
+        source: Builtin::find_text("835", "3070").unwrap_err().into(),
     };
     let null = SchemaError::NullOption { name: "binary" };
     let packages = SchemaError::Packages {

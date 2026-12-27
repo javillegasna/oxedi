@@ -35,6 +35,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   or of records for a composite. More repetitions than the spec allows are the new diagnostic
   `RepetitionsOverMax`. In the built-ins, only `CTX01` of the 999s is one: a repeated context reads
   as its records.
+- `oxedi.write` takes list columns and joins their items with the interchange's repetition
+  separator.
 
 ### Changed
 

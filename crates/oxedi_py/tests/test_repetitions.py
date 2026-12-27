@@ -2,12 +2,14 @@
 
 import datetime
 
+import pandas as pd
 import polars as pl
 import pyarrow as pa
 import pytest
 
 import oxedi
 from conftest import CORE_TESTS
+from test_write import envelope
 
 DATA = CORE_TESTS / "repetitions"
 SAMPLE = (DATA / "sample.txt").read_bytes()
@@ -63,6 +65,53 @@ def test_a_mask_hides_a_marked_list_and_shows_a_clear_one(spec):
     assert errors["dates"].to_pylist() == DATES
 
 
+def automatic(result):
+    """The tables of the read but its declared one, which cannot be written with them."""
+    return {name: result.tables[name] for name in result.tables.keys() if name not in ("errors", "edges")}
+
+
+@pytest.mark.parametrize(
+    "form",
+    [lambda table: table, pa.table, pl.DataFrame, lambda table: pa.table(table).to_pandas(types_mapper=pd.ArrowDtype)],
+    ids=["oxedi", "pyarrow", "polars", "pandas"],
+)
+def test_the_lists_write_back_to_the_same_tables(spec, form):
+    source = SAMPLE.replace(b"A^B*CLM", b"N*CLM")
+    before = automatic(oxedi.parse(source, spec=spec, tables=oxedi.TableSet.ALL))
+    written = oxedi.write({name: form(table) for name, table in before.items()}, envelope(), spec=spec)
+    assert b"CTX*TESTCLAIM01:SVC02^TESTLINE02*20240102^20240103*N*CLM:5~" in written
+    after = automatic(oxedi.parse(written, spec=spec, tables=oxedi.TableSet.ALL))
+    for name in ("2100", "2100_demographics"):
+        assert pa.table(after[name]).equals(pa.table(before[name]))
+
+
+def written_contexts(spec, contexts):
+    """The file written with `contexts` in the first row, a pyarrow array."""
+    tables = automatic(oxedi.parse(SAMPLE.replace(b"A^B*CLM", b"N*CLM"), spec=spec, tables=oxedi.TableSet.ALL))
+    table = pa.table(tables["2100"])
+    at = table.schema.get_field_index("context_ctx01")
+    column = pa.concat_arrays([contexts, pa.nulls(table.num_rows - 1, contexts.type)])
+    return oxedi.write({**tables, "2100": table.set_column(at, "context_ctx01", column)}, envelope(), spec=spec)
+
+
+def test_a_record_may_lack_a_component_and_an_empty_list_writes_nothing(spec):
+    assert b"~CTX*A^B*20240102" in written_contexts(spec, pa.array([[{"ctx01_01": "A"}, {"ctx01_01": "B"}]]))
+    assert b"~CTX**20240102" in written_contexts(spec, pa.array([[]], pa.list_(pa.struct([("ctx01_01", pa.string())]))))
+
+
+@pytest.mark.parametrize(
+    ("contexts", "found"),
+    [
+        (pa.array(["A"]), "Utf8"),
+        (pa.array([["A"]]), "Utf8"),
+        (pa.array([[{"ctx01_01": "A", "other": "B"}]]), "Struct"),
+    ],
+)
+def test_a_list_the_column_cannot_hold_is_refused(spec, contexts, found):
+    with pytest.raises(oxedi.WriteError, match=f'column "context_ctx01" row index 0: an Arrow {found}.* cannot hold'):
+        written_contexts(spec, contexts)
+
+
 @pytest.fixture(params=["X231A1", "X231"])
 def acknowledgment(request):
     """A 999 of the guide whose CTX01 repeats."""
@@ -76,3 +125,18 @@ def test_the_built_in_999_reads_a_repeated_context_as_a_list(acknowledgment):
     ]
     # The guide's own list has no SVC02; nothing says the composite holds too many components.
     assert [(found.kind, found.datum) for found in result.diagnostics] == [("CodeNotInList", b"SVC02")]
+
+
+def test_the_built_in_999_writes_back_byte_for_byte(acknowledgment):
+    sent = oxedi.Envelope(
+        sender_id="DEMOPAYER",
+        receiver_id="DEMOSUBMITTER",
+        date=datetime.date(2024, 3, 1),
+        time=datetime.time(12, 0),
+        usage_indicator="T",
+        control_number=901,
+        line_break=True,
+    )
+    read = oxedi.parse(acknowledgment, tables=oxedi.TableSet.ALL)
+    written, _ = oxedi.write(read.tables, sent, spec=read.spec, allow_findings=True)
+    assert written == acknowledgment

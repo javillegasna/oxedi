@@ -78,6 +78,14 @@ The writer uses the spec that parsed the tables, else the built-in 5010 spec.
 
 <a id="envelope"></a>
 
+## Write lists
+
+A [list column](reading.md#elements-that-repeat) writes its items as the repetitions of the
+element, joined with the interchange's repetition separator. Null and an empty list write nothing;
+an empty item keeps its place (`A^^B`). The fields of a record go by name, and one that is missing
+writes an empty component. An item that holds the separator is a finding, and so is a list of
+several items when the interchange has no separator, as in 4010.
+
 ## Fill in the envelope
 
 `oxedi.Envelope` gives what the tables cannot:

@@ -6,7 +6,8 @@
 //! converted to the type the spec gives it: text and bytes of any Arrow
 //! layout (dictionary-encoded too) to bytes, integers (and whole floats) to
 //! integers, decimals rescaled exactly (floats are refused for them), dates
-//! from dates or midnight timestamps, and times from their Arrow units. A value that
+//! from dates or midnight timestamps, times from their Arrow units, and lists and
+//! structs from theirs, a struct's fields by name. A value that
 //! would change on the way is refused with the table, column and row.
 
 use std::fmt::Display;
@@ -30,6 +31,10 @@ use pyo3::prelude::*;
 use pyo3::types::{PyCapsule, PyCapsuleMethods, PyMapping};
 
 use crate::tables::extra;
+
+mod held;
+
+use held::Held;
 
 /// What went wrong reading one table, as the message says it.
 pub type Refused = String;
@@ -121,33 +126,25 @@ fn rows(
     offset: usize,
     table: &mut Table,
 ) -> Result<(), Refused> {
-    let arrays = batch.columns();
+    let at = |row: usize, column: &str, reason: String| {
+        let row = offset + row;
+        format!("table {name:?} column {column:?} row index {row}: {reason}")
+    };
+    // A column of lists is converted once, ahead of the rows that hold them.
+    let held = (columns.iter().zip(batch.columns()))
+        .map(|((column, kind), array)| {
+            Held::of(array.as_ref(), kind).map_err(|(row, reason)| at(row, column, reason))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let mut cells = Vec::with_capacity(columns.len());
     for row in 0..batch.num_rows() {
         cells.clear();
-        for ((column, kind), array) in columns.iter().zip(arrays) {
-            let cell = cell(array.as_ref(), row, kind).map_err(|reason| {
-                format!(
-                    "table {name:?} column {column:?} row index {}: {reason}",
-                    offset + row
-                )
-            })?;
-            cells.push(cell);
+        for ((column, _), held) in columns.iter().zip(&held) {
+            cells.push(held.cell(row).map_err(|reason| at(row, column, reason))?);
         }
         table.push_row(&cells).map_err(|err| err.to_string())?;
     }
     Ok(())
-}
-
-/// The value of one row as a cell of the column's type.
-fn cell<'a>(array: &'a dyn Array, row: usize, kind: &NestedType) -> Result<Cell<'a>, String> {
-    if is_null(array, row) {
-        return Ok(Cell::Null);
-    }
-    match kind.scalar() {
-        Some(kind) => scalar_cell(array, row, kind),
-        None => Err(unsupported(array, kind)),
-    }
 }
 
 /// The cell of a value that is not null, for a column of `kind`.

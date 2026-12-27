@@ -6,7 +6,7 @@ use oxedi_core::api::{
 };
 use std::sync::Arc;
 
-use crate::options::{SetOption, VersionOption};
+use crate::options::BuiltinOption;
 
 /// The columns of one projected table, in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -156,10 +156,10 @@ fn schema_of(spec: &Spec) -> Result<Vec<SchemaTable>, AutomaticTablesError> {
         .collect())
 }
 
-/// Why no schema was found for a version.
+/// Why no schema was found for a built-in.
 #[derive(Debug)]
 pub enum LookupError {
-    /// No built-in covers the version.
+    /// No built-in covers the set, version or guide.
     Unknown(UnknownBuiltin),
     /// The cache does not describe the built-in of this version's text.
     Undescribed(&'static str),
@@ -242,14 +242,10 @@ impl Builtins {
             .ok_or_else(|| LookupError::Undescribed(found.version.text()))
     }
 
-    /// The schema of the built-in the `transaction` and `version` options
-    /// name.
-    pub fn by_option(
-        &self,
-        set: &SetOption,
-        version: &VersionOption,
-    ) -> Result<&SpecSchema, LookupError> {
-        self.by_identity(version.identity(set)?)
+    /// The schema of the built-in the `transaction`, `version` and `guide`
+    /// options name.
+    pub fn by_option(&self, option: &BuiltinOption) -> Result<&SpecSchema, LookupError> {
+        self.by_identity(option.identity()?)
     }
 }
 

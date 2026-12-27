@@ -21,7 +21,7 @@ pub enum SchemaError {
         /// The parameter's name.
         name: &'static str,
     },
-    /// `transaction` or `version` received a table macro's parameter, which
+    /// `transaction`, `version` or `guide` received a table macro's parameter, which
     /// DuckDB passed as the parameter's qualified name instead of a value.
     MacroParameter {
         /// The `oxedi_schema` parameter.
@@ -32,7 +32,7 @@ pub enum SchemaError {
         /// The text DuckDB passed.
         value: String,
     },
-    /// `transaction` or `version` names no built-in spec.
+    /// `transaction`, `version` and `guide` name no built-in spec.
     UnknownBuiltin {
         /// The core's account of the one given and the ones there are.
         source: UnknownBuiltin,

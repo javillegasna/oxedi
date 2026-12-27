@@ -121,7 +121,7 @@ pub enum ReadError {
         /// The tables of the spec, in its order.
         tables: Vec<String>,
     },
-    /// `transaction` or `version` names no built-in spec.
+    /// `transaction`, `version` and `guide` name no built-in spec.
     UnknownBuiltin {
         /// The core's account of the one given and the ones there are.
         source: UnknownBuiltin,

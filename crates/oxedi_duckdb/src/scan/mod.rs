@@ -82,7 +82,7 @@ pub enum BoundSpec {
         bound: Identity<'static>,
     },
     /// Every file uses this spec, which is `Some` built-in when the call
-    /// named a version.
+    /// named a version or a guide.
     Given(Arc<Spec>, Option<&'static Builtin>),
 }
 

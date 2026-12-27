@@ -3,7 +3,7 @@ use std::sync::Arc;
 use oxedi_core::api::{Builtin, Identity};
 
 use super::{Builtins, LookupError, Origin, SpecSchema};
-use crate::options::{SetOption, VersionOption};
+use crate::options::BuiltinOption;
 use crate::scan::BoundSpec;
 
 const TABLES: [&str; 6] = [
@@ -44,10 +44,7 @@ fn a_version_text_finds_its_schema() {
 fn an_unknown_version_is_the_cores() {
     let builtins = Builtins::load();
     let core = Builtin::find_text("835", "3070").unwrap_err();
-    let Err(error) = builtins.by_option(
-        &SetOption::Fallback,
-        &VersionOption::Named("3070".to_owned()),
-    ) else {
+    let Err(error) = builtins.by_option(&BuiltinOption::of(None, Some("3070"), None)) else {
         panic!("3070 is not a built-in");
     };
     assert_eq!(error.split().unwrap().to_string(), core.to_string());
@@ -107,12 +104,14 @@ fn a_schema_of_a_spec_equals_the_builtins() {
 }
 
 #[test]
-fn bound_spec_is_given_for_a_named_version() {
+fn bound_spec_is_given_for_a_named_version_or_guide() {
     let builtins = Builtins::load();
     let schema = builtins.fallback();
-    let named = VersionOption::Named("4010".to_owned()).bound_spec(schema);
-    assert!(matches!(named, BoundSpec::Given(..)));
-    let BoundSpec::Declared { bound } = VersionOption::FromFile.bound_spec(schema) else {
+    for (version, guide) in [(Some("4010"), None), (None, Some("X091A1"))] {
+        let named = BuiltinOption::of(None, version, guide).bound_spec(schema);
+        assert!(matches!(named, BoundSpec::Given(..)));
+    }
+    let BoundSpec::Declared { bound } = BuiltinOption::default().bound_spec(schema) else {
         panic!("a version read from the file is declared");
     };
     assert_eq!(bound, Identity::fallback());
@@ -125,8 +124,8 @@ fn every_builtin_is_described_and_one_that_declares_no_table_gives_the_derived_o
         assert!(SpecSchema::of_spec(origin, Arc::clone(&builtin.spec)).is_ok());
     }
     let builtins = Builtins::load();
-    let set = SetOption::Named("837".to_owned());
-    let schema = builtins.by_option(&set, &VersionOption::FromFile).unwrap();
+    let set = BuiltinOption::of(Some("837"), None, None);
+    let schema = builtins.by_option(&set).unwrap();
     let names = schema.table_names();
     assert_eq!(names.len(), 54);
     for name in ["edges", "2300", "2400", "parties"] {

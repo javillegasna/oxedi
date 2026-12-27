@@ -133,7 +133,8 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `transaction` | `'835'` | the transaction set whose built-in spec gives the tables: `'835'` or `'837'` ([the 837P](#read-an-837p)). NULL is the default |
-| `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version` or `transaction` |
+| `guide` | the first of the set and version | force the built-in spec of one guide, named as its GS08 code ends: `'X221A1'` (835, 5010), `'X091A1'` (835, 4010) or `'X222A1'` (837, 5010). Without `version`, the guide's own version is used. It is looked for in the set `transaction` names; NULL is the default |
+| `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version`, `transaction` or `guide` |
 | `binary` | `false` | return text columns as `BLOB` (the raw bytes) instead of `VARCHAR` |
 | `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on. A file of another transaction set still fails the query |
 | `mask_key` | none | hide patient data: a key of at least 16 bytes. NULL is refused. See [Sharing data without patient information](../python/without-patient-data.md) |
@@ -146,7 +147,7 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 `read_x12` refuses a file of another transaction set than the one `transaction` names, such as an
 837P read without `transaction := '837'` or an 835 read with it, with an error that names
 the file, the segment and the codes: its first `GS08` declares no version of the spec it is checked
-against and its `ST01` holds a code outside that spec's. Without `version`, the spec is the
+against and its `ST01` holds a code outside that spec's. Without `version` or `guide`, the spec is the
 built-in of that set the file's `GS08` chooses, or the set's first when it chooses none. A
 wrong `ST01` under the spec's own `GS08` is a diagnostic. The refusal fails the query, also with
 `ignore_errors := true` and for the `diagnostics` table: read a folder that mixes transaction sets
@@ -235,10 +236,10 @@ FROM read_x12('claims.837', transaction := '837', mask_key := 'a-secret-of-at-le
 The lists do what `Mask.with_columns` does in Python, with the same rules for what a shown or a
 hidden column changes: see
 [Choose what a mask shows and hides](../python/without-patient-data.md#choose-what-a-mask-shows-and-hides).
-A name is checked when the query is bound, against the built-in of `transaction` and `version`
-(the set's first version without `version`) or the `packages` stack: a name with no dot, a table
+A name is checked when the query is bound, against the built-in of `transaction`, `version` and
+`guide` (the set's first without the last two) or the `packages` stack: a name with no dot, a table
 or a column that spec lacks, a column of `parties`, `party_ids` or `edges` and a name in both
-lists are refused. Without `version`, a file that declares another version is read with its own
+lists are refused. Without `version` or `guide`, a file that declares another version is read with its own
 built-in, and a list applies there by table and column name: a name that built-in lacks changes
 nothing, without an error. SQL does not report which listed columns were shown.
 
@@ -259,9 +260,10 @@ FROM oxedi_schema(version := '5010', binary := false);
 | `position` | `INTEGER` | The column's place in its table, from 1. |
 
 `version` picks the built-in spec, `'5010'` or `'4010'`; left out or `NULL`, it is `'5010'`.
-`transaction := '837'` describes the tables of the 837P instead of the 835's.
+`transaction := '837'` describes the tables of the 837P instead of the 835's, and `guide` picks a
+built-in as in `read_x12`: `oxedi_schema(guide := 'X091A1')` describes the 4010's.
 `binary := true` turns text columns into `BLOB`; `binary` must not be `NULL`. The types are the
-ones `DESCRIBE` gives for `read_x12` with the same `version` and `binary`.
+ones `DESCRIBE` gives for `read_x12` with the same `version`, `guide` and `binary`.
 
 ```sql
 SELECT table_name, column_name, parent
@@ -290,7 +292,7 @@ ORDER BY table_name, position;
 `packages` describes the tables of a stack of package files of your own instead of a built-in.
 The last file is the top and the others are its bases, in any order; the files are read with
 DuckDB's file system and the stack is checked as `oxedi.validate_stack` checks it. It cannot be
-given with `version`, and it lists the whole stack (the shipped files too).
+given with `version`, `transaction` or `guide`, and it lists the whole stack (the shipped files too).
 
 ```sql
 SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelope/005010.json', 'packages/oxedi/dictionary/005010.json', 'packages/oxedi/blocks/005010.json', 'packages/oxedi/transaction-set/005010/835.json', 'packages/oxedi/guide/005010/835/X221A1.json', 'packages/oxedi/views/005010/835/X221A1.json']);

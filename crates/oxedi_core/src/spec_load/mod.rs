@@ -76,7 +76,7 @@ pub use balance_error::BalanceError;
 pub use blocks::BlockError;
 pub use build::VersionError;
 pub use build_loops::ControlError;
-pub use builtin::{Builtin, UnknownVersion, Version};
+pub use builtin::{Builtin, UnknownBuiltin, UnknownGuide, UnknownVersion, Version};
 pub use error::{ListProblem, SpecError, UnderProblem};
 pub use every::derivation;
 pub use hierarchy::{HierarchyError, HierarchyRole};

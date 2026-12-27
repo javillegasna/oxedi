@@ -39,7 +39,10 @@ fn the_shipped_5010_stack_loads_as_the_builtin() {
 fn the_4010_stack_loads_with_its_top_last() {
     let (top, tables) = tables_of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]);
     assert_eq!(top, "oxedi/guide/004010/835/X091A1");
-    assert_eq!(tables, builtin_tables(Identity::at(Version::V4010)));
+    assert_eq!(
+        tables,
+        builtin_tables(Identity::at(Version::V4010).unwrap())
+    );
 }
 
 #[test]

@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use oxedi_core::api::{ColumnType, UnknownVersion};
+use oxedi_core::api::{ColumnType, UnknownBuiltin};
 
 use crate::builtins::LookupError;
 use crate::error::macro_hint;
@@ -33,9 +33,9 @@ pub enum SchemaError {
         value: String,
     },
     /// `transaction` or `version` names no built-in spec.
-    UnknownVersion {
-        /// The core's account of the version given and the versions there are.
-        source: UnknownVersion,
+    UnknownBuiltin {
+        /// The core's account of the one given and the ones there are.
+        source: UnknownBuiltin,
     },
     /// The `packages` given do not make a stack.
     Packages {
@@ -62,7 +62,7 @@ pub enum SchemaError {
 impl From<LookupError> for SchemaError {
     fn from(error: LookupError) -> SchemaError {
         match error.split() {
-            Ok(source) => SchemaError::UnknownVersion { source },
+            Ok(source) => SchemaError::UnknownBuiltin { source },
             Err(message) => SchemaError::Internal { message },
         }
     }
@@ -74,9 +74,9 @@ impl From<PackagesError> for SchemaError {
     }
 }
 
-impl From<UnknownVersion> for SchemaError {
-    fn from(source: UnknownVersion) -> SchemaError {
-        SchemaError::UnknownVersion { source }
+impl From<UnknownBuiltin> for SchemaError {
+    fn from(source: UnknownBuiltin) -> SchemaError {
+        SchemaError::UnknownBuiltin { source }
     }
 }
 
@@ -100,7 +100,7 @@ impl fmt::Display for SchemaError {
                      =>, so write {name} = {written}"
                 )
             }
-            SchemaError::UnknownVersion { source } => write!(f, "{FUNCTION}: {source}"),
+            SchemaError::UnknownBuiltin { source } => write!(f, "{FUNCTION}: {source}"),
             SchemaError::Packages { source } => write!(f, "{FUNCTION}: {source}"),
             SchemaError::UnsupportedType {
                 table,

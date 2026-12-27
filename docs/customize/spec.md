@@ -31,6 +31,20 @@ print(result.spec, len(result.tables["claims"]))
 Spec(name='835', loops=8, tables=6) 4
 ```
 
+`guide` picks the built-in by the name of its guide, the last part of its `GS08` code: `X221A1`,
+`X091A1` or, with `transaction=oxedi.TransactionSet.T837`, `X222A1`. Without `version`, the guide's
+own version is used; a guide the set and version do not have is a `ValueError` that names the ones
+they have:
+
+```python
+by_guide = oxedi.Spec.builtin(guide="X091A1")
+print(by_guide.to_json() == spec.to_json())
+```
+
+```text
+True
+```
+
 `result.spec` is the spec that projected the tables: the one you gave, or the built-in one
 selected from the file's version.
 

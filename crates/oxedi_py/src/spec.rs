@@ -6,8 +6,8 @@ use std::ops::Deref;
 use std::sync::Arc;
 
 use oxedi_core::api::{
-    self, AutomaticTablesError, Builtin, ChosenSpec, Identity, LoadedSpec, Spec,
-    SpecError as CoreSpecError, Validation, Version,
+    self, AutomaticTablesError, Builtin, ChosenSpec, LoadedSpec, Spec, SpecError as CoreSpecError,
+    UnknownBuiltin, Validation, Version,
 };
 use pyo3::exceptions::{PyKeyError, PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -17,6 +17,7 @@ use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pymethods};
 use pyo3_stub_gen::{PyStubType, TypeInfo};
 
 use crate::arrow;
+use crate::auto::{Choice, PyGuideAuto, PyVersionAuto};
 use crate::element_source::{self, PyElementSource, PyGroupSource};
 use crate::envelope_loop::{self, PyEnvelopeLoop};
 use crate::json_arg::PatchArg;
@@ -252,39 +253,52 @@ impl PyTransactionSet {
     }
 }
 
-/// A version argument: a `Version`, or anything else (kept as its repr and
-/// type name, so the call that received it can refuse it).
+/// A guide by name, or the first of the set and version.
+type GuideArg = Choice<String, PyGuideAuto>;
+
+/// The guide `Spec.builtin` uses when none is given.
+const FIRST_GUIDE: GuideArg = Choice::Auto(PyGuideAuto);
+
+/// The `ValueError` of a `call` whose arguments name no built-in, with the
+/// core's text.
+fn unknown_builtin(call: &str, error: &UnknownBuiltin) -> PyErr {
+    let given = match error {
+        UnknownBuiltin::Version(unknown) => format!(
+            "version={:?}, transaction={:?}",
+            unknown.version, unknown.transaction
+        ),
+        UnknownBuiltin::Guide(unknown) => format!(
+            "transaction={:?}, guide={:?}",
+            unknown.transaction, unknown.guide
+        ),
+    };
+    PyValueError::new_err(format!("{call}({given}): {error}"))
+}
+
+/// A version argument: a `Version`, the first the other arguments allow, or
+/// anything else (kept as its repr and type name, so the call that received it
+/// can refuse it).
 pub enum VersionArg {
+    First(PyVersionAuto),
     Version(Version),
     Other { shown: String, kind: String },
 }
 
 impl VersionArg {
     /// The version `Spec.builtin` uses when none is given.
-    const DEFAULT: VersionArg = VersionArg::Version(Builtin::DEFAULT_VERSION);
+    const DEFAULT: VersionArg = VersionArg::First(PyVersionAuto);
 
-    /// The built-in of `set` the argument names, for the `call` that received
-    /// it (e.g. `Spec.builtin`): `TypeError` for an argument that is not a
-    /// `Version`, `ValueError` for a version no built-in of `set` covers.
-    fn resolve(&self, set: PyTransactionSet, call: &str) -> PyResult<&'static Builtin> {
-        let version = match self {
-            VersionArg::Version(version) => *version,
-            VersionArg::Other { shown, kind } => {
-                return Err(PyTypeError::new_err(format!(
-                    "{call}(version={shown}): version must be an oxedi.Version, not {kind}"
-                )));
-            }
-        };
-        let identity = Identity {
-            transaction: set.0,
-            version,
-        };
-        api::builtin(identity).map_err(|error| {
-            PyValueError::new_err(format!(
-                "{call}(version={:?}, transaction={:?}): {error}",
-                error.version, error.transaction
-            ))
-        })
+    /// The text of the version named, `None` for the first, for the `call`
+    /// that received it (e.g. `Spec.builtin`): `TypeError` for any other
+    /// argument.
+    fn text(&self, call: &str) -> PyResult<Option<&'static str>> {
+        match self {
+            VersionArg::First(_) => Ok(None),
+            VersionArg::Version(version) => Ok(Some(version.text())),
+            VersionArg::Other { shown, kind } => Err(PyTypeError::new_err(format!(
+                "{call}(version={shown}): version must be an oxedi.Version, not {kind}"
+            ))),
+        }
     }
 }
 
@@ -294,6 +308,9 @@ impl<'a, 'py> FromPyObject<'a, 'py> for VersionArg {
     fn extract(object: Borrowed<'a, 'py, PyAny>) -> PyResult<VersionArg> {
         if let Ok(version) = object.extract::<PyVersion>() {
             return Ok(VersionArg::Version(version.0));
+        }
+        if let Ok(first) = object.extract::<PyVersionAuto>() {
+            return Ok(VersionArg::First(first));
         }
         let shown = object.repr().map_or_else(
             |_| "an object whose repr failed".to_owned(),
@@ -314,10 +331,11 @@ impl<'py> IntoPyObject<'py> for VersionArg {
 
     fn into_pyobject(self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         match self {
+            VersionArg::First(first) => Ok(first.into_pyobject(py)?.into_any()),
             VersionArg::Version(version) => {
                 Ok(PyVersion::from(version).into_pyobject(py)?.into_any())
             }
-            // This conversion only renders the default, a `Version`; this arm is never reached.
+            // This conversion only renders the default, `VersionAuto.FIRST`; this arm is never reached.
             VersionArg::Other { shown, .. } => Ok(PyString::new(py, &shown).into_any()),
         }
     }
@@ -325,11 +343,11 @@ impl<'py> IntoPyObject<'py> for VersionArg {
 
 impl PyStubType for VersionArg {
     fn type_output() -> TypeInfo {
-        PyVersion::type_output()
+        PyVersion::type_output() | PyVersionAuto::type_output()
     }
 
     fn type_input() -> TypeInfo {
-        PyVersion::type_input()
+        PyVersion::type_input() | PyVersionAuto::type_input()
     }
 }
 
@@ -357,15 +375,24 @@ impl PySpec {
         Builtin::DEFAULT_VERSION.into()
     }
 
-    /// The built-in spec of `transaction` at `version`; they default to the
-    /// first of `TransactionSet.all()` and to `Spec.DEFAULT_VERSION`.
+    /// The first built-in spec of `transaction`, at `version` and of `guide`
+    /// (its name, e.g. `"X222A1"`) when they are given. `transaction` defaults
+    /// to the first of `TransactionSet.all()`; a guide alone finds its version.
     /// Raises `TypeError` for a `version` that is not a `Version`, its text
-    /// included, and `ValueError` for a version no built-in of the set covers.
+    /// included, and `ValueError` for a version no built-in of the set covers
+    /// or a guide none of the set and version does.
     #[staticmethod]
-    #[pyo3(signature = (version = VersionArg::DEFAULT, transaction = PyTransactionSet::fallback()))]
-    fn builtin(version: VersionArg, transaction: PyTransactionSet) -> PyResult<PySpec> {
-        let found = version.resolve(transaction, "Spec.builtin")?;
-        Ok(HeldSpec::builtin(found).into())
+    #[pyo3(signature = (version = VersionArg::DEFAULT, transaction = PyTransactionSet::fallback(), guide = FIRST_GUIDE))]
+    fn builtin(
+        version: VersionArg,
+        transaction: PyTransactionSet,
+        guide: GuideArg,
+    ) -> PyResult<PySpec> {
+        const CALL: &str = "Spec.builtin";
+        let guide = guide.or(None, Some);
+        Builtin::named(transaction.0, version.text(CALL)?, guide.as_deref())
+            .map(|found| HeldSpec::builtin(found).into())
+            .map_err(|error| unknown_builtin(CALL, &error))
     }
 
     /// The spec described by `json`; raises `SpecError` with the core message

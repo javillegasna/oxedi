@@ -27,6 +27,7 @@ __all__ = [
     "EnvelopeLoop",
     "GroupAuto",
     "GroupSource",
+    "GuideAuto",
     "Invalid",
     "KitBroken",
     "KitDifference",
@@ -52,6 +53,7 @@ __all__ = [
     "TransactionSet",
     "Valid",
     "Version",
+    "VersionAuto",
     "WriteFinding",
     "_write",
     "kit_files",
@@ -588,6 +590,19 @@ class GroupSource:
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
+class GuideAuto:
+    r"""
+    The default of `Spec.builtin`'s `guide`: the core chooses it.
+    """
+    FIRST: GuideAuto
+    r"""
+    The guide of the first built-in of the set and version.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
 class Invalid:
     r"""
     A stack of packages that does not load.
@@ -886,12 +901,14 @@ class Spec:
     The version of the default built-in spec.
     """
     @staticmethod
-    def builtin(version: Version = Version.V5010, transaction: TransactionSet = TransactionSet.T835) -> Spec:
+    def builtin(version: Version  |  VersionAuto = VersionAuto.FIRST, transaction: TransactionSet = TransactionSet.T835, guide: builtins.str  |  GuideAuto = GuideAuto.FIRST) -> Spec:
         r"""
-        The built-in spec of `transaction` at `version`; they default to the
-        first of `TransactionSet.all()` and to `Spec.DEFAULT_VERSION`.
+        The first built-in spec of `transaction`, at `version` and of `guide`
+        (its name, e.g. `"X222A1"`) when they are given. `transaction` defaults
+        to the first of `TransactionSet.all()`; a guide alone finds its version.
         Raises `TypeError` for a `version` that is not a `Version`, its text
-        included, and `ValueError` for a version no built-in of the set covers.
+        included, and `ValueError` for a version no built-in of the set covers
+        or a guide none of the set and version does.
         """
     @staticmethod
     def from_json(json: builtins.str) -> Spec:
@@ -1254,6 +1271,19 @@ class Version:
         r"""
         Every version a built-in spec covers, the default first.
         """
+
+@typing.final
+class VersionAuto:
+    r"""
+    The default of `Spec.builtin`'s `version`: the core chooses it.
+    """
+    FIRST: VersionAuto
+    r"""
+    The version of the first built-in of the set, or of its guide when one is named.
+    """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __repr__(self) -> builtins.str: ...
 
 @typing.final
 class WriteFinding:

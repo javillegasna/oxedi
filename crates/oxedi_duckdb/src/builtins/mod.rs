@@ -2,7 +2,7 @@
 
 use oxedi_core::api::{
     AutomaticTablesError, Builtin, ColumnType, Identity, NestedType, Spec, TableKind, TableSet,
-    UnknownTable, UnknownVersion, builtin, table_schema,
+    UnknownBuiltin, UnknownTable, builtin, table_schema,
 };
 use std::sync::Arc;
 
@@ -160,20 +160,20 @@ fn schema_of(spec: &Spec) -> Result<Vec<SchemaTable>, AutomaticTablesError> {
 #[derive(Debug)]
 pub enum LookupError {
     /// No built-in covers the version.
-    Unknown(UnknownVersion),
+    Unknown(UnknownBuiltin),
     /// The cache does not describe the built-in of this version's text.
     Undescribed(&'static str),
 }
 
-impl From<UnknownVersion> for LookupError {
-    fn from(source: UnknownVersion) -> LookupError {
+impl From<UnknownBuiltin> for LookupError {
+    fn from(source: UnknownBuiltin) -> LookupError {
         LookupError::Unknown(source)
     }
 }
 
 impl LookupError {
     /// The core's error, or the text of an internal one.
-    pub fn split(self) -> Result<UnknownVersion, String> {
+    pub fn split(self) -> Result<UnknownBuiltin, String> {
         match self {
             LookupError::Unknown(source) => Ok(source),
             LookupError::Undescribed(version) => Err(format!(

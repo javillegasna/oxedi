@@ -176,3 +176,21 @@ auto_class!(
     "The default of a `segment_range` parameter: the core reads every segment.",
     "Every segment of the file."
 );
+
+auto_class!(
+    PyVersionAuto,
+    "VersionAuto",
+    "FIRST",
+    "Version",
+    "The default of `Spec.builtin`'s `version`: the core chooses it.",
+    "The version of the first built-in of the set, or of its guide when one is named."
+);
+
+auto_class!(
+    PyGuideAuto,
+    "GuideAuto",
+    "FIRST",
+    "str",
+    "The default of `Spec.builtin`'s `guide`: the core chooses it.",
+    "The guide of the first built-in of the set and version."
+);

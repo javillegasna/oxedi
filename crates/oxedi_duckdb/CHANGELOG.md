@@ -14,6 +14,11 @@ and the extension has its own version.
   `version`. Without `version`, the guide's own version is used; a guide the set and version do not
   have is an error that names the ones they have, and it cannot be given with `packages`.
 
+### Changed
+
+- `LOAD oxedi` compiles no built-in spec and describes no table: each spec is compiled and described
+  the first time a call uses it.
+
 ## [0.4.1] - 2026-12-27
 
 ### Fixed

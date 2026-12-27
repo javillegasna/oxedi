@@ -50,7 +50,8 @@ fn compiled(spec: &Spec) -> String {
 
 #[test]
 fn compiled_specs_match_the_golden_files() {
-    let built = |transaction, version| &Builtin::find(transaction, version).unwrap().spec;
+    let built =
+        |transaction, version| -> &Spec { &Builtin::find(transaction, version).unwrap().spec };
     let (five, four) = (built("835", Version::V5010), built("835", Version::V4010));
     let professional = built("837", Version::V5010);
     let parser = common::compat();

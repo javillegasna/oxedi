@@ -96,7 +96,7 @@ fn read_tables_fills_only_the_named_table() {
 fn batches_together_are_one_run() {
     for (name, bytes, _) in all_files().into_iter().filter(|f| f.0 != NO_ISA_FIXTURE) {
         let document = Document::parse(bytes.as_slice()).unwrap();
-        let spec = &Builtin::select(document.segments()).spec;
+        let spec = &*Builtin::select(document.segments()).spec;
         let (tables, diagnostics) = Processor::run(spec, &document, None);
         let options = ReadOptions {
             spec: SpecChoice::Given(spec),
@@ -124,7 +124,7 @@ fn batches_together_are_one_run() {
 #[test]
 fn batches_by_the_interchange_are_one() {
     let bytes = load_fixture("emedny_sample.txt");
-    let spec = &Builtin::fallback().spec;
+    let spec = &*Builtin::fallback().spec;
     let by = BatchBy::Loop("interchange".into());
     let options = ReadOptions {
         spec: SpecChoice::Given(spec),

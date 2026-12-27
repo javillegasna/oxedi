@@ -186,7 +186,7 @@ fn a_patch_over_the_model_reads_as_the_patch_over_the_json_as_written() {
         .unwrap()
         .merge_patch(&patch.to_string())
         .unwrap();
-    let mut written: Value = Builtin::fallback().json().unwrap();
+    let mut written: Value = Builtin::fallback().json();
     merge_patch(&mut written, &patch);
     assert_eq!(
         over_model.model,

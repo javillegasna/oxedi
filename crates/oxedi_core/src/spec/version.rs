@@ -41,8 +41,8 @@ enum Reading {
 
 impl Reading {
     /// Where a candidate starts: open when it declares a version.
-    fn start(spec: &Spec) -> Reading {
-        match spec.version {
+    fn start(declared: Option<&DeclaredVersion>) -> Reading {
+        match declared {
             Some(_) => Reading::Open,
             None => Reading::Missed,
         }
@@ -50,8 +50,8 @@ impl Reading {
 
     /// The reading after `segment`: an open candidate settles when the
     /// segment is the one its declaration names.
-    fn after(self, spec: &Spec, segment: &Segment<'_>) -> Reading {
-        let found = spec.version.as_ref().and_then(|v| v.matches(segment));
+    fn after(self, declared: Option<&DeclaredVersion>, segment: &Segment<'_>) -> Reading {
+        let found = declared.and_then(|version| version.matches(segment));
         match (self, found) {
             (Reading::Open, Some(true)) => Reading::Matched,
             (Reading::Open, Some(false)) => Reading::Missed,
@@ -75,14 +75,14 @@ fn settled(readings: &[Reading]) -> Option<Option<usize>> {
     }
 }
 
-/// The position of the first of `candidates` whose declared version the
-/// `segments` carry; `None` when none does. Segments are read only until the
+/// The position of the first of the `candidates`' declared versions the
+/// `segments` carry; `None` when they carry none. Segments are read only until the
 /// choice is settled.
 pub(crate) fn chosen<'s>(
-    candidates: &[&Spec],
+    candidates: &[Option<&DeclaredVersion>],
     segments: impl IntoIterator<Item = Segment<'s>>,
 ) -> Option<usize> {
-    let mut readings: Vec<Reading> = candidates.iter().map(|spec| Reading::start(spec)).collect();
+    let mut readings: Vec<Reading> = candidates.iter().copied().map(Reading::start).collect();
     let mut segments = segments.into_iter();
     loop {
         if let Some(choice) = settled(&readings) {
@@ -91,8 +91,8 @@ pub(crate) fn chosen<'s>(
         let Some(segment) = segments.next() else {
             return readings.iter().position(|&r| r == Reading::Matched);
         };
-        for (reading, spec) in readings.iter_mut().zip(candidates) {
-            *reading = reading.after(spec, &segment);
+        for (reading, declared) in readings.iter_mut().zip(candidates) {
+            *reading = reading.after(*declared, &segment);
         }
     }
 }
@@ -110,7 +110,8 @@ impl Spec {
         default: &'a Spec,
         segments: impl IntoIterator<Item = Segment<'s>>,
     ) -> &'a Spec {
-        chosen(candidates, segments)
+        let declared: Vec<_> = candidates.iter().map(|spec| spec.version()).collect();
+        chosen(&declared, segments)
             .and_then(|at| candidates.get(at).copied())
             .unwrap_or(default)
     }

@@ -175,7 +175,16 @@ flowchart TD
 (`spec/version.rs`). A binding never calls either function: the default identity is
 `Identity::fallback()`, named once in the core.
 
-The registry is keyed by package identity (`Builtin::get`, the id of a built-in's top package).
+The registry is keyed by package identity (`Builtin::get`, the id of a built-in's top package) and
+holds no list of its own: `build.rs` embeds every JSON file under `specs/`, and `registry`
+(`spec_load/builtin.rs`) finds the rest from the packages' headers. A built-in's top is the package
+of its guide that no other package of the same guide builds on, and its stack is the one
+`Stack::resolve` gives. The built-ins are in this order: the default set (the 835), then by set;
+the newest release first; a guide with views before one without; then the latest guide name, so an
+addendum comes before the guide it amends. A call that leaves out the guide takes the first.
+
+The version each built-in declares is read from its packages' values, so choosing one for a file
+compiles none: a built-in compiles when its spec is first read (`LazySpec`).
 `Builtin::find` looks one up by the transaction set and version that identity names, and
 `api::builtin(Identity)` is the door's lookup.
 
@@ -325,7 +334,7 @@ flowchart BT
 
 | File | What it is | Who loads it |
 |---|---|---|
-| `oxedi/envelope/005010.json` | The envelope, first in every stack: the interchange, group and transaction loops and the ISA, TA1, GS, ST, SE, GE and IEA segments; each loop's `control` states its control number, count and the caller's `fields` its trigger carries. | `Builtin` (`include_str!` in `spec_load/builtin.rs`) |
+| `oxedi/envelope/005010.json` | The envelope, first in every stack: the interchange, group and transaction loops and the ISA, TA1, GS, ST, SE, GE and IEA segments; each loop's `control` states its control number, count and the caller's `fields` its trigger carries. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/dictionary/005010.json` | Every segment the 835 uses beyond the envelope's, its elements and components, on the envelope; each element's and component's name, type, scale and lengths; no usage and no codes. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/blocks/005010.json` | The block `party`: where NM1 and N1 hold a party's name and id, the names of the entity codes and of the id qualifiers, and which of them name the patient; on the dictionary. | `Builtin` (`spec_load/builtin.rs`) |
 | `oxedi/transaction-set/005010/835.json` | The 835 transaction set, on the blocks package: each loop's parent and trigger, and each occurrence's segment and position. | `Builtin` (`spec_load/builtin.rs`) |
@@ -463,8 +472,8 @@ once, in `derive.rs`, the first time and keeps them with the read index of their
 of the declared set derives nothing. A spec that cannot derive them (a declared table named like an
 automatic one, two names derived twice) gives an `AutomaticTablesError` (`spec/automatic.rs`).
 
-The built-ins keep their spec and the package texts they ship (`include_str!`,
-`spec_load/builtin.rs`). At run time the stack's spec bodies are merged by value in order and read
+The built-ins keep their stack and their spec, compiled when first read
+(`spec_load/builtin.rs`). The stack's spec bodies are merged by value in order and read
 once, without the header, ownership and narrowing checks of `Stack::compose_checked`.
 
 `the_lean_read_equals_the_checked_composition` (`spec_load/tests/builtin.rs`) proves both give the
@@ -484,7 +493,7 @@ Every key is listed in [the spec keys reference](docs/customize/spec.md#spec-key
 |---|---|---|
 | Add a column to a built-in table | `tables.<table>.columns` in `crates/oxedi_core/specs/oxedi/views/005010/835/X221A1.json` | `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test project_golden`, review the diff; document it in `docs/reference/tables.md` |
 | Add a key to the spec format | a row in the object's `spec_object!` declaration in `spec_load/model/` | [The checklist below](#add-a-key-to-the-spec-format) |
-| Add or change a shipped package | its file under `crates/oxedi_core/specs/` (the path of its id); a new one also in `PACKAGES` and `BUILTINS` of `spec_load/builtin.rs` | `THIRD_PARTY_NOTICES` (at the repository root) and `SDIST_REQUIRED` (`make/python.mk`); its kit under `tests/kits/`; `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden` and read the diff |
+| Add or change a shipped package | its file under `crates/oxedi_core/specs/` (the path of its id), which embeds it; a new guide is a built-in once its file is there | the ids and the order in `spec_load/tests/builtin.rs`; `THIRD_PARTY_NOTICES` (at the repository root); its kit under `tests/kits/`; `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden` and read the diff |
 | Put a caller's envelope field on another element | the loop's `control.fields` in `crates/oxedi_core/specs/oxedi/envelope/005010.json`, or a patch package | `UPDATE_GOLDEN=1 cargo test -p oxedi_core --test spec_golden` and read the diff; `write/tests/envelope.rs` |
 | Add a caller's envelope field | `EnvelopeField` and its word (`spec/envelope_fields.rs`), and `Envelope` (`write/envelope.rs`) | the field in Python's `Envelope` (`crates/oxedi_py/src/write.rs`) and the `COPY` options (`crates/oxedi_duckdb/src/copy/options.rs`); the `fields` row of `docs/customize/spec.md`; `make stubs` |
 | Change where the interchange header holds its delimiters or version | `HeaderPositions::ISA` and `ISA_ID` (`delimiters/header.rs`), read before any spec is chosen | `delimiters/` tests and `write/tests/envelope.rs`; the reader and the writer both take it from there |

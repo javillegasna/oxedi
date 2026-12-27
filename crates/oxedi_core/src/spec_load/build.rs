@@ -490,7 +490,7 @@ fn version_values<'a>(
 
 /// Validates a spec's `version`. Values left out are the codes of the declared
 /// element, in the order written.
-fn compile_version(
+pub(super) fn compile_version(
     raw: &VersionModel,
     segments: &BTreeMap<String, SegmentModel>,
 ) -> Result<DeclaredVersion, SpecError> {

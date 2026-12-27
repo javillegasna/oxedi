@@ -4,7 +4,7 @@ use oxedi_core::api::{
     AutomaticTablesError, Builtin, ColumnType, Identity, NestedType, Spec, TableKind, TableSet,
     UnknownBuiltin, UnknownTable, builtin, table_schema,
 };
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::options::BuiltinOption;
 
@@ -184,24 +184,42 @@ impl LookupError {
     }
 }
 
+/// A built-in of the core and its schema, described when first asked for.
+#[derive(Debug)]
+struct Described {
+    builtin: &'static Builtin,
+    schema: OnceLock<SpecSchema>,
+}
+
+impl Described {
+    fn schema(&self) -> &SpecSchema {
+        self.schema
+            .get_or_init(|| SpecSchema::of_builtin(self.builtin))
+    }
+}
+
 /// The SQL schema of each built-in spec of the core.
 #[derive(Debug)]
 pub struct Builtins {
-    schemas: Vec<SpecSchema>,
+    described: Vec<Described>,
 }
 
 impl Builtins {
-    /// Describes every built-in the core ships.
+    /// Holds every built-in the core ships, none described yet.
     pub fn load() -> Builtins {
+        let described = Builtin::all().iter().map(|builtin| Described {
+            builtin,
+            schema: OnceLock::new(),
+        });
         Builtins {
-            schemas: Builtin::all().iter().map(SpecSchema::of_builtin).collect(),
+            described: described.collect(),
         }
     }
 
     /// Every built-in's schema.
     #[cfg(test)]
     pub fn iter(&self) -> impl Iterator<Item = &SpecSchema> {
-        self.schemas.iter()
+        self.described.iter().map(Described::schema)
     }
 
     /// The schema of every built-in of the default built-in's transaction
@@ -209,12 +227,10 @@ impl Builtins {
     #[cfg(test)]
     pub fn of_the_fallback_set(&self) -> impl Iterator<Item = &SpecSchema> {
         let set = Identity::fallback().transaction;
-        self.schemas
+        self.described
             .iter()
-            .filter(move |schema| match schema.origin {
-                Origin::Builtin(builtin) => builtin.transaction.as_str() == set,
-                Origin::Packages => false,
-            })
+            .filter(move |described| described.builtin.transaction.as_str() == set)
+            .map(Described::schema)
     }
 
     /// The schema of the registry's default built-in.
@@ -229,10 +245,10 @@ impl Builtins {
     /// The schema of the core's built-in `builtin`, found by its identity.
     pub fn schema_of(&self, builtin: &'static Builtin) -> Option<&SpecSchema> {
         let wanted = Identity::of(builtin);
-        self.schemas.iter().find(|schema| match schema.origin {
-            Origin::Builtin(known) => Identity::of(known) == wanted,
-            Origin::Packages => false,
-        })
+        self.described
+            .iter()
+            .find(|described| Identity::of(described.builtin) == wanted)
+            .map(Described::schema)
     }
 
     /// The schema of the built-in `identity` names.

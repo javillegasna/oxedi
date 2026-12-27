@@ -111,10 +111,10 @@ export const RevealFromOutside: StoryObj = {
 
 // Loops the engine does not read for this file are said so, with its reason; a read that fails too.
 export const LoopsUnavailable: StoryObj = {
-  render: () => of({ ...AN_835, loops: () => ({ kind: 'unavailable', reason: refused(': segment #2 ST01 holds "837"') }) }),
+  render: () => of({ ...AN_835, loops: () => ({ kind: 'unavailable', reason: refused(': segment #2 ST01 holds "270"') }) }),
   play: async ({ canvasElement }) => {
     const { view } = await viewIn(canvasElement);
-    await waitFor(() => expect(view.shadowRoot?.querySelector('.note')?.textContent).toBe(`The engine does not read the loops of this file: ${refused(': segment #2 ST01 holds "837"')}`));
+    await waitFor(() => expect(view.shadowRoot?.querySelector('.note')?.textContent).toBe(`The engine does not read the loops of this file: ${refused(': segment #2 ST01 holds "270"')}`));
   },
 };
 

@@ -10,6 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
+- The browser viewer opens an 837P (`005010X222A1`) as it opens an 835: its loops, diagnostics and text, and SQL over its automatic tables, with examples of its own. The set is taken from the file. A table name that starts with a digit is listed in the double quotes a statement needs.
 - `oxedi.write` writes an 837P from its automatic tables: each claim goes under the patient or the subscriber it refers to, and the file has the segments of the one it was read from. A null `HL01`, `HL02` or `HL04` is filled with the level's number, the id of the level above it and whether levels sit under it; a given one is written as given, and an `HL01` or `HL02` that does not fit is refused with what to write. The built-in 837P requires `ST03` with the guide's id, `005010X222A1`: a file without it, or with another, reads with a diagnostic.
 - `oxedi.write` takes the automatic tables a reading with `tables=TableSet.ALL` gives, so a written 835 keeps the segments no declared table reads. The table names say which set is written; declared and automatic tables together are refused, naming one of each. The tables `interchange` (one row), `group` and `transaction` must be given, their `ISA`, `GS` and `ST` values come from the `Envelope`, and `parties` and `party_ids` are ignored.
 - The built-in 837P declares its default table, `2300` (its claims), in the new package `oxedi/views/005010/837/X222A1`, now the top of its stack: `Spec.builtin_packages()` returns twelve texts. `default_table` may name an automatic table. The error of a version no built-in of a set other than the 835 covers names the set (`unknown version "4010" of transaction "837"`).
@@ -81,8 +82,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   when a file's GS08 declares `005010X222A1`: `oxedi.parse`, `oxedi.parse_file`,
   `oxedi.parse_document`, `oxedi.stream` and the viewer read such a file into the 837P's own loops
   and report its diagnostics, where they read it as an 835 before. It has no curated tables yet:
-  `result.tables` holds `edges` only, another table asked for by name raises `KeyError`, and the viewer shows no
-  table. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
+  `result.tables` holds `edges` only, another table asked for by name raises `KeyError`. `Spec.builtin_packages()` lists its transaction set and guide after the 4010 packages;
   `Spec.builtin` still names the 835.
 - A file of another transaction set or guide than the spec reads is refused when both of its marks
   disagree with the spec: its first GS08 is none of the versions the spec declares, and its `ST01`

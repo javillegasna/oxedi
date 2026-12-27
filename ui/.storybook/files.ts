@@ -1,8 +1,10 @@
 // The files the viewer's stories and its views' stories read, as the in-memory tables answer them:
-// what the engine reports for the fixture balanced_5010_sample.txt, and made-up files at size.
+// what the engine reports for the fixtures balanced_5010_sample.txt and 837p/patient_claims.837, and
+// made-up files at size.
 import { NO_TABLES } from '../src/engine/index.ts';
-import type { DetailsOf, DiagnosticRow, ElementDetail, Fact, FileFacts, FixedFile, LoopRow, SegmentId, SegmentsOf } from '../src/engine/index.ts';
+import type { DetailsOf, DiagnosticRow, ElementDetail, Fact, FileFacts, FixedFile, LoopRow, Schema, SegmentId, SegmentsOf } from '../src/engine/index.ts';
 import fixture from '../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?raw';
+import claims from '../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?raw';
 
 /** A file a build answers with its facts and segments. */
 export type StoryFile = Extract<FixedFile, { readonly kind: 'file' }>;
@@ -10,7 +12,7 @@ export type StoryFile = Extract<FixedFile, { readonly kind: 'file' }>;
 export const read = (value: number): Fact<number> => ({ kind: 'read', value });
 
 /** What the engine reports of a file, from its transaction set, its sizes and its diagnostics. */
-export const factsOf = (set: string, segments: number, bytes: number, pieces: number, diagnostics: Fact<number>): FileFacts => ({
+const factsOf = (set: string, segments: number, bytes: number, pieces: number, diagnostics: Fact<number>): FileFacts => ({
   summary: { specVersion: '5010', transactionSet: set, segments, bytes, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: '^' },
   segments: read(pieces),
   diagnostics,
@@ -26,9 +28,13 @@ export const failing =
     throw new Error(refused(what));
   };
 
-// The pieces of balanced_5010_sample.txt as the engine cuts them: each line break opens the next.
-const PIECES = fixture.match(/\n?[^~]*~|\n+$/g) ?? [];
-const fromFixture = (index: number): string => PIECES[index] ?? '';
+// The pieces of a fixture by index, as the engine cuts them: each line break opens the next.
+const piecesOf = (text: string): ((index: number) => string) => {
+  const pieces = text.match(/\n?[^~]*~|\n+$/g) ?? [];
+  return (index) => pieces[index] ?? '';
+};
+const fromFixture = piecesOf(fixture);
+const fromClaims = piecesOf(claims);
 const synthetic = (index: number): string => `ROW*${index}~`;
 const idOf = (piece: string): SegmentId => {
   const id = /^\n?([^*~\n]+)\*/.exec(piece)?.[1];
@@ -96,6 +102,29 @@ const FIXTURE_LOOPS: readonly LoopRow[] = [
   loop('2100', 4, 4, 11, 54, 57),
 ];
 
+// The loops the engine reads in 837p/patient_claims.837.
+const CLAIMS_LOOPS: readonly LoopRow[] = [
+  loop('interchange', 1, 0, 'root', 0, 45),
+  loop('group', 1, 1, 0, 1, 44),
+  loop('transaction', 1, 2, 1, 2, 43),
+  loop('1000A', 1, 3, 2, 4, 5),
+  loop('1000B', 1, 3, 2, 6, 6),
+  loop('2000A', 1, 3, 2, 7, 42),
+  loop('2010AA', 1, 4, 5, 8, 11),
+  loop('2000B', 1, 4, 5, 12, 42),
+  loop('2010BA', 1, 5, 7, 14, 16),
+  loop('2010BB', 1, 5, 7, 17, 17),
+  loop('2000C', 1, 5, 7, 18, 28),
+  loop('2010CA', 1, 6, 10, 20, 23),
+  loop('2300', 1, 6, 10, 24, 28),
+  loop('2400', 1, 7, 12, 26, 28),
+  loop('2000C', 2, 5, 7, 29, 42),
+  loop('2010CA', 2, 6, 14, 31, 34),
+  loop('2300', 2, 6, 14, 35, 42),
+  loop('2400', 2, 7, 16, 37, 39),
+  loop('2400', 3, 7, 16, 40, 42),
+];
+
 // The envelope of a made-up file of `total` segments, then `inner` loops between ST and SE, each
 // `width` segments: two of its own, then the rest in loops of the next depth, down to `depth`.
 function madeUpLoops(total: number, width: number, depth: number): readonly LoopRow[] {
@@ -122,6 +151,26 @@ export const AN_835: StoryFile = {
   loops: () => ({ kind: 'read', value: FIXTURE_LOOPS }),
   diagnostics: CLEAN,
   free: NO_TABLES,
+};
+
+// Some of the tables the engine lists for the 837P, with some of their columns.
+const CLAIMS_TABLES: Schema = {
+  tables: [
+    { name: '2300', rows: { kind: 'none' }, columns: [{ name: 'row', type: 'BIGINT' }, { name: 'claim_information_clm01', type: 'VARCHAR' }] },
+    { name: '2400', rows: { kind: 'none' }, columns: [{ name: '2300', type: 'BIGINT' }, { name: 'professional_service_sv102', type: 'DECIMAL(38,2)' }] },
+    { name: 'segments', rows: { kind: 'none' }, columns: [{ name: 'segment', type: 'BIGINT' }] },
+  ],
+  unavailable: [],
+};
+
+export const AN_837P: StoryFile = {
+  kind: 'file',
+  facts: factsOf('837', 46, 1174, 47, read(0)),
+  segments: segmentRows(fromClaims, 47),
+  details: decoded(fromClaims, 47),
+  loops: () => ({ kind: 'read', value: CLAIMS_LOOPS }),
+  diagnostics: CLEAN,
+  free: { ...NO_TABLES, schema: CLAIMS_TABLES },
 };
 
 // A made-up file of 30,000 segments, for the Text view at size.

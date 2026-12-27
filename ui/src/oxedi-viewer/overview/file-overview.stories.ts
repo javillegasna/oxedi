@@ -63,12 +63,12 @@ export const Masked: StoryObj = {
   },
 };
 
-// A file whose loops the engine does not give, as an 837: its segments on the axis, and the reason.
+// A file whose loops the engine does not give, as a 270: its segments on the axis, and the reason.
 export const LoopsUnavailable: StoryObj = {
-  render: () => of({ ...AN_835, loops: () => ({ kind: 'unavailable', reason: refused(': segment #2 ST01 holds "837"') }) }),
+  render: () => of({ ...AN_835, loops: () => ({ kind: 'unavailable', reason: refused(': segment #2 ST01 holds "270"') }) }),
   play: async ({ canvasElement }) => {
     const view = await rendered(canvasElement, 'oxedi-file-overview');
-    await waitFor(() => expect(view.shadowRoot?.querySelector('.note')?.textContent).toBe(`The engine does not give the loops of this file: ${refused(': segment #2 ST01 holds "837"')}`));
+    await waitFor(() => expect(view.shadowRoot?.querySelector('.note')?.textContent).toBe(`The engine does not give the loops of this file: ${refused(': segment #2 ST01 holds "270"')}`));
     await expect([bar(view)?.total, bar(view)?.rows.length]).toEqual([63, 0]);
   },
 };

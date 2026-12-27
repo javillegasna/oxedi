@@ -35,7 +35,7 @@ export function intakeCard({ mask, onMask, onFiles, onSample }: IntakeCard): Tem
   return html`<div part="intake">
     <p class="prompt" aria-hidden="true"><b>ISA</b>*00*…*00501*<b>~</b></p>
     <h2>Drop an X12 file anywhere</h2>
-    <p>An 835 or an 837 is read right here, in this page. It is never uploaded.</p>
+    <p>An 835 or an 837P is read right here, in this page. It is never uploaded.</p>
     <div class="actions">
       <ox-button variant="primary" @click=${choose}>Choose a file</ox-button>
       <ox-button @click=${onSample}>Try the sample</ox-button>

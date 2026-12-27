@@ -7,8 +7,9 @@ import type { MaskSecret } from '../ports/tables.ts';
 // and dots, so no quote or backslash can end it or change what follows.
 const HANDLE = /^[a-z0-9-]+\.x12$/;
 const KEY = /^[0-9a-f]{32,}$/;
+const TRANSACTION_SET = /^[0-9]{3}$/;
 
-/** A value checked to be writable as a SQL string literal; only `handle` and `key` make one. */
+/** A value checked to be writable as a SQL string literal; only its static functions make one. */
 export class SqlLiteral {
   readonly #text: string;
 
@@ -26,6 +27,12 @@ export class SqlLiteral {
   static key(secret: MaskSecret): SqlLiteral {
     if (!KEY.test(secret.sqlValue())) throw new RangeError('the mask key is not 16 or more bytes of lowercase hex · make the key with MaskKey.random()');
     return new SqlLiteral(secret.sqlValue());
+  }
+
+  /** A transaction set as the `file` table names it, such as 835. */
+  static transactionSet(set: string): SqlLiteral {
+    if (!TRANSACTION_SET.test(set)) throw new RangeError(`the transaction set ${JSON.stringify(set)} is not three digits · give the set the file table names`);
+    return new SqlLiteral(set);
   }
 
   /** The value as a SQL string literal, quoted. */

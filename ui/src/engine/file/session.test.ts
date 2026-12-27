@@ -10,7 +10,7 @@ import { DIAGNOSTICS } from './tables/diagnostics.ts';
 import { EDGES } from './tables/edges.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
-import { buildSql, dropSql } from './tables/table.ts';
+import { NO_SET, buildSql, dropSql, setNamed } from './tables/table.ts';
 import { SqlFileTables } from './sql-tables.ts';
 import type { LoadedFile } from '../ports/repository.ts';
 
@@ -37,7 +37,7 @@ function session(files = new FixedFiles(), built = true, dropped = true) {
   const none: Rows = { columns: [], rows: [] };
   const tables = [FILE, SEGMENTS, DIAGNOSTICS, EDGES].flatMap((table) => [
     ...(dropped ? [[dropSql(table.name), none]] : []),
-    ...(built ? (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask), { columns: ['Count'], rows: [[1n]] }]) : []),
+    ...(built ? (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask, table === FILE ? NO_SET : setNamed('835')), { columns: ['Count'], rows: [[1n]] }]) : []),
   ]);
   const answers = Object.fromEntries([
     ...tables,

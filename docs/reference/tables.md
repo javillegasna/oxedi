@@ -236,9 +236,9 @@ The tables above are declared by the spec. Every spec also has automatic tables,
 element of the file in a column, so a transaction set whose spec declares no tables, such as the 837P, reads
 into tables too. A reading fills them only when you ask: `tables=oxedi.TableSet.ALL` in Python (see
 [Read every element](../python/reading.md#read-every-element-automatic-tables)). The default reads the
-declared tables. DuckDB reads the declared tables of a spec that declares some (the 835) and the
-automatic ones of a spec that declares none (the 837P, with
-[`transaction := '837'`](../duckdb/reading.md#read-an-837p)); the viewer reads the declared tables only.
+declared tables. DuckDB and the [viewer](../start/viewer.md) read the declared tables of a spec that declares some (the 835) and the
+automatic ones of a spec that declares none (the 837P). In DuckDB you name the set, with
+[`transaction := '837'`](../duckdb/reading.md#read-an-837p); the viewer takes it from the file.
 
 Which loops get a table:
 

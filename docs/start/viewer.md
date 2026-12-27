@@ -7,7 +7,7 @@ hide:
 
 # Try it in your browser
 
-Read an 835 file here, without installing anything. Drop a file on the viewer, choose one, or
+Read an 835 or 837P file here, without installing anything. Drop a file on the viewer, choose one, or
 press **Try the sample**, which opens a small synthetic file.
 
 <div>
@@ -29,7 +29,11 @@ Under it, the file opens in four views:
 | Loops | The file's facts (transaction set, version, segments, bytes, delimiters) and its loops as a tree you can fold. Choose a segment to see its elements, each with its position and name. |
 | Diagnostics | Each problem oxedi found, as a card with its level, rule, place and value. You can filter them by level, and **Show in Loops** opens the segment a card names. The first 200 are drawn. |
 | Text | The file, one segment per line, in file order. |
-| SQL | Your own statement over the file's tables, the ones [`read_x12`](../duckdb/reading.md) gives, run in the page. The view lists the tables and offers examples; a result shows up to 10,000 rows and downloads as CSV. |
+| SQL | Your own statement over the file's tables, the ones [`read_x12`](../duckdb/reading.md) gives, run in the page. The view lists the tables of an 835 or an 837P and offers examples for each; a result shows up to 10,000 rows and downloads as CSV. |
+
+The tables of an 837P are the [automatic ones](../reference/tables.md#automatic-tables): they have
+many columns, and a name that starts with a digit needs double quotes, as in `FROM "2300"`. With the
+mask on, their amounts read NULL.
 
 ## The mask
 

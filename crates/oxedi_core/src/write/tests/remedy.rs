@@ -143,13 +143,13 @@ fn every_refusal_says_what_to_do() {
         (
             several_parents(None),
             "anchor the table on a loop that neither sits under several parents nor inside one \
-             that does, or use the spec only to read",
+             that does, or write the automatic tables of the spec",
         ),
         (
             several_parents(Some("id")),
             "anchor the table on a loop under which the column reads one copy, such as a parent \
              in the loop's list that no other parent in it sits under; or remove the column; or \
-             use the spec only to read",
+             write the automatic tables of the spec",
         ),
         (
             Refusal::RepeatWithoutInstances {

@@ -18,7 +18,7 @@ fn a_table_anchored_on_a_loop_under_two_parents_is_refused_with_its_parents() {
     assert_eq!(
         refusals(r#"{"claims":{"loops":["claim"],"columns":{"id":{"segment":"CM","element":1}}}}"#),
         [
-            "table \"claims\" is anchored on loop \"claim\", which sits under several parents (\"b\", \"c\"); writing a loop under several parents is not supported yet"
+            "table \"claims\" is anchored on loop \"claim\", which sits under several parents (\"b\", \"c\"); a declared table does not write a loop under several parents yet, the automatic tables of the spec do"
         ]
     );
 }
@@ -28,7 +28,7 @@ fn a_table_anchored_inside_a_loop_under_two_parents_names_that_loop() {
     assert_eq!(
         refusals(r#"{"lines":{"loops":["line"],"columns":{"id":{"segment":"LN","element":1}}}}"#),
         [
-            "table \"lines\" is anchored on loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); writing a loop under several parents is not supported yet"
+            "table \"lines\" is anchored on loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); a declared table does not write a loop under several parents yet, the automatic tables of the spec do"
         ]
     );
 }
@@ -38,7 +38,7 @@ fn a_segment_table_in_a_loop_under_two_parents_is_refused() {
     assert_eq!(
         refusals(r#"{"lines":{"loops":["line"],"segment":"LN","columns":{"id":{"element":1}}}}"#),
         [
-            "table \"lines\" is anchored on loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); writing a loop under several parents is not supported yet"
+            "table \"lines\" is anchored on loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); a declared table does not write a loop under several parents yet, the automatic tables of the spec do"
         ]
     );
 }
@@ -59,7 +59,7 @@ fn a_column_that_reads_two_copies_of_a_loop_is_refused() {
         assert_eq!(
             refusals(&reading_the_claim_from(anchor)),
             [
-                "table \"heads\" column \"claim_id\" reads loop \"claim\", which sits under several parents (\"b\", \"c\"); writing a loop under several parents is not supported yet"
+                "table \"heads\" column \"claim_id\" reads loop \"claim\", which sits under several parents (\"b\", \"c\"); a declared table does not write a loop under several parents yet, the automatic tables of the spec do"
             ],
             "{anchor}"
         );

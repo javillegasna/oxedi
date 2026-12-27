@@ -128,8 +128,8 @@ impl fmt::Display for Refusal {
                 parents,
             } => write!(
                 f,
-                "{}, which sits under several parents ({}); writing a loop under several \
-                 parents is not supported yet",
+                "{}, which sits under several parents ({}); a declared table does not write \
+                 a loop under several parents yet, the automatic tables of the spec do",
                 WrittenLoop {
                     table,
                     column: column.as_deref(),
@@ -238,14 +238,14 @@ impl Refusal {
             Refusal::SeveralAnchorLoops { .. } => "anchor the table on one loop",
             Refusal::LoopUnderSeveralParents { column: None, .. } => {
                 "anchor the table on a loop that neither sits under several parents nor inside \
-                 one that does, or use the spec only to read"
+                 one that does, or write the automatic tables of the spec"
             }
             Refusal::LoopUnderSeveralParents {
                 column: Some(_), ..
             } => {
                 "anchor the table on a loop under which the column reads one copy, such as a \
                  parent in the loop's list that no other parent in it sits under; or remove the \
-                 column; or use the spec only to read"
+                 column; or write the automatic tables of the spec"
             }
             Refusal::RepeatWithoutInstances { .. } => {
                 "anchor a table on the loop or add a column that reads it"

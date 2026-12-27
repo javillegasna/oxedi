@@ -175,7 +175,7 @@ fn a_loop_under_several_parents_displays_its_full_text() {
     };
     assert_eq!(
         refusal.to_string(),
-        "table \"lines\" column \"claim_id\" reads loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); writing a loop under several parents is not supported yet"
+        "table \"lines\" column \"claim_id\" reads loop \"line\" inside loop \"claim\", which sits under several parents (\"b\", \"c\"); a declared table does not write a loop under several parents yet, the automatic tables of the spec do"
     );
 }
 

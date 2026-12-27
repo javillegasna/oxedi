@@ -147,8 +147,8 @@ pub enum Refusal {
     },
     /// A table is anchored on a loop that sits under several parents, or
     /// inside one that does, or a column reads several copies of such a loop:
-    /// writing it is not supported yet, because nothing in a row says under
-    /// which parent it goes.
+    /// a declared table does not write it yet, because nothing in a row says
+    /// under which parent it goes. The automatic tables do.
     LoopUnderSeveralParents {
         /// The table.
         table: String,

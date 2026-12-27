@@ -69,9 +69,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   its instances across every parent (`2300#3` is the third `2300` of the file, whichever parent holds it). `Spec.loops()`
   lists it once. A table on it, balancing rules and batches read every copy; tables on a listed
   parent that sits under another parent, together with tables on the loop and below it, are not
-  supported yet. Writing it is not supported yet: a table anchored on it or on a loop inside it,
+  supported yet. A declared table does not write it yet: a table anchored on it or on a loop inside it,
   or a column that reads it under several parents at once, is refused with the loop and its
-  parents.
+  parents, and the refusal says that the automatic tables of the spec write it.
 - A guide can give a loop under several parents its own `usage` and `max` under one of them
   (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
   that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
@@ -119,6 +119,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- `oxedi.validate_stack` reports `can write` for a stack that declares no table, such as the 835 guide's or the 837P's: a write reads its automatic tables. It reported `the stack has no tables` before; a stack with declared tables reports as before.
 - Under a mask a declared column with no `phi` that the party block does not classify is hidden by its type: text becomes an `id` token, a date follows the date mode, and a number or a time is null; before it was shown as read. A segment index and an envelope control number or count still show as read. A spec of your own that relies on the old default must write `"phi": "clear"` on the columns it shows; the built-in specs and the `edi_835_parser` spec classify every column, so their output does not change. A validation now says a spec can be masked when one of its columns is not clear.
 - Under a mask the automatic tables show a party's entity code and id qualifier, and the name and first name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter, the receiver); the name of a patient, an insured or any party whose role is not fixed is masked as a name, so its token equals the one `parties` gives. Every id of a party stays masked.
 - A declared column with no `phi` that reads a party takes the block's state the same way, classified by the block; a `phi` word the package writes on such a column is kept, `"clear"` included.

@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 
 use crate::spec::{
-    ColumnPlace, ColumnSource, LoopDef, LoopId, LoopRead, OccurrenceDef, OccurrencePlace, Reading,
-    Relation, Selector, Spec, TableDef, TableKind, Target, Unplaced,
+    AutomaticTablesError, ColumnPlace, ColumnSource, LoopDef, LoopId, LoopRead, OccurrenceDef,
+    OccurrencePlace, Reading, Relation, Selector, Spec, TableDef, TableKind, Target, Unplaced,
 };
 use crate::vocabulary::Pick;
 
@@ -56,6 +56,14 @@ impl WritePlan {
     /// file, or every reason they cannot make a valid one.
     pub fn new(spec: &Spec) -> Result<WritePlan, PlanError> {
         Self::of(WrittenTables::declared(spec))
+    }
+
+    /// Compiles the plan of the tables a write given none reads; the outer
+    /// error is why the spec has none.
+    pub(crate) fn unnamed(
+        spec: &Spec,
+    ) -> Result<Result<WritePlan, PlanError>, AutomaticTablesError> {
+        Ok(Self::of(WrittenTables::unnamed(spec)?))
     }
 
     /// Compiles the plan that writes `tables` back into a file.

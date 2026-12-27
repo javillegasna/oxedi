@@ -7,13 +7,13 @@ use std::fmt;
 use libduckdb_sys as ffi;
 use oxedi_core::api::{ColumnType, NestedType};
 
-use crate::error::ReadError;
+use crate::error::{ReadError, identifier};
 
 /// Decimal widths stored as a 128-bit integer in a DuckDB vector.
 const HUGEINT_WIDTHS: std::ops::RangeInclusive<u8> = 19..=38;
 
 /// The DuckDB type of one output column.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SqlType {
     /// `BIGINT`, from `int64` (its implied scale is not applied).
     Bigint,
@@ -32,6 +32,10 @@ pub enum SqlType {
         /// Decimal places.
         scale: u8,
     },
+    /// A `LIST` of this type.
+    List(Box<SqlType>),
+    /// A `STRUCT` of named fields, in order.
+    Struct(Vec<(String, SqlType)>),
 }
 
 impl SqlType {
@@ -39,68 +43,68 @@ impl SqlType {
     pub fn of(
         table: &str,
         column: &str,
-        kind: ColumnType,
+        kind: &NestedType,
         binary: bool,
     ) -> Result<SqlType, ReadError> {
         SqlType::try_of(kind, binary).ok_or_else(|| ReadError::UnsupportedType {
             table: table.to_owned(),
             column: column.to_owned(),
-            kind,
+            kind: kind.clone(),
         })
     }
 
     /// The DuckDB type of a core column; `binary` turns text into `BLOB`.
-    /// `None` for a decimal DuckDB does not store as a 128-bit integer.
-    pub fn try_of(kind: ColumnType, binary: bool) -> Option<SqlType> {
+    /// `None` for a decimal DuckDB does not store as a 128-bit integer, or a
+    /// list or struct that holds one.
+    pub fn try_of(kind: &NestedType, binary: bool) -> Option<SqlType> {
         match kind {
-            ColumnType::Binary if binary => Some(SqlType::Blob),
-            ColumnType::Binary => Some(SqlType::Varchar),
-            ColumnType::Int64 { .. } => Some(SqlType::Bigint),
-            ColumnType::Decimal128 { precision, scale }
-                if HUGEINT_WIDTHS.contains(&precision) && scale <= precision =>
-            {
-                Some(SqlType::Decimal {
-                    width: precision,
-                    scale,
-                })
+            NestedType::Column(kind) => SqlType::scalar(*kind, binary),
+            NestedType::List(item) => {
+                SqlType::try_of(item, binary).map(|item| SqlType::List(Box::new(item)))
             }
-            ColumnType::Decimal128 { .. } => None,
+            NestedType::Struct(fields) => (fields.iter())
+                .map(|(name, field)| Some((name.clone(), SqlType::try_of(field, binary)?)))
+                .collect::<Option<_>>()
+                .map(SqlType::Struct),
+        }
+    }
+
+    fn scalar(kind: ColumnType, binary: bool) -> Option<SqlType> {
+        match kind {
+            ColumnType::Binary => Some(if binary {
+                SqlType::Blob
+            } else {
+                SqlType::Varchar
+            }),
+            ColumnType::Int64 { .. } => Some(SqlType::Bigint),
+            ColumnType::Decimal128 { precision, scale } => SqlType::decimal(precision, scale),
             ColumnType::Date32 => Some(SqlType::Date),
             ColumnType::Time32 => Some(SqlType::Time),
         }
     }
 
-    /// A new logical type handle for this type.
-    pub fn logical_type(self) -> LogicalType {
-        let raw = match self {
-            // SAFETY: creating a logical type from a primitive id has no
-            // precondition; the handle is destroyed by `LogicalType`.
-            SqlType::Bigint => unsafe {
-                ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIGINT)
-            },
-            // SAFETY: as above.
-            SqlType::Varchar => unsafe {
-                ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR)
-            },
-            // SAFETY: as above.
-            SqlType::Blob => unsafe {
-                ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BLOB)
-            },
-            // SAFETY: as above.
-            SqlType::Date => unsafe {
-                ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_DATE)
-            },
-            // SAFETY: as above.
-            SqlType::Time => unsafe {
-                ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME)
-            },
+    fn decimal(width: u8, scale: u8) -> Option<SqlType> {
+        (HUGEINT_WIDTHS.contains(&width) && scale <= width)
+            .then_some(SqlType::Decimal { width, scale })
+    }
+
+    /// A new logical type handle for this type; an error for a field name
+    /// DuckDB cannot take.
+    pub fn logical_type(&self) -> Result<LogicalType, ReadError> {
+        match self {
+            SqlType::Bigint => Ok(primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BIGINT)),
+            SqlType::Varchar => Ok(primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR)),
+            SqlType::Blob => Ok(primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BLOB)),
+            SqlType::Date => Ok(primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_DATE)),
+            SqlType::Time => Ok(primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIME)),
             // SAFETY: width and scale were checked in `SqlType::of` (scale
             // at most width, width at most 38).
-            SqlType::Decimal { width, scale } => unsafe {
-                ffi::duckdb_create_decimal_type(width, scale)
-            },
-        };
-        LogicalType(raw)
+            SqlType::Decimal { width, scale } => Ok(LogicalType(unsafe {
+                ffi::duckdb_create_decimal_type(*width, *scale)
+            })),
+            SqlType::List(item) => item.logical_type().map(list_type),
+            SqlType::Struct(fields) => struct_type(fields),
+        }
     }
 }
 
@@ -114,19 +118,32 @@ impl fmt::Display for SqlType {
             SqlType::Date => write!(f, "DATE"),
             SqlType::Time => write!(f, "TIME"),
             SqlType::Decimal { width, scale } => write!(f, "DECIMAL({width},{scale})"),
+            SqlType::List(item) => write!(f, "{item}[]"),
+            SqlType::Struct(fields) => {
+                let field =
+                    |(name, kind): &(String, SqlType)| format!("{} {kind}", identifier(name));
+                let fields: Vec<String> = fields.iter().map(field).collect();
+                write!(f, "STRUCT({})", fields.join(", "))
+            }
         }
     }
 }
 
+/// The type of a primitive id.
+fn primitive(id: ffi::DUCKDB_TYPE) -> LogicalType {
+    // SAFETY: creating a logical type from a primitive id has no
+    // precondition; the handle is destroyed by `LogicalType`.
+    LogicalType(unsafe { ffi::duckdb_create_logical_type(id) })
+}
+
 /// The `ANY` type, for the path parameter.
 pub fn any_type() -> LogicalType {
-    // SAFETY: creating a logical type from a primitive id has no precondition.
-    LogicalType(unsafe { ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_ANY) })
+    primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_ANY)
 }
 
 /// The `VARCHAR` type.
 pub fn varchar_type() -> LogicalType {
-    SqlType::Varchar.logical_type()
+    primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_VARCHAR)
 }
 
 /// The list type of `child`.
@@ -135,35 +152,21 @@ pub fn list_type(child: LogicalType) -> LogicalType {
     LogicalType(unsafe { ffi::duckdb_create_list_type(child.raw()) })
 }
 
-/// The DuckDB type of a nested core type; `binary` turns text into `BLOB`.
-/// `at` is the struct and field a column is reached by, for the error of a
-/// type DuckDB cannot hold: under a list of rows, the table and the column.
-pub fn nested_type(
-    nested: &NestedType,
-    binary: bool,
-    at: (&str, &str),
-) -> Result<LogicalType, ReadError> {
-    match nested {
-        NestedType::Column(kind) => {
-            SqlType::of(at.0, at.1, *kind, binary).map(SqlType::logical_type)
-        }
-        NestedType::List(item) => nested_type(item, binary, at).map(list_type),
-        NestedType::Struct(fields) => {
-            let (names, types) = (fields.iter())
-                .map(|(name, field)| Ok((c_name(name)?, nested_type(field, binary, (at.1, name))?)))
-                .collect::<Result<(Vec<_>, Vec<_>), ReadError>>()?;
-            let count = ffi::idx_t::try_from(fields.len()).map_err(|_| ReadError::Internal {
-                message: format!("a STRUCT of {} fields is past DuckDB's index", fields.len()),
-            })?;
-            let mut pointers: Vec<*const c_char> = names.iter().map(|name| name.as_ptr()).collect();
-            let mut raw: Vec<_> = types.iter().map(LogicalType::raw).collect();
-            // SAFETY: both arrays hold `count` live entries; DuckDB copies
-            // the names and types, which are released after the call.
-            Ok(LogicalType(unsafe {
-                ffi::duckdb_create_struct_type(raw.as_mut_ptr(), pointers.as_mut_ptr(), count)
-            }))
-        }
-    }
+/// The type of a STRUCT of `fields`.
+fn struct_type(fields: &[(String, SqlType)]) -> Result<LogicalType, ReadError> {
+    let (names, types) = (fields.iter())
+        .map(|(name, field)| Ok((c_name(name)?, field.logical_type()?)))
+        .collect::<Result<(Vec<_>, Vec<_>), ReadError>>()?;
+    let count = ffi::idx_t::try_from(fields.len()).map_err(|_| ReadError::Internal {
+        message: format!("a STRUCT of {} fields is past DuckDB's index", fields.len()),
+    })?;
+    let mut pointers: Vec<*const c_char> = names.iter().map(|name| name.as_ptr()).collect();
+    let mut raw: Vec<_> = types.iter().map(LogicalType::raw).collect();
+    // SAFETY: both arrays hold `count` live entries; DuckDB copies the names
+    // and types, which are released after the call.
+    Ok(LogicalType(unsafe {
+        ffi::duckdb_create_struct_type(raw.as_mut_ptr(), pointers.as_mut_ptr(), count)
+    }))
 }
 
 /// A field name as a C string.
@@ -175,14 +178,12 @@ fn c_name(name: &str) -> Result<CString, ReadError> {
 
 /// The `INTEGER` type.
 pub fn integer_type() -> LogicalType {
-    // SAFETY: creating a logical type from a primitive id has no precondition.
-    LogicalType(unsafe { ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_INTEGER) })
+    primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_INTEGER)
 }
 
 /// The `BOOLEAN` type.
 pub fn boolean_type() -> LogicalType {
-    // SAFETY: creating a logical type from a primitive id has no precondition.
-    LogicalType(unsafe { ffi::duckdb_create_logical_type(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BOOLEAN) })
+    primitive(ffi::DUCKDB_TYPE_DUCKDB_TYPE_BOOLEAN)
 }
 
 /// An owned DuckDB logical type handle, destroyed on drop.

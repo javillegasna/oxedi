@@ -50,7 +50,7 @@ pub fn types(binary: bool) -> Result<Vec<SqlType>, ReadError> {
             if text {
                 Ok(SqlType::Varchar)
             } else {
-                SqlType::of(TABLE, name, kind, binary)
+                SqlType::of(TABLE, name, &kind.into(), binary)
             }
         })
         .collect()

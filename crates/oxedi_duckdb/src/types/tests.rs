@@ -1,9 +1,9 @@
-use oxedi_core::api::ColumnType;
+use oxedi_core::api::{ColumnType, NestedType};
 
 use super::SqlType;
 
 fn of(kind: ColumnType, binary: bool) -> Result<SqlType, String> {
-    SqlType::of("t", "c", kind, binary).map_err(|error| error.to_string())
+    SqlType::of("t", "c", &kind.into(), binary).map_err(|error| error.to_string())
 }
 
 #[test]
@@ -81,4 +81,24 @@ fn types_display_as_describe_writes_them() {
         written,
         ["BIGINT", "VARCHAR", "BLOB", "DATE", "TIME", "DECIMAL(38,2)"]
     );
+}
+
+#[test]
+fn a_list_of_records_is_a_list_of_struct() {
+    let fields = vec![
+        ("ctx01_01".to_owned(), ColumnType::Binary.into()),
+        ("Day".to_owned(), ColumnType::Date32.into()),
+    ];
+    let kind = NestedType::list_of(NestedType::Struct(fields));
+    let sql = SqlType::try_of(&kind, true).unwrap();
+    assert_eq!(sql.to_string(), "STRUCT(ctx01_01 BLOB, \"Day\" DATE)[]");
+}
+
+#[test]
+fn a_list_of_a_decimal_duckdb_cannot_hold_is_refused() {
+    let narrow = ColumnType::Decimal128 {
+        precision: 18,
+        scale: 2,
+    };
+    assert_eq!(SqlType::try_of(&NestedType::list_of(narrow), false), None);
 }

@@ -206,7 +206,7 @@ impl Scan {
                 column: name,
                 rows: table.column(ROW_COLUMN),
             };
-            vector.fill(data, *sql, start, len, &place)?;
+            vector.fill(data, sql, start, len, &place)?;
         }
         if bound.filename {
             // SAFETY: as above; the `filename` column follows the table's.

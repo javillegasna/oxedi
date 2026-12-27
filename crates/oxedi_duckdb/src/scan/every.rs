@@ -86,7 +86,7 @@ pub(super) unsafe fn fill(
 /// child of the table's list, sized to the table.
 fn fill_rows(rows: &Vector, table: &Table, binary: bool, file: &str) -> Result<(), ReadError> {
     for (index, (name, data)) in table.columns().iter().enumerate() {
-        let sql = SqlType::of(table.name(), name, data.kind(), binary)?;
+        let sql = SqlType::of(table.name(), name, &data.kind().into(), binary)?;
         let place = Place {
             file,
             table: table.name(),
@@ -95,7 +95,7 @@ fn fill_rows(rows: &Vector, table: &Table, binary: bool, file: &str) -> Result<(
         };
         // SAFETY: the STRUCT has one field per column of the table, in order.
         let mut vector = unsafe { rows.field(index, (file, table.name())) }?;
-        vector.fill(data, sql, 0, table.len(), &place)?;
+        vector.fill(data, &sql, 0, table.len(), &place)?;
     }
     Ok(())
 }

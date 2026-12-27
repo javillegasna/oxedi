@@ -1,6 +1,8 @@
 //! The type of a nested column: lists and structs over the core's column
 //! types, as Arrow types its list and struct arrays.
 
+use std::fmt;
+
 use crate::value::ColumnType;
 
 /// The type of a column that may nest.
@@ -27,5 +29,33 @@ impl NestedType {
             (name, NestedType::List(Box::new(row)))
         };
         NestedType::Struct(tables.into_iter().map(list).collect())
+    }
+
+    /// The type of a list of `item`s.
+    pub fn list_of(item: impl Into<NestedType>) -> NestedType {
+        NestedType::List(Box::new(item.into()))
+    }
+}
+
+impl From<ColumnType> for NestedType {
+    fn from(kind: ColumnType) -> NestedType {
+        NestedType::Column(kind)
+    }
+}
+
+impl fmt::Display for NestedType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NestedType::Column(kind) => write!(f, "{kind}"),
+            NestedType::List(item) => write!(f, "list<{item}>"),
+            NestedType::Struct(fields) => {
+                write!(f, "struct<")?;
+                for (at, (name, field)) in fields.iter().enumerate() {
+                    let comma = if at == 0 { "" } else { ", " };
+                    write!(f, "{comma}{name}: {field}")?;
+                }
+                write!(f, ">")
+            }
+        }
     }
 }

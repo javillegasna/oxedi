@@ -185,6 +185,7 @@ pub const NOTATION: &[Listed] = &[
     listed("value/length.rs", "LengthRange", "a range as `min..max`"),
     listed("value/column_type.rs", "ColumnType", "a column's type name"),
     listed("value/element_type.rs", "ElementType", "`AN`, `N2`, `R`"),
+    listed("column/nested.rs", "NestedType", "`list<binary>`"),
     listed("spec/schema.rs", "ColumnKind", "a column's kind name"),
     listed("diagnostic/mod.rs", "LoopRef", "a loop instance, `2000#1`"),
     listed("diagnostic/mod.rs", "LoopPath", "open loops joined by `/`"),

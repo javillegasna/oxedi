@@ -198,7 +198,8 @@ fn unsupported_type() {
             kind: ColumnType::Decimal128 {
                 precision: 18,
                 scale: 2
-            },
+            }
+            .into(),
         }
         .to_string(),
         "oxedi_schema: table \"claims\", column \"charge_amount\": the core type \

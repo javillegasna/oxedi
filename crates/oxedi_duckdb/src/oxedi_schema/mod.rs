@@ -93,12 +93,13 @@ fn table_rows(
         .zip(parents)
         .enumerate()
         .map(move |(index, ((column, kind), parent))| {
-            let sql =
-                SqlType::try_of(*kind, binary).ok_or_else(|| SchemaError::UnsupportedType {
+            let sql = SqlType::try_of(&(*kind).into(), binary).ok_or_else(|| {
+                SchemaError::UnsupportedType {
                     table: table.name.clone(),
                     column: column.clone(),
-                    kind: *kind,
-                })?;
+                    kind: (*kind).into(),
+                }
+            })?;
             Ok(Row {
                 table: table.name.clone(),
                 column: column.clone(),

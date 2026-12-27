@@ -3,7 +3,7 @@
 
 use std::fmt;
 
-use oxedi_core::api::{ColumnType, UnknownBuiltin};
+use oxedi_core::api::{NestedType, UnknownBuiltin};
 
 use crate::builtins::LookupError;
 use crate::error::macro_hint;
@@ -49,7 +49,7 @@ pub enum SchemaError {
         /// The column.
         column: String,
         /// The core's type.
-        kind: ColumnType,
+        kind: NestedType,
     },
     /// Something that should not happen: a panic caught before it could
     /// cross into DuckDB, or a handle or state DuckDB did not provide.

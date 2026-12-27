@@ -220,7 +220,8 @@ fn unsupported_type() {
             kind: ColumnType::Decimal128 {
                 precision: 9,
                 scale: 2
-            },
+            }
+            .into(),
         }),
         "read_x12: table \"claims\", column \"charge_amount\": the core type \
          decimal128(9, 2) has no DuckDB type"

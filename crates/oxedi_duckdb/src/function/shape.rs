@@ -90,7 +90,7 @@ impl Shape {
         source: Source,
     ) -> Result<Shape, ReadError> {
         let types = (columns.iter())
-            .map(|(column, kind)| SqlType::of(table, column, *kind, binary))
+            .map(|(column, kind)| SqlType::of(table, column, &(*kind).into(), binary))
             .collect::<Result<_, _>>()?;
         Ok(Shape {
             table: table.to_owned(),

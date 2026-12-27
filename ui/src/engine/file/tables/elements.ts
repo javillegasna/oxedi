@@ -19,7 +19,7 @@ type PartKind = (typeof KINDS)[number];
 // number binds as a DOUBLE, which the range refuses, so each is cast.
 const FROM = (masking: string) => `FROM read_x12(?, table_name := 'elements'${masking}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
 JOIN ${tableOf(SEGMENTS.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
-ORDER BY e.segment, e.element NULLS FIRST, e.component NULLS FIRST`;
+ORDER BY e.segment, e.element NULLS FIRST, e.repetition NULLS FIRST, e.component NULLS FIRST`;
 export const SHOWN_DETAIL_SQL = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${FROM('')}`;
 export const MASKED_DETAIL_SQL = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${FROM(', mask_key := ?')}`;
 
@@ -130,7 +130,7 @@ export function decodeDetail(segment: number, { columns, rows }: Rows, mask: Mas
   return mask === 'masked' ? hidden(segment, parts) : shown(segment, parts, delimiters);
 }
 
-// The rows of each segment, in the statement's order: by segment, then by element and component.
+// The rows of each segment, in the statement's order: by segment, then by element, repetition and component.
 function bySegment({ columns, rows }: Rows): ReadonlyMap<number, Rows> {
   const groups = new Map<number, (readonly Cell[])[]>();
   for (const cells of rows) {

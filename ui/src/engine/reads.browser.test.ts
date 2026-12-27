@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import type { DiagnosticRow, FileState, LoadedFile, LoopRow } from './index.ts';
 import { CORE_FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
+import contexts from '../../../crates/oxedi_core/tests/repetitions/context_5010.999?url';
 
 // Every fixture and payer sample but the one with no interchange.
 const FILES = CORE_FILES.filter(([path]) => path !== NOT_AN_INTERCHANGE);
@@ -114,5 +115,25 @@ test.each(FILES)('%s decodes its first, middle and last segments with the values
     expect([hidden.id, hidden.elements]).toEqual([decoded.id, structure]);
   }
   expect(await shown.repository.segmentDetails(places)).toEqual(await Promise.all(places.map((segment) => shown.repository.segmentDetail(segment))));
+  await file.close();
+});
+
+test("a 999's repeated CTX01 decodes once per repetition, and is one list in its table", async () => {
+  const { file, masked } = await opened('contexts.999', contexts);
+  expect(await masked.repository.segmentDetail(6)).toMatchObject({ kind: 'hidden', elements: [{ position: 1 }, { position: 1 }] });
+  await file.unmask();
+  const { repository } = await loaded(file);
+  const detail = await repository.segmentDetail(6);
+  if (detail.kind !== 'shown') return expect.unreachable(JSON.stringify(detail));
+  expect([detail.line, detail.elements.map(({ position, components }) => [position, ...components.map(({ value }) => value)])]).toEqual([
+    'CTX*CLM01:TESTCLAIM01^SVC02:TESTLINE02',
+    [[1, 'CLM01', 'TESTCLAIM01'], [1, 'SVC02', 'TESTLINE02']],
+  ]);
+  const answer = await repository.freeQuery('SELECT business_unit_identifier_ctx01 AS contexts FROM "2100"').answer;
+  if (answer.kind !== 'rows') return expect.unreachable(JSON.stringify(answer));
+  expect(answer.columns[0]?.cells).toEqual({
+    kind: 'read',
+    value: [[{ ctx01_01: 'CLM01', ctx01_02: 'TESTCLAIM01' }, { ctx01_01: 'SVC02', ctx01_02: 'TESTLINE02' }]],
+  });
   await file.close();
 });

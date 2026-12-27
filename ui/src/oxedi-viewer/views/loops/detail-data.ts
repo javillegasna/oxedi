@@ -28,12 +28,13 @@ function partsOf({ position, components }: ElementDetail, delimiter: string): re
   ]);
 }
 
-/** The line's pieces: the identifier, then each element after its delimiter, then the terminator. */
-export function piecesOf({ id, delimiters, elements }: ShownDetail): readonly RulerPiece[] {
+/** The line's pieces: the identifier, then each element or repetition after the delimiter the line has before it, then the terminator. */
+export function piecesOf({ id, line, delimiters, elements }: ShownDetail): readonly RulerPiece[] {
+  const name = id.kind === 'named' ? id.id : '';
   return [
-    { kind: 'id', text: id.kind === 'named' ? id.id : '' },
-    ...elements.flatMap((element): RulerPiece[] => [
-      { kind: 'delimiter', text: delimiters.element },
+    { kind: 'id', text: name },
+    ...elements.flatMap((element, at): RulerPiece[] => [
+      { kind: 'delimiter', text: line.slice(elements[at - 1]?.end ?? name.length, element.start) },
       { kind: 'element', key: elementKey(element.position), label: label(element.position), parts: partsOf(element, delimiters.component) },
     ]),
     { kind: 'delimiter', text: delimiters.terminator },

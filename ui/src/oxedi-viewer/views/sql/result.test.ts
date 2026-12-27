@@ -20,6 +20,7 @@ test.each([
   [new Uint8Array([0x41, 0x0a]), 'A\\x0A'],
   [['a', null], '[a, NULL]'],
   [{ id: 7, name: 'x' }, "{'id': 7, 'name': x}"],
+  [[{ id: 'A' }, { id: null }], "[{'id': A}, {'id': NULL}]"],
 ])('the cell %o reads %s', (cell, text) => {
   expect(cellText(cell)).toBe(text);
 });

@@ -1,5 +1,5 @@
-//! Elements that may repeat: what is reported about them, and the rows of the
-//! `elements` table, over one small spec.
+//! Elements that may repeat: the lists a read gives, what is reported about
+//! them, and the rows of the `elements` table, over one small spec.
 
 use std::sync::Arc;
 
@@ -61,16 +61,68 @@ fn rows(table: &Table, names: &[&str]) -> Vec<String> {
         .collect()
 }
 
-/// What is reported of the transaction `segment`.
-fn reported(segment: &str) -> Vec<String> {
-    let (_, found) = read(&file(&format!("IK3*CLM~{segment}~")));
+/// The rows of the `errors` table: its contexts, dates and note.
+fn errors(tables: &Tables) -> Vec<String> {
+    rows(
+        tables.get("errors").unwrap(),
+        &["contexts", "dates", "note"],
+    )
+}
+
+/// The one row the transaction `segment` gives, and what is reported.
+fn row_of(segment: &str) -> (String, Vec<String>) {
+    let (tables, found) = read(&file(&format!("IK3*CLM~{segment}~")));
     let found = found.iter().map(|found| found.rule.to_string());
-    found.collect()
+    (errors(&tables).remove(0), found.collect())
+}
+
+#[test]
+fn a_repeating_element_reads_as_the_list_of_its_repetitions() {
+    let (tables, found) = read(SAMPLE);
+    assert_eq!(found, []);
+    assert_eq!(
+        errors(&tables),
+        [
+            "[{ctx01_01: TESTCLAIM01, ctx01_02: SVC02}, {ctx01_01: TESTLINE02, ctx01_02: ∅}] | [2024-01-02, 2024-01-03] | A^B",
+            "[{ctx01_01: TESTCLAIM02, ctx01_02: ∅}] | ∅ | ∅",
+            "∅ | ∅ | ∅",
+            "[{ctx01_01: A, ctx01_02: ∅}, {ctx01_01: , ctx01_02: ∅}, {ctx01_01: B, ctx01_02: C}] | [2024-01-04, ∅] | ∅",
+        ]
+    );
+}
+
+#[test]
+fn the_automatic_tables_have_one_list_column_per_repeating_element() {
+    let (tables, _) = read(SAMPLE);
+    let claims = tables.get("2100").unwrap();
+    let kind = |name| claims.column(name).unwrap().kind().to_string();
+    assert_eq!(
+        kind("context_ctx01"),
+        "list<struct<ctx01_01: binary, ctx01_02: binary>>"
+    );
+    assert_eq!(kind("context_ctx02"), "list<date32>");
+    assert_eq!(kind("context_ctx04_01"), "binary");
+    assert!(claims.column("context_ctx01_01").is_none());
+    let codes = tables.get("2100_demographics").unwrap();
+    assert_eq!(rows(codes, &["dmg01"]), ["[A, B]", "[C]"]);
+}
+
+#[test]
+fn an_element_that_is_there_but_empty_is_null() {
+    assert_eq!(row_of("CTX****CLM:5").0, "∅ | ∅ | ");
+    assert_eq!(
+        row_of("CTX*^").0,
+        "[{ctx01_01: , ctx01_02: ∅}, {ctx01_01: , ctx01_02: ∅}] | ∅ | ∅"
+    );
 }
 
 #[test]
 fn each_repetition_is_checked_as_the_element() {
-    let found = reported("CTX*A:TOO LONG A REF^:B*20240102^2024*N~DMG*A^Z~DMG*^");
+    let (row, found) = row_of("CTX*A:TOO LONG A REF^:B*20240102^2024*N~DMG*A^Z~DMG*^");
+    assert_eq!(
+        row,
+        "[{ctx01_01: A, ctx01_02: TOO LONG A REF}, {ctx01_01: , ctx01_02: B}] | [2024-01-02, ∅] | N"
+    );
     assert_eq!(
         found,
         [
@@ -84,8 +136,12 @@ fn each_repetition_is_checked_as_the_element() {
 }
 
 #[test]
-fn more_repetitions_than_the_spec_allows_are_reported() {
-    let (_, found) = read(&file("IK3*CLM~CTX**20240101^20240102^20240103^20240104~"));
+fn more_repetitions_than_the_spec_allows_are_kept_and_reported() {
+    let (tables, found) = read(&file("IK3*CLM~CTX**20240101^20240102^20240103^20240104~"));
+    assert_eq!(
+        errors(&tables),
+        ["∅ | [2024-01-01, 2024-01-02, 2024-01-03, 2024-01-04] | ∅"]
+    );
     let [found] = found.as_slice() else {
         panic!("one diagnostic: {found:?}");
     };

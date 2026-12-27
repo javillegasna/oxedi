@@ -145,6 +145,11 @@ code and id qualifier are. Its other columns stay as read. `party_ids` hides `id
 A name in `parties` is masked as a name: its token is the one a column flagged `name` gives, such
 as `claims.patient_last_name`, and the one the automatic table of its loop gives.
 
+### Elements that repeat
+
+A [list column](reading.md#elements-that-repeat) that a mask hides is null in every row, with no
+token for its items. One the spec marks `clear` reads as without a mask.
+
 ### The structure of the file
 
 The `segments` and `elements` tables of [`oxedi.read_table`](reading.md#read-one-table-alone) hold

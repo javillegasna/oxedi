@@ -27,6 +27,7 @@ test('one statement reads the window the segments asked span and keeps those seg
     { sql: SHOWN_DETAIL_SQL, params: [handle, 7, 1, '7'] },
     { sql: MASKED_DETAIL_SQL, params: [handle, 'ab', 7, 34, '40,7,12'] },
   ]);
+  expect([SHOWN_DETAIL_SQL, MASKED_DETAIL_SQL].map((sql) => sql.includes('e.repetition NULLS FIRST, e.component NULLS FIRST'))).toEqual([true, true]);
   expect(SHOWN_DETAIL_SQL).toContain("FROM read_x12(?, table_name := 'elements', segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e\nJOIN temp.oxedi_segments s USING (segment)");
 });
 

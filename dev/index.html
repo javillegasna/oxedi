@@ -2135,9 +2135,9 @@
 
 <h1 id="oxedi">oxedi<a class="headerlink" href="#oxedi" title="Permanent link">&para;</a></h1>
 <p>Read and write X12 <abbr title="Electronic data interchange">EDI</abbr> 835 files, the electronic remittance advice health plans send to
-providers, and read 837P files, the claims providers send. oxedi turns each file into clean
-tables and writes the tables of an 835 back into a valid file. Its core is written in Rust, and
-you use it from Python or from DuckDB.</p>
+providers, and 837P files, the claims providers send. oxedi turns each file into clean tables
+and writes the tables back into a valid file. Its core is written in Rust, and you use it from
+Python or from DuckDB.</p>
 <ul>
 <li><strong>Lossless.</strong> Every byte of the file is kept. Nothing is dropped, and the file writes back
   exactly as it was read.</li>

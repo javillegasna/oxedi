@@ -916,6 +916,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-an-837p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write an 837P
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-from-sql" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2209,6 +2220,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-an-837p" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write an 837P
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-from-sql" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2252,7 +2274,8 @@
 
 <h1 id="writing-835-files">Writing 835 files<a class="headerlink" href="#writing-835-files" title="Permanent link">&para;</a></h1>
 <p><code>oxedi.write</code> turns tables into an 835 file. The tables can come from a parse, or be your own
-Arrow, Polars or pandas tables with the spec's columns.</p>
+Arrow, Polars or pandas tables with the spec's columns. It also writes an 837P from its automatic
+tables: see <a href="#write-an-837p">Write an 837P</a>.</p>
 <p>To reproduce a parsed file byte for byte, you do not need the writer: use
 <code>result.document.write()</code> (see <a href="../reading/#get-the-file-back-byte-for-byte">Reading</a>).</p>
 <h2 id="parse-change-and-write-a-file">Parse, change and write a file<a class="headerlink" href="#parse-change-and-write-a-file" title="Permanent link">&para;</a></h2>
@@ -2308,13 +2331,17 @@ TRN*1*CHK100235*1512345678~
   the filled ones. Leave it out to write by the reference columns
   alone, for example after you change a reference or renumber a parent row. See
   <a href="../own-tables/#let-the-edges-fill-the-references">Writing from your own tables</a>.</li>
+<li>The table names say what is written: the declared tables, or the automatic ones that
+  <code>tables=oxedi.TableSet.ALL</code> reads, never both. Of the automatic ones, <code>interchange</code> (one row),
+  <code>group</code> and <code>transaction</code> must be given; the envelope still gives their <code>ISA</code>, <code>GS</code> and <code>ST</code>
+  values. <code>parties</code> and <code>party_ids</code> are ignored.</li>
 <li>Only what the tables hold is written. Segments no column reads are left out, for example the
   payer's <code>PER*CX</code> or the bank details of <code>BPR</code>.</li>
 </ul>
 <details class="note">
 <summary>Details: the transaction header</summary>
-<p>The transaction set header carries no implementation convention reference, so a written
-5010 header is <code>ST*835*0001~</code>.</p>
+<p>An 835's transaction set header carries no implementation convention reference, so a written
+5010 header is <code>ST*835*0001~</code>. An 837P's does: <code>ST*837*0001*005010X222A1~</code>.</p>
 </details>
 <p><a id="envelope"></a></p>
 <h2 id="fill-in-the-envelope">Fill in the envelope<a class="headerlink" href="#fill-in-the-envelope" title="Permanent link">&para;</a></h2>
@@ -2346,6 +2373,34 @@ way reads back only when the reader is given the same release character:
   (<a href="../../customize/packages/#the-envelope-package">The envelope package</a>).</li>
 <li>Every other envelope element: the first code its rule allows, padded to its fixed width (numbers with leading zeros)
   (for example ISA14 <code>0</code>).</li>
+</ul>
+<h2 id="write-an-837p">Write an 837P<a class="headerlink" href="#write-an-837p" title="Permanent link">&para;</a></h2>
+<p>The 837P declares no tables of its own, so it is written from the automatic ones. Read every table,
+change what you need and write them all back:</p>
+<div class="highlight"><pre><span></span><code><span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"claims.837"</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)</span>
+<span class="n">frames</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="o">.</span><span class="n">to_polars</span><span class="p">()</span>
+<span class="n">frames</span><span class="p">[</span><span class="s2">"2300"</span><span class="p">]</span> <span class="o">=</span> <span class="n">frames</span><span class="p">[</span><span class="s2">"2300"</span><span class="p">]</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span>
+    <span class="n">claim_information_clm01</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">concat_str</span><span class="p">(</span><span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="s2">"NEW-"</span><span class="p">),</span> <span class="n">pl</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"row"</span><span class="p">))</span>
+<span class="p">)</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">envelope</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">spec</span><span class="p">)</span>
+<span class="n">segments</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">segments</span><span class="p">[</span><span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">([</span><span class="n">segment</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span> <span class="k">if</span> <span class="n">segment</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"CLM"</span><span class="p">)])</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>ST*837*0001*005010X222A1~
+BHT*0019*00*BATCH0904*20240301*1200*CH~
+['NEW-1', 'NEW-2']
+</code></pre></div>
+<p>A claim goes under the patient its <code>2000C</code> names, or under the subscriber its <code>2000B</code> names when
+<code>2000C</code> is empty. When it names both, the patient must sit under that subscriber.</p>
+<p>What the writer does not do for an 837P:</p>
+<ul>
+<li>It does not number the levels. <code>HL01</code>, <code>HL02</code> and <code>HL04</code> are written as your tables give them, and
+  a number out of sequence is refused with the one to write.</li>
+<li>It does not fill in the envelope tables. Give <code>interchange</code> (one row), <code>group</code> and <code>transaction</code>
+  as a reading does.</li>
+<li><code>COPY</code> in DuckDB does not write it.</li>
 </ul>
 <h2 id="write-from-sql">Write from SQL<a class="headerlink" href="#write-from-sql" title="Permanent link">&para;</a></h2>
 <p>The DuckDB extension writes the same file from SQL with <code>COPY</code>. For the same tables and

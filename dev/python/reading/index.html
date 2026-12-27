@@ -2660,8 +2660,8 @@ patient, so its <code>2000C</code> is null.</p>
 </code></pre></div>
 <p>The same link is in <code>edges</code>. Join its rows of <code>child_loop == "2400"</code> and
 <code>parent_loop == "2300"</code> to <code>2300</code> on <code>parent_ordinal</code>, and you get the same claim for each line.
-<a href="../writing/">Writing</a> reads the declared tables and <code>edges</code>; <code>oxedi.write</code> refuses an automatic
-table and says so.</p>
+<a href="../writing/">Writing</a> takes the declared tables or the automatic ones, each with <code>edges</code>;
+<code>oxedi.write</code> refuses a mix of the two and says so.</p>
 <h2 id="get-the-file-back-byte-for-byte">Get the file back byte for byte<a class="headerlink" href="#get-the-file-back-byte-for-byte" title="Permanent link">&para;</a></h2>
 <p>Nothing is dropped: every byte of the file belongs to exactly one segment. The document keeps
 them, so it returns the file exactly as it was read:</p>

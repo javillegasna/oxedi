@@ -198,14 +198,17 @@ def _narrowed(segment: SegmentNarrowing, path: _Path) -> dict[str, Json]:
 
 
 def _guide(spec: Guide, path: _Path) -> dict[str, Json]:
-    """The loops in the order the spec holds them, the transaction loop first when the guide says
-    something of its occurrences; then the segments it narrows."""
+    """The version when the guide has one; the loops in the order the spec holds them, the
+    transaction loop first when the guide says something of its occurrences; then the segments it
+    narrows."""
     at = path.child("loops")
     loops = [(TRANSACTION, _occurrences(spec.transaction, at.child(TRANSACTION)))] if spec.transaction else []
     narrowed = path.child("segments")
     segments = _keyed(((s.segment, _narrowed(s, narrowed)) for s in spec.segments), narrowed)
     written = _keyed([*loops, *((loop.name, _guide_loop(loop, at)) for loop in spec.loops)], at)
-    return {"loops": written, **({"segments": segments} if segments else {})}
+    selector = spec.version
+    version: dict[str, Json] = {} if selector is None else {"version": {"segment": selector.segment, "element": selector.element}}
+    return {**version, "loops": written, **({"segments": segments} if segments else {})}
 
 
 def _spec(spec: Dictionary | TransactionSet | Guide, path: _Path) -> dict[str, Json]:

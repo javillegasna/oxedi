@@ -18,9 +18,10 @@ def run(out, *extra, map_name="qualified.xml"):
 
 
 def supplement(folder, **fields):
-    """A supplement file of one entry, the guide's `version`, with `fields` replacing its own."""
+    """A supplement file of one entry, another place for the guide's `version`, with `fields`
+    replacing its own."""
     path = pathlib.Path(folder) / "supplement.json"
-    entry = {"package": GUIDE_ID, "reason": "no map holds it", "patch": {"version": {"segment": "GS", "element": 8}}, **fields}
+    entry = {"package": GUIDE_ID, "reason": "no map holds it", "patch": {"version": {"element": 7}}, **fields}
     path.write_text(json.dumps([entry]))
     return path
 
@@ -77,7 +78,7 @@ class CommandTest(unittest.TestCase):
         result = run(self.folder / "out", "--supplement", str(supplement(self.folder)))
         self.assertEqual(result.returncode, 0, result.stderr)
         text = (self.folder / "out/guide/005010/998/X998A1.json").read_text()
-        self.assertIn('\n  "spec": {\n  "version": {"segment": "GS", "element": 8},\n  "loops": {\n', text)
+        self.assertIn('\n  "spec": {\n  "version": {"segment": "GS", "element": 7},\n  "loops": {\n', text)
         run(self.folder / "plain")
         for name in ("dictionary/005010.json", "transaction-set/005010/998.json"):
             self.assertEqual((self.folder / "out" / name).read_text(), (self.folder / "plain" / name).read_text())

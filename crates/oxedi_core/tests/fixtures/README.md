@@ -152,6 +152,15 @@ nor `REF03`), `E0207` of `N4` (`N402` and `N407` together), `C1110` of `NM1*QC` 
 guide's own required `REF02` of that `REF*TJ`. `pyx12` finds three of the five rules (`P0304`, `E0207`, `L050607`)
 and reports the other two as its own findings: the mandatory `REF02` and `NM111` Not Used.
 
+## The other guides
+
+One synthetic file in `guides/` for a guide whose tables are the automatic ones, where the SQL tests need a
+file on disk; the Python suite makes a file of every such guide from its spec. **Never edit it.**
+
+| File | What it covers |
+|------|----------------|
+| `acknowledgment_5010.999` | A 999 (`005010X231A1`) for two 837P transactions: one rejected, with a segment error, an element error and the context of each, and one accepted. |
+
 ## The 837P
 
 Thirteen synthetic 837P files (`00501` / `005010X222A1`) in `837p/`, a folder of their own so that the

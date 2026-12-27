@@ -9,6 +9,7 @@ from conftest import (
     FIXTURES,
     FIXTURES_837P,
     FIXTURES_837P_FAULTS,
+    FIXTURES_GUIDES,
     PYX12_GOLDEN,
     REGENERATE,
     SAMPLES,
@@ -35,7 +36,7 @@ def test_every_fixture_and_sample_is_in_the_lists():
 
 
 def test_every_837p_fixture_is_in_its_list():
-    """The 837P files sit in a folder of their own, the only one under fixtures."""
+    """The 837P files sit in a folder of their own, beside the one of the other guides."""
     fixtures = CORE_TESTS / "fixtures"
     on_disk = _files_in(fixtures / "837p")
     missing = sorted(on_disk - set(FIXTURES_837P + FIXTURES_837P_FAULTS))
@@ -45,7 +46,8 @@ def test_every_837p_fixture_is_in_its_list():
         f"listed but not on disk: {stale}"
     )
     folders = sorted(p.name for p in fixtures.iterdir() if p.is_dir())
-    assert folders == ["837p"], f"tests/fixtures holds a folder no list covers: {folders}"
+    assert folders == ["837p", "guides"], f"tests/fixtures holds a folder no list covers: {folders}"
+    assert _files_in(fixtures / "guides") == set(FIXTURES_GUIDES)
 
 
 def _literal_names(path, variable):

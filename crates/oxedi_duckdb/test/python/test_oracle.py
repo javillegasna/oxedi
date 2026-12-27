@@ -224,6 +224,19 @@ def test_every_837p_fixture_is_an_input() -> None:
     assert len(PROFESSIONAL) == 13
 
 
+GUIDES = sorted((CORE_TESTS / "fixtures" / "guides").iterdir())
+
+
+@pytest.mark.parametrize("path", GUIDES, ids=file_id)
+def test_every_table_of_a_guide_equals_parse_file(con: duckdb.DuckDBPyConnection, path: pathlib.Path) -> None:
+    result = oxedi.parse_file(str(path), tables=oxedi.TableSet.ALL)
+    read = "SELECT * FROM read_x12(?, transaction := ?, version := ?, table_name := ?, binary := true)"
+    version = path.stem.rsplit("_", 1)[1]
+    for table in sorted(result.tables.keys()):
+        ours = fetched(con.execute(read, [str(path), path.suffix[1:], version, table]))
+        assert_same(f"{file_id(path)} {table}", ours, oracle_table(result, table))
+
+
 def ranged_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, first: int, count: int) -> Rows:
     relation = con.execute(
         "SELECT * FROM read_835(?, table_name := ?, binary := true,"

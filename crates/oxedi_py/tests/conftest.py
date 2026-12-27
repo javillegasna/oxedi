@@ -51,6 +51,8 @@ FIXTURES_837P = [
 ]
 # The 837P files that break a rule on purpose.
 FIXTURES_837P_FAULTS = ["hierarchy_faults.837"]
+# The files of the guides read into automatic tables only.
+FIXTURES_GUIDES = ["acknowledgment_5010.999"]
 SAMPLES = [
     "edi835_test_davisvision.RMT",
     "edi835_test_eyemed.RMT",
@@ -74,6 +76,10 @@ def path_of(name):
 
 def path_837p(name):
     return CORE_TESTS / "fixtures" / "837p" / name
+
+
+def path_guide(name):
+    return CORE_TESTS / "fixtures" / "guides" / name
 
 
 def read(name):

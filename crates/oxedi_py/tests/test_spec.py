@@ -233,7 +233,8 @@ def test_a_transaction_set_names_its_three_digits():
 
 def test_every_listed_transaction_set_is_a_member_of_the_class_and_has_a_builtin():
     listed = TransactionSet.all()
-    assert listed == [TransactionSet.T835, TransactionSet.T837]
+    members = {member for member in vars(TransactionSet).values() if isinstance(member, TransactionSet)}
+    assert (listed[0], set(listed)) == (TransactionSet.T835, members)
     for transaction in listed:
         assert getattr(TransactionSet, repr(transaction).split(".")[1]) == transaction
         assert Spec.builtin(transaction=transaction).to_json()

@@ -35,16 +35,11 @@ const EXPLICIT_DEFAULTS: &str = r#"{"name":"explicit",
 }"#;
 
 fn round_trip_specs() -> Vec<(&'static str, LoadedSpec)> {
-    let [five, four, professional] = Builtin::all() else {
-        panic!("the registry ships three built-in specs");
-    };
-    let loaded = |b: &Builtin| ok("builtin", "model", b.loaded());
+    let builtins = Builtin::all().iter();
+    let shipped = builtins.map(|b| (b.id.as_str(), ok(b.id.as_str(), "model", b.loaded())));
     let load = |name, text| ok(name, "load", LoadedSpec::from_json(text));
     let parser = super::compat();
-    vec![
-        ("5010", loaded(five)),
-        ("4010", loaded(four)),
-        ("837p_5010", loaded(professional)),
+    let others = [
         ("edi_835_parser", parser),
         ("test_support", load("test_support", test_support::SPEC)),
         ("clp_only", load("clp_only", CLP_ONLY)),
@@ -53,7 +48,8 @@ fn round_trip_specs() -> Vec<(&'static str, LoadedSpec)> {
             "explicit_defaults",
             load("explicit_defaults", EXPLICIT_DEFAULTS),
         ),
-    ]
+    ];
+    shipped.chain(others).collect()
 }
 
 // Unwraps a step of the spec `name`, so a failure says which spec and step broke.

@@ -1,0 +1,145 @@
+{
+  "package": {
+    "format": 7,
+    "id": "oxedi/transaction-set/005010/820",
+    "layers": ["transaction-set"],
+    "bases": ["oxedi/blocks/005010"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "financial_information": {"segment": "BPR", "pos": 10200},
+        "reassociation_trace_number": {"segment": "TRN", "pos": 10350},
+        "foreign_currency_information": {"segment": "CUR", "pos": 10400},
+        "premium_receivers_identification_key": {"segment": "REF", "pos": 10500},
+        "process_date": {"segment": "DTM", "pos": 10600},
+        "delivery_date": {"segment": "DTM", "pos": 10600},
+        "coverage_period": {"segment": "DTM", "pos": 10600},
+        "creation_date": {"segment": "DTM", "pos": 10600}
+      }
+    },
+    "1000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "N1", "where": {"1": "PE"} },
+      "occurrences": {
+        "premium_receiver_s_name": {"segment": "N1", "pos": 10700, "block": "party"},
+        "premium_receiver_additional_name": {"segment": "N2", "pos": 10800},
+        "premium_receiver_s_address": {"segment": "N3", "pos": 10900},
+        "premium_receiver_s_city_state_and_zip_code": {"segment": "N4", "pos": 11000},
+        "premium_receiver_s_remittance_delivery_method": {"segment": "RDM", "pos": 11300}
+      }
+    },
+    "1000B": {
+      "parent": "transaction",
+      "trigger": { "segment": "N1", "where": {"1": "PR"} },
+      "occurrences": {
+        "premium_payer_s_name": {"segment": "N1", "pos": 10700, "block": "party"},
+        "premium_payer_additional_name": {"segment": "N2", "pos": 10800},
+        "premium_payer_s_address": {"segment": "N3", "pos": 10900},
+        "premium_payer_s_city_state_zip_code": {"segment": "N4", "pos": 11000},
+        "premium_payer_s_administrative_contact": {"segment": "PER", "pos": 11200}
+      }
+    },
+    "1000C": {
+      "parent": "transaction",
+      "trigger": { "segment": "N1", "where": {"1": ["04", "0B", "8W", "AK", "BE", "BK", "C1", "C2", "IAT", "MJ", "RB", "Z6", "ZB", "ZL"]} },
+      "occurrences": {
+        "intermediary_bank_information": {"segment": "N1", "pos": 10700, "block": "party"},
+        "intermediary_bank_additional_name": {"segment": "N2", "pos": 10800},
+        "intermediary_bank_s_address": {"segment": "N3", "pos": 10900},
+        "intermediary_bank_s_city_state_zip_code": {"segment": "N4", "pos": 11000},
+        "intermediary_bank_s_administrative_contact": {"segment": "PER", "pos": 11200}
+      }
+    },
+    "2000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "ENT", "where": {"2": ["2L", "AG", "NH", "RGA", "UN"]} },
+      "occurrences": {
+        "organization_summary_remittance": {"segment": "ENT", "pos": 20100}
+      }
+    },
+    "2200A": {
+      "parent": "2000A",
+      "trigger": { "segment": "ADX" },
+      "occurrences": {
+        "organization_summary_remittance_level_adjustment_for_previous_payment": {"segment": "ADX", "pos": 20800}
+      }
+    },
+    "2300A": {
+      "parent": "2000A",
+      "trigger": { "segment": "RMR" },
+      "occurrences": {
+        "organization_summary_remittance_detail": {"segment": "RMR", "pos": 21500},
+        "reference_information": {"segment": "REF", "pos": 21700},
+        "organizational_coverage_period": {"segment": "DTM", "pos": 21800}
+      }
+    },
+    "2310A": {
+      "parent": "2300A",
+      "trigger": { "segment": "IT1" },
+      "occurrences": {
+        "summary_line_item": {"segment": "IT1", "pos": 21900}
+      }
+    },
+    "2312A": {
+      "parent": "2310A",
+      "trigger": { "segment": "SAC", "where": {"1": "C"} },
+      "occurrences": {
+        "service_promotion_allowance_or_charge_information": {"segment": "SAC", "pos": 22020}
+      }
+    },
+    "2315A": {
+      "parent": "2310A",
+      "trigger": { "segment": "SLN", "where": {"3": "O"} },
+      "occurrences": {
+        "member_count": {"segment": "SLN", "pos": 22040}
+      }
+    },
+    "2320A": {
+      "parent": "2300A",
+      "trigger": { "segment": "ADX" },
+      "occurrences": {
+        "organization_summary_remittance_level_adjustment_for_current_payment": {"segment": "ADX", "pos": 22100}
+      }
+    },
+    "2000B": {
+      "parent": "transaction",
+      "trigger": { "segment": "ENT", "where": {"2": "2J"} },
+      "occurrences": {
+        "individual_remittance": {"segment": "ENT", "pos": 30100}
+      }
+    },
+    "2100B": {
+      "parent": "2000B",
+      "trigger": { "segment": "NM1" },
+      "occurrences": {
+        "individual_name": {"segment": "NM1", "pos": 30200, "block": "party"}
+      }
+    },
+    "2200B": {
+      "parent": "2000B",
+      "trigger": { "segment": "ADX" },
+      "occurrences": {
+        "individual_premium_adjustment_for_previous_payment": {"segment": "ADX", "pos": 30800}
+      }
+    },
+    "2300B": {
+      "parent": "2000B",
+      "trigger": { "segment": "RMR" },
+      "occurrences": {
+        "individual_premium_remittance_detail": {"segment": "RMR", "pos": 31500},
+        "reference_information": {"segment": "REF", "pos": 31700},
+        "individual_coverage_period": {"segment": "DTM", "pos": 31800}
+      }
+    },
+    "2320B": {
+      "parent": "2300B",
+      "trigger": { "segment": "ADX" },
+      "occurrences": {
+        "individual_premium_adjustment_for_current_payment": {"segment": "ADX", "pos": 32100}
+      }
+    }
+  }
+}
+}

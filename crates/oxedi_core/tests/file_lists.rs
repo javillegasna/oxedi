@@ -66,14 +66,23 @@ fn every_837p_fixture_is_in_its_list() {
         &names,
         "tests/fixtures/837p and common::FIXTURES_837P with FIXTURES_837P_FAULTS",
     );
-    let folders: Vec<String> = entries_in(&common::fixtures_dir())
+}
+
+#[test]
+fn every_guide_fixture_is_in_its_list() {
+    assert_lists_every_file(
+        &common::fixtures_dir().join("guides"),
+        common::FIXTURES_GUIDES,
+        "tests/fixtures/guides and common::FIXTURES_GUIDES",
+    );
+    let folders: BTreeSet<String> = entries_in(&common::fixtures_dir())
         .into_iter()
         .filter(|(_, is_file)| !is_file)
         .map(|(name, _)| name)
         .collect();
     assert_eq!(
         folders,
-        ["837p"],
+        listed(&["837p", "guides"]),
         "tests/fixtures holds a folder no list covers"
     );
 }

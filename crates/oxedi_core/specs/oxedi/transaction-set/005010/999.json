@@ -1,0 +1,43 @@
+{
+  "package": {
+    "format": 7,
+    "id": "oxedi/transaction-set/005010/999",
+    "layers": ["transaction-set"],
+    "bases": ["oxedi/blocks/005010"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "functional_group_response_header": {"segment": "AK1", "pos": 10200},
+        "functional_group_response_trailer": {"segment": "AK9", "pos": 10900}
+      }
+    },
+    "2000": {
+      "parent": "transaction",
+      "trigger": { "segment": "AK2" },
+      "occurrences": {
+        "transaction_set_response_header": {"segment": "AK2", "pos": 10300},
+        "transaction_set_response_trailer": {"segment": "IK5", "pos": 10800}
+      }
+    },
+    "2100": {
+      "parent": "2000",
+      "trigger": { "segment": "IK3" },
+      "occurrences": {
+        "error_identification": {"segment": "IK3", "pos": 10400},
+        "segment_context": {"segment": "CTX", "pos": 10500},
+        "business_unit_identifier": {"segment": "CTX", "pos": 10500}
+      }
+    },
+    "2110": {
+      "parent": "2100",
+      "trigger": { "segment": "IK4" },
+      "occurrences": {
+        "implementation_data_element_note": {"segment": "IK4", "pos": 10600},
+        "element_context": {"segment": "CTX", "pos": 10700}
+      }
+    }
+  }
+}
+}

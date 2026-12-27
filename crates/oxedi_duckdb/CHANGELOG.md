@@ -14,6 +14,11 @@ and the extension has its own version.
   `version`. Without `version`, the guide's own version is used; a guide the set and version do not
   have is an error that names the ones they have, and it cannot be given with `packages`.
 
+- `transaction := '277'`, `'820'` and `'999'` read and describe four more 5010 guides, generated from
+  pyx12's maps: the 277 `X214`, the 820 `X218` and the 999 `X231A1` and `X231`. Their tables are the
+  automatic ones and none is the default, so `table_name` names one. The 820's amounts are not
+  balanced, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
+
 ### Changed
 
 - `LOAD oxedi` compiles no built-in spec and describes no table: each spec is compiled and described

@@ -84,10 +84,25 @@ package declares no table, only the default one (`2300`), so its tables are the 
 transaction set and guide are generated from pyx12's 837P map and a
 supplement of two entries, each with its reason: the removal of the 4010 code list the map keeps for ISA11, and ST03, required and fixed to
 the guide's id. The 5010 dictionary is
-generated from the 835 and 837P maps together, so it holds the segments of both. The edi_835_parser compatibility tables are the patch
+generated from the maps of every 5010 guide together, so it holds the segments of all. The edi_835_parser compatibility tables are the patch
 package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
-`oxedi.Spec.builtin_packages()` returns the twelve texts: the 835's six 5010 packages first, then the three 4010
-packages, then the three of the 837P.
+
+### Guides with automatic tables only
+
+Four more guides are built in, each generated from its pyx12 map as a transaction set and a guide on
+the same 5010 packages. They declare no table, so their tables are the
+[automatic ones](../reference/tables.md#automatic-tables) and a call that reads one table names it:
+
+| Transaction set | Guide | Version | What the file is |
+|---|---|---|---|
+| 277 | `X214` | 5010 | the acknowledgment of the claims received |
+| 820 | `X218` | 5010 | a payment of premiums; its amounts are not balanced |
+| 999 | `X231A1` | 5010 | the acknowledgment of the transactions received |
+| 999 | `X231` | 5010 | the same, before its addendum |
+
+A set with several guides at one version gives the first of the table when none is named.
+`oxedi.Spec.builtin_packages()` returns every text once: the 835's six 5010 packages first, then the three 4010
+packages, then each other set's.
 
 The blocks package names NM1 and N1, so a stack that builds on it needs a dictionary that defines both. A
 transaction set generated alone from a map without N1 keeps the dictionary as its base (no `--blocks`).
@@ -474,8 +489,8 @@ applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expe
   repeat inside the dictionary (`reference_identification` sixteen times), equal
   code lists repeat inside one guide (the PLB composite six times), and the 4010 guide restates per
   segment the PER codes the 5010 guide sets per occurrence.
-- The 5010 dictionary holds what the 835 and the 837P use, not the whole release: some lengths are
-  the guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), some elements neither uses are absent
+- The 5010 dictionary holds what the built-in guides use, not the whole release: some lengths are
+  the guide's (BPR11 is 9 to 9 where X12 allows 1 to 50), some elements none uses are absent
   (QTY03), and element names are the guide's.
 - The browser viewer reads with the built-in stacks only. Packages load from Python, from the
   Rust core and from SQL, where `read_x12`, `oxedi_schema` and `COPY` take `packages` (see

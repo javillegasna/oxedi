@@ -1,0 +1,12 @@
+[
+  {
+    "package": "oxedi/guide/005010/999/X231",
+    "reason": "the map lists more codes for ISA01 and ISA15 than the envelope, which a guide cannot widen; pyx12 checks the ISA against its 00501 control map, whose lists are the envelope's",
+    "patch": {"segments": {"ISA": {"elements": {"1": {"codes": null}, "15": {"codes": null}}}}}
+  },
+  {
+    "package": "oxedi/guide/005010/999/X231A1",
+    "reason": "the map lists more codes for ISA01 and ISA15 than the envelope, which a guide cannot widen; pyx12 checks the ISA against its 00501 control map, whose lists are the envelope's",
+    "patch": {"segments": {"ISA": {"elements": {"1": {"codes": null}, "15": {"codes": null}}}}}
+  }
+]

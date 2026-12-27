@@ -65,6 +65,24 @@ fn a_wrong_code_under_the_specs_own_version_is_left_to_the_element_check() {
 }
 
 #[test]
+fn a_file_of_the_other_set_that_shares_the_version_is_refused() {
+    let of = |set| &*Builtin::find(set, Version::V4010).unwrap().spec;
+    let (inquiry, response) = (of("270"), of("271"));
+    let file = document("004010X092A1", "271");
+    assert_eq!(check_transaction(response, &file), Ok(()));
+    let refused = check_transaction(inquiry, &file).unwrap_err();
+    assert_eq!(
+        refused.to_string(),
+        "segment #2 ST01 holds \"271\", not a code the spec reads there (\"270\"), and the file \
+         declares a version both transaction sets have at GS08 (\"004010X092A1\"): it is another \
+         transaction set than the spec reads; read it with a spec of its own"
+    );
+    // A code no built-in of the version has is left to the element check.
+    let typo = document("004010X092A1", "217");
+    assert_eq!(check_transaction(inquiry, &typo), Ok(()));
+}
+
+#[test]
 fn a_spec_that_declares_no_version_refuses_nothing() {
     let spec = test_support::spec();
     assert!(spec.version().is_none());

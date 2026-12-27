@@ -14,10 +14,11 @@ and the extension has its own version.
   `version`. Without `version`, the guide's own version is used; a guide the set and version do not
   have is an error that names the ones they have, and it cannot be given with `packages`.
 
-- `transaction := '277'`, `'820'` and `'999'` read and describe four more 5010 guides, generated from
-  pyx12's maps: the 277 `X214`, the 820 `X218` and the 999 `X231A1` and `X231`. Their tables are the
-  automatic ones and none is the default, so `table_name` names one. The 820's amounts are not
-  balanced, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
+- `transaction` takes seven more sets, whose eleven guides are generated from pyx12's maps. At 5010:
+  the 277 `X214`, the 820 `X218` and the 999 `X231A1` and `X231`. At 4010: the 270 and 271 `X092A1`,
+  the 276 and 277 `X093A1`, the 277 `X070`, the 820 `X061A1` and the 834 `X095A1`. Their tables are
+  the automatic ones and none is the default, so `table_name` names one. The 820s' amounts are not
+  balanced, the 4010 guides have no `parties` table, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
 
 ### Changed
 

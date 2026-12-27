@@ -46,7 +46,7 @@ pair of packages, not new code. Open an issue to say which one you need.
 
 ## Available now
 
-- **Read a 277, an 820 or a 999**: each declares its guide in `GS08` and reads with its own
+- **Read a 270, 271, 276, 277, 820, 834 or 999**: each declares its guide in `GS08` and reads with its own
   built-in into the automatic tables. See [the built-in guides](customize/packages.md#guides-with-automatic-tables-only).
 - **Write an 837P** from the automatic tables a reading gives, changed or not. See
   [Writing](python/writing.md#write-an-837p).

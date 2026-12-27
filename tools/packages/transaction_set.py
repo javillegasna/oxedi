@@ -158,17 +158,17 @@ def _needs_lists(loop: Loop) -> bool:
 
 
 def transaction_set(
-    model: TransactionMap, blocks: Blocks | None = None
+    model: TransactionMap, blocks: Blocks | None = None, dictionary_author: str = AUTHOR
 ) -> tuple[TransactionSetPackage, tuple[Finding, ...]]:
-    """The package of `model`, based on `blocks` when given and on the release's dictionary
-    otherwise, each occurrence marked with the block its segment is a form of; raises
+    """The package of `model`, based on `blocks` when given and on the dictionary
+    `dictionary_author` gives for the release otherwise, each occurrence marked with the block its segment is a form of; raises
     `PackageError` for a loop with no used segment to open on."""
     walked = loops(model)
     groups = _groups(walked.loops)
     forms = {} if blocks is None else blocks.forms
     written = tuple(_loop(loop, groups, forms) for loop in walked.loops)
     format_ = LISTS_FORMAT if any(_needs_lists(loop) for loop in written) else FORMAT
-    base = PackageId(AUTHOR, "dictionary", model.release, None, None) if blocks is None else blocks.id
+    base = PackageId(dictionary_author, "dictionary", model.release, None, None) if blocks is None else blocks.id
     header = Header(
         format_ if blocks is None else max(format_, BLOCKS_FORMAT),
         PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None),

@@ -1,0 +1,492 @@
+{
+  "package": {
+    "format": 8,
+    "id": "oxedi-full/dictionary/004010",
+    "layers": ["dictionary"],
+    "bases": ["oxedi/envelope/004010"]
+  },
+  "spec": {
+  "segments": {
+    "AAA": { "elements": {
+      "1": {"name": "yes_no_condition_or_response_code", "type": "ID", "min": 1, "max": 1},
+      "2": {"name": "agency_qualifier_code", "type": "ID", "min": 2, "max": 2},
+      "3": {"name": "reject_reason_code", "type": "ID", "min": 2, "max": 2},
+      "4": {"name": "follow_up_action_code", "type": "ID", "min": 1, "max": 1}
+    } },
+    "ACT": { "elements": {
+      "1": {"name": "account_number", "type": "AN", "min": 1, "max": 35},
+      "2": {"name": "name", "type": "AN", "min": 1, "max": 60},
+      "3": {"name": "identification_code_qualifier", "type": "ID", "min": 1, "max": 2},
+      "4": {"name": "identification_code", "type": "AN", "min": 2, "max": 80},
+      "5": {"name": "account_number_qualifier", "type": "ID", "min": 1, "max": 3},
+      "6": {"name": "account_number_2", "type": "AN", "min": 1, "max": 35},
+      "7": {"name": "description", "type": "AN", "min": 1, "max": 80},
+      "8": {"name": "payment_method_type_code", "type": "ID", "min": 1, "max": 2},
+      "9": {"name": "benefit_status_code", "type": "ID", "min": 1, "max": 1}
+    }, "syntax": ["P0304", "C0506", "C0705"] },
+    "ADX": { "elements": {
+      "1": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "2": {"name": "adjustment_reason_code", "type": "ID", "min": 2, "max": 2},
+      "3": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
+      "4": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50}
+    } },
+    "AMT": { "elements": {
+      "1": {"name": "amount_qualifier_code", "type": "ID", "min": 1, "max": 3},
+      "2": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "3": {"name": "credit_debit_flag_code", "type": "ID", "min": 1, "max": 1}
+    } },
+    "BGN": { "elements": {
+      "1": {"name": "transaction_set_purpose_code", "type": "ID", "min": 2, "max": 2},
+      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "3": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "4": {"name": "time", "type": "TM", "min": 4, "max": 8},
+      "5": {"name": "time_code", "type": "ID", "min": 2, "max": 2},
+      "6": {"name": "reference_identification_2", "type": "AN", "min": 1, "max": 50},
+      "7": {"name": "transaction_type_code", "type": "ID", "min": 2, "max": 2},
+      "8": {"name": "action_code", "type": "ID", "min": 1, "max": 2},
+      "9": {"name": "security_level_code", "type": "ID", "min": 2, "max": 2}
+    }, "syntax": ["C0504"] },
+    "BHT": { "elements": {
+      "1": {"name": "hierarchical_structure_code", "type": "ID", "min": 4, "max": 4},
+      "2": {"name": "transaction_set_purpose_code", "type": "ID", "min": 2, "max": 2},
+      "3": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "4": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "5": {"name": "time", "type": "TM", "min": 4, "max": 8},
+      "6": {"name": "transaction_type_code", "type": "ID", "min": 2, "max": 2}
+    } },
+    "BPR": { "elements": {
+      "1": {"name": "transaction_handling_code", "type": "ID", "min": 1, "max": 2},
+      "2": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "3": {"name": "credit_debit_flag_code", "type": "ID", "min": 1, "max": 1},
+      "4": {"name": "payment_method_code", "type": "ID", "min": 3, "max": 3},
+      "5": {"name": "payment_format_code", "type": "ID", "min": 1, "max": 10},
+      "6": {"name": "dfi_id_number_qualifier", "type": "ID", "min": 2, "max": 2},
+      "7": {"name": "dfi_identification_number", "type": "AN", "min": 3, "max": 12},
+      "8": {"name": "account_number_qualifier", "type": "ID", "min": 1, "max": 3},
+      "9": {"name": "account_number", "type": "AN", "min": 1, "max": 35},
+      "10": {"name": "originating_company_identifier", "type": "AN", "min": 10, "max": 10},
+      "11": {"name": "originating_company_supplemental_code", "type": "AN", "min": 9, "max": 9},
+      "12": {"name": "dfi_id_number_qualifier_2", "type": "ID", "min": 2, "max": 2},
+      "13": {"name": "dfi_identification_number_2", "type": "AN", "min": 3, "max": 12},
+      "14": {"name": "account_number_qualifier_2", "type": "ID", "min": 1, "max": 3},
+      "15": {"name": "account_number_2", "type": "AN", "min": 1, "max": 35},
+      "16": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "17": {"name": "business_function_code", "type": "ID", "min": 1, "max": 3},
+      "18": {"name": "dfi_id_number_qualifier_3", "type": "ID", "min": 2, "max": 2},
+      "19": {"name": "dfi_identification_number_3", "type": "AN", "min": 3, "max": 12},
+      "20": {"name": "account_number_qualifier_3", "type": "ID", "min": 1, "max": 3},
+      "21": {"name": "account_number_3", "type": "AN", "min": 1, "max": 35}
+    } },
+    "COB": { "elements": {
+      "1": {"name": "payer_responsibility_sequence_number_code", "type": "ID", "min": 1, "max": 1},
+      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "3": {"name": "coordination_of_benefits_code", "type": "ID", "min": 1, "max": 1}
+    } },
+    "CUR": { "elements": {
+      "1": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "currency_code", "type": "ID", "min": 3, "max": 3},
+      "3": {"name": "exchange_rate", "type": "R", "min": 4, "max": 10, "scale": 6},
+      "4": {"name": "entity_identifier_code_2", "type": "ID", "min": 2, "max": 3},
+      "5": {"name": "currency_code_2", "type": "ID", "min": 3, "max": 3},
+      "6": {"name": "currency_market_exchange_code", "type": "ID", "min": 3, "max": 3},
+      "7": {"name": "date_time_qualifier", "type": "ID", "min": 3, "max": 3},
+      "8": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "9": {"name": "time", "type": "TM", "min": 4, "max": 8},
+      "10": {"name": "date_time_qualifier_2", "type": "ID", "min": 3, "max": 3},
+      "11": {"name": "date_2", "type": "DT", "min": 8, "max": 8},
+      "12": {"name": "time_2", "type": "TM", "min": 4, "max": 8},
+      "13": {"name": "date_time_qualifier_3", "type": "ID", "min": 3, "max": 3},
+      "14": {"name": "date_3", "type": "DT", "min": 8, "max": 8},
+      "15": {"name": "time_3", "type": "TM", "min": 4, "max": 8},
+      "16": {"name": "date_time_qualifier_4", "type": "ID", "min": 3, "max": 3},
+      "17": {"name": "date_4", "type": "DT", "min": 8, "max": 8},
+      "18": {"name": "time_4", "type": "TM", "min": 4, "max": 8},
+      "19": {"name": "date_time_qualifier_5", "type": "ID", "min": 3, "max": 3},
+      "20": {"name": "date_5", "type": "DT", "min": 8, "max": 8},
+      "21": {"name": "time_5", "type": "TM", "min": 4, "max": 8}
+    } },
+    "DMG": { "elements": {
+      "1": {"name": "date_time_period_format_qualifier", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "date_time_period", "type": "AN", "min": 1, "max": 35},
+      "3": {"name": "gender_code", "type": "ID", "min": 1, "max": 1},
+      "4": {"name": "marital_status_code", "type": "ID", "min": 1, "max": 1},
+      "5": {"name": "race_or_ethnicity_code", "type": "ID", "min": 1, "max": 1},
+      "6": {"name": "citizenship_status_code", "type": "ID", "min": 1, "max": 2},
+      "7": {"name": "country_code", "type": "ID", "min": 2, "max": 3},
+      "8": {"name": "basis_of_verification_code", "type": "ID", "min": 1, "max": 2},
+      "9": {"name": "quantity", "type": "R", "min": 1, "max": 15}
+    } },
+    "DSB": { "elements": {
+      "1": {"name": "disability_type_code", "type": "ID", "min": 1, "max": 1},
+      "2": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "3": {"name": "occupation_code", "type": "ID", "min": 4, "max": 6},
+      "4": {"name": "work_intensity_code", "type": "ID", "min": 1, "max": 1},
+      "5": {"name": "product_option_code", "type": "ID", "min": 1, "max": 2},
+      "6": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "7": {"name": "product_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
+      "8": {"name": "medical_code_value", "type": "AN", "min": 1, "max": 15}
+    }, "syntax": ["P0708"] },
+    "DTM": { "elements": {
+      "1": {"name": "date_time_qualifier", "type": "ID", "min": 3, "max": 3},
+      "2": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "3": {"name": "time", "type": "TM", "min": 4, "max": 8},
+      "4": {"name": "time_code", "type": "ID", "min": 2, "max": 2},
+      "5": {"name": "date_time_period_format_qualifier", "type": "ID", "min": 2, "max": 3},
+      "6": {"name": "date_time_period", "type": "AN", "min": 1, "max": 35}
+    } },
+    "DTP": { "elements": {
+      "1": {"name": "date_time_qualifier", "type": "ID", "min": 3, "max": 3},
+      "2": {"name": "date_time_period_format_qualifier", "type": "ID", "min": 2, "max": 3},
+      "3": {"name": "date_time_period", "type": "AN", "min": 1, "max": 35}
+    } },
+    "EB": { "elements": {
+      "1": {"name": "eligibility_or_benefit_information_code", "type": "ID", "min": 1, "max": 2},
+      "2": {"name": "coverage_level_code", "type": "ID", "min": 3, "max": 3},
+      "3": {"name": "service_type_code", "type": "ID", "min": 1, "max": 2},
+      "4": {"name": "insurance_type_code", "type": "ID", "min": 1, "max": 3},
+      "5": {"name": "plan_coverage_description", "type": "AN", "min": 1, "max": 50},
+      "6": {"name": "time_period_qualifier", "type": "ID", "min": 1, "max": 2},
+      "7": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "8": {"name": "percentage_as_decimal", "type": "R", "min": 1, "max": 10},
+      "9": {"name": "quantity_qualifier", "type": "ID", "min": 2, "max": 2},
+      "10": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "11": {"name": "yes_no_condition_or_response_code", "type": "ID", "min": 1, "max": 1},
+      "12": {"name": "yes_no_condition_or_response_code_2", "type": "ID", "min": 1, "max": 1},
+      "13": {"name": "composite_medical_procedure_identifier", "type": "AN", "composite": {
+        "1": {"name": "product_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
+        "2": {"name": "product_service_id", "type": "AN", "min": 1, "max": 48},
+        "3": {"name": "procedure_modifier", "type": "AN", "min": 2, "max": 2},
+        "4": {"name": "procedure_modifier_2", "type": "AN", "min": 2, "max": 2},
+        "5": {"name": "procedure_modifier_3", "type": "AN", "min": 2, "max": 2},
+        "6": {"name": "procedure_modifier_4", "type": "AN", "min": 2, "max": 2},
+        "7": {"name": "description", "type": "AN", "min": 1, "max": 80}
+      }}
+    } },
+    "ENT": { "elements": {
+      "1": {"name": "assigned_number", "type": "N0", "min": 1, "max": 6},
+      "2": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
+      "3": {"name": "identification_code_qualifier", "type": "ID", "min": 1, "max": 2},
+      "4": {"name": "identification_code", "type": "AN", "min": 2, "max": 80},
+      "5": {"name": "entity_identifier_code_2", "type": "ID", "min": 2, "max": 3},
+      "6": {"name": "identification_code_qualifier_2", "type": "ID", "min": 1, "max": 2},
+      "7": {"name": "identification_code_2", "type": "AN", "min": 2, "max": 80},
+      "8": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
+      "9": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50}
+    } },
+    "EQ": { "elements": {
+      "1": {"name": "service_type_code", "type": "ID", "min": 1, "max": 2},
+      "2": {"name": "composite_medical_procedure_identifier", "type": "AN", "composite": {
+        "1": {"name": "product_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
+        "2": {"name": "product_service_id", "type": "AN", "min": 1, "max": 48},
+        "3": {"name": "procedure_modifier", "type": "AN", "min": 2, "max": 2},
+        "4": {"name": "procedure_modifier_2", "type": "AN", "min": 2, "max": 2},
+        "5": {"name": "procedure_modifier_3", "type": "AN", "min": 2, "max": 2},
+        "6": {"name": "procedure_modifier_4", "type": "AN", "min": 2, "max": 2},
+        "7": {"name": "description", "type": "AN", "min": 1, "max": 80}
+      }},
+      "3": {"name": "coverage_level_code", "type": "ID", "min": 3, "max": 3},
+      "4": {"name": "insurance_type_code", "type": "ID", "min": 1, "max": 3}
+    } },
+    "HD": { "elements": {
+      "1": {"name": "maintenance_type_code", "type": "ID", "min": 3, "max": 3},
+      "2": {"name": "maintenance_reason_code", "type": "ID", "min": 2, "max": 3},
+      "3": {"name": "insurance_line_code", "type": "ID", "min": 2, "max": 3},
+      "4": {"name": "plan_coverage_description", "type": "AN", "min": 1, "max": 50},
+      "5": {"name": "coverage_level_code", "type": "ID", "min": 3, "max": 3},
+      "6": {"name": "count", "type": "N0", "min": 1, "max": 9},
+      "7": {"name": "count_2", "type": "N0", "min": 1, "max": 9},
+      "8": {"name": "underwriting_decision_code", "type": "ID", "min": 1, "max": 1},
+      "9": {"name": "yes_no_condition_or_response_code", "type": "ID", "min": 1, "max": 1},
+      "10": {"name": "drug_house_code", "type": "ID", "min": 2, "max": 3},
+      "11": {"name": "yes_no_condition_or_response_code_2", "type": "ID", "min": 1, "max": 1}
+    } },
+    "HL": { "elements": {
+      "1": {"name": "hierarchical_id_number", "type": "AN", "min": 1, "max": 12},
+      "2": {"name": "hierarchical_parent_id_number", "type": "AN", "min": 1, "max": 12},
+      "3": {"name": "hierarchical_level_code", "type": "ID", "min": 1, "max": 2},
+      "4": {"name": "hierarchical_child_code", "type": "ID", "min": 1, "max": 1}
+    }, "hierarchy": {"id": 1, "parent": 2, "child_code": 4} },
+    "HLH": { "elements": {
+      "1": {"name": "health_related_code", "type": "ID", "min": 1, "max": 1},
+      "2": {"name": "height", "type": "R", "min": 1, "max": 8},
+      "3": {"name": "weight", "type": "R", "min": 1, "max": 10},
+      "4": {"name": "weight_2", "type": "R", "min": 1, "max": 10},
+      "5": {"name": "description", "type": "AN", "min": 1, "max": 80},
+      "6": {"name": "current_health_condition_code", "type": "ID", "min": 1, "max": 1},
+      "7": {"name": "description_2", "type": "AN", "min": 1, "max": 80}
+    } },
+    "HSD": { "elements": {
+      "1": {"name": "quantity_qualifier", "type": "ID", "min": 2, "max": 2},
+      "2": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "3": {"name": "unit_or_basis_for_measurement_code", "type": "ID", "min": 2, "max": 2},
+      "4": {"name": "sample_selection_modulus", "type": "R", "min": 1, "max": 6},
+      "5": {"name": "time_period_qualifier", "type": "ID", "min": 1, "max": 2},
+      "6": {"name": "number_of_periods", "type": "N0", "min": 1, "max": 3},
+      "7": {"name": "ship_delivery_or_calendar_pattern_code", "type": "ID", "min": 1, "max": 2},
+      "8": {"name": "ship_delivery_pattern_time_code", "type": "ID", "min": 1, "max": 1}
+    } },
+    "ICM": { "elements": {
+      "1": {"name": "frequency_code", "type": "ID", "min": 1, "max": 1},
+      "2": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "3": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "4": {"name": "location_identifier", "type": "AN", "min": 1, "max": 30},
+      "5": {"name": "salary_grade", "type": "AN", "min": 1, "max": 5},
+      "6": {"name": "currency_code", "type": "ID", "min": 3, "max": 3}
+    } },
+    "IDC": { "elements": {
+      "1": {"name": "plan_coverage_description", "type": "AN", "min": 1, "max": 50},
+      "2": {"name": "identification_card_type_code", "type": "ID", "min": 1, "max": 1},
+      "3": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "4": {"name": "action_code", "type": "ID", "min": 1, "max": 2}
+    } },
+    "III": { "elements": {
+      "1": {"name": "code_list_qualifier_code", "type": "ID", "min": 1, "max": 3},
+      "2": {"name": "industry_code", "type": "AN", "min": 1, "max": 30},
+      "3": {"name": "code_category", "type": "ID", "min": 2, "max": 2},
+      "4": {"name": "free_form_message_text", "type": "AN", "min": 1, "max": 264},
+      "5": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "7": {"name": "surface_layer_position_code", "type": "ID", "min": 2, "max": 2},
+      "8": {"name": "surface_layer_position_code_2", "type": "ID", "min": 2, "max": 2},
+      "9": {"name": "surface_layer_position_code_3", "type": "ID", "min": 2, "max": 2}
+    } },
+    "INS": { "elements": {
+      "1": {"name": "yes_no_condition_or_response_code", "type": "ID", "min": 1, "max": 1},
+      "2": {"name": "individual_relationship_code", "type": "ID", "min": 2, "max": 2},
+      "3": {"name": "maintenance_type_code", "type": "ID", "min": 3, "max": 3},
+      "4": {"name": "maintenance_reason_code", "type": "ID", "min": 2, "max": 3},
+      "5": {"name": "benefit_status_code", "type": "ID", "min": 1, "max": 1},
+      "6": {"name": "medicare_plan_code", "type": "ID", "min": 1, "max": 1},
+      "7": {"name": "consolidated_omnibus_budget_reconciliation_act_cobra_qualifying", "type": "ID", "min": 1, "max": 2},
+      "8": {"name": "employment_status_code", "type": "ID", "min": 2, "max": 2},
+      "9": {"name": "student_status_code", "type": "ID", "min": 1, "max": 1},
+      "10": {"name": "yes_no_condition_or_response_code_2", "type": "ID", "min": 1, "max": 1},
+      "11": {"name": "date_time_period_format_qualifier", "type": "ID", "min": 2, "max": 3},
+      "12": {"name": "date_time_period", "type": "AN", "min": 1, "max": 35},
+      "13": {"name": "confidentiality_code", "type": "ID", "min": 1, "max": 1},
+      "14": {"name": "city_name", "type": "AN", "min": 2, "max": 30},
+      "15": {"name": "state_or_province_code", "type": "ID", "min": 2, "max": 2},
+      "16": {"name": "country_code", "type": "ID", "min": 2, "max": 3},
+      "17": {"name": "number", "type": "N0", "min": 1, "max": 9}
+    }, "syntax": ["P1112"] },
+    "IT1": { "elements": {
+      "1": {"name": "assigned_identification", "type": "AN", "min": 1, "max": 20},
+      "2": {"name": "quantity_invoiced", "type": "R", "min": 1, "max": 15},
+      "3": {"name": "unit_or_basis_for_measurement_code", "type": "ID", "min": 2, "max": 2},
+      "4": {"name": "unit_price", "type": "R", "min": 1, "max": 17},
+      "5": {"name": "basis_of_unit_price_code", "type": "ID", "min": 2, "max": 2},
+      "6": {"name": "product_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
+      "7": {"name": "product_service_id", "type": "AN", "min": 1, "max": 48},
+      "8": {"name": "product_service_id_qualifier_2", "type": "ID", "min": 2, "max": 2},
+      "9": {"name": "product_service_id_2", "type": "AN", "min": 1, "max": 48},
+      "10": {"name": "product_service_id_qualifier_3", "type": "ID", "min": 2, "max": 2},
+      "11": {"name": "product_service_id_3", "type": "AN", "min": 1, "max": 48},
+      "12": {"name": "product_service_id_qualifier_4", "type": "ID", "min": 2, "max": 2},
+      "13": {"name": "product_service_id_4", "type": "AN", "min": 1, "max": 48},
+      "14": {"name": "product_service_id_qualifier_5", "type": "ID", "min": 2, "max": 2},
+      "15": {"name": "product_service_id_5", "type": "AN", "min": 1, "max": 48},
+      "16": {"name": "product_service_id_qualifier_6", "type": "ID", "min": 2, "max": 2},
+      "17": {"name": "product_service_id_6", "type": "AN", "min": 1, "max": 48},
+      "18": {"name": "product_service_id_qualifier_7", "type": "ID", "min": 2, "max": 2},
+      "19": {"name": "product_service_id_7", "type": "AN", "min": 1, "max": 48},
+      "20": {"name": "product_service_id_qualifier_8", "type": "ID", "min": 2, "max": 2},
+      "21": {"name": "product_service_id_8", "type": "AN", "min": 1, "max": 48},
+      "22": {"name": "product_service_id_qualifier_9", "type": "ID", "min": 2, "max": 2},
+      "23": {"name": "product_service_id_9", "type": "AN", "min": 1, "max": 48},
+      "24": {"name": "product_service_id_qualifier_10", "type": "ID", "min": 2, "max": 2},
+      "25": {"name": "product_service_id_10", "type": "AN", "min": 1, "max": 48}
+    } },
+    "LE": { "elements": {
+      "1": {"name": "loop_identifier_code", "type": "AN", "min": 1, "max": 4}
+    } },
+    "LS": { "elements": {
+      "1": {"name": "loop_identifier_code", "type": "AN", "min": 1, "max": 4}
+    } },
+    "LUI": { "elements": {
+      "1": {"name": "identification_code_qualifier", "type": "ID", "min": 1, "max": 2},
+      "2": {"name": "identification_code", "type": "AN", "min": 2, "max": 80},
+      "3": {"name": "description", "type": "AN", "min": 1, "max": 80},
+      "4": {"name": "use_of_language_indicator", "type": "ID", "min": 1, "max": 2},
+      "5": {"name": "language_proficiency_indicator", "type": "ID", "min": 1, "max": 1}
+    }, "syntax": ["P0102", "L040203"] },
+    "LX": { "elements": {
+      "1": {"name": "assigned_number", "type": "N0", "min": 1, "max": 6}
+    } },
+    "MSG": { "elements": {
+      "1": {"name": "free_form_message_text", "type": "AN", "min": 1, "max": 264},
+      "2": {"name": "printer_carriage_control_code", "type": "ID", "min": 2, "max": 2},
+      "3": {"name": "number", "type": "N0", "min": 1, "max": 9}
+    } },
+    "N1": { "elements": {
+      "1": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "name", "type": "AN", "min": 1, "max": 60},
+      "3": {"name": "identification_code_qualifier", "type": "ID", "min": 1, "max": 2},
+      "4": {"name": "identification_code", "type": "AN", "min": 2, "max": 80},
+      "5": {"name": "entity_relationship_code", "type": "ID", "min": 2, "max": 2},
+      "6": {"name": "entity_identifier_code_2", "type": "ID", "min": 2, "max": 3}
+    } },
+    "N2": { "elements": {
+      "1": {"name": "name", "type": "AN", "min": 1, "max": 60},
+      "2": {"name": "name_2", "type": "AN", "min": 1, "max": 60}
+    } },
+    "N3": { "elements": {
+      "1": {"name": "address_information", "type": "AN", "min": 1, "max": 55},
+      "2": {"name": "address_information_2", "type": "AN", "min": 1, "max": 55}
+    } },
+    "N4": { "elements": {
+      "1": {"name": "city_name", "type": "AN", "min": 2, "max": 30},
+      "2": {"name": "state_or_province_code", "type": "ID", "min": 2, "max": 2},
+      "3": {"name": "postal_code", "type": "ID", "min": 3, "max": 15},
+      "4": {"name": "country_code", "type": "ID", "min": 2, "max": 3},
+      "5": {"name": "location_qualifier", "type": "ID", "min": 1, "max": 2},
+      "6": {"name": "location_identifier", "type": "AN", "min": 1, "max": 30}
+    } },
+    "NM1": { "elements": {
+      "1": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "entity_type_qualifier", "type": "ID", "min": 1, "max": 1},
+      "3": {"name": "name_last_or_organization_name", "type": "AN", "min": 1, "max": 60},
+      "4": {"name": "name_first", "type": "AN", "min": 1, "max": 35},
+      "5": {"name": "name_middle", "type": "AN", "min": 1, "max": 25},
+      "6": {"name": "name_prefix", "type": "AN", "min": 1, "max": 10},
+      "7": {"name": "name_suffix", "type": "AN", "min": 1, "max": 10},
+      "8": {"name": "identification_code_qualifier", "type": "ID", "min": 1, "max": 2},
+      "9": {"name": "identification_code", "type": "AN", "min": 2, "max": 80},
+      "10": {"name": "entity_relationship_code", "type": "ID", "min": 2, "max": 2},
+      "11": {"name": "entity_identifier_code_2", "type": "ID", "min": 2, "max": 3}
+    }, "syntax": ["C1110"] },
+    "PER": { "elements": {
+      "1": {"name": "contact_function_code", "type": "ID", "min": 2, "max": 2},
+      "2": {"name": "name", "type": "AN", "min": 1, "max": 60},
+      "3": {"name": "communication_number_qualifier", "type": "ID", "min": 2, "max": 2},
+      "4": {"name": "communication_number", "type": "AN", "min": 1, "max": 256},
+      "5": {"name": "communication_number_qualifier_2", "type": "ID", "min": 2, "max": 2},
+      "6": {"name": "communication_number_2", "type": "AN", "min": 1, "max": 256},
+      "7": {"name": "communication_number_qualifier_3", "type": "ID", "min": 2, "max": 2},
+      "8": {"name": "communication_number_3", "type": "AN", "min": 1, "max": 256},
+      "9": {"name": "contact_inquiry_reference", "type": "AN", "min": 1, "max": 20}
+    } },
+    "PLA": { "elements": {
+      "1": {"name": "action_code", "type": "ID", "min": 1, "max": 2},
+      "2": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3},
+      "3": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "4": {"name": "time", "type": "TM", "min": 4, "max": 8},
+      "5": {"name": "maintenance_reason_code", "type": "ID", "min": 2, "max": 3}
+    } },
+    "PRV": { "elements": {
+      "1": {"name": "provider_code", "type": "ID", "min": 1, "max": 3},
+      "2": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
+      "3": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "4": {"name": "state_or_province_code", "type": "ID", "min": 2, "max": 2},
+      "6": {"name": "provider_organization_code", "type": "ID", "min": 3, "max": 3}
+    } },
+    "REF": { "elements": {
+      "1": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "3": {"name": "description", "type": "AN", "min": 1, "max": 80}
+    }, "syntax": ["R0203"] },
+    "RMR": { "elements": {
+      "1": {"name": "reference_identification_qualifier", "type": "ID", "min": 2, "max": 3},
+      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "3": {"name": "payment_action_code", "type": "ID", "min": 2, "max": 2},
+      "4": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "5": {"name": "monetary_amount_2", "type": "R", "min": 1, "max": 18},
+      "6": {"name": "monetary_amount_3", "type": "R", "min": 1, "max": 18},
+      "7": {"name": "adjustment_reason_code", "type": "ID", "min": 2, "max": 2},
+      "8": {"name": "monetary_amount_4", "type": "R", "min": 1, "max": 18}
+    } },
+    "SLN": { "elements": {
+      "1": {"name": "assigned_identification", "type": "AN", "min": 1, "max": 20},
+      "2": {"name": "assigned_identification_2", "type": "AN", "min": 1, "max": 20},
+      "3": {"name": "relationship_code", "type": "ID", "min": 1, "max": 1},
+      "4": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "5": {"name": "composite_unit_of_measure", "type": "AN", "composite": {
+        "1": {"name": "unit_or_basis_for_measurement_code", "type": "ID", "min": 2, "max": 2},
+        "2": {"name": "exponent", "type": "R", "min": 1, "max": 15},
+        "3": {"name": "multiplier", "type": "R", "min": 1, "max": 10},
+        "4": {"name": "unit_or_basis_for_measurement_code_2", "type": "ID", "min": 2, "max": 2},
+        "5": {"name": "exponent_2", "type": "R", "min": 1, "max": 15},
+        "6": {"name": "multiplier_2", "type": "R", "min": 1, "max": 10},
+        "7": {"name": "unit_or_basis_for_measurement_code_3", "type": "ID", "min": 2, "max": 2},
+        "8": {"name": "exponent_3", "type": "R", "min": 1, "max": 15},
+        "9": {"name": "multiplier_3", "type": "R", "min": 1, "max": 10},
+        "10": {"name": "unit_or_basis_for_measurement_code_4", "type": "ID", "min": 2, "max": 2},
+        "11": {"name": "exponent_4", "type": "R", "min": 1, "max": 15},
+        "12": {"name": "multiplier_4", "type": "R", "min": 1, "max": 10},
+        "13": {"name": "unit_or_basis_for_measurement_code_5", "type": "ID", "min": 2, "max": 2},
+        "14": {"name": "exponent_5", "type": "R", "min": 1, "max": 15},
+        "15": {"name": "multiplier_5", "type": "R", "min": 1, "max": 10}
+      }},
+      "6": {"name": "unit_price", "type": "R", "min": 1, "max": 17},
+      "7": {"name": "basis_of_unit_price_code", "type": "ID", "min": 2, "max": 2},
+      "8": {"name": "relationship_code_2", "type": "ID", "min": 1, "max": 1},
+      "9": {"name": "product_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
+      "10": {"name": "product_service_id", "type": "AN", "min": 1, "max": 48},
+      "11": {"name": "product_service_id_qualifier_2", "type": "ID", "min": 2, "max": 2},
+      "12": {"name": "product_service_id_2", "type": "AN", "min": 1, "max": 48},
+      "13": {"name": "product_service_id_qualifier_3", "type": "ID", "min": 2, "max": 2},
+      "14": {"name": "product_service_id_3", "type": "AN", "min": 1, "max": 48},
+      "15": {"name": "product_service_id_qualifier_4", "type": "ID", "min": 2, "max": 2},
+      "16": {"name": "product_service_id_4", "type": "AN", "min": 1, "max": 48},
+      "17": {"name": "product_service_id_qualifier_5", "type": "ID", "min": 2, "max": 2},
+      "18": {"name": "product_service_id_5", "type": "AN", "min": 1, "max": 48},
+      "19": {"name": "product_service_id_qualifier_6", "type": "ID", "min": 2, "max": 2},
+      "20": {"name": "product_service_id_6", "type": "AN", "min": 1, "max": 48},
+      "21": {"name": "product_service_id_qualifier_7", "type": "ID", "min": 2, "max": 2},
+      "22": {"name": "product_service_id_7", "type": "AN", "min": 1, "max": 48},
+      "23": {"name": "product_service_id_qualifier_8", "type": "ID", "min": 2, "max": 2},
+      "24": {"name": "product_service_id_8", "type": "AN", "min": 1, "max": 48},
+      "25": {"name": "product_service_id_qualifier_9", "type": "ID", "min": 2, "max": 2},
+      "26": {"name": "product_service_id_9", "type": "AN", "min": 1, "max": 48},
+      "27": {"name": "product_service_id_qualifier_10", "type": "ID", "min": 2, "max": 2},
+      "28": {"name": "product_service_id_10", "type": "AN", "min": 1, "max": 48}
+    } },
+    "STC": { "elements": {
+      "1": {"name": "health_care_claim_status", "type": "AN", "composite": {
+        "1": {"name": "industry_code", "type": "AN", "min": 1, "max": 30},
+        "2": {"name": "industry_code_2", "type": "AN", "min": 1, "max": 30},
+        "3": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3}
+      }},
+      "2": {"name": "date", "type": "DT", "min": 8, "max": 8},
+      "3": {"name": "action_code", "type": "ID", "min": 1, "max": 2},
+      "4": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "5": {"name": "monetary_amount_2", "type": "R", "min": 1, "max": 18},
+      "6": {"name": "date_2", "type": "DT", "min": 8, "max": 8},
+      "7": {"name": "payment_method_code", "type": "ID", "min": 3, "max": 3},
+      "8": {"name": "date_3", "type": "DT", "min": 8, "max": 8},
+      "9": {"name": "check_number", "type": "AN", "min": 1, "max": 16},
+      "10": {"name": "health_care_claim_status_2", "type": "AN", "composite": {
+        "1": {"name": "industry_code", "type": "AN", "min": 1, "max": 30},
+        "2": {"name": "industry_code_2", "type": "AN", "min": 1, "max": 30},
+        "3": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3}
+      }},
+      "11": {"name": "health_care_claim_status_3", "type": "AN", "composite": {
+        "1": {"name": "industry_code", "type": "AN", "min": 1, "max": 30},
+        "2": {"name": "industry_code_2", "type": "AN", "min": 1, "max": 30},
+        "3": {"name": "entity_identifier_code", "type": "ID", "min": 2, "max": 3}
+      }},
+      "12": {"name": "free_form_message_text", "type": "AN", "min": 1, "max": 264}
+    } },
+    "SVC": { "elements": {
+      "1": {"name": "composite_medical_procedure_identifier", "type": "AN", "composite": {
+        "1": {"name": "product_service_id_qualifier", "type": "ID", "min": 2, "max": 2},
+        "2": {"name": "product_service_id", "type": "AN", "min": 1, "max": 48},
+        "3": {"name": "procedure_modifier", "type": "AN", "min": 2, "max": 2},
+        "4": {"name": "procedure_modifier_2", "type": "AN", "min": 2, "max": 2},
+        "5": {"name": "procedure_modifier_3", "type": "AN", "min": 2, "max": 2},
+        "6": {"name": "procedure_modifier_4", "type": "AN", "min": 2, "max": 2},
+        "7": {"name": "description", "type": "AN", "min": 1, "max": 80}
+      }},
+      "2": {"name": "monetary_amount", "type": "R", "min": 1, "max": 18},
+      "3": {"name": "monetary_amount_2", "type": "R", "min": 1, "max": 18},
+      "4": {"name": "product_service_id", "type": "AN", "min": 1, "max": 48},
+      "5": {"name": "quantity", "type": "R", "min": 1, "max": 15},
+      "7": {"name": "quantity_2", "type": "R", "min": 1, "max": 15}
+    } },
+    "TRN": { "elements": {
+      "1": {"name": "trace_type_code", "type": "ID", "min": 1, "max": 2},
+      "2": {"name": "reference_identification", "type": "AN", "min": 1, "max": 50},
+      "3": {"name": "originating_company_identifier", "type": "AN", "min": 10, "max": 10},
+      "4": {"name": "reference_identification_2", "type": "AN", "min": 1, "max": 50}
+    } }
+  }
+}
+}

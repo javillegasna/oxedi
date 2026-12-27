@@ -1,7 +1,7 @@
 //! A file of another transaction set than the spec reads.
 
 /// A file whose transaction header holds a code the spec does not read there
-/// and which declares no version the spec covers: another transaction set or
+/// and which declares no version the spec covers, or one that both share: another transaction set or
 /// guide than the spec reads. The spec does not say which element of its
 /// header names the transaction set, so every element it restricts to codes
 /// there counts; the X12 guides restrict the transaction set identifier only.
@@ -19,6 +19,9 @@ pub struct OtherTransaction {
     pub version_at: String,
     /// The versions the spec covers there.
     pub versions: Box<[String]>,
+    /// Whether the file does declare one of those versions, which the
+    /// transaction set it holds shares with the spec's.
+    pub version_shared: bool,
 }
 
 impl std::error::Error for OtherTransaction {}

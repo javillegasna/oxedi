@@ -1,6 +1,6 @@
 """The command: pyx12 maps in, oxedi packages out.
 
-    python3 -B -m tools.packages --maps DIR --map FILE [--map FILE ...] --out DIR [--supplement FILE ...] [--envelope FILE] [--blocks FILE]
+    python3 -B -m tools.packages --maps DIR --map FILE [--map FILE ...] --out DIR [--supplement FILE ...] [--envelope FILE] [--blocks FILE] [--dictionary-author NAME]
 
 `--map` names a map file inside `--maps`, which also holds `dataele.xml` and `codes.xml`. It
 writes the dictionary of the maps' release and, per map, its transaction set and guide, then
@@ -8,7 +8,8 @@ prints one line per finding and their count. Findings do not fail the command; a
 with its text. With `--envelope`, a full envelope package, each guide leaves out what that package
 already states of the envelope's segments. With `--blocks`, a blocks package of the maps' release,
 each transaction set is based on it and not on the dictionary, and marks each occurrence whose segment is a form of
-one of its blocks. An error in the maps, the envelope, the blocks package or a supplement writes
+one of its blocks. With `--dictionary-author`, the dictionary is that author's, for a release whose
+dictionary id is taken. An error in the maps, the envelope, the blocks package or a supplement writes
 nothing; one while writing leaves the packages written before it."""
 
 import argparse
@@ -28,7 +29,7 @@ from .maps.codes import read_code_sets
 from .maps.dataele import read_data_elements
 from .maps.errors import MapError
 from .maps.reader import read_map
-from .model import Dictionary, Guide, Header, Json, PackageError, TransactionSet
+from .model import AUTHOR, Dictionary, Guide, Header, Json, PackageError, TransactionSet
 from .render import layout_of, render
 from .supplement import apply, read_supplements
 from .transaction_set import transaction_set
@@ -44,6 +45,7 @@ class Arguments:
     supplements: tuple[pathlib.Path, ...]
     envelope: pathlib.Path | None
     blocks: pathlib.Path | None
+    dictionary_author: str
 
 
 def _arguments(argv: Sequence[str]) -> Arguments:
@@ -54,8 +56,11 @@ def _arguments(argv: Sequence[str]) -> Arguments:
     parser.add_argument("--supplement", action="append", default=[], type=pathlib.Path, help="a supplement file")
     parser.add_argument("--envelope", type=pathlib.Path, help="a full envelope package whose entries the guides leave out")
     parser.add_argument("--blocks", type=pathlib.Path, help="a blocks package of the maps' release that the transaction sets are based on")
+    parser.add_argument("--dictionary-author", default=AUTHOR, help="the author of the dictionary's id")
     given = parser.parse_args(argv)
-    return Arguments(given.maps, tuple(given.names), given.out, tuple(given.supplement), given.envelope, given.blocks)
+    return Arguments(
+        given.maps, tuple(given.names), given.out, tuple(given.supplement), given.envelope, given.blocks, given.dictionary_author
+    )
 
 
 # A package's JSON value by its id.
@@ -102,7 +107,7 @@ def _first_difference(first: str, second: str) -> tuple[int, str, str]:
 def _generate(args: Arguments) -> tuple[Values, list[Finding]]:
     """Every package's value by id, and the findings in the order they were found."""
     models = [read_map(args.maps / name) for name in args.names]
-    base, found = dictionary(models, read_data_elements(args.maps / "dataele.xml"))
+    base, found = dictionary(models, read_data_elements(args.maps / "dataele.xml"), args.dictionary_author)
     code_sets = read_code_sets(args.maps / "codes.xml")
     envelope = {} if args.envelope is None else read_envelope(args.envelope)
     blocks = None if args.blocks is None else read_blocks(args.blocks, {model.release for model in models})
@@ -110,7 +115,7 @@ def _generate(args: Arguments) -> tuple[Values, list[Finding]]:
     packages.add("(all maps)", base.header, base.spec)
     findings = list(found)
     for name, model in zip(args.names, models):
-        for package, more in (transaction_set(model, blocks), guide(model, base, code_sets, envelope)):
+        for package, more in (transaction_set(model, blocks, args.dictionary_author), guide(model, base, code_sets, envelope)):
             packages.add(name, package.header, package.spec)
             findings.extend(more)
     return packages.values, findings
@@ -131,13 +136,13 @@ def _supplemented(values: Values, files: Sequence[pathlib.Path]) -> Values:
 
 
 def _write(values: Values, out: pathlib.Path) -> None:
-    """Each package in its layer's layout at its id under `out`, without the author:
-    `guide/005010/835/X221A1.json`. Every text is written out before any file, so a value no
+    """Each package in its layer's layout at its id under `out`:
+    `oxedi/guide/005010/835/X221A1.json`. Every text is written out before any file, so a value no
     layout fits writes nothing; a write that fails raises `PackageError` naming the file, and the
     packages written before it stay."""
     texts = {key: _text(key, value) for key, value in values.items()}
     for key, text in texts.items():
-        target = out.joinpath(*key.split("/")[1:]).with_suffix(".json")
+        target = out.joinpath(f"{key}.json")
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text, encoding="utf-8")

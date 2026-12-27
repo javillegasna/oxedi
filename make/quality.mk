@@ -29,17 +29,21 @@ deps-check: ## fail if a published crate has an unlisted normal dependency, or t
 # spec without importing pyx12.
 PYX12_MAPS = $(shell $(PYTHON) -I -c 'import importlib.util as u; print(u.find_spec("pyx12").submodule_search_locations[0] + "/map")' 2>/dev/null)
 
-packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ...' OUT=dir [SUPPLEMENTS='file ...'] [ENVELOPE=file] [BLOCKS=file]
-	@test -n "$(MAPS)" -a -n "$(OUT)" || { echo "usage: make packages MAPS='<map files of pyx12's map folder>' OUT=<folder> [SUPPLEMENTS='<files>'] [ENVELOPE=<file>] [BLOCKS=<file>]"; exit 1; }
+packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ...' OUT=dir [SUPPLEMENTS='file ...'] [ENVELOPE=file] [BLOCKS=file] [DICTIONARY_AUTHOR=name]
+	@test -n "$(MAPS)" -a -n "$(OUT)" || { echo "usage: make packages MAPS='<map files of pyx12's map folder>' OUT=<folder> [SUPPLEMENTS='<files>'] [ENVELOPE=<file>] [BLOCKS=<file>] [DICTIONARY_AUTHOR=<name>]"; exit 1; }
 	@test -d "$(PYX12_MAPS)" || { echo "pyx12 is not installed in $(VENV): run make venv"; exit 1; }
-	python3 -B -m tools.packages --maps "$(PYX12_MAPS)" $(foreach m,$(MAPS),--map '$(m)') --out '$(OUT)' $(foreach s,$(SUPPLEMENTS),--supplement '$(s)') $(if $(ENVELOPE),--envelope '$(ENVELOPE)') $(if $(BLOCKS),--blocks '$(BLOCKS)')
+	python3 -B -m tools.packages --maps "$(PYX12_MAPS)" $(foreach m,$(MAPS),--map '$(m)') --out '$(OUT)' $(foreach s,$(SUPPLEMENTS),--supplement '$(s)') $(if $(ENVELOPE),--envelope '$(ENVELOPE)') $(if $(BLOCKS),--blocks '$(BLOCKS)') $(if $(DICTIONARY_AUTHOR),--dictionary-author '$(DICTIONARY_AUTHOR)')
 
-# The one place the arguments of the built-in 5010 packages are written; the Python test
-# test_the_built_in_5010_packages_are_what_the_tool_regenerates runs it and compares the bytes.
-# The maps run together, so the one 005010 dictionary holds the segments of all.
+# The one place the arguments of the generated built-in packages are written; the Python test
+# test_the_generated_built_in_packages_are_what_the_tool_regenerates runs it and compares the bytes.
+# A release's maps run together, so its one dictionary holds the segments of all.
 MAPS_5010 := 277.5010.X214.xml 820.5010.X218.xml 835.5010.X221.A1.xml 837.5010.X222.A1.xml 999.5010.xml 999.5010X231.A1.xml
-builtin-packages: ## regenerate the built-in 5010 dictionary, transaction sets and guides from pyx12's maps and their supplements [OUT=dir]
-	$(MAKE) packages MAPS='$(MAPS_5010)' OUT='$(or $(OUT),crates/oxedi_core/specs/oxedi)' SUPPLEMENTS='tools/packages/supplements/005010-835.json tools/packages/supplements/005010-837.json tools/packages/supplements/005010-999.json' ENVELOPE='crates/oxedi_core/specs/oxedi/envelope/005010.json' BLOCKS='crates/oxedi_core/specs/oxedi/blocks/005010.json'
+MAPS_4010 := 270.4010.X092.A1.xml 271.4010.X092.A1.xml 276.4010.X093.A1.xml 277.4010.X093.A1.xml 277U.4010.X070.xml 820.4010.X061.A1.xml 834.4010.X095.A1.xml
+SPECS := crates/oxedi_core/specs
+builtin-packages: ## regenerate the built-in dictionaries, transaction sets and guides that come from pyx12's maps and their supplements [OUT=dir]
+	$(MAKE) packages MAPS='$(MAPS_5010)' OUT='$(or $(OUT),$(SPECS))' SUPPLEMENTS='$(wildcard tools/packages/supplements/005010-*.json)' ENVELOPE='$(SPECS)/oxedi/envelope/005010.json' BLOCKS='$(SPECS)/oxedi/blocks/005010.json'
+# `oxedi/dictionary/004010` is the 835's own, a delta over the 5010 one, so the full one has another author.
+	$(MAKE) packages MAPS='$(MAPS_4010)' OUT='$(or $(OUT),$(SPECS))' SUPPLEMENTS='$(wildcard tools/packages/supplements/004010-*.json)' DICTIONARY_AUTHOR=oxedi-full
 
 ##@ Profiling
 # Unix only. Outputs: see CONTRIBUTING.md (Profiling).

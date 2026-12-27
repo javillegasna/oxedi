@@ -40,7 +40,7 @@ file, the node path, the problem and the fix. `tests/packages.sh` runs its tests
 invented maps; `.github/scripts/lint.sh` runs it with the other tool tests.
 
 `python3 -B -m tools.packages --maps DIR --map FILE ... --out DIR` (run from the repository root) is the command: it writes the
-dictionary of the maps' release and each map's transaction set and guide under `--out`, prints one
+dictionary of the maps' release and each map's transaction set and guide under `--out`, at the path of their ids, prints one
 line per finding and their count (findings do not fail it; an error exits 2). A guide's `version` is
 GS08 when its map gives GS08 the guide's own id and no other code. What no map holds (a
 guide's `balancing`, a dictionary element's `scale`) comes from a `--supplement`
@@ -57,14 +57,15 @@ of the pyx12 installed in `.venv`, which it finds without importing pyx12. With 
 (`ENVELOPE=file` for make), a full envelope package, each guide leaves out what that package
 already states of the envelope segments' elements, and writes only what goes beyond it. With `--blocks FILE`
 (`BLOCKS=file` for make), a blocks package of the maps' release, each transaction set is based on it and
-marks each occurrence whose segment is a form of one of its blocks. The built-in
+marks each occurrence whose segment is a form of one of its blocks. With `--dictionary-author NAME`
+(`DICTIONARY_AUTHOR=name`), the dictionary's id has that author, for a release whose `oxedi` one is taken. The built-in
 5010 dictionary, transaction sets and guides are this command's output: `make builtin-packages`
-regenerates them from the pyx12 maps `MAPS_5010` of `make/quality.mk` lists, run together so the one dictionary holds the
-segments of all, with the supplements in `packages/supplements/`. To add a guide, add its map there and run it: the
+regenerates them from the pyx12 maps `MAPS_5010` and `MAPS_4010` of `make/quality.mk` list, a release's together so its one
+dictionary holds the segments of all, with the supplements in `packages/supplements/`. To add a guide, add its map there and run it: the
 files it writes are the built-in. A supplement is needed only where the core refuses the map or a value is missing, and a Python test fails
 when the committed files differ from what it writes.
 The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
-four-digit space) and composites without an xid (named by their reference). The built-in 4010 is not
+four-digit space) and composites without an xid (named by their reference). The built-in 4010 835 is not
 generated: its packages are hand-written deltas over the 5010 ones, and
 `crates/oxedi_py/tests/test_generated_packages.py` compares what they compose to with what the tool
 writes from the 4010 835 map, each difference kept on purpose listed with its reason.

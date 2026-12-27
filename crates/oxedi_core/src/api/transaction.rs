@@ -7,6 +7,7 @@ use crate::document::Document;
 use crate::element::Element;
 use crate::segment::Segment;
 use crate::spec::{DeclaredVersion, OtherTransaction, Spec};
+use crate::spec_load::Builtin;
 use crate::tokenizer::Tokenizer;
 
 /// What a spec tells its own files by: where a file declares its version,
@@ -26,6 +27,8 @@ struct Marks {
     /// Whether the first segment the declaration names holds a version the
     /// spec covers; `None` until that segment is read.
     declared: Option<bool>,
+    /// Whether a transaction header was read.
+    headed: bool,
     /// The first header code outside the spec's.
     refused: Option<OtherTransaction>,
 }
@@ -33,14 +36,10 @@ struct Marks {
 impl Marks {
     /// `true` once no later segment can change the answer.
     fn settled(&self) -> bool {
-        self.declared == Some(true) || (self.declared.is_some() && self.refused.is_some())
-    }
-
-    /// The refusal, unless the file declares a version the spec covers.
-    fn verdict(self) -> Result<(), OtherTransaction> {
-        match self.refused {
-            Some(refused) if self.declared != Some(true) => Err(refused),
-            _ => Ok(()),
+        match self.declared {
+            Some(true) => self.headed,
+            Some(false) => self.refused.is_some(),
+            None => false,
         }
     }
 }
@@ -74,9 +73,27 @@ impl<'s> TransactionRule<'s> {
         id == self.version.segment.as_slice() || id == self.header
     }
 
+    /// The refusal of a file, unless it declares a version the spec covers
+    /// that is of no other built-in's transaction set than the spec's.
+    fn verdict(&self, marks: Marks) -> Result<(), OtherTransaction> {
+        let Some(refused) = marks.refused else {
+            return Ok(());
+        };
+        let version_shared =
+            marks.declared == Some(true) && Builtin::declares(&refused.found, self.version);
+        if marks.declared == Some(true) && !version_shared {
+            return Ok(());
+        }
+        Err(OtherTransaction {
+            version_shared,
+            ..refused
+        })
+    }
+
     /// The answer for a file whose `segments` come in file order, stopping
-    /// at the first segment that settles it: the declaration when it holds a
-    /// version the spec covers, else the first refused header after it.
+    /// at the first segment that settles it: the first header after the
+    /// declaration when that holds a version the spec covers, else the first
+    /// refused one.
     fn check<'a>(
         &self,
         segments: impl IntoIterator<Item = Segment<'a>>,
@@ -84,12 +101,13 @@ impl<'s> TransactionRule<'s> {
         let mut marks = Marks::default();
         for segment in segments {
             marks.declared = marks.declared.or_else(|| self.version.matches(&segment));
+            marks.headed |= segment.id == self.header;
             marks.refused = marks.refused.or_else(|| self.refusal(&segment));
             if marks.settled() {
                 break;
             }
         }
-        marks.verdict()
+        self.verdict(marks)
     }
 
     // The first element of `segment`, when it is a header, that holds a code
@@ -130,6 +148,7 @@ impl<'s> TransactionRule<'s> {
                 self.version.element
             ),
             versions: self.version.values.iter().map(|v| lossy(v)).collect(),
+            version_shared: false,
         }
     }
 }
@@ -140,8 +159,9 @@ impl<'s> TransactionRule<'s> {
 /// the choice of a spec reads it), and a transaction header (the trigger of
 /// the innermost envelope loop) holds, at an element `spec` restricts to
 /// codes, a non-empty code outside them. A file that declares the spec's
-/// version is read, a wrong header code then being an element diagnostic; a
-/// spec that declares no version, or restricts no element of its header,
+/// version is read, a wrong header code then being an element diagnostic,
+/// unless that code is the transaction set of a built-in that declares the
+/// same version: the 270 and the 271 of 4010 do. A spec that declares no version, or restricts no element of its header,
 /// refuses nothing. Only the declaration and the headers are parsed.
 pub fn check_transaction(spec: &Spec, document: &Document<'_>) -> Result<(), OtherTransaction> {
     let Some(rule) = TransactionRule::of(spec) else {

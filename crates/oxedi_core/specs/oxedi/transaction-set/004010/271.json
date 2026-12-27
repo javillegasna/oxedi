@@ -1,0 +1,161 @@
+{
+  "package": {
+    "format": 1,
+    "id": "oxedi/transaction-set/004010/271",
+    "layers": ["transaction-set"],
+    "bases": ["oxedi-full/dictionary/004010"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_of_hierarchical_transaction": {"segment": "BHT", "pos": 10200}
+      }
+    },
+    "2000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "HL", "where": {"3": "20"} },
+      "occurrences": {
+        "information_source_level": {"segment": "HL", "pos": 20100},
+        "request_validation": {"segment": "AAA", "pos": 20250}
+      }
+    },
+    "2100A": {
+      "parent": "2000A",
+      "trigger": { "segment": "NM1" },
+      "occurrences": {
+        "information_source_name": {"segment": "NM1", "pos": 20300},
+        "information_source_additional_identification": {"segment": "REF", "pos": 20400},
+        "information_source_contact_information": {"segment": "PER", "pos": 20800},
+        "request_validation": {"segment": "AAA", "pos": 20850}
+      }
+    },
+    "2000B": {
+      "parent": "2000A",
+      "trigger": { "segment": "HL", "where": {"3": "21"} },
+      "occurrences": {
+        "information_receiver_level": {"segment": "HL", "pos": 20100}
+      }
+    },
+    "2100B": {
+      "parent": "2000B",
+      "trigger": { "segment": "NM1" },
+      "occurrences": {
+        "information_receiver_name": {"segment": "NM1", "pos": 20300},
+        "information_receiver_additional_identification": {"segment": "REF", "pos": 20400},
+        "information_receiver_request_validation": {"segment": "AAA", "pos": 20850}
+      }
+    },
+    "2000C": {
+      "parent": "2000B",
+      "trigger": { "segment": "HL", "where": {"3": "22"} },
+      "occurrences": {
+        "subscriber_level": {"segment": "HL", "pos": 20100},
+        "subscriber_trace_number": {"segment": "TRN", "pos": 20200}
+      }
+    },
+    "2100C": {
+      "parent": "2000C",
+      "trigger": { "segment": "NM1", "where": {"1": "IL"} },
+      "occurrences": {
+        "subscriber_name": {"segment": "NM1", "pos": 20300},
+        "subscriber_additional_identification": {"segment": "REF", "pos": 20400},
+        "subscriber_address": {"segment": "N3", "pos": 20600},
+        "subscriber_city_state_zip_code": {"segment": "N4", "pos": 20700},
+        "subscriber_contact_information": {"segment": "PER", "pos": 20800},
+        "subscriber_request_validation": {"segment": "AAA", "pos": 20850},
+        "subscriber_demographic_information": {"segment": "DMG", "pos": 21000},
+        "subscriber_relationship": {"segment": "INS", "pos": 21100},
+        "subscriber_date": {"segment": "DTP", "pos": 21200}
+      }
+    },
+    "2110C": {
+      "parent": "2100C",
+      "trigger": { "segment": "EB" },
+      "occurrences": {
+        "subscriber_eligibility_or_benefit_information": {"segment": "EB", "pos": 21300},
+        "health_care_services_delivery": {"segment": "HSD", "pos": 21350},
+        "subscriber_additional_identification": {"segment": "REF", "pos": 21400},
+        "subscriber_eligibility_benefit_date": {"segment": "DTP", "pos": 21500},
+        "subscriber_request_validation": {"segment": "AAA", "pos": 21600},
+        "message_text": {"segment": "MSG", "pos": 22500},
+        "loop_header": {"segment": "LS", "pos": 23300},
+        "loop_trailer": {"segment": "LE", "pos": 24000}
+      }
+    },
+    "2115C": {
+      "parent": "2110C",
+      "trigger": { "segment": "III" },
+      "occurrences": {
+        "subscriber_eligibility_or_benefit_additional_information": {"segment": "III", "pos": 22600}
+      }
+    },
+    "2120C": {
+      "parent": "2110C",
+      "trigger": { "segment": "NM1" },
+      "occurrences": {
+        "subscriber_benefit_related_entity_name": {"segment": "NM1", "pos": 23400},
+        "subscriber_benefit_related_entity_address": {"segment": "N3", "pos": 23600},
+        "subscriber_benefit_related_city_state_zip_code": {"segment": "N4", "pos": 23700},
+        "subscriber_benefit_related_entity_contact_information": {"segment": "PER", "pos": 23800},
+        "subscriber_benefit_related_provider_information": {"segment": "PRV", "pos": 23900}
+      }
+    },
+    "2000D": {
+      "parent": "2000C",
+      "trigger": { "segment": "HL", "where": {"3": "23"} },
+      "occurrences": {
+        "dependent_level": {"segment": "HL", "pos": 20100},
+        "dependent_trace_number": {"segment": "TRN", "pos": 20200}
+      }
+    },
+    "2100D": {
+      "parent": "2000D",
+      "trigger": { "segment": "NM1", "where": {"1": "03"} },
+      "occurrences": {
+        "dependent_name": {"segment": "NM1", "pos": 20300},
+        "dependent_additional_identification": {"segment": "REF", "pos": 20400},
+        "dependent_address": {"segment": "N3", "pos": 20600},
+        "dependent_city_state_zip_code": {"segment": "N4", "pos": 20700},
+        "dependent_contact_information": {"segment": "PER", "pos": 20800},
+        "dependent_request_validation": {"segment": "AAA", "pos": 20850},
+        "dependent_demographic_information": {"segment": "DMG", "pos": 21000},
+        "dependent_relationship": {"segment": "INS", "pos": 21100},
+        "dependent_date": {"segment": "DTP", "pos": 21200}
+      }
+    },
+    "2110D": {
+      "parent": "2100D",
+      "trigger": { "segment": "EB" },
+      "occurrences": {
+        "dependent_eligibility_or_benefit_information": {"segment": "EB", "pos": 21300},
+        "health_care_services_delivery": {"segment": "HSD", "pos": 21350},
+        "dependent_additional_identification": {"segment": "REF", "pos": 21400},
+        "dependent_eligibility_benefit_date": {"segment": "DTP", "pos": 21500},
+        "dependent_request_validation": {"segment": "AAA", "pos": 21600},
+        "message_text": {"segment": "MSG", "pos": 22500},
+        "dependent_eligibility_or_benefit_information_2": {"segment": "LS", "pos": 23300},
+        "loop_trailer": {"segment": "LE", "pos": 24000}
+      }
+    },
+    "2115D": {
+      "parent": "2110D",
+      "trigger": { "segment": "III" },
+      "occurrences": {
+        "dependent_eligibility_or_benefit_additional_information": {"segment": "III", "pos": 22600}
+      }
+    },
+    "2120D": {
+      "parent": "2110D",
+      "trigger": { "segment": "NM1" },
+      "occurrences": {
+        "dependent_benefit_related_entity_name": {"segment": "NM1", "pos": 23400},
+        "dependent_benefit_related_entity_address": {"segment": "N3", "pos": 23600},
+        "dependent_benefit_related_entity_city_state_zip_code": {"segment": "N4", "pos": 23700},
+        "dependent_benefit_related_entity_contact_information": {"segment": "PER", "pos": 23800},
+        "dependent_benefit_related_provider_information": {"segment": "PRV", "pos": 23900}
+      }
+    }
+  }
+}
+}

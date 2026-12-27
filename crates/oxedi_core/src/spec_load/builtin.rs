@@ -397,6 +397,12 @@ impl Builtin {
         distinct(of_set.map(|b| b.version))
     }
 
+    /// Whether a built-in of `transaction` declares `version`.
+    pub fn declares(transaction: &str, version: &DeclaredVersion) -> bool {
+        let mut all = Builtin::all().iter();
+        all.any(|b| b.transaction.as_str() == transaction && b.declared.as_ref() == Some(version))
+    }
+
     /// The built-in whose declared version `segments` carry, else the
     /// fallback; the rule of [`Spec::select`], sharing its code. Of several
     /// that declare that version, it is the one of the set the transaction

@@ -1177,6 +1177,18 @@ class TransactionSet:
     r"""
     A transaction set a built-in spec covers.
     """
+    T270: TransactionSet
+    r"""
+    The 270, an inquiry about eligibility for a benefit.
+    """
+    T271: TransactionSet
+    r"""
+    The 271, the answer to a 270.
+    """
+    T276: TransactionSet
+    r"""
+    The 276, an inquiry about the status of health care claims.
+    """
     T277: TransactionSet
     r"""
     The 277, the status of health care claims.
@@ -1184,6 +1196,10 @@ class TransactionSet:
     T820: TransactionSet
     r"""
     The 820, a payment of premiums.
+    """
+    T834: TransactionSet
+    r"""
+    The 834, an enrollment in a benefit plan.
     """
     T835: TransactionSet
     r"""

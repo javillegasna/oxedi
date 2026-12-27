@@ -1,0 +1,133 @@
+{
+  "package": {
+    "format": 1,
+    "id": "oxedi/transaction-set/004010/276",
+    "layers": ["transaction-set"],
+    "bases": ["oxedi-full/dictionary/004010"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_of_hierarchical_transaction": {"segment": "BHT", "pos": 10200}
+      }
+    },
+    "2000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "HL", "where": {"3": "20"} },
+      "occurrences": {
+        "information_source_level": {"segment": "HL", "pos": 20100}
+      }
+    },
+    "2100A": {
+      "parent": "2000A",
+      "trigger": { "segment": "NM1", "where": {"1": "PR"} },
+      "occurrences": {
+        "payer_name": {"segment": "NM1", "pos": 20500},
+        "payer_contact_information": {"segment": "PER", "pos": 20800}
+      }
+    },
+    "2000B": {
+      "parent": "2000A",
+      "trigger": { "segment": "HL", "where": {"3": "21"} },
+      "occurrences": {
+        "information_receiver_level": {"segment": "HL", "pos": 20100}
+      }
+    },
+    "2100B": {
+      "parent": "2000B",
+      "trigger": { "segment": "NM1", "where": {"1": "41"} },
+      "occurrences": {
+        "information_receiver_name": {"segment": "NM1", "pos": 20500}
+      }
+    },
+    "2000C": {
+      "parent": "2000B",
+      "trigger": { "segment": "HL", "where": {"3": "19"} },
+      "occurrences": {
+        "service_provider_level": {"segment": "HL", "pos": 20100}
+      }
+    },
+    "2100C": {
+      "parent": "2000C",
+      "trigger": { "segment": "NM1", "where": {"1": "1P"} },
+      "occurrences": {
+        "provider_name": {"segment": "NM1", "pos": 20500}
+      }
+    },
+    "2000D": {
+      "parent": "2000C",
+      "trigger": { "segment": "HL", "where": {"3": "22"} },
+      "occurrences": {
+        "subscriber_level": {"segment": "HL", "pos": 20100},
+        "subscriber_demographic_information": {"segment": "DMG", "pos": 20400}
+      }
+    },
+    "2100D": {
+      "parent": "2000D",
+      "trigger": { "segment": "NM1" },
+      "occurrences": {
+        "subscriber_name": {"segment": "NM1", "pos": 20500}
+      }
+    },
+    "2200D": {
+      "parent": "2000D",
+      "trigger": { "segment": "TRN", "where": {"1": "1"} },
+      "occurrences": {
+        "claim_submitter_trace_number": {"segment": "TRN", "pos": 20900},
+        "payer_claim_identification_number": {"segment": "REF", "pos": 21000},
+        "institutional_bill_type_identification": {"segment": "REF", "pos": 21000},
+        "medical_record_identification": {"segment": "REF", "pos": 21000},
+        "group_number": {"segment": "REF", "pos": 21000},
+        "claim_submitted_charges": {"segment": "AMT", "pos": 21100},
+        "claim_service_date": {"segment": "DTP", "pos": 21200}
+      }
+    },
+    "2210D": {
+      "parent": "2200D",
+      "trigger": { "segment": "SVC" },
+      "occurrences": {
+        "service_line_information": {"segment": "SVC", "pos": 21300},
+        "service_line_item_identification": {"segment": "REF", "pos": 21400},
+        "service_line_date": {"segment": "DTP", "pos": 21500}
+      }
+    },
+    "2000E": {
+      "parent": "2000D",
+      "trigger": { "segment": "HL", "where": {"3": "23"} },
+      "occurrences": {
+        "dependent_level": {"segment": "HL", "pos": 20100},
+        "dependent_demographic_information": {"segment": "DMG", "pos": 20400}
+      }
+    },
+    "2100E": {
+      "parent": "2000E",
+      "trigger": { "segment": "NM1", "where": {"1": "QC"} },
+      "occurrences": {
+        "dependent_name": {"segment": "NM1", "pos": 20500}
+      }
+    },
+    "2200E": {
+      "parent": "2000E",
+      "trigger": { "segment": "TRN", "where": {"1": "1"} },
+      "occurrences": {
+        "claim_submitter_trace_number": {"segment": "TRN", "pos": 20900},
+        "payer_claim_identification_number": {"segment": "REF", "pos": 21000},
+        "institutional_bill_type_identification": {"segment": "REF", "pos": 21000},
+        "medical_record_identification": {"segment": "REF", "pos": 21000},
+        "claim_submitted_charges": {"segment": "AMT", "pos": 21100},
+        "claim_service_date": {"segment": "DTP", "pos": 21200}
+      }
+    },
+    "2210E": {
+      "parent": "2200E",
+      "trigger": { "segment": "SVC" },
+      "occurrences": {
+        "service_line_information": {"segment": "SVC", "pos": 21300},
+        "service_line_item_identification": {"segment": "REF", "pos": 21400},
+        "service_line_date": {"segment": "DTP", "pos": 21500}
+      }
+    }
+  }
+}
+}

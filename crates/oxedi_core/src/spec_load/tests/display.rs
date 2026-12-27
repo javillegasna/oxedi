@@ -185,6 +185,14 @@ fn bad_element_def_displays_segment_position_and_every_reason() {
             ElementDefError::NestedComposite,
             "segment \"CLP\" element \"01\": a component cannot declare its own \"composite\"",
         ),
+        (
+            ElementDefError::ZeroRepetitions,
+            "segment \"CLP\" element \"01\": \"max_repetitions\" is 0; leave the key out for an element that does not repeat",
+        ),
+        (
+            ElementDefError::RepetitionsOnComponent,
+            "segment \"CLP\" element \"01\": a component cannot declare \"max_repetitions\"; give it to the composite element, which repeats whole",
+        ),
     ];
     for (reason, expected) in cases {
         let err = SpecError::BadElementDef {

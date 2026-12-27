@@ -10,6 +10,7 @@ class FindingKind(Enum):
     UNSTATED_RULE = "syntax rule not stated at every place"
     CONFLICTING_DATA_ELEMENTS = "conflicting data elements"
     CONFLICTING_NAMES = "conflicting names"
+    CONFLICTING_REPETITIONS = "conflicting repetitions"
     COMPOSITE_WITHOUT_COMPONENTS = "composite without components"
     SEGMENT_WITHOUT_ELEMENTS = "segment without elements"
     LOOP_UNDER_TWO_PARENTS = "loop under two parents"

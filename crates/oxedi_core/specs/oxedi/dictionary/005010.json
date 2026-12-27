@@ -1,6 +1,6 @@
 {
   "package": {
-    "format": 8,
+    "format": 9,
     "id": "oxedi/dictionary/005010",
     "layers": ["dictionary"],
     "bases": ["oxedi/envelope/005010"]
@@ -219,7 +219,7 @@
       "11": {"name": "multiple_price_quantity", "type": "N0", "min": 1, "max": 2}
     }, "syntax": ["P0405", "C0607", "C0902", "C1002", "C1103"] },
     "CTX": { "elements": {
-      "1": {"name": "context_identification", "type": "AN", "composite": {
+      "1": {"name": "context_identification", "type": "AN", "max_repetitions": 10, "composite": {
         "1": {"name": "context_name", "type": "AN", "min": 1, "max": 35},
         "2": {"name": "context_reference", "type": "AN", "min": 1, "max": 35}
       }},

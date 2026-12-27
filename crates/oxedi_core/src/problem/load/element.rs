@@ -61,6 +61,14 @@ impl fmt::Display for ElementDefError {
                 f,
                 "\"codes\" applies to non-numeric types; type {kind:?} holds numbers, which one value can write several ways (1, 01, 1.0)"
             ),
+            ElementDefError::ZeroRepetitions => write!(
+                f,
+                "\"max_repetitions\" is 0; leave the key out for an element that does not repeat"
+            ),
+            ElementDefError::RepetitionsOnComponent => write!(
+                f,
+                "a component cannot declare \"max_repetitions\"; give it to the composite element, which repeats whole"
+            ),
         }
     }
 }

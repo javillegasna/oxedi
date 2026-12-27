@@ -4,12 +4,12 @@ taken as the model's rules say, and what is not carried over is a finding. Code 
 written: a map's codes narrow the standard, which is the guide's work."""
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .findings import Finding, FindingKind
 from .maps.dataele import DataElement, check
 from .maps.errors import MapError
-from .maps.model import ElementPlace, TransactionMap
+from .maps.model import Bounded, ElementPlace, TransactionMap
 from .maps.places import group_by, own_places
 from .maps.refs import pos
 from .maps.syntax import Located, SegmentSyntax, syntax_of
@@ -17,6 +17,7 @@ from .model import (
     AUTHOR,
     CHILD_CODE_FORMAT,
     HIERARCHY_FORMAT,
+    REPETITIONS_FORMAT,
     Composite,
     Dictionary,
     DictionaryPackage,
@@ -117,7 +118,18 @@ class _Reader:
     def element(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> Simple | Composite | None:
         """The element of one position over its places; None for a composite no place breaks
         into components, which has nothing to write."""
-        return self._composite(seen, where) if _is_composite(seen, where) else self._simple(seen, where)
+        built = self._composite(seen, where) if _is_composite(seen, where) else self._simple(seen, where)
+        return None if built is None else replace(built, max_repetitions=self._repetitions(seen, where))
+
+    def _repetitions(self, seen: Sequence[_Seen], where: tuple[str, ...]) -> int:
+        """The most times the element repeats at any place, which a guide may narrow; places that
+        differ are a finding."""
+        counts = sorted({_count(one, where) for one in seen}, reverse=True)
+        if len(counts) > 1:
+            given = ", ".join(str(count) for count in counts)
+            detail = f"places give the repeats {given}; the largest is used, at: {_labels(seen)}"
+            self.findings.append(Finding(FindingKind.CONFLICTING_REPETITIONS, where, detail))
+        return counts[0]
 
     def elements(self, segment_id: str, places: Sequence[Located]) -> tuple[Simple | Composite, ...]:
         """The elements of a segment over its places, by position, each name once."""
@@ -175,6 +187,18 @@ def _is_composite(seen: Sequence[_Seen], where: tuple[str, ...]) -> bool:
     return bool(composites)
 
 
+def _count(one: _Seen, where: tuple[str, ...]) -> int:
+    """The element's repeat at one place; raises `MapError` for one with no limit."""
+    if isinstance(one.place.repeat, Bounded):
+        return one.place.repeat.count
+    raise MapError(
+        one.located.file,
+        (*one.located.loop, *where),
+        "the element repeats without a limit",
+        "give its repeat a number, which the package writes as max_repetitions",
+    )
+
+
 def _syntax_findings(segment_id: str, syntax: SegmentSyntax) -> list[Finding]:
     dropped = [
         Finding(FindingKind.DROPPED_RULE, (segment_id, d.rule), f"{d.reason.value}: {', '.join(d.places)}")
@@ -197,13 +221,13 @@ def _renamed(elements: Sequence[Simple | Composite]) -> tuple[Simple | Composite
 
 
 def _rename(element: Simple | Composite, name: str) -> Simple | Composite:
-    if isinstance(element, Simple):
-        return Simple(element.position, name, element.type, element.min, element.max)
-    return Composite(element.position, name, element.parts)
+    return replace(element, name=name)
 
 
 def _format(segments: Sequence[Segment]) -> int:
     """The lowest format that reads what the segments declare."""
+    if any(element.max_repetitions > 1 for segment in segments for element in segment.elements):
+        return REPETITIONS_FORMAT
     hierarchies = [s.hierarchy for s in segments if s.hierarchy is not None]
     if any(h.child_code is not None for h in hierarchies):
         return CHILD_CODE_FORMAT

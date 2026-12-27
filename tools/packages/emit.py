@@ -68,10 +68,12 @@ def _simple(element: Simple) -> dict[str, Json]:
 
 
 def _element(element: Simple | Composite, path: _Path) -> dict[str, Json]:
+    repeats: dict[str, Json] = {"max_repetitions": element.max_repetitions} if element.max_repetitions > 1 else {}
     if isinstance(element, Simple):
-        return _simple(element)
+        return {**_simple(element), **repeats}
     at = path.child(str(element.position), "composite")
-    return {"name": element.name, "type": "AN", "composite": _keyed(((str(p.position), _simple(p)) for p in element.parts), at)}
+    parts = _keyed(((str(p.position), _simple(p)) for p in element.parts), at)
+    return {"name": element.name, "type": "AN", **repeats, "composite": parts}
 
 
 def _hierarchy(hierarchy: Hierarchy) -> dict[str, Json]:

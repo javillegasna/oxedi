@@ -77,6 +77,10 @@ pub enum ElementDefError {
         /// The type code as written.
         kind: String,
     },
+    /// `max_repetitions` is 0, so the element could never be present.
+    ZeroRepetitions,
+    /// `max_repetitions` was given on a component; the whole element repeats.
+    RepetitionsOnComponent,
 }
 
 /// The rule a position key is read by, as the errors that refuse one print it.
@@ -92,7 +96,8 @@ pub(super) fn parse_position(key: &str) -> Option<usize> {
 
 /// Compiles the elements of `segment`, or the components of the element at
 /// `parent` when one is given. Each definition is read one part at a time, in
-/// the order its errors are reported: name, scale, lengths, codes, composite;
+/// the order its errors are reported: name, scale, lengths, repetitions, codes,
+/// composite;
 /// the type and the position are read with the model.
 pub(super) fn compile_elements(
     segment: &str,
@@ -150,8 +155,8 @@ fn claim_name<'r>(
     }
 }
 
-/// Compiles one definition but its components: its type, lengths and codes,
-/// and whether it may declare a composite (`component` when it is one).
+/// Compiles one definition but its components: its type, lengths,
+/// repetitions and codes, and whether it may declare a composite (`component` when it is one).
 fn compile_element(def: &ElementModel, component: bool) -> Result<ElementDef, ElementDefError> {
     let kind = check_scale(def.kind)?;
     let length = LengthRange {
@@ -159,11 +164,11 @@ fn compile_element(def: &ElementModel, component: bool) -> Result<ElementDef, El
         max: def.max,
     };
     check_lengths(length)?;
+    let max_repetitions = compile_repetitions(def.max_repetitions, component)?;
     let composite = !def.composite.is_empty();
-    let codes = match &def.codes {
-        None => Vec::new(),
-        Some(codes) => compile_codes(codes, kind, length, composite)?,
-    };
+    let codes = def.codes.as_deref().map_or(Ok(Vec::new()), |codes| {
+        compile_codes(codes, kind, length, composite)
+    })?;
     if composite {
         composite_allowed(kind, component)?;
     }
@@ -174,7 +179,18 @@ fn compile_element(def: &ElementModel, component: bool) -> Result<ElementDef, El
         length,
         composite: BTreeMap::new(),
         codes,
+        max_repetitions,
     })
+}
+
+/// The most repetitions of an element, 1 when `written` is absent; refused
+/// when 0 or on a `component`.
+fn compile_repetitions(written: Option<usize>, component: bool) -> Result<usize, ElementDefError> {
+    match written {
+        Some(_) if component => Err(ElementDefError::RepetitionsOnComponent),
+        Some(0) => Err(ElementDefError::ZeroRepetitions),
+        written => Ok(written.unwrap_or(1)),
+    }
 }
 
 /// Refuses an `R` scale above [`ElementType::MAX_SCALE`].

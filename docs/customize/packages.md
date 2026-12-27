@@ -152,7 +152,7 @@ them owns.
 | `loops.<loop>.occurrences.<name>.segment`, `.pos`, `.block` | transaction-set |
 | `loops.<loop>.occurrences.<name>.usage`, `.max`, `.qualifier`, `.elements` | guide |
 | `segments.<id>.elements.<pos>.name`, `.type`, `.scale` | dictionary |
-| `segments.<id>.elements.<pos>.codes`, `.min`, `.max`, `.usage` | dictionary and guide |
+| `segments.<id>.elements.<pos>.codes`, `.min`, `.max`, `.usage`, `.max_repetitions` | dictionary and guide |
 | `segments.<id>.elements.<pos>.composite.<pos>.*` | as an element's key of the same name |
 | `segments.<id>.syntax` | dictionary |
 | `segments.<id>.hierarchy` | dictionary |
@@ -162,7 +162,7 @@ them owns.
   and the guide write, `segments.<id>.syntax` and `segments.<id>.hierarchy` included. It does not write the views' keys.
 - The envelope does not write `blocks`: the key is the blocks layer's own, and the envelope owns no key of it.
 - A patch writes every key, `name` included.
-- The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
+- The dictionary and the guide both write an element's codes, lengths, usage and repetitions: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
   without naming one. `elements` of an occurrence makes it stricter in that occurrence only
   ([the occurrence's `elements`](spec.md#loopsnameoccurrencesname)).
@@ -246,6 +246,7 @@ refused.
 - fewer codes: a list inside the base's list, or a list where the base had none;
 - a larger `min` or a smaller `max` for an element, a component or an occurrence's element entry; a
   smaller `max` for a loop or an occurrence;
+- a smaller `max_repetitions`; an element without the key counts as 1;
 - `required` where the base had `situational` (an occurrence's element entry without `usage`
   counts as situational);
 - for each parent `under` names, before or after, the `usage` and `max` its copy gets (the entry's,
@@ -327,7 +328,7 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
 
 ## The format number
 
-- This version of oxedi reads format 8, its newest. A reader reads its own number and every lower
+- This version of oxedi reads format 9, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's `version` leave out `values`; packages that write `values` read in
   both. Format 3 lets an envelope loop's `control` state `fields`.
   Format 4 lets a segment state `syntax`, its [syntax rules](spec.md#segmentsidsyntax). Format 5
@@ -335,20 +336,21 @@ GS*HP*RECEIVERAPP*SENDERAPP*20240110*0900*1*X*005010X221A1~
   and a guide give such a loop its `usage` and `max` per parent with `under`. Format 6 lets a
   segment declare its [`hierarchy`](spec.md#segmentsidhierarchy). Format 7 lets a spec declare
   [`blocks`](spec.md#blocksname), in the layer of that name. Format 8 lets a segment's
-  `hierarchy` name its [`child_code`](spec.md#segmentsidhierarchy).
+  `hierarchy` name its [`child_code`](spec.md#segmentsidhierarchy). Format 9 lets an element state
+  its [`max_repetitions`](spec.md#segmentsidelementsposition).
 - A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
   declares 8 (its `HL` segment's `hierarchy` names `child_code`), the blocks package and both transaction sets 7, the
   4010 dictionary 4, the 837P guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's
   views, the 4010 envelope and the 835's 4010 guide 1.
 - A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: `package format 9 is newer than 8, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 8`.
+  shows up as unknown. The error names both numbers: `package format 10 is newer than 9, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 9`.
 - When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes `syntax` under format 1 still loads here.
 - A kit manifest has its own format number, under the same rule.
-- The format is stable from format 3: a later oxedi reads every package of format 1 to 8 as this
+- The format is stable from format 3: a later oxedi reads every package of format 1 to 9 as this
   one does, and a new key comes only as an optional key under a higher number.
 
 ## Check a stack and run its kit
@@ -492,7 +494,7 @@ except oxedi.SpecError as error:
 ```
 
 ```text
-applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `composite`
+applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `max_repetitions`, `composite`
 ```
 
 ## Not in the format yet

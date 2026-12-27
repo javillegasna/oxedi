@@ -37,7 +37,8 @@ impl PackageHeader {
     /// and a guide's loop `under`. Format 6 lets a segment declare its `hierarchy`.
     /// Format 7 lets a spec declare `blocks`, in the layer of that name, and an occurrence
     /// name its `block`. Format 8 lets a segment's `hierarchy` name its `child_code`.
-    pub const FORMAT: u32 = 8;
+    /// Format 9 lets an element state its `max_repetitions`.
+    pub const FORMAT: u32 = 9;
 }
 
 /// The two keys a package file holds; the spec is kept as a value.

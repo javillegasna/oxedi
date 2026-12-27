@@ -145,6 +145,7 @@ impl Walk {
         self.limit("min", Limit::Min, before.min, after.min);
         self.limit("max", Limit::Max, before.max, after.max);
         self.codes("codes", before.codes.as_deref(), after.codes.as_deref());
+        self.repetitions(before.max_repetitions, after.max_repetitions);
         self.entries(
             "composite",
             &before.composite,
@@ -297,6 +298,13 @@ impl Walk {
         if order != Ordering::Equal {
             self.judged(name, order, text(before), text(after));
         }
+    }
+
+    // The most repetitions of an element: fewer allow less, and an element
+    // that states none does not repeat.
+    fn repetitions(&mut self, before: Option<usize>, after: Option<usize>) {
+        let (held, now) = (before.unwrap_or(1), after.unwrap_or(1));
+        self.limit("max_repetitions", Limit::Max, Some(held), Some(now));
     }
 
     // A list of codes: a list allows less than none, and a list inside the

@@ -126,6 +126,25 @@ fn a_bound_where_there_was_none_narrows() {
 }
 
 #[test]
+fn an_element_without_max_repetitions_does_not_repeat() {
+    let mut before = base();
+    before["segments"]["AA"]["elements"]["1"]["max_repetitions"] = json!(5);
+    let repeats = SpecModel::from_value(&before).unwrap();
+    let package = PackageId::parse(D).unwrap();
+    let once = SpecModel::from_value(&base()).unwrap();
+    let kinds = |from: &SpecModel, to: &SpecModel| -> Vec<(String, ChangeKind)> {
+        let found = differences(&package, from, to);
+        found.into_iter().map(|c| (c.path, c.kind)).collect()
+    };
+    let at = format!("{ONE}.max_repetitions");
+    assert_eq!(kinds(&repeats, &once), [(at.clone(), narrowed("5", "1"))]);
+    assert_eq!(kinds(&once, &repeats), [(at, widened("1", "5"))]);
+    before["segments"]["AA"]["elements"]["1"]["max_repetitions"] = json!(1);
+    let stated = SpecModel::from_value(&before).unwrap();
+    assert_eq!(kinds(&once, &stated), []);
+}
+
+#[test]
 fn a_different_name_or_type_is_changed() {
     let renamed = after(element(json!({"name": "kind"})));
     assert_eq!(

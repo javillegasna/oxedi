@@ -3,26 +3,27 @@
 //! names another instance refused, and an empty one filled from the chain.
 
 use crate::column::Tables;
-use crate::spec::{LoopId, Spec, TableDef, TableKind};
+use crate::spec::{LoopId, TableDef};
 
 use super::data::Data;
 use super::edges::read_edges;
 use super::finding::{EdgeFault, WriteError};
 use super::lineage::Lineage;
+use super::written::WrittenTables;
 
 /// The `edges` table of `tables`, read, kept for the rows `data` holds,
 /// checked against their reference columns and used to fill the empty ones;
 /// `None` when it is not given.
 pub(super) fn checked_edges(
-    spec: &Spec,
+    written: WrittenTables<'_>,
     tables: &Tables,
     data: &mut [Data<'_>],
 ) -> Result<Option<Lineage>, WriteError> {
-    let Some(lineage) = read_edges(spec, tables)? else {
+    let Some(lineage) = read_edges(written.spec, tables)? else {
         return Ok(None);
     };
-    let lineage = lineage.given_rows(spec, data)?;
-    settle(spec, &lineage, data)?;
+    let lineage = lineage.given_rows(written, data)?;
+    settle(written, &lineage, data)?;
     Ok(Some(lineage))
 }
 
@@ -34,12 +35,16 @@ pub(super) fn checked_edges(
 /// instance's ordinal. A row whose instance has no edge, or a chain that
 /// stops before an ancestor, decides nothing for it: the reference column
 /// places the row, and an empty one stays a missing parent.
-fn settle(spec: &Spec, lineage: &Lineage, data: &mut [Data<'_>]) -> Result<(), WriteError> {
+fn settle(
+    tables: WrittenTables<'_>,
+    lineage: &Lineage,
+    data: &mut [Data<'_>],
+) -> Result<(), WriteError> {
     let mut first: Option<(usize, EdgeFault)> = None;
-    for (index, def) in spec.tables().iter().enumerate() {
+    for (index, def) in tables.iter() {
         let climb = data
             .get(index)
-            .and_then(|rows| Climb::new(spec, lineage, def, rows));
+            .and_then(|rows| Climb::new(tables, lineage, def, rows));
         let Some(climb) = climb else {
             continue;
         };
@@ -61,7 +66,7 @@ fn settle(spec: &Spec, lineage: &Lineage, data: &mut [Data<'_>]) -> Result<(), W
 /// The walk up the edges from the rows of one loop table.
 #[derive(Clone, Copy)]
 struct Climb<'a, 't> {
-    spec: &'a Spec,
+    tables: WrittenTables<'a>,
     lineage: &'a Lineage,
     rows: &'a Data<'t>,
     /// The loop, as its first copy, whose instances give the rows.
@@ -69,29 +74,29 @@ struct Climb<'a, 't> {
 }
 
 impl<'a, 't> Climb<'a, 't> {
-    /// The walk of a declared table with ancestors whose rows are the
+    /// The walk of a table with ancestors whose rows are the
     /// instances of one loop name; `None` for a table anchored on a segment
     /// (its rows are no instances), on loops of several names, or with no
     /// table above.
     fn new(
-        spec: &'a Spec,
+        tables: WrittenTables<'a>,
         lineage: &'a Lineage,
         def: &TableDef,
         rows: &'a Data<'t>,
     ) -> Option<Self> {
-        if def.ancestors.is_empty() || def.kind != TableKind::Declared || def.segment.is_some() {
+        if def.ancestors.is_empty() || def.segment.is_some() {
             return None;
         }
         let (first, others) = def.loops.split_first()?;
-        let loop_id = spec.first_copy(*first);
+        let loop_id = tables.spec.first_copy(*first);
         let climb = Climb {
-            spec,
+            tables,
             lineage,
             rows,
             loop_id,
         };
         (others.iter())
-            .all(|&other| spec.first_copy(other) == loop_id)
+            .all(|&other| tables.spec.first_copy(other) == loop_id)
             .then_some(climb)
     }
 
@@ -124,7 +129,7 @@ impl<'a, 't> Climb<'a, 't> {
         edges: i64,
     ) -> Option<(usize, EdgeFault)> {
         let own = self.lineage.edge_row(at)?;
-        let column = self.spec.tables().get(above)?.reference.clone();
+        let column = self.tables.reference(above);
         let fault = EdgeFault::Contradicts {
             table: self.rows.name.clone(),
             table_row: row,
@@ -144,10 +149,10 @@ impl<'a, 't> Climb<'a, 't> {
         let lineage = self.lineage;
         let ancestor = |table: &usize| self.rows.refs.iter().any(|(above, _)| above == table);
         std::iter::successors(Some(at), move |&at| lineage.up_from(at))
-            .take(self.spec.loops().len())
+            .take(self.tables.spec.loops().len())
             .filter_map(move |at| lineage.parent_at(at))
             .filter_map(move |(loop_id, ordinal)| {
-                let table = self.spec.reads().anchored(loop_id)?;
+                let table = self.tables.anchored(loop_id)?;
                 ancestor(&table).then_some((table, ordinal))
             })
             .take(self.rows.refs.len())

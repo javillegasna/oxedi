@@ -4,7 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
+use oxedi_core::column::{Cell, Table, Tables};
 use oxedi_core::conformance::{Line, first_difference};
+use oxedi_core::value::ColumnType;
 
 /// The two large samples, whose goldens keep a summary instead of every line.
 pub const SUMMARY_ONLY: &[&str] = &["edi835_test_united.rmt", "edi835_test_versant.RMT"];
@@ -490,4 +492,55 @@ pub fn edges(tables: &oxedi_core::column::Tables) -> Vec<Edge> {
             )
         })
         .collect()
+}
+
+/// The tables with `table` rebuilt from `rows` (positions, repeats
+/// allowed) and each cell passed through `edit(column, new row, cell)`.
+pub fn rebuild<'a>(
+    tables: &'a Tables,
+    table: &str,
+    rows: Option<&[usize]>,
+    edit: impl Fn(&str, usize, Cell<'a>) -> Cell<'a>,
+) -> Tables {
+    let mut out = Vec::new();
+    for original in tables {
+        if original.name() != table {
+            out.push(original.clone());
+            continue;
+        }
+        let columns: Vec<(String, ColumnType)> = original
+            .columns()
+            .iter()
+            .map(|(name, data)| (name.clone(), data.kind()))
+            .collect();
+        let mut rebuilt = Table::new(original.name(), columns);
+        let all: Vec<usize> = (0..original.len()).collect();
+        for (at, &row) in rows.unwrap_or(&all).iter().enumerate() {
+            let cells: Vec<Cell<'a>> = original
+                .columns()
+                .iter()
+                .map(|(name, data)| edit(name, at, data.get(row).unwrap()))
+                .collect();
+            rebuilt.push_row(&cells).unwrap();
+        }
+        out.push(rebuilt);
+    }
+    Tables::new(out)
+}
+
+/// One cell replaced.
+pub fn set<'a>(
+    tables: &'a Tables,
+    table: &str,
+    column: &str,
+    row: usize,
+    cell: Cell<'a>,
+) -> Tables {
+    rebuild(tables, table, None, |name, at, old| {
+        if name == column && at == row {
+            cell
+        } else {
+            old
+        }
+    })
 }

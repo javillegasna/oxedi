@@ -77,7 +77,7 @@ impl Builder<'_> {
     /// single allowed code, and refuses the ones that allow none or several,
     /// then the syntax rules the written elements, codes included, break.
     fn fill_elements(&mut self, index: usize, def: &LoopDef) -> Vec<Refusal> {
-        let spec = self.spec;
+        let (spec, tables) = (self.spec, self.tables);
         let Some(plan) = self.loops.get_mut(index) else {
             return Vec::new();
         };
@@ -89,7 +89,7 @@ impl Builder<'_> {
             let Some(occurrence) = def.occurrences.get(segment.occurrence) else {
                 continue;
             };
-            let table = table_name(spec, segment_table);
+            let table = tables.name(segment_table);
             refusals.extend(fill_required(spec, segment, occurrence).into_iter().map(
                 |(element, component, name)| Refusal::RequiredElementWithoutSource {
                     table: Some(table.clone()),
@@ -99,7 +99,7 @@ impl Builder<'_> {
                     name,
                 },
             ));
-            refusals.extend(unkept_rules(spec, segment, occurrence).into_iter().map(
+            refusals.extend(unkept_rules(tables, segment, occurrence).into_iter().map(
                 |(rule, without_source)| Refusal::SyntaxRuleWithoutSource {
                     table: Some(table.clone()),
                     loop_name: def.name.clone(),
@@ -113,14 +113,6 @@ impl Builder<'_> {
         }
         refusals
     }
-}
-
-/// The name of the table at an index; an index the spec does not hold reads as an
-/// empty name.
-fn table_name(spec: &Spec, table: usize) -> String {
-    spec.tables()
-        .get(table)
-        .map_or_else(String::new, |def| def.name.clone())
 }
 
 /// Adds the occurrence's qualifier code when it has exactly one and nothing

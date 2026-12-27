@@ -17,6 +17,7 @@ use super::plan::{
 };
 use super::refusal::{LoopWriter, PlanError, Refusal};
 use super::required::add_qualifier;
+use super::written::WrittenTables;
 
 /// A refusal carried as the `Err` of a check, boxed to keep the `Result` small.
 type Refused = Box<Refusal>;
@@ -41,6 +42,7 @@ pub(super) type Codes = Vec<(usize, Vec<u8>)>;
 
 pub(super) struct Builder<'s> {
     pub(super) spec: &'s Spec,
+    pub(super) tables: WrittenTables<'s>,
     pub(super) loops: Vec<LoopPlan>,
     pub(super) groups: Groups,
     pub(super) refusals: Vec<Refusal>,
@@ -51,17 +53,22 @@ pub(super) struct Builder<'s> {
 }
 
 impl WritePlan {
-    /// Compiles the plan that writes `spec`'s tables back into a file, or
-    /// every reason the spec's tables cannot make a valid one.
+    /// Compiles the plan that writes `spec`'s declared tables back into a
+    /// file, or every reason they cannot make a valid one.
     pub fn new(spec: &Spec) -> Result<WritePlan, PlanError> {
-        let mut builder = Builder::new(spec);
+        Self::of(WrittenTables::declared(spec))
+    }
+
+    /// Compiles the plan that writes `tables` back into a file.
+    pub(super) fn of(tables: WrittenTables<'_>) -> Result<WritePlan, PlanError> {
+        let mut builder = Builder::new(tables);
         builder.envelope();
-        for (index, table) in spec.tables().iter().enumerate() {
+        for (index, table) in tables.iter() {
             if builder.anchors_under_one_parent(index, table) && table.segment.is_none() {
                 builder.anchor(index, table);
             }
         }
-        for (index, table) in spec.tables().iter().enumerate() {
+        for (index, table) in tables.iter() {
             match table.segment {
                 Some(_) => builder.repeat_table(index, table),
                 None => builder.loop_table(index, table),
@@ -78,7 +85,7 @@ impl WritePlan {
             })
         } else {
             Err(PlanError {
-                spec: spec.name().to_string(),
+                spec: tables.spec.name().to_string(),
                 refusals: builder.refusals,
             })
         }
@@ -87,9 +94,11 @@ impl WritePlan {
 
 impl<'s> Builder<'s> {
     /// A builder with every loop absent and nothing placed or refused yet.
-    pub(super) fn new(spec: &'s Spec) -> Self {
+    pub(super) fn new(tables: WrittenTables<'s>) -> Self {
+        let spec = tables.spec;
         Builder {
             spec,
+            tables,
             loops: vec![
                 LoopPlan {
                     instances: Instances::Absent,
@@ -107,20 +116,11 @@ impl<'s> Builder<'s> {
 
 impl Builder<'_> {
     pub(super) fn table_name(&self, table: usize) -> String {
-        self.spec
-            .tables()
-            .get(table)
-            .map(|def| def.name.clone())
-            .unwrap_or_default()
+        self.tables.name(table)
     }
 
     pub(super) fn column_name(&self, table: usize, column: usize) -> String {
-        self.spec
-            .tables()
-            .get(table)
-            .and_then(|def| def.columns.get(column))
-            .map(|(name, _)| name.clone())
-            .unwrap_or_default()
+        self.tables.column_name(table, column)
     }
 
     pub(super) fn loop_name(&self, id: usize) -> String {
@@ -237,11 +237,10 @@ impl Builder<'_> {
         if self.refused.contains(&index) {
             return;
         }
-        let places = self.spec.places(index);
         let writes = table
             .columns
             .iter()
-            .zip(places)
+            .zip(&table.places)
             .enumerate()
             .filter_map(|(column, (source, place))| ColumnWrite::of(column, source, place));
         for write in writes {
@@ -340,9 +339,8 @@ impl Builder<'_> {
             return;
         }
         let from = table.repeat.map_or(1, |repeat| repeat.from);
-        let elements: Vec<ElementPlan> = self
-            .spec
-            .places(index)
+        let elements: Vec<ElementPlan> = table
+            .places
             .iter()
             .enumerate()
             .filter_map(|(column, place)| written_element(column, place.target, from))

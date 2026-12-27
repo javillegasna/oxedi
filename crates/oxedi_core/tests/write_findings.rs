@@ -4,6 +4,7 @@
 
 mod common;
 
+use common::{rebuild, set};
 use oxedi_core::write::{Envelope, Finding, WriteError, write, write_with_findings};
 use oxedi_core::{
     column::{Cell, Table, Tables},
@@ -30,51 +31,6 @@ fn emedny() -> (Spec, Tables) {
     let spec = Spec::builtin_835();
     let tables = parse(&spec, &common::load_fixture("emedny_sample.txt"));
     (spec, tables)
-}
-
-/// The tables with `table` rebuilt from `rows` (positions, repeats
-/// allowed) and each cell passed through `edit(column, new row, cell)`.
-fn rebuild<'a>(
-    tables: &'a Tables,
-    table: &str,
-    rows: Option<&[usize]>,
-    edit: impl Fn(&str, usize, Cell<'a>) -> Cell<'a>,
-) -> Tables {
-    let mut out = Vec::new();
-    for original in tables {
-        if original.name() != table {
-            out.push(original.clone());
-            continue;
-        }
-        let columns: Vec<(String, ColumnType)> = original
-            .columns()
-            .iter()
-            .map(|(name, data)| (name.clone(), data.kind()))
-            .collect();
-        let mut rebuilt = Table::new(original.name(), columns);
-        let all: Vec<usize> = (0..original.len()).collect();
-        for (at, &row) in rows.unwrap_or(&all).iter().enumerate() {
-            let cells: Vec<Cell<'a>> = original
-                .columns()
-                .iter()
-                .map(|(name, data)| edit(name, at, data.get(row).unwrap()))
-                .collect();
-            rebuilt.push_row(&cells).unwrap();
-        }
-        out.push(rebuilt);
-    }
-    Tables::new(out)
-}
-
-/// One cell replaced.
-fn set<'a>(tables: &'a Tables, table: &str, column: &str, row: usize, cell: Cell<'a>) -> Tables {
-    rebuild(tables, table, None, |name, at, old| {
-        if name == column && at == row {
-            cell
-        } else {
-            old
-        }
-    })
 }
 
 /// The tables without the `edges` table read with them. A test that moves a

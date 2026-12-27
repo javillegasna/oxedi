@@ -6,6 +6,7 @@
 use crate::spec::{LoopId, Spec, TableDef};
 
 use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource, WritePlan};
+use super::written::WrittenTables;
 
 /// One thing a loop instance writes, in order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,13 +36,14 @@ pub(super) struct Layout {
 }
 
 impl Layout {
-    pub(super) fn new(spec: &Spec, plan: &WritePlan) -> Layout {
+    pub(super) fn new(tables: WrittenTables<'_>, plan: &WritePlan) -> Layout {
+        let spec = tables.spec;
         let mut layout = Layout {
             order: Vec::with_capacity(spec.loops().len()),
             forced: Vec::with_capacity(spec.loops().len()),
             group_columns: Vec::with_capacity(spec.loops().len()),
-            capacity: spec
-                .tables()
+            capacity: tables
+                .all()
                 .iter()
                 .map(|table| table_capacity(spec, table))
                 .collect(),

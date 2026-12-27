@@ -14,7 +14,7 @@
 //! `writer.rs` (the entry points [`write()`] and [`write_with_findings`]),
 //! `envelope.rs` (the caller's [`Envelope`] and the envelope segments'
 //! values), `checked.rs` (the group codes and the checked date and time),
-//! `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
+//! `written.rs` (the tables a write reads), `data.rs` (the caller's tables bound to the spec's), `edges.rs` (a given
 //! `edges` table read and checked against the spec), `lineage.rs` (its edges
 //! as each instance's parent, kept for the rows the tables hold),
 //! `settle.rs` (the rows' reference columns checked against the edges, and
@@ -54,6 +54,7 @@ mod tests;
 mod trace;
 mod walk;
 mod writer;
+mod written;
 
 pub use checked::{EnvelopeValueError, GroupCode};
 pub use envelope::{Envelope, Field as EnvelopeSource};

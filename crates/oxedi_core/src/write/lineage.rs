@@ -6,6 +6,7 @@ use crate::spec::{LoopId, Spec};
 
 use super::data::Data;
 use super::finding::{EdgeFault, WriteError};
+use super::written::WrittenTables;
 
 /// A loop instance: its loop, as the first copy of its name, and its 1-based
 /// ordinal among the instances of that name, so one instance is one value
@@ -62,15 +63,20 @@ impl Lineage {
     /// parent, so the chain from a row reaches the rows above it, and left
     /// out otherwise. A kept edge whose parent's loop anchors a table with
     /// no row of the parent's ordinal is refused, the first in row order.
-    pub(super) fn given_rows(self, spec: &Spec, data: &[Data<'_>]) -> Result<Lineage, WriteError> {
-        let mut rows = Rows::new(data);
-        let mut keep = self.kept(spec, &mut rows).into_iter();
+    pub(super) fn given_rows(
+        self,
+        tables: WrittenTables<'_>,
+        data: &[Data<'_>],
+    ) -> Result<Lineage, WriteError> {
+        let spec = tables.spec;
+        let mut rows = Rows::new(tables, data);
+        let mut keep = self.kept(&mut rows).into_iter();
         let links = (self.links.into_iter())
             .filter(|_| keep.next() == Some(true))
             .collect();
         let lineage = Lineage::new(spec, links);
         let missing = (lineage.links.iter())
-            .filter_map(|link| match rows.find(spec, link.parent)? {
+            .filter_map(|link| match rows.find(link.parent)? {
                 (table, false) => Some((*link, table)),
                 (_, true) => None,
             })
@@ -93,9 +99,9 @@ impl Lineage {
     /// names the child as its parent. The second kind is decided from the
     /// first by a worklist that climbs each kept edge to its parent's edge
     /// once, so every link is visited at most once.
-    fn kept(&self, spec: &Spec, rows: &mut Rows<'_, '_>) -> Vec<bool> {
+    fn kept(&self, rows: &mut Rows<'_, '_>) -> Vec<bool> {
         let held: Vec<Option<bool>> = (self.links.iter())
-            .map(|link| rows.find(spec, link.child).map(|(_, held)| held))
+            .map(|link| rows.find(link.child).map(|(_, held)| held))
             .collect();
         let mut kept: Vec<bool> = held.iter().map(|held| *held == Some(true)).collect();
         let mut climb: Vec<usize> = (kept.iter().enumerate())
@@ -155,22 +161,27 @@ impl Lineage {
 /// The `row` values of each table an edge names, sorted when an edge first
 /// names the table, so each instance is found by binary search.
 struct Rows<'d, 't> {
+    tables: WrittenTables<'d>,
     data: &'d [Data<'t>],
     /// By table index, parallel to `data`.
     sorted: Vec<Option<Vec<i64>>>,
 }
 
 impl<'d, 't> Rows<'d, 't> {
-    fn new(data: &'d [Data<'t>]) -> Self {
+    fn new(tables: WrittenTables<'d>, data: &'d [Data<'t>]) -> Self {
         let sorted = vec![None; data.len()];
-        Rows { data, sorted }
+        Rows {
+            tables,
+            data,
+            sorted,
+        }
     }
 
     /// The name of the table that holds the instances of `instance`'s loop
     /// and whether it has a row of `instance`; `None` when no table holds
     /// the loop.
-    fn find(&mut self, spec: &Spec, instance: Instance) -> Option<(&'d str, bool)> {
-        let table = spec.reads().anchored(instance.loop_id)?;
+    fn find(&mut self, instance: Instance) -> Option<(&'d str, bool)> {
+        let table = self.tables.anchored(instance.loop_id)?;
         let data = self.data.get(table)?;
         let keys = self.sorted.get_mut(table)?.get_or_insert_with(|| {
             let mut keys: Vec<i64> = (0..data.rows).map(|row| data.key(row)).collect();

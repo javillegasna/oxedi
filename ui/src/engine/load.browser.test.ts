@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import findingsUrl from '../../../crates/oxedi_core/tests/fixtures/masked_findings_5010_sample.txt?url';
 import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import claimsUrl from '../../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?url';
+import statusUrl from '../../../crates/oxedi_core/tests/fixtures/guides/status_4010.277?url';
 import { MaskKey } from './file/mask.ts';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import type { FileHandle, FileRegistry, FileState, LoadedFile } from './index.ts';
@@ -48,6 +49,7 @@ test('a fixture loads with its summary and counts, the same masked and shown, fr
       componentDelimiter: ':',
       segmentTerminator: '~',
       repetitionDelimiter: '^',
+      guide: 'X221A1',
     },
     segments: { kind: 'read', value: 63 },
     diagnostics: { kind: 'read', value: 0 },
@@ -124,6 +126,16 @@ test('an 837P loads with its summary, its counts and its own loops, the same mas
     const loops = await repository.loops();
     expect(loops.kind === 'read' ? loops.value.map(({ name, ordinal, first, last: end }) => `${name}#${ordinal} ${first}-${end}`).join(', ') : loops.reason).toBe(CLAIMS_LOOPS);
   }
+  await file.close();
+});
+
+test('a 4010 file of a set whose first guide is a 5010 one reads into the tables of its own guide', async () => {
+  const { file, last } = session();
+  await file.open('status.277', await blobOf(statusUrl));
+  const { facts, repository } = loadedOf(last());
+  expect(facts.summary).toMatchObject({ specVersion: '4010', transactionSet: '277', guide: 'X093A1' });
+  expect((await repository.schema()).unavailable).toEqual([]);
+  expect((await repository.freeQuery('SELECT payer_name_nm103 FROM "2100A"').answer).kind).toBe('rows');
   await file.close();
 });
 

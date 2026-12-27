@@ -195,7 +195,7 @@ GROUP BY table_name ORDER BY table_name;
 ----
 2300	584	6
 2400	421	7
-file	8	0
+file	9	0
 parties	12	0
 
 query I

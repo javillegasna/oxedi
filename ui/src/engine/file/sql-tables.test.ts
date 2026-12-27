@@ -21,12 +21,12 @@ const HANDLE = handleOf('fixed-1.x12');
 const SHOWN: Mask = { kind: 'shown' };
 const TABLES = [FILE, SEGMENTS, DIAGNOSTICS, EDGES];
 const LIVE = () => true;
-// Every table but `file` names the set the `file` table reports, an 835's unless the test says another.
-const buildSql = (table: Table<unknown>, mask: MaskKind, set = '835'): string => buildSqlOf(table, mask, table === FILE ? NO_SET : setNamed(set));
+// Every table but `file` names the set and guide the `file` table reports, an 835's unless the test says another.
+const buildSql = (table: Table<unknown>, mask: MaskKind, set = '835'): string => buildSqlOf(table, mask, table === FILE ? NO_SET : setNamed(set, 'X221A1'));
 const written = (n: bigint): Rows => ({ columns: ['Count'], rows: [[n]] });
 const SUMMARY: Rows = {
-  columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
-  rows: [['5010', '835', 62n, 1597n, '*', ':', '~', '^']],
+  columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition', 'guide'],
+  rows: [['5010', '835', 62n, 1597n, '*', ':', '~', '^', 'X221A1']],
 };
 const failing = (failure: QueryFailure) => (): Rows => {
   throw new QueryError('', failure, 'Invalid Input Error: read_x12: not this set');
@@ -50,12 +50,12 @@ function engine(changed: Readonly<Record<string, Answer>> = {}) {
 test('the build statements read every table from read_x12, the masked ones with the key, into fixed temp tables', () => {
   expect(TABLES.map((table) => buildSql(table, 'masked', '837'))).toEqual([
     "CREATE OR REPLACE TEMP TABLE oxedi_file AS SELECT * FROM read_x12(?, table_name := 'file', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', transaction := '837', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_x12(?, table_name := 'diagnostics', transaction := '837', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_x12(?, table_name := 'edges', transaction := '837', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', transaction := '837', guide := 'X221A1', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_x12(?, table_name := 'diagnostics', transaction := '837', guide := 'X221A1', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_x12(?, table_name := 'edges', transaction := '837', guide := 'X221A1', mask_key := ?)",
   ]);
   expect([buildSql(SEGMENTS, 'shown'), dropSql(SEGMENTS.name)]).toEqual([
-    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', transaction := '835')",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', transaction := '835', guide := 'X221A1')",
     'DROP TABLE IF EXISTS temp.oxedi_segments',
   ]);
 });
@@ -70,7 +70,7 @@ test('the set the file table reports is named in every other build and to a stat
   expect([facts.summary.transactionSet, facts.diagnostics]).toEqual(['837', { kind: 'read', value: 1 }]);
   expect(said()).toEqual([buildSql(FILE, 'shown'), FILE_SUMMARY.sql, ...TABLES.slice(1).map((table) => buildSql(table, 'shown', '837'))]);
   await expect(repository.schema()).rejects.toThrow(QueryError);
-  expect(said().at(-1)).toContain("oxedi_schema(version := ?, transaction := '837')");
+  expect(said().at(-1)).toContain("oxedi_schema(version := ?, transaction := '837', guide := 'X221A1')");
   await expect(engine({ [FILE_SUMMARY.sql]: summaryOf("8'7") }).tables.build(HANDLE, SHOWN, LIVE)).rejects.toThrow('is not three digits');
 });
 

@@ -17,22 +17,23 @@ element	VARCHAR
 component	VARCHAR
 segment	VARCHAR
 repetition	VARCHAR
+guide	VARCHAR
 
 # A 5010 file has a repetition delimiter.
 
-query TTIITTTT
+query TTIITTTTT
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'file');
 ----
-5010	835	62	1597	*	:	~	^
+5010	835	62	1597	*	:	~	^	X221A1
 
 # A 4010 file has no repetition delimiter (NULL); a named version is the one the file is read with;
 # a mask changes nothing.
 
-query TTIITTTT
+query TTIITTTTT
 SELECT * FROM read_835('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := 'file',
                        version := '5010', mask_key := 'oxedi-test-key-0');
 ----
-5010	835	61	1470	*	:	~	NULL
+5010	835	61	1470	*	:	~	NULL	X221A1
 
 # The table checks no transaction set: an 837P gives its own.
 

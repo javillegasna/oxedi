@@ -97,9 +97,13 @@ pub const FIXTURES_837P: &[&str] = &[
 /// The synthetic 837P fixtures that break a rule on purpose, each with its diagnostics in a golden.
 pub const FIXTURES_837P_FAULTS: &[&str] = &["hierarchy_faults.837"];
 
-/// The synthetic files of `tests/fixtures/guides`: one per release for guides read into
+/// The synthetic files of `tests/fixtures/guides`, for guides read into
 /// automatic tables only, where the SQL tests need a file on disk.
-pub const FIXTURES_GUIDES: &[&str] = &["acknowledgment_5010.999", "eligibility_4010.271"];
+pub const FIXTURES_GUIDES: &[&str] = &[
+    "acknowledgment_5010.999",
+    "eligibility_4010.271",
+    "status_4010.277",
+];
 
 /// The name and bytes of each fixture of `names`, with the delimiters its ISA declares.
 fn with_delimiters(

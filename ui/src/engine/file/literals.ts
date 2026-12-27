@@ -3,11 +3,12 @@
 import type { FileHandle } from '../ports/files.ts';
 import type { MaskSecret } from '../ports/tables.ts';
 
-// A literal is safe here because each value is checked to hold only lowercase letters, digits, dashes
+// A literal is safe here because each value is checked to hold only letters, digits, dashes
 // and dots, so no quote or backslash can end it or change what follows.
 const HANDLE = /^[a-z0-9-]+\.x12$/;
 const KEY = /^[0-9a-f]{32,}$/;
 const TRANSACTION_SET = /^[0-9]{3}$/;
+const GUIDE = /^[A-Z][A-Z0-9]{0,15}$/;
 
 /** A value checked to be writable as a SQL string literal; only its static functions make one. */
 export class SqlLiteral {
@@ -33,6 +34,12 @@ export class SqlLiteral {
   static transactionSet(set: string): SqlLiteral {
     if (!TRANSACTION_SET.test(set)) throw new RangeError(`the transaction set ${JSON.stringify(set)} is not three digits · give the set the file table names`);
     return new SqlLiteral(set);
+  }
+
+  /** A guide as the `file` table names it, such as X221A1. */
+  static guide(guide: string): SqlLiteral {
+    if (!GUIDE.test(guide)) throw new RangeError(`the guide ${JSON.stringify(guide)} is not a letter and up to 15 letters and digits, uppercase · give the guide the file table names`);
+    return new SqlLiteral(guide);
   }
 
   /** The value as a SQL string literal, quoted. */

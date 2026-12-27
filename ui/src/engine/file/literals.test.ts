@@ -21,6 +21,13 @@ test('a transaction set of three digits is written quoted, and any other text is
   }
 });
 
+test('a guide is written quoted, and any other text is refused with what to do', () => {
+  expect(SqlLiteral.guide('X222A1').sql()).toBe("'X222A1'");
+  for (const guide of ['', 'x222a1', '222', "X222A1'"]) {
+    expect(() => SqlLiteral.guide(guide)).toThrow('uppercase · give the guide the file table names');
+  }
+});
+
 test('a key that is not lowercase hex is refused', () => {
   expect(() => SqlLiteral.key({ sqlValue: () => "ab'cd" })).toThrow('the mask key is not 16 or more bytes of lowercase hex · make the key with MaskKey.random()');
 });

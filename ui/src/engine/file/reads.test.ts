@@ -3,19 +3,19 @@ import type { Cell, Rows } from '../ports/queries.ts';
 import { ShapeError, oneRow } from './reads.ts';
 import { FILE_SUMMARY } from './tables/file.ts';
 
-const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'];
-const BALANCED: readonly Cell[] = ['5010', '835', 62n, 1597n, '*', ':', '~', '^'];
+const COLUMNS = ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition', 'guide'];
+const BALANCED: readonly Cell[] = ['5010', '835', 62n, 1597n, '*', ':', '~', '^', 'X221A1'];
 const summaryRows = (...rows: (readonly Cell[])[]): Rows => ({ columns: COLUMNS, rows });
 const count = (n: Cell): Rows => ({ columns: ['count'], rows: [[n]] });
 const SEGMENT_COUNT = oneRow('segment count', 'SELECT count(*) AS count FROM temp.oxedi_segments', (row) => row.count('count'));
 
 describe('the file queries', () => {
   test("read the file table in the connection's temp catalog, with nothing to bind", () => {
-    expect(FILE_SUMMARY.sql).toBe('SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition FROM temp.oxedi_file');
+    expect(FILE_SUMMARY.sql).toBe('SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition, guide FROM temp.oxedi_file');
   });
 
   test('decode the file row into a summary, a 4010 file with no repetition delimiter', () => {
-    expect(FILE_SUMMARY.decode(summaryRows([...BALANCED.slice(0, 7), null]))).toEqual({
+    expect(FILE_SUMMARY.decode(summaryRows([...BALANCED.slice(0, 7), null, 'X221A1']))).toEqual({
       specVersion: '5010',
       transactionSet: '835',
       segments: 62,
@@ -24,6 +24,7 @@ describe('the file queries', () => {
       componentDelimiter: ':',
       segmentTerminator: '~',
       repetitionDelimiter: null,
+      guide: 'X221A1',
     });
     expect(SEGMENT_COUNT.decode(count(63))).toBe(63);
   });

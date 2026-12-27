@@ -15,8 +15,8 @@ import { SqlFileTables } from './sql-tables.ts';
 import type { LoadedFile } from '../ports/repository.ts';
 
 const SUMMARY: Rows = {
-  columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
-  rows: [['5010', '835', 62n, 1597n, '*', ':', '~', '^']],
+  columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition', 'guide'],
+  rows: [['5010', '835', 62n, 1597n, '*', ':', '~', '^', 'X221A1']],
 };
 const BYTES = new Blob(['ISA']);
 const settle = () => new Promise((done) => setTimeout(done));
@@ -37,7 +37,7 @@ function session(files = new FixedFiles(), built = true, dropped = true) {
   const none: Rows = { columns: [], rows: [] };
   const tables = [FILE, SEGMENTS, DIAGNOSTICS, EDGES].flatMap((table) => [
     ...(dropped ? [[dropSql(table.name), none]] : []),
-    ...(built ? (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask, table === FILE ? NO_SET : setNamed('835')), { columns: ['Count'], rows: [[1n]] }]) : []),
+    ...(built ? (['shown', 'masked'] as const).map((mask) => [buildSql(table, mask, table === FILE ? NO_SET : setNamed('835', 'X221A1')), { columns: ['Count'], rows: [[1n]] }]) : []),
   ]);
   const answers = Object.fromEntries([
     ...tables,

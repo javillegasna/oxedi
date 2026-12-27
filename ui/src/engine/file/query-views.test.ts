@@ -12,7 +12,7 @@ import type { Source } from './tables/table.ts';
 
 const HANDLE = handleOf('fixed-1.x12');
 const MASKED: Mask = { kind: 'masked', key: MaskKey.random() };
-const SOURCE: Source = { handle: HANDLE, mask: MASKED, named: setNamed('837') };
+const SOURCE: Source = { handle: HANDLE, mask: MASKED, named: setNamed('837', 'X222A1') };
 const NONE: Rows = { columns: [], rows: [] };
 const ONE: Rows = { columns: ['1'], rows: [[1]] };
 const SCHEMA: Rows = {
@@ -29,7 +29,7 @@ const refused = (): Rows => {
 function free() {
   const ran: [string, readonly SqlValue[]][] = [];
   const fixed = new FixedQueries({
-    [`SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?, transaction := '837')) AS listed GROUP BY table_name ORDER BY min(ordinal)`]: LISTED,
+    [`SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?, transaction := '837', guide := 'X222A1')) AS listed GROUP BY table_name ORDER BY min(ordinal)`]: LISTED,
     ...Object.fromEntries(['claims', '2000A', 'segments'].map((name) => [viewSql(name, SOURCE), NONE])),
     [`DESCRIBE SELECT unnest(tables) FROM ${readOf('*', SOURCE)}`]: { columns: ['column_name', 'column_type'], rows: [['claims', 'STRUCT'], ['2000A', 'STRUCT']] },
     [`SELECT 1 FROM ${readOf('*', SOURCE)} LIMIT 1`]: refused,
@@ -44,7 +44,7 @@ function free() {
 test('a view writes the handle, the set named and, masked, the key as literals', () => {
   expect(viewSql('claims', { handle: HANDLE, mask: { kind: 'shown' }, named: NO_SET })).toBe(`CREATE OR REPLACE TEMP VIEW "claims" AS SELECT * FROM read_x12('fixed-1.x12', table_name := 'claims')`);
   expect(viewSql('2000A', SOURCE)).toBe(
-    `CREATE OR REPLACE TEMP VIEW "2000A" AS SELECT * FROM read_x12('fixed-1.x12', table_name := '2000A', transaction := '837', mask_key := '${MASKED.kind === 'masked' ? MASKED.key.sqlValue() : ''}')`,
+    `CREATE OR REPLACE TEMP VIEW "2000A" AS SELECT * FROM read_x12('fixed-1.x12', table_name := '2000A', transaction := '837', guide := 'X222A1', mask_key := '${MASKED.kind === 'masked' ? MASKED.key.sqlValue() : ''}')`,
   );
 });
 

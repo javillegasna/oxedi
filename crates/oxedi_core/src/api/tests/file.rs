@@ -18,16 +18,17 @@ fn built_in(version: Version) -> &'static Builtin {
 }
 
 #[test]
-fn the_columns_are_eight_in_order() {
+fn the_columns_are_nine_in_order() {
     let (text, count) = (ColumnType::Binary, ColumnType::Int64 { scale: 0 });
-    let kinds = [text, text, count, count, text, text, text, text];
-    let names = "spec_version transaction_set segments bytes element component segment repetition";
+    let kinds = [text, text, count, count, text, text, text, text, text];
+    let names =
+        "spec_version transaction_set segments bytes element component segment repetition guide";
     let expected = names.split(' ').map(str::to_owned).zip(kinds);
     assert_eq!(file_columns(), expected.collect::<Vec<_>>());
 }
 
 #[test]
-fn a_built_in_gives_its_version_and_transaction_set_with_the_files_delimiters() {
+fn a_built_in_gives_its_version_set_and_guide_with_the_files_delimiters() {
     let document = Document::parse(FIVE_TEN).unwrap();
     let table = file_table(Some(built_in(Version::V5010)), &document).unwrap();
     assert_eq!((table.name(), table.len()), (FILE_TABLE, 1));
@@ -42,6 +43,7 @@ fn a_built_in_gives_its_version_and_transaction_set_with_the_files_delimiters() 
             Cell::Binary(b":"),
             Cell::Binary(b"~"),
             Cell::Binary(b"^"),
+            Cell::Binary(b"X221A1"),
         ]
     );
 }
@@ -72,16 +74,17 @@ fn a_file_without_a_repetition_delimiter_has_a_null_one() {
             Cell::Binary(b":"),
             Cell::Binary(b"~"),
             Cell::Null,
+            Cell::Binary(b"X091A1"),
         ]
     );
 }
 
 #[test]
-fn a_spec_that_is_no_built_in_declares_no_version_or_transaction_set() {
+fn a_spec_that_is_no_built_in_declares_no_version_set_or_guide() {
     let document = Document::parse(FIVE_TEN).unwrap();
     let table = file_table(None, &document).unwrap();
     let cells = row(&table);
-    assert_eq!((&cells[0], &cells[1]), (&Cell::Null, &Cell::Null));
+    assert_eq!([&cells[0], &cells[1], &cells[8]], [&Cell::Null; 3]);
     assert_eq!(cells[4], Cell::Binary(b"*"));
 }
 

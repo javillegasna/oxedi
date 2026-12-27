@@ -11,7 +11,7 @@ pub const FILE_TABLE: &str = ReservedTable::File.name();
 
 /// The table's columns, in order. Each is text (the bytes of a delimiter or
 /// of a spec's name) except the two counts.
-const COLUMNS: [(&str, ColumnType); 8] = [
+const COLUMNS: [(&str, ColumnType); 9] = [
     ("spec_version", ColumnType::Binary),
     ("transaction_set", ColumnType::Binary),
     ("segments", ColumnType::Int64 { scale: 0 }),
@@ -20,6 +20,7 @@ const COLUMNS: [(&str, ColumnType); 8] = [
     ("component", ColumnType::Binary),
     ("segment", ColumnType::Binary),
     ("repetition", ColumnType::Binary),
+    ("guide", ColumnType::Binary),
 ];
 
 /// The columns of the `file` table: name and type.
@@ -36,26 +37,23 @@ pub(super) fn owned<'a>(
         .collect()
 }
 
-/// The `file` table of a read: one row with the version and transaction set
-/// of `builtin`, the built-in the file was read with, the number of segments and
+/// The `file` table of a read: one row with the version, transaction set and
+/// guide of `builtin`, the built-in the file was read with, the number of segments and
 /// the size of the file and
 /// the delimiters it uses. A read with a spec that is no built-in (`None`)
-/// declares neither, so those two cells are NULL, as is the repetition
+/// declares none, so those three cells are NULL, as is the repetition
 /// delimiter of a file that has none. The row holds no value of the file's
 /// data, so no mask applies to it.
 pub fn file_table(builtin: Option<&Builtin>, document: &Document<'_>) -> Result<Table, RowError> {
-    let (version, transaction) = builtin.map_or((Cell::Null, Cell::Null), |builtin| {
-        (
-            Cell::Binary(builtin.version.text().as_bytes()),
-            Cell::Binary(builtin.transaction.as_str().as_bytes()),
-        )
-    });
+    let named = |name: fn(&Builtin) -> &str| {
+        builtin.map_or(Cell::Null, |builtin| Cell::Binary(name(builtin).as_bytes()))
+    };
     let delimiters = document.delimiters();
     let table = FILE_TABLE;
     let mut file = Table::new(table, file_columns());
     file.push_row(&[
-        version,
-        transaction,
+        named(|builtin| builtin.version.text()),
+        named(|builtin| builtin.transaction.as_str()),
         count(table, "segments", identified(document))?,
         count(table, "bytes", document.as_bytes().len())?,
         Cell::Binary(&[delimiters.element]),
@@ -65,6 +63,7 @@ pub fn file_table(builtin: Option<&Builtin>, document: &Document<'_>) -> Result<
             .repetition
             .as_ref()
             .map_or(Cell::Null, |byte| Cell::Binary(std::slice::from_ref(byte))),
+        named(|builtin| builtin.guide.as_str()),
     ])?;
     Ok(file)
 }

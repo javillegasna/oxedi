@@ -15,6 +15,7 @@ const AN_835: FileFacts = {
     componentDelimiter: ':',
     segmentTerminator: '~',
     repetitionDelimiter: '^',
+    guide: 'X221A1',
   },
   segments: { kind: 'read', value: 63 },
   diagnostics: { kind: 'read', value: 0 },

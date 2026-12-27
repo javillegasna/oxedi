@@ -4,8 +4,9 @@ import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010
 import claimsUrl from '../../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?url';
 import { MaskKey } from './file/mask.ts';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
-import type { FileHandle, FileRegistry, FileState } from './index.ts';
-import { FILE, buildSql } from './file/index.ts';
+import type { FileHandle, FileRegistry, FileState, LoadedFile } from './index.ts';
+import { otherSetOf } from '../../tests/core-files.ts';
+import { FILE, NO_SET, buildSql } from './file/index.ts';
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);
@@ -88,7 +89,7 @@ test("bytes that are not X12 fail with the engine's own message, and their handl
     mask: 'masked',
     message:
       `Invalid Input Error: read_x12: "${made[0]}" is not an X12 interchange: input does not start with an ISA segment ` +
-      `(found bytes [68 65 6c 6c 6f 2c 20 74]) · query ${JSON.stringify(buildSql(FILE, 'masked'))} · give the query data the engine reads; the reason is the engine's`,
+      `(found bytes [68 65 6c 6c 6f 2c 20 74]) · query ${JSON.stringify(buildSql(FILE, 'masked', NO_SET))} · give the query data the engine reads; the reason is the engine's`,
   });
   expect(await registered(made[0] as FileHandle)).toBe(false);
 });
@@ -103,13 +104,34 @@ test('replacing a file and closing it take its bytes out of the engine', async (
   expect(await registered(made[1] as FileHandle)).toBe(false);
 });
 
-test('an 837P loads with its summary and segment count, and its diagnostics unavailable with the engine\'s reason', async () => {
-  const { file, made, last } = session();
+const loadedOf = (state: FileState | undefined): LoadedFile => (state?.kind === 'loaded' ? state.file : expect.unreachable(`not loaded: ${JSON.stringify(state)}`));
+
+// The loops as the engine nests them, `name#ordinal` and the first and last segment of each.
+const CLAIMS_LOOPS =
+  'interchange#1 0-45, group#1 1-44, transaction#1 2-43, 1000A#1 4-5, 1000B#1 6-6, 2000A#1 7-42, 2010AA#1 8-11, 2000B#1 12-42, 2010BA#1 14-16, 2010BB#1 17-17, ' +
+  '2000C#1 18-28, 2010CA#1 20-23, 2300#1 24-28, 2400#1 26-28, 2000C#2 29-42, 2010CA#2 31-34, 2300#2 35-42, 2400#2 37-39, 2400#3 40-42';
+
+test('an 837P loads with its summary, its counts and its own loops, the same masked and shown', async () => {
+  const { file, last } = session();
   await file.open('claims.837', await blobOf(claimsUrl));
-  const loaded = last();
-  expect(loaded).toMatchObject({ kind: 'loaded', file: { facts: { summary: { specVersion: '5010', transactionSet: '837', bytes: 1174 } } } });
-  const facts = loaded?.kind === 'loaded' ? loaded.file.facts : expect.unreachable(`not loaded: ${JSON.stringify(loaded)}`);
-  expect(facts.segments).toEqual({ kind: 'read', value: expect.any(Number) });
-  expect(facts.diagnostics).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_x12: /) });
-  expect(facts.diagnostics).toHaveProperty('reason', expect.stringContaining(String(made[0])));
+  for (const mask of ['masked', 'shown'] as const) {
+    if (mask === 'shown') await file.unmask();
+    const { facts, repository } = loadedOf(last());
+    expect([last()?.mask, facts]).toMatchObject([
+      mask,
+      { summary: { specVersion: '5010', transactionSet: '837', segments: 46, bytes: 1174 }, segments: { kind: 'read', value: 47 }, diagnostics: { kind: 'read', value: 0 } },
+    ]);
+    const loops = await repository.loops();
+    expect(loops.kind === 'read' ? loops.value.map(({ name, ordinal, first, last: end }) => `${name}#${ordinal} ${first}-${end}`).join(', ') : loops.reason).toBe(CLAIMS_LOOPS);
+  }
+  await file.close();
+});
+
+test("a file of a set no built-in reads loads with its segments, and its loops and diagnostics unavailable with the engine's reason", async () => {
+  const { file, last } = session();
+  await file.open('eligibility.270', otherSetOf(await (await blobOf(claimsUrl)).text()));
+  const { facts, repository } = loadedOf(last());
+  const refusal = { kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_x12: .*ST01 holds "270"/) };
+  expect([facts.segments, facts.diagnostics, await repository.loops()]).toEqual([{ kind: 'read', value: 47 }, refusal, refusal]);
+  await file.close();
 });

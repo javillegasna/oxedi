@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { html } from 'lit';
 import { expect, userEvent, waitFor } from 'storybook/test';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
-import { FixedFiles, FixedLifecycle, FixedTables, NO_TABLES } from '../engine/index.ts';
+import { FixedFiles, FixedLifecycle, FixedTables } from '../engine/index.ts';
 import type { BootOutcome, EngineState, FixedFile, MaskKind } from '../engine/index.ts';
-import { AN_835 as AN_835_FILE, DIAGNOSED, THIRTY_THOUSAND, factsOf, failing, refused } from '../../.storybook/files.ts';
+import { AN_835 as AN_835_FILE, AN_837P, DIAGNOSED, THIRTY_THOUSAND, refused } from '../../.storybook/files.ts';
 import { OxediViewer } from './oxedi-viewer.ts';
 import type { ErrorDetail, LoadedDetail, MakePorts } from './oxedi-viewer.ts';
 import { MISSING_BASE } from './view.ts';
@@ -18,10 +18,10 @@ const meta: Meta = {
 export default meta;
 
 const READY: Promise<BootOutcome> = Promise.resolve({ kind: 'ready', version: 'memory' });
-// The refusals read_x12 gives for a file that is not X12 and for an 837P's diagnostics.
+// The refusals read_x12 gives for a file that is not X12 and for the diagnostics of a set no built-in reads.
 const NOT_X12 = ' is not an X12 interchange: input does not start with an ISA segment (found bytes [68 65 6c 6c 6f 2c 20 74])';
 const NOT_THIS_SET =
-  ': segment #2 ST01 holds "837", not a code the spec reads there ("835"), and the file declares no version the spec covers at GS08 ("005010X221A1"): it is another transaction set or guide than the spec reads; read it with a spec of its own, or leave it out of the paths';
+  ': segment #2 ST01 holds "270", not a code the spec reads there ("835"), and the file declares no version the spec covers at GS08 ("005010X221A1"): it is another transaction set or guide than the spec reads; read it with a spec of its own, or leave it out of the paths';
 
 /** A canned file: its name, bytes of its size, and what the engine builds of it. */
 interface Canned {
@@ -41,7 +41,13 @@ const CANNED = {
   'an 837P': {
     name: 'patient_claims.837',
     file: new Blob([new Uint8Array(1174)]),
-    built: { kind: 'file', facts: factsOf('837', 46, 1174, 47, { kind: 'unavailable', reason: refused(NOT_THIS_SET) }), segments: failing(NOT_THIS_SET), details: (segment) => ({ kind: 'unavailable', segment, reason: refused(NOT_THIS_SET) }), diagnostics: () => ({ kind: 'unavailable', reason: refused(NOT_THIS_SET) }), loops: () => ({ kind: 'unavailable', reason: refused(NOT_THIS_SET) }), free: NO_TABLES },
+    built: AN_837P,
+  },
+  // A 270 as the engine reads it: with the default built-in, whose set the file table then names.
+  'a 270': {
+    name: 'eligibility.270',
+    file: new Blob([new Uint8Array(1597)]),
+    built: { ...AN_835_FILE, facts: { ...AN_835_FILE.facts, diagnostics: { kind: 'unavailable', reason: refused(NOT_THIS_SET) } } },
   },
   'not X12': { name: 'notes.txt', file: new Blob(['hello, this is not an X12 file']), built: { kind: 'refused', reason: refused(NOT_X12) } },
   'thirty thousand': { name: 'thirty-thousand.txt', file: new Blob([new Uint8Array(300_000)]), built: THIRTY_THOUSAND },
@@ -156,7 +162,7 @@ export const CrossOriginEngineBase: StoryObj = {
 };
 
 export const Empty = ofViewer(async (first) => {
-  await expect(shown(first)).toContain('Drop an X12 file anywhere An 835 or an 837 is read right here, in this page. It is never uploaded. Choose a file Try the sample Mask patient data');
+  await expect(shown(first)).toContain('Drop an X12 file anywhere An 835 or an 837P is read right here, in this page. It is never uploaded. Choose a file Try the sample Mask patient data');
 });
 
 export const TooLarge: StoryObj = {
@@ -212,9 +218,21 @@ export const Loaded: StoryObj = {
   },
 };
 
-export const DiagnosticsRefusedForAnotherTransactionSet = opening('an 837P', async (first) => {
+export const DiagnosticsRefusedForAnotherTransactionSet = opening('a 270', async (first) => {
+  await showing(first, `Pieces 63 Diagnostics unavailable: Invalid Input Error: read_x12: "fixed-1.x12"${NOT_THIS_SET}`);
+});
+
+// An 837P opens as an 835 does: its loops, its counts, and in the SQL view its own tables, their names in quotes, and examples.
+export const LoadedAn837P = opening('an 837P', async (first) => {
   await showing(first, 'Transaction set 837 Version 5010 Segments 46 Bytes 1174');
-  await expect(shown(first)).toContain(`Pieces 47 Diagnostics unavailable: Invalid Input Error: read_x12: "fixed-1.x12"${NOT_THIS_SET}`);
+  await expect(shown(first)).toContain('Pieces 47 Diagnostics 0');
+  const items = () => [...(first.shadowRoot?.querySelector('oxedi-loops-view')?.shadowRoot?.querySelectorAll('[part="tree"] [role="treeitem"]') ?? [])].map((item) => item.textContent);
+  await waitFor(() => expect(items().join(' ')).toContain('2000A#1'));
+  await userEvent.click(tabsOf(first)[3] ?? first);
+  const sql = () => first.shadowRoot?.querySelector('oxedi-sql-view')?.shadowRoot;
+  await waitFor(() => expect([...(sql()?.querySelectorAll('.table') ?? [])].map((name) => name.textContent)).toEqual(['"2300"', '"2400"', 'segments']));
+  await expect(sql()?.querySelector('ox-sql-editor')?.value).toContain('FROM "2300"');
+  await expect([...(sql()?.querySelectorAll('.examples ox-button') ?? [])].map((each) => each.textContent)).toEqual(['Claims and their charge', 'Service lines and their claim', 'Segments with diagnostics']);
 });
 
 // The switch unmasks and the facts are read again; Close returns to the intake.

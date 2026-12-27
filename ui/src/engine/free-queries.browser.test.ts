@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { DuckDbEngine, FileSession, SqlFileTables, engineUrls } from './host.ts';
 import { ROW_CAP } from './index.ts';
 import type { FileState, LoadedFile, QueryAnswer } from './index.ts';
+import { otherSetOf } from '../../tests/core-files.ts';
 import united from '../../../crates/oxedi_core/tests/samples/edi835_test_united.rmt?url';
 import fixture from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import claim from '../../../crates/oxedi_core/tests/fixtures/837p/patient_claims.837?url';
@@ -11,14 +12,16 @@ const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);
 beforeAll(() => engine.start());
 afterAll(() => engine.stop());
 
-async function loaded(url: string, masked: boolean): Promise<{ readonly file: LoadedFile; readonly session: FileSession }> {
+async function opened(blob: Blob, masked: boolean): Promise<{ readonly file: LoadedFile; readonly session: FileSession }> {
   const session = new FileSession(engine, new SqlFileTables(engine, engine), failed, masked ? 'masked' : 'shown');
   const states: FileState[] = [];
   session.subscribe((state) => states.push(state));
-  await session.open('file.835', await (await fetch(url)).blob());
+  await session.open('file.835', blob);
   const last = states.at(-1);
   return { file: last?.kind === 'loaded' ? last.file : expect.unreachable(JSON.stringify(last)), session };
 }
+
+const loaded = async (url: string, masked: boolean) => opened(await (await fetch(url)).blob(), masked);
 
 const rows = (answer: QueryAnswer) => (answer.kind === 'rows' ? answer : expect.unreachable(JSON.stringify(answer)));
 const cellsOf = (answer: QueryAnswer, column: number) => {
@@ -75,12 +78,26 @@ test('a cancelled statement answers cancelled, and the next statement runs', asy
   await session.close();
 });
 
-test("an 837's tables of the 835 spec are listed with the engine's reason, read once for all, and its own pieces stay readable", async () => {
-  const { file, session } = await loaded(claim, false);
+test("an 837P's own tables are listed, those named from a digit too, and read under their quoted names", async () => {
+  for (const masked of [false, true]) {
+    const { file, session } = await loaded(claim, masked);
+    const { tables, unavailable } = await file.repository.schema();
+    const names = tables.map(({ name }) => name);
+    expect(names).toEqual(expect.arrayContaining(['2000A', '2300', '2400', 'diagnostics', 'edges', 'segments']));
+    expect([names.includes('claims'), unavailable]).toEqual([false, []]);
+    const answer = await file.repository.freeQuery('SELECT claim_information_clm01, claim_information_clm02 FROM "2300" ORDER BY "row"').answer;
+    const hidden = expect.stringMatching(/^[0-9a-f]{16}$/);
+    expect([cellsOf(answer, 0), cellsOf(answer, 1)]).toEqual(masked ? [[hidden, hidden], [null, null]] : [['CLAIM0902A', 'CLAIM0902B'], ['100.00', '110.00']]);
+    await session.close();
+  }
+});
+
+test("a file of a set no built-in reads has its tables listed with the engine's reason, read once for all, and its own pieces stay readable", async () => {
+  const { file, session } = await opened(otherSetOf(await (await fetch(claim)).text()), false);
   const { tables, unavailable } = await file.repository.schema();
   expect(unavailable.map(({ name }) => name)).toEqual(expect.arrayContaining(['claims', 'payments', 'diagnostics']));
   expect(unavailable.map(({ name }) => name)).not.toContain('segments');
-  expect(unavailable[0]?.reason).toMatch(/^Invalid Input Error: read_x12: .*ST01 holds "837"/);
+  expect(unavailable[0]?.reason).toMatch(/^Invalid Input Error: read_x12: .*ST01 holds "270"/);
   expect(tables.map(({ name }) => name)).toContain('segments');
   expect(rows(await file.repository.freeQuery('SELECT count(*) FROM segments').answer).rowCount).toBe(1);
   await session.close();

@@ -8,6 +8,13 @@ import { readFailed } from '../../frame-data.ts';
 /** The names as the view holds them: being listed, read, or failed with the reason. */
 export type Tables = { readonly kind: 'loading' } | { readonly kind: 'read'; readonly schema: Schema } | { readonly kind: 'failed'; readonly reason: string };
 
+// A name of letters, digits and underscores needs no quotes in SQL when it starts with no digit;
+// `group` and `end`, which read_x12 gives as names, are reserved words.
+const UNQUOTED = /^(?!(?:group|end)$)[a-z_][a-z0-9_]*$/i;
+
+/** A table's or column's name as a statement writes it, in double quotes where SQL needs them. */
+export const sqlName = (name: string): string => (UNQUOTED.test(name) ? name : `"${name.replaceAll('"', '""')}"`);
+
 // A view holds no rows of its own, so it shows no count.
 const count = (rows: RowCount) => (rows.kind === 'count' ? html` <span class="rows">${rows.rows.toLocaleString('en-US')}</span>` : '');
 
@@ -23,8 +30,8 @@ export function schemaList(tables: Tables): TemplateResult {
           ${tables.schema.tables.map(
             ({ name, rows, columns }) => html`<li>
               <details>
-                <summary><span class="table">${name}</span>${count(rows)}</summary>
-                <ul class="columns">${columns.map((column) => html`<li><span>${column.name}</span> <span class="type">${column.type}</span></li>`)}</ul>
+                <summary><span class="table">${sqlName(name)}</span>${count(rows)}</summary>
+                <ul class="columns">${columns.map((column) => html`<li><span>${sqlName(column.name)}</span> <span class="type">${column.type}</span></li>`)}</ul>
               </details>
             </li>`,
           )}

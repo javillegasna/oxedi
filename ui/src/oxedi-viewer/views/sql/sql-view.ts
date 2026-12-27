@@ -8,7 +8,8 @@ import '../../../components/ox-sql-editor/ox-sql-editor.ts';
 import type { QueryAnswer, RunningQuery, Schema } from '../../../engine/index.ts';
 import { NO_COUNT, NO_FILE, ViewMemory, isLoaded, readFailed } from '../../frame-data.ts';
 import type { ViewRow, ViewedFile } from '../../frame-data.ts';
-import { EXAMPLES } from './examples.ts';
+import { examplesOf } from './examples.ts';
+import type { Example } from './examples.ts';
 import { csvOf, gridColumnOf, refusalsOf, rowsLine, textAt } from './result.ts';
 import type { Rows } from './result.ts';
 import { schemaList } from './schema-list.ts';
@@ -24,7 +25,8 @@ type Run =
 
 const IDLE: Run = { kind: 'idle' };
 const VIEW_ID = 'sql';
-const FIRST_STATEMENT = EXAMPLES[0]?.statement ?? '';
+const examplesFor = (file: ViewedFile): readonly Example[] => (isLoaded(file) ? examplesOf(file.facts.summary.transactionSet) : []);
+const firstStatement = (file: ViewedFile): string => examplesFor(file)[0]?.statement ?? '';
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function saveCsv(rows: Rows): void {
@@ -55,7 +57,7 @@ export class OxediSqlView extends LitElement {
     super();
     this.file = NO_FILE;
     this.memory = new ViewMemory();
-    this.statement = FIRST_STATEMENT;
+    this.statement = '';
     this.tables = { kind: 'loading' };
     this.run = IDLE;
   }
@@ -63,7 +65,7 @@ export class OxediSqlView extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('memory')) {
       const kept = this.memory.text(VIEW_ID);
-      this.statement = kept.kind === 'kept' ? kept.text : FIRST_STATEMENT;
+      this.statement = kept.kind === 'kept' ? kept.text : firstStatement(this.file);
     }
     if (changed.has('statement')) this.memory.keep(VIEW_ID, this.statement);
     if (!changed.has('file')) return;
@@ -79,7 +81,7 @@ export class OxediSqlView extends LitElement {
         <h2>Tables</h2>
         ${schemaList(this.tables)}
         <h2>Examples</h2>
-        <div class="examples">${EXAMPLES.map(({ label, statement }) => html`<ox-button size="sm" @click=${() => (this.statement = statement)}>${label}</ox-button>`)}</div>
+        <div class="examples">${examplesFor(this.file).map(({ label, statement }) => html`<ox-button size="sm" @click=${() => (this.statement = statement)}>${label}</ox-button>`)}</div>
       </div>
       <div class="main">
         <ox-sql-editor label="SQL statement" .value=${this.statement}

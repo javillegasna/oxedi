@@ -5,8 +5,8 @@ import { CORE_FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
 
 // Every fixture and payer sample but the one with no interchange.
 const FILES = CORE_FILES.filter(([path]) => path !== NOT_AN_INTERCHANGE);
-// read_x12 reads the structure of an 835 only; an 837's loops and diagnostics are refused with its reason.
-const isClaim = (path: string): boolean => path.endsWith('.837');
+// The set a fixture is of, named to read_x12 apart from the viewer.
+const setOf = (path: string): string => (path.endsWith('.837') ? '837' : '835');
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);
@@ -50,25 +50,21 @@ function nested(loops: readonly LoopRow[]): string[] {
   });
 }
 
-test.each(FILES)('%s gives its loops nested in file order, the same masked and shown, or an 837 its refusal', async (path, url) => {
+test.each(FILES)('%s gives its loops nested in file order, the same masked and shown', async (path, url) => {
   const { blob, file, masked: maskedFile } = await opened(path, url);
   const masked = await maskedFile.repository.loops();
   await file.unmask();
   const shown = await (await loaded(file)).repository.loops();
   await file.close();
-  if (isClaim(path)) {
-    expect(shown).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_x12: .*ST01 holds "837"/) });
-    return;
-  }
   const loops = shown.kind === 'read' ? shown.value : expect.unreachable(shown.reason);
   expect([nested(loops), loops[0]?.depth, loops.length, masked]).toEqual([[], 0, await instances(blob), shown]);
 });
 
 // The diagnostics read_x12 reports apart from the viewer's tables: each one's path and datum, in order.
-async function reported(blob: Blob): Promise<readonly string[]> {
+async function reported(blob: Blob, set: string): Promise<readonly string[]> {
   const handle = await engine.register(new Uint8Array(await blob.arrayBuffer()));
   try {
-    const { rows } = await engine.run("SELECT path || ' ' || datum FROM read_x12(?, table_name := 'diagnostics')", [handle]);
+    const { rows } = await engine.run("SELECT path || ' ' || datum FROM read_x12(?, table_name := 'diagnostics', transaction := ?)", [handle, set]);
     return rows.map(([cell]) => String(cell));
   } finally {
     await engine.release(handle);
@@ -77,19 +73,15 @@ async function reported(blob: Blob): Promise<readonly string[]> {
 
 const said = (row: DiagnosticRow): string => `${row.path.map(({ name, ordinal }) => `${name}#${ordinal}`).join('/')} ${row.datum}`;
 
-test.each(FILES)('%s gives its diagnostics with their paths as the engine writes them, at the same places masked, or an 837 its refusal', async (path, url) => {
+test.each(FILES)('%s gives its diagnostics with their paths as the engine writes them, at the same places masked', async (path, url) => {
   const { blob, file, masked: maskedFile } = await opened(path, url);
   const masked = await maskedFile.repository.diagnostics();
   await file.unmask();
   const shown = await (await loaded(file)).repository.diagnostics();
   await file.close();
-  if (isClaim(path)) {
-    expect(shown).toEqual({ kind: 'unavailable', reason: expect.stringMatching(/^Invalid Input Error: read_x12: .*ST01 holds "837"/) });
-    return;
-  }
   const rows = shown.kind === 'read' ? shown.value : expect.unreachable(shown.reason);
   const places = (fact: typeof shown) => (fact.kind === 'read' ? fact.value.map(({ level, kind, place }) => ({ level, kind, place })) : fact.reason);
-  expect([rows.map(said), places(masked)]).toEqual([await reported(blob), places(shown)]);
+  expect([rows.map(said), places(masked)]).toEqual([await reported(blob, setOf(path)), places(shown)]);
 });
 
 // The values read_x12 gives the parts of `segment`, apart from the viewer: the component and simple rows, in order.

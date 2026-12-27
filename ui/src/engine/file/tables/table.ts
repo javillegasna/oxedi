@@ -4,6 +4,7 @@ import type { Queries } from '../../ports/queries.ts';
 import type { FileHandle } from '../../ports/files.ts';
 import type { Fact, LineDelimiters, MaskKind } from '../../ports/repository.ts';
 import type { Mask } from '../../ports/tables.ts';
+import { SqlLiteral } from '../literals.ts';
 
 /** What a refusal of a table's build means: the load fails, or the table's count is unavailable. */
 export type Refused = 'fails-the-load' | 'unavailable';
@@ -49,10 +50,29 @@ export interface ReadTable<T> {
 /** `name` qualified with its catalog, so that no table of the same name elsewhere is read instead. */
 export const tableOf = (name: string): string => `temp.${name}`;
 
-/** The statement that builds `table` under `mask`: the handle binds the first `?` and a mask's key the second. */
-export function buildSql({ name, from }: Pick<Table<unknown>, 'name' | 'from'>, mask: MaskKind): string {
+/** The transaction set a call of read_x12 names: none, or the one whose built-in spec gives the tables. */
+export type NamedSet = { readonly kind: 'none' } | { readonly kind: 'set'; readonly set: SqlLiteral };
+
+/** No set named, as for the `file` table, which tells the file's own. */
+export const NO_SET: NamedSet = { kind: 'none' };
+
+/** The set `set`, as the `file` table names it, to be named. */
+export const setNamed = (set: string): NamedSet => ({ kind: 'set', set: SqlLiteral.transactionSet(set) });
+
+/** What read_x12 reads: the registered file, its mask and the transaction set named. */
+export interface Source {
+  readonly handle: FileHandle;
+  readonly mask: Mask;
+  readonly named: NamedSet;
+}
+
+/** The `transaction` argument that names `named`, after another argument; empty when it names none. */
+export const transactionArgument = (named: NamedSet): string => (named.kind === 'none' ? '' : `, transaction := ${named.set.sql()}`);
+
+/** The statement that builds `table` under `mask` with the set `named`: the handle binds the first `?` and a mask's key the second. */
+export function buildSql({ name, from }: Pick<Table<unknown>, 'name' | 'from'>, mask: MaskKind, named: NamedSet): string {
   const masking = mask === 'masked' ? ', mask_key := ?' : '';
-  return `CREATE OR REPLACE TEMP TABLE ${name} AS SELECT * FROM read_x12(?, table_name := '${from}'${masking})`;
+  return `CREATE OR REPLACE TEMP TABLE ${name} AS SELECT * FROM read_x12(?, table_name := '${from}'${transactionArgument(named)}${masking})`;
 }
 
 export const dropSql = (name: string): string => `DROP TABLE IF EXISTS ${tableOf(name)}`;

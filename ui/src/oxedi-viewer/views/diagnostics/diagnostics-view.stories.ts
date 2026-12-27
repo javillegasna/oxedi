@@ -59,8 +59,8 @@ export const Masked = viewStory(() => of(DIAGNOSED, 'masked'), async (view) => {
   await expect(view.shadowRoot?.querySelector('mark.fault')).toBeNull();
 });
 
-export const Unavailable = viewStory(() => of({ ...AN_835, diagnostics: () => ({ kind: 'unavailable', reason: refused(': segment #2 ST01 holds "837"') }) }), async (view) => {
-  await waitFor(() => expect(note(view)).toBe(`The engine does not give the diagnostics of this file: ${refused(': segment #2 ST01 holds "837"')}`));
+export const Unavailable = viewStory(() => of({ ...AN_835, diagnostics: () => ({ kind: 'unavailable', reason: refused(': segment #2 ST01 holds "270"') }) }), async (view) => {
+  await waitFor(() => expect(note(view)).toBe(`The engine does not give the diagnostics of this file: ${refused(': segment #2 ST01 holds "270"')}`));
 });
 
 // The filter by keyboard shows one level at a time, from the rows already read.

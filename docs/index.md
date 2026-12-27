@@ -30,7 +30,7 @@ Python or from DuckDB.
 
 - **[Try it in your browser](start/viewer.md)**
 
-    Open an 835 in the viewer on this site: its loops, diagnostics and text, and SQL over its tables.
+    Open an 835 or an 837P in the viewer on this site: its loops, diagnostics and text, and SQL over its tables.
 
 - **[Python](python/reading.md)**
 

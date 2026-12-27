@@ -9,7 +9,7 @@ export { SqlFileTables } from './sql-tables.ts';
 export { FILE, FILE_SUMMARY } from './tables/file.ts';
 export { DIAGNOSTICS } from './tables/diagnostics.ts';
 export { SEGMENTS, SEGMENT_ROWS_SQL, displayText } from './tables/segments.ts';
-export { buildSql, dropSql } from './tables/table.ts';
+export { NO_SET, buildSql, dropSql } from './tables/table.ts';
 export { FileSession } from './session.ts';
 export { LARGE_FILE_BYTES } from './states.ts';
 export type { FileState } from './states.ts';

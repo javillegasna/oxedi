@@ -7,19 +7,22 @@ import { QueryError } from '../ports/queries.ts';
 import type { QueryFailure, Rows, SqlValue } from '../ports/queries.ts';
 import { StaleError } from '../ports/repository.ts';
 import { MaskKey } from './mask.ts';
-import type { Mask } from './mask.ts';
+import type { Mask, MaskKind } from './mask.ts';
 import { SqlFileTables } from './sql-tables.ts';
 import { DIAGNOSTICS, DIAGNOSTICS_SQL } from './tables/diagnostics.ts';
 import { EDGES, LOOPS_SQL } from './tables/edges.ts';
 import { SHOWN_DETAIL_SQL } from './tables/elements.ts';
 import { FILE, FILE_SUMMARY } from './tables/file.ts';
 import { SEGMENTS, SEGMENT_ROWS_SQL } from './tables/segments.ts';
-import { buildSql, dropSql } from './tables/table.ts';
+import { NO_SET, buildSql as buildSqlOf, dropSql, setNamed } from './tables/table.ts';
+import type { Table } from './tables/table.ts';
 
 const HANDLE = handleOf('fixed-1.x12');
 const SHOWN: Mask = { kind: 'shown' };
 const TABLES = [FILE, SEGMENTS, DIAGNOSTICS, EDGES];
 const LIVE = () => true;
+// Every table but `file` names the set the `file` table reports, an 835's unless the test says another.
+const buildSql = (table: Table<unknown>, mask: MaskKind, set = '835'): string => buildSqlOf(table, mask, table === FILE ? NO_SET : setNamed(set));
 const written = (n: bigint): Rows => ({ columns: ['Count'], rows: [[n]] });
 const SUMMARY: Rows = {
   columns: ['spec_version', 'transaction_set', 'segments', 'bytes', 'element', 'component', 'segment', 'repetition'],
@@ -45,16 +48,30 @@ function engine(changed: Readonly<Record<string, Answer>> = {}) {
 }
 
 test('the build statements read every table from read_x12, the masked ones with the key, into fixed temp tables', () => {
-  expect(TABLES.map((table) => buildSql(table, 'masked'))).toEqual([
+  expect(TABLES.map((table) => buildSql(table, 'masked', '837'))).toEqual([
     "CREATE OR REPLACE TEMP TABLE oxedi_file AS SELECT * FROM read_x12(?, table_name := 'file', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_x12(?, table_name := 'diagnostics', mask_key := ?)",
-    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_x12(?, table_name := 'edges', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', transaction := '837', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_diagnostics AS SELECT * FROM read_x12(?, table_name := 'diagnostics', transaction := '837', mask_key := ?)",
+    "CREATE OR REPLACE TEMP TABLE oxedi_edges AS SELECT * FROM read_x12(?, table_name := 'edges', transaction := '837', mask_key := ?)",
   ]);
   expect([buildSql(SEGMENTS, 'shown'), dropSql(SEGMENTS.name)]).toEqual([
-    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments')",
+    "CREATE OR REPLACE TEMP TABLE oxedi_segments AS SELECT * FROM read_x12(?, table_name := 'segments', transaction := '835')",
     'DROP TABLE IF EXISTS temp.oxedi_segments',
   ]);
+});
+
+test('the set the file table reports is named in every other build and to a statement of a person, and one that is not a set fails the build', async () => {
+  const summaryOf = (set: string): Rows => ({ ...SUMMARY, rows: SUMMARY.rows.map(([version, , ...rest]) => [version ?? null, set, ...rest]) });
+  const { said, tables } = engine({
+    [FILE_SUMMARY.sql]: summaryOf('837'),
+    ...Object.fromEntries(TABLES.map((table) => [buildSql(table, 'shown', '837'), written(1n)])),
+  });
+  const { facts, repository } = await tables.build(HANDLE, SHOWN, LIVE);
+  expect([facts.summary.transactionSet, facts.diagnostics]).toEqual(['837', { kind: 'read', value: 1 }]);
+  expect(said()).toEqual([buildSql(FILE, 'shown'), FILE_SUMMARY.sql, ...TABLES.slice(1).map((table) => buildSql(table, 'shown', '837'))]);
+  await expect(repository.schema()).rejects.toThrow(QueryError);
+  expect(said().at(-1)).toContain("oxedi_schema(version := ?, transaction := '837')");
+  await expect(engine({ [FILE_SUMMARY.sql]: summaryOf("8'7") }).tables.build(HANDLE, SHOWN, LIVE)).rejects.toThrow('is not three digits');
 });
 
 test('a masked build binds the handle and the hex of the key, and its counts are the rows each build wrote', async () => {

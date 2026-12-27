@@ -14,8 +14,8 @@ import { EDGES } from './tables/edges.ts';
 import { ELEMENTS } from './tables/elements.ts';
 import { FILE } from './tables/file.ts';
 import { SEGMENTS } from './tables/segments.ts';
-import { buildSql, dropSql } from './tables/table.ts';
-import type { Guard, Table } from './tables/table.ts';
+import { NO_SET, buildSql, dropSql, setNamed } from './tables/table.ts';
+import type { Guard, Source, Table } from './tables/table.ts';
 
 /** Builds a file's tables with `queries`, and drops the ones it holds. */
 export class SqlFileTables implements FileTables {
@@ -33,15 +33,18 @@ export class SqlFileTables implements FileTables {
 
   async build(handle: FileHandle, mask: Mask, live: () => boolean): Promise<Built> {
     const guard = guardOf(live);
-    const summary = await this.#open(FILE, handle, mask, guard);
-    const segments = await this.#open(SEGMENTS, handle, mask, guard);
-    const diagnostics = await this.#open(DIAGNOSTICS, handle, mask, guard);
-    const edges = await this.#open(EDGES, handle, mask, guard);
+    const summary = await this.#open(FILE, { handle, mask, named: NO_SET }, guard);
+    // The `file` table names the set of the built-in the file is read with, the default one for a file
+    // no built-in reads: so the set always has a built-in, and such a file keeps the engine's refusal.
+    const source: Source = { handle, mask, named: setNamed(summary.transactionSet) };
+    const segments = await this.#open(SEGMENTS, source, guard);
+    const diagnostics = await this.#open(DIAGNOSTICS, source, guard);
+    const edges = await this.#open(EDGES, source, guard);
     const delimiters = { element: summary.elementDelimiter, component: summary.componentDelimiter, terminator: summary.segmentTerminator };
     const elements = ELEMENTS.open({ handle, mask, queries: this.#queries, guard, delimiters });
     // A new build (another file, or the mask changed) drops the views of the one before.
     await this.#dropViews();
-    const free = new QueryViews(this.#free, handle, mask, summary.specVersion, guard);
+    const free = new QueryViews(this.#free, source, summary.specVersion, guard);
     this.#views = [free];
     return {
       facts: { summary, segments: segments.count, diagnostics: diagnostics.count },
@@ -67,15 +70,15 @@ export class SqlFileTables implements FileTables {
     this.#views = [];
   }
 
-  async #open<T>(table: Table<T>, handle: FileHandle, mask: Mask, guard: Guard): Promise<T> {
-    const count = await this.#build(table, handle, mask);
-    return table.open({ count, queries: this.#queries, mask: mask.kind, guard });
+  async #open<T>(table: Table<T>, source: Source, guard: Guard): Promise<T> {
+    const count = await this.#build(table, source);
+    return table.open({ count, queries: this.#queries, mask: source.mask.kind, guard });
   }
 
   // A build answers with the rows it wrote, which is the table's count; a refused table is dropped,
   // so that no table of a file read before is read as this one's.
-  async #build(table: Table<unknown>, handle: FileHandle, mask: Mask): Promise<Fact<number>> {
-    const built = oneRow(`${table.name} build`, buildSql(table, mask.kind), (row) => row.count('Count'));
+  async #build(table: Table<unknown>, { handle, mask, named }: Source): Promise<Fact<number>> {
+    const built = oneRow(`${table.name} build`, buildSql(table, mask.kind, named), (row) => row.count('Count'));
     try {
       const value = await readFile(this.#queries, built, mask.kind === 'masked' ? [handle, mask.key.sqlValue()] : [handle]);
       this.#held.add(table.name);

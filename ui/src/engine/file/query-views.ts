@@ -5,30 +5,29 @@ import { QueryError } from '../ports/queries.ts';
 import type { Queries, Rows } from '../ports/queries.ts';
 import { ROW_CAP } from '../ports/free-queries.ts';
 import type { FreeQueries, QueryAnswer, RowCount, RunningQuery, Schema, SchemaTable, UnavailableTable } from '../ports/free-queries.ts';
-import type { FileHandle } from '../ports/files.ts';
-import type { Mask } from '../ports/tables.ts';
 import { SqlLiteral } from './literals.ts';
 import { RowReader } from './reads.ts';
-import type { Guard } from './tables/table.ts';
+import { transactionArgument } from './tables/table.ts';
+import type { Guard, NamedSet, Source } from './tables/table.ts';
 
-// read_x12's tables for a version, in the order oxedi_schema lists them.
-const TABLES_SQL = `SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?)) AS listed GROUP BY table_name ORDER BY min(ordinal)`;
+// read_x12's tables for a version of the set `named`, in the order oxedi_schema lists them.
+const tablesSql = (named: NamedSet): string => `SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?${transactionArgument(named)})) AS listed GROUP BY table_name ORDER BY min(ordinal)`;
 // Every temporary table and view of the free connection, the person's own included, with its columns
 // in order; a view has no estimated size, so its count is NULL.
 const SCHEMA_SQL = `SELECT c.table_name, c.column_name, c.data_type, t.estimated_size FROM duckdb_columns() AS c LEFT JOIN duckdb_tables() AS t USING (database_name, schema_name, table_name) WHERE c.database_name = 'temp' ORDER BY c.table_name, c.column_index`;
-// A name the engine gives is written into the statement, so only a plain lowercase name is.
-const PLAIN = /^[a-z][a-z0-9_]*$/;
+// A name the engine gives is written into the statement, so only one of letters, digits and underscores is.
+const PLAIN = /^[A-Za-z0-9][A-Za-z0-9_]*$/;
 // read_x12's table of every spec table at once, one field each.
 const ALL = '*';
 
-/** read_x12 over the file's table `name` (a plain name, or `*`), under the mask, with its values as literals. */
-export function readOf(name: string, handle: FileHandle, mask: Mask): string {
+/** read_x12 over the table `name` (a plain name, or `*`) of `source`, with its values as literals. */
+export function readOf(name: string, { handle, mask, named }: Source): string {
   const masking = mask.kind === 'masked' ? `, mask_key := ${SqlLiteral.key(mask.key).sql()}` : '';
-  return `read_x12(${SqlLiteral.handle(handle).sql()}, table_name := '${name}'${masking})`;
+  return `read_x12(${SqlLiteral.handle(handle).sql()}, table_name := '${name}'${transactionArgument(named)}${masking})`;
 }
 
-/** The statement that makes the view `name` over read_x12's table of that name for the file, under the mask. */
-export const viewSql = (name: string, handle: FileHandle, mask: Mask): string => `CREATE OR REPLACE TEMP VIEW "${name}" AS SELECT * FROM ${readOf(name, handle, mask)}`;
+/** The statement that makes the view `name` over read_x12's table of that name for `source`. */
+export const viewSql = (name: string, source: Source): string => `CREATE OR REPLACE TEMP VIEW "${name}" AS SELECT * FROM ${readOf(name, source)}`;
 
 type Readable = { readonly kind: 'readable' } | { readonly kind: 'refused'; readonly reason: string };
 
@@ -51,18 +50,16 @@ export function schemaOf({ columns, rows }: Rows, unavailable: readonly Unavaila
 export class QueryViews {
   readonly #free: FreeQueries;
   readonly #runner: Queries;
-  readonly #handle: FileHandle;
-  readonly #mask: Mask;
+  readonly #source: Source;
   readonly #version: string;
   readonly #guard: Guard;
   readonly #made = new Set<string>();
   #making: Promise<readonly UnavailableTable[]> | 'not yet' = 'not yet';
 
-  constructor(free: FreeQueries, handle: FileHandle, mask: Mask, version: string, guard: Guard) {
+  constructor(free: FreeQueries, source: Source, version: string, guard: Guard) {
     this.#free = free;
     this.#runner = { run: (sql, params) => free.runFree(sql, params) };
-    this.#handle = handle;
-    this.#mask = mask;
+    this.#source = source;
     this.#version = version;
     this.#guard = guard;
   }
@@ -105,14 +102,14 @@ export class QueryViews {
     return this.#making;
   }
 
-  // Making a view reads nothing, so a table the engine refuses for this file (another transaction
-  // set's) surfaces only when read: one read of `*` answers for every spec table, one each for the rest.
+  // Making a view reads nothing, so a table the engine refuses for this file (of a set no built-in
+  // reads) surfaces only when read: one read of `*` answers for every spec table, one each for the rest.
   async #make(): Promise<readonly UnavailableTable[]> {
-    const listed = await this.#runner.run(TABLES_SQL, [this.#version]);
+    const listed = await this.#runner.run(tablesSql(this.#source.named), [this.#version]);
     const names = listed.rows.map((cells) => new RowReader('the tables of read_x12', listed.columns, cells).text('table_name')).filter((name) => PLAIN.test(name));
     for (const name of names) {
       this.#guard('the views were not made');
-      await this.#runner.run(viewSql(name, this.#handle, this.#mask), []);
+      await this.#runner.run(viewSql(name, this.#source), []);
       this.#made.add(name);
     }
     const inAll = await this.#namesInAll();
@@ -128,13 +125,13 @@ export class QueryViews {
 
   // Unnesting `*`'s one STRUCT column names its fields; describing a query binds it and reads no file.
   async #namesInAll(): Promise<ReadonlySet<string>> {
-    const { columns, rows } = await this.#runner.run(`DESCRIBE SELECT unnest(tables) FROM ${readOf(ALL, this.#handle, this.#mask)}`, []);
+    const { columns, rows } = await this.#runner.run(`DESCRIBE SELECT unnest(tables) FROM ${readOf(ALL, this.#source)}`, []);
     return new Set(rows.map((cells) => new RowReader('the tables in *', columns, cells).text('column_name')));
   }
 
   async #readable(name: string): Promise<Readable> {
     try {
-      await this.#runner.run(`SELECT 1 FROM ${readOf(name, this.#handle, this.#mask)} LIMIT 1`, []);
+      await this.#runner.run(`SELECT 1 FROM ${readOf(name, this.#source)} LIMIT 1`, []);
       return { kind: 'readable' };
     } catch (error) {
       if (error instanceof QueryError && error.failure === 'data-refused') return { kind: 'refused', reason: error.reason };

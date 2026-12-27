@@ -49,6 +49,10 @@ pub enum FieldType {
     TimeNs,
     /// A `TIMESTAMP` without a time zone, in the unit given.
     Timestamp(TimeUnit),
+    /// A `LIST`; the field carries its item.
+    List,
+    /// A `STRUCT`; the field carries its fields.
+    Struct,
     /// Any other type.
     Other,
 }
@@ -117,6 +121,8 @@ pub struct InputField {
     pub sql: String,
     /// The values of an `ENUM`, by index; empty for any other type.
     pub dictionary: Vec<Vec<u8>>,
+    /// The item of a `LIST` or the fields of a `STRUCT`; empty for any other type.
+    pub children: Vec<InputField>,
 }
 
 /// One table of the input as its type describes it.
@@ -137,17 +143,21 @@ pub enum InputColumn {
     Other(String),
 }
 
-/// A field bound to its table's column.
+/// A field bound to its table's column, or a list's item or a struct's field
+/// to the part of the column it fills.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoundField {
     /// The field's name, the column's.
     pub name: String,
     /// The spec's type of the column.
-    pub kind: ColumnType,
+    pub kind: NestedType,
     /// The field's DuckDB type.
     pub input: FieldType,
     /// The values of an `ENUM`, by index; empty for any other type.
     pub dictionary: Vec<Vec<u8>>,
+    /// The item of a list or the spec's fields of a struct, in its order,
+    /// each with its position in the input; empty for any other type.
+    pub children: Vec<(usize, BoundField)>,
 }
 
 /// One table of the input bound to the spec's.
@@ -212,15 +222,44 @@ fn bind_field(
 ) -> Result<BoundField, CopyError> {
     let (_, expected) = require_column(table, columns, &field.name)
         .map_err(|unknown| CopyError::Write(WriteError::UnknownColumn(unknown)))?;
-    let kind = (expected.scalar())
-        .filter(|&kind| field.kind.converts_to(kind))
-        .ok_or_else(|| refusal(table, field, expected))?;
-    Ok(BoundField {
+    bind_type(field, &expected).ok_or_else(|| refusal(table, field, expected))
+}
+
+/// `field` bound to a column of `expected`; `None` when its type, or that of
+/// something in it, does not convert.
+fn bind_type(field: &InputField, expected: &NestedType) -> Option<BoundField> {
+    let children = match (field.kind, expected) {
+        (FieldType::Null, _) => Some(Vec::new()),
+        (FieldType::List, NestedType::List(item)) => (field.children.first())
+            .and_then(|given| bind_type(given, item))
+            .map(|item| vec![(0, item)]),
+        (FieldType::Struct, NestedType::Struct(fields)) => bind_fields(&field.children, fields),
+        (kind, NestedType::Column(to)) => kind.converts_to(*to).then(Vec::new),
+        _ => None,
+    };
+    Some(BoundField {
         name: field.name.clone(),
-        kind,
+        kind: expected.clone(),
         input: field.kind,
         dictionary: field.dictionary.clone(),
+        children: children?,
     })
+}
+
+/// The spec's `fields` of a struct, each found by name in `input`; `None`
+/// when the two do not have the same names.
+fn bind_fields(
+    input: &[InputField],
+    fields: &[(String, NestedType)],
+) -> Option<Vec<(usize, BoundField)>> {
+    if input.len() != fields.len() {
+        return None;
+    }
+    let bind = |(name, kind): &(String, NestedType)| {
+        let at = input.iter().position(|field| field.name == *name)?;
+        Some((at, bind_type(input.get(at)?, kind)?))
+    };
+    fields.iter().map(bind).collect()
 }
 
 /// Why `field` cannot fill a column of `expected`: a float for a decimal
@@ -339,24 +378,44 @@ unsafe fn struct_fields(logical_type: ffi::duckdb_logical_type) -> Vec<InputFiel
     // SAFETY: the type is a live STRUCT (caller contract).
     unsafe { children(logical_type) }
         .into_iter()
-        .map(|(name, child)| match child {
-            // SAFETY: `child` is live.
-            Some(child) => unsafe {
-                InputField {
-                    name,
-                    kind: field_type(child.raw()),
-                    sql: sql_name(child.raw()),
-                    dictionary: dictionary(child.raw()),
-                }
-            },
-            None => InputField {
-                name,
-                kind: FieldType::Other,
-                sql: UNDESCRIBED.to_owned(),
-                dictionary: Vec::new(),
-            },
-        })
+        // SAFETY: each child type is live.
+        .map(|(name, child)| unsafe { input_field(name, child) })
         .collect()
+}
+
+/// A field, or a list's item, called `name` of type `logical_type`.
+///
+/// # Safety
+///
+/// `logical_type` must be live when it is given.
+unsafe fn input_field(name: String, logical_type: Option<LogicalType>) -> InputField {
+    let Some(logical_type) = logical_type else {
+        return InputField {
+            name,
+            kind: FieldType::Other,
+            sql: UNDESCRIBED.to_owned(),
+            dictionary: Vec::new(),
+            children: Vec::new(),
+        };
+    };
+    let raw = logical_type.raw();
+    // SAFETY: the type is live (caller contract), and is a LIST or a STRUCT
+    // where its children are read.
+    unsafe {
+        let kind = field_type(raw);
+        let children = match kind {
+            FieldType::List => vec![input_field(String::new(), list_child(raw))],
+            FieldType::Struct => struct_fields(raw),
+            _ => Vec::new(),
+        };
+        InputField {
+            name,
+            kind,
+            sql: sql_name(raw),
+            dictionary: dictionary(raw),
+            children,
+        }
+    }
 }
 
 /// The values of an ENUM type, by index; empty for any other type.
@@ -434,6 +493,8 @@ unsafe fn field_type(logical_type: ffi::duckdb_logical_type) -> FieldType {
         ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_MS => FieldType::Timestamp(TimeUnit::Millisecond),
         ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP => FieldType::Timestamp(TimeUnit::Microsecond),
         ffi::DUCKDB_TYPE_DUCKDB_TYPE_TIMESTAMP_NS => FieldType::Timestamp(TimeUnit::Nanosecond),
+        ffi::DUCKDB_TYPE_DUCKDB_TYPE_LIST => FieldType::List,
+        ffi::DUCKDB_TYPE_DUCKDB_TYPE_STRUCT => FieldType::Struct,
         _ => FieldType::Other,
     }
 }

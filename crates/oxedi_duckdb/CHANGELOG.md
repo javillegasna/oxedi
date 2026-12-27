@@ -25,6 +25,8 @@ and the extension has its own version.
 - An element that may repeat (`max_repetitions` in its spec) reads as a `LIST` column, of `STRUCT`
   for a composite, and `oxedi_schema` gives its type. In the built-ins, only `CTX01` of the 999s is
   one: a repeated context reads as its records.
+- `COPY` takes those `LIST` columns and joins their items with the interchange's repetition
+  separator.
 
 ### Changed
 

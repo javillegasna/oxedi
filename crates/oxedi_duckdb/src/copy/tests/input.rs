@@ -52,6 +52,7 @@ fn natural(name: &str, kind: ColumnType) -> InputField {
         kind,
         sql,
         dictionary: Vec::new(),
+        children: Vec::new(),
     }
 }
 
@@ -106,6 +107,7 @@ fn fields_keep_their_order_and_input_type() {
             kind: FieldType::Integer(Integer::I32),
             sql: "INTEGER".to_owned(),
             dictionary: Vec::new(),
+            children: Vec::new(),
         },
         natural("claim_id", ColumnType::Binary),
     ]);
@@ -117,18 +119,20 @@ fn fields_keep_their_order_and_input_type() {
         Some(vec![
             BoundField {
                 name: "payment_amount".to_owned(),
-                kind: ColumnType::Decimal128 {
+                kind: NestedType::Column(ColumnType::Decimal128 {
                     precision: 38,
                     scale: 2,
-                },
+                }),
                 input: FieldType::Integer(Integer::I32),
                 dictionary: Vec::new(),
+                children: Vec::new(),
             },
             BoundField {
                 name: "claim_id".to_owned(),
-                kind: ColumnType::Binary,
+                kind: ColumnType::Binary.into(),
                 input: FieldType::Varchar,
                 dictionary: Vec::new(),
+                children: Vec::new(),
             },
         ])
     );
@@ -211,6 +215,7 @@ fn a_field_of_the_wrong_type() {
                 kind,
                 sql: sql.to_owned(),
                 dictionary: Vec::new(),
+                children: Vec::new(),
             }]),
         )])
     };
@@ -266,6 +271,7 @@ fn an_enum_is_text_with_its_dictionary() {
                 kind: FieldType::Enum(EnumIndex::U8),
                 sql: "ENUM".to_owned(),
                 dictionary: dictionary.clone(),
+                children: Vec::new(),
             }]),
         )])
     };
@@ -276,9 +282,10 @@ fn an_enum_is_text_with_its_dictionary() {
             .map(|table| table.fields),
         Some(vec![BoundField {
             name: "claim_status".to_owned(),
-            kind: ColumnType::Binary,
+            kind: ColumnType::Binary.into(),
             input: FieldType::Enum(EnumIndex::U8),
             dictionary: dictionary.clone(),
+            children: Vec::new(),
         }])
     );
     assert_eq!(

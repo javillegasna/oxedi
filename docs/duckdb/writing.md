@@ -191,6 +191,12 @@ Any finding fails the `COPY` with the listing `oxedi.WriteError` shows, each fin
 table, row and column. Nothing is written. There is no `allow_findings` here yet.
 [When the writer refuses a file](../python/when-write-refuses.md) explains findings in detail.
 
+## Write lists
+
+A `LIST` column writes its items as the repetitions of the element, joined with the interchange's
+repetition separator. NULL and an empty list write nothing; a NULL or empty item keeps its place
+(`A^^B`). The structs of a composite have every field of the column's type, by name, in any order.
+
 ## Write from your own tables
 
 The writer asks for the spec's names and nothing else. Tables built elsewhere work when they

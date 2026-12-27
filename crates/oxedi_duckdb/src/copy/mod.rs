@@ -20,12 +20,14 @@
 //!   STRUCT is `read_x12`'s too.
 //! - `read.rs`: the options read from DuckDB's value.
 //! - `input.rs`: the query's column bound to the spec's tables.
+//! - `nested.rs`: the lists and structs of the rows' fields.
 //! - `sink.rs`: the rows of one input chunk.
 //! - `convert.rs`: DuckDB values to the spec's column types.
 
 mod convert;
 mod error;
 mod input;
+mod nested;
 mod options;
 mod read;
 mod sink;
@@ -34,7 +36,7 @@ use std::ffi::{CStr, CString};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use libduckdb_sys as ffi;
-use oxedi_core::api::{Envelope, Table, Tables, write};
+use oxedi_core::api::{ColumnData, Envelope, Table, Tables, write};
 
 use crate::builtins::{Builtins, SpecSchema};
 use crate::files::ClientContext;
@@ -42,7 +44,7 @@ use crate::function::{Registered, drop_box, guarded};
 use crate::options::SpecOption;
 use crate::types::LogicalType;
 use error::{ALIAS, CopyError, FORMAT};
-use input::BoundTable;
+use input::{BoundField, BoundTable};
 use options::Settings;
 
 pub(crate) use error::DelimitersError;
@@ -168,13 +170,9 @@ impl Bound {
         self.tables
             .iter()
             .map(|table| {
-                Table::new(
-                    table.table.clone(),
-                    table
-                        .fields
-                        .iter()
-                        .map(|field| (field.name.clone(), field.kind)),
-                )
+                let empty =
+                    |field: &BoundField| (field.name.clone(), ColumnData::new(field.kind.clone()));
+                Table::with_columns(table.table.clone(), table.fields.iter().map(empty))
             })
             .collect()
     }

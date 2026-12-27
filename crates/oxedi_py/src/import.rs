@@ -9,6 +9,8 @@
 //! from dates or midnight timestamps, and times from their Arrow units. A value that
 //! would change on the way is refused with the table, column and row.
 
+use std::fmt::Display;
+
 use arrow_array::cast::AsArray;
 use arrow_array::ffi_stream::{FFI_ArrowArrayStream, RecordBatchStreamReader};
 use arrow_array::types::{
@@ -20,9 +22,9 @@ use arrow_array::types::{
 use arrow_array::{Array, ArrowPrimitiveType, RecordBatch, RecordBatchReader};
 use arrow_schema::{DataType, TimeUnit};
 use oxedi_core::api::{
-    Cell, ColumnType, Spec, Table, TableDef, TableSet, Tables, TimeUnit as Unit, UnknownTable,
-    date_from_midnight, date_from_millis, integer_from_f64, integer_from_u128, require_column,
-    rescale, seconds_from, table_columns,
+    Cell, ColumnData, ColumnType, NestedType, Spec, Table, TableDef, TableSet, Tables,
+    TimeUnit as Unit, UnknownTable, date_from_midnight, date_from_millis, integer_from_f64,
+    integer_from_u128, require_column, rescale, seconds_from, table_columns,
 };
 use pyo3::prelude::*;
 use pyo3::types::{PyCapsule, PyCapsuleMethods, PyMapping};
@@ -90,7 +92,7 @@ fn stream(value: &Bound<'_, PyAny>) -> PyResult<RecordBatchStreamReader> {
 /// One table, converted batch by batch.
 fn table(
     name: &str,
-    schema: &[(String, ColumnType)],
+    schema: &[(String, NestedType)],
     reader: RecordBatchStreamReader,
 ) -> Result<Table, Refused> {
     let fields = reader.schema();
@@ -100,7 +102,8 @@ fn table(
             require_column(name, schema, field.name()).map_err(|unknown| unknown.to_string())?;
         columns.push((field.name().clone(), kind));
     }
-    let mut table = Table::new(name, columns.clone());
+    let empty = |(name, kind): &(String, NestedType)| (name.clone(), ColumnData::new(kind.clone()));
+    let mut table = Table::with_columns(name, columns.iter().map(empty));
     let mut offset = 0;
     for batch in reader {
         let batch = batch.map_err(|err| format!("table {name:?} could not be read: {err}"))?;
@@ -113,7 +116,7 @@ fn table(
 /// Appends the rows of one batch.
 fn rows(
     name: &str,
-    columns: &[(String, ColumnType)],
+    columns: &[(String, NestedType)],
     batch: &RecordBatch,
     offset: usize,
     table: &mut Table,
@@ -123,7 +126,7 @@ fn rows(
     for row in 0..batch.num_rows() {
         cells.clear();
         for ((column, kind), array) in columns.iter().zip(arrays) {
-            let cell = cell(array.as_ref(), row, *kind).map_err(|reason| {
+            let cell = cell(array.as_ref(), row, kind).map_err(|reason| {
                 format!(
                     "table {name:?} column {column:?} row index {}: {reason}",
                     offset + row
@@ -137,10 +140,18 @@ fn rows(
 }
 
 /// The value of one row as a cell of the column's type.
-fn cell(array: &dyn Array, row: usize, kind: ColumnType) -> Result<Cell<'_>, String> {
+fn cell<'a>(array: &'a dyn Array, row: usize, kind: &NestedType) -> Result<Cell<'a>, String> {
     if is_null(array, row) {
         return Ok(Cell::Null);
     }
+    match kind.scalar() {
+        Some(kind) => scalar_cell(array, row, kind),
+        None => Err(unsupported(array, kind)),
+    }
+}
+
+/// The cell of a value that is not null, for a column of `kind`.
+fn scalar_cell(array: &dyn Array, row: usize, kind: ColumnType) -> Result<Cell<'_>, String> {
     let Some((array, row)) = undictionaried(array, row, kind)? else {
         return Ok(Cell::Null);
     };
@@ -155,7 +166,7 @@ fn is_null(array: &dyn Array, row: usize) -> bool {
 }
 
 /// The refusal of an array that cannot hold the spec's `kind` values.
-fn unsupported(array: &dyn Array, kind: ColumnType) -> String {
+fn unsupported(array: &dyn Array, kind: impl Display) -> String {
     format!(
         "an Arrow {} column cannot hold the spec's {kind} values",
         array.data_type()

@@ -6,7 +6,7 @@ use super::elements::{elements_columns, elements_table};
 use super::file::{file_columns, file_table};
 use super::read::read_tables;
 use super::segments::{segments_columns, segments_table};
-use crate::column::Table;
+use crate::column::{NestedType, Table};
 use crate::document::Document;
 use crate::mask::Mask;
 use crate::process::TableReadError;
@@ -65,13 +65,15 @@ impl TableSource {
         &self,
         spec: &Spec,
         mask: Option<&Mask>,
-    ) -> Result<Vec<(String, ColumnType)>, UnknownTable> {
-        Ok(match self {
-            TableSource::Spec(name) => table_columns(spec, spec.require_table(name)?),
+    ) -> Result<Vec<(String, NestedType)>, UnknownTable> {
+        let about_the_file = match self {
+            TableSource::Spec(name) => return Ok(table_columns(spec, spec.require_table(name)?)),
             TableSource::File => file_columns(),
             TableSource::Segments(_) => segments_columns(mask),
             TableSource::Elements(_) => elements_columns(mask),
-        })
+        };
+        let nested = |(name, kind): (String, ColumnType)| (name, kind.into());
+        Ok(about_the_file.into_iter().map(nested).collect())
     }
 
     /// The table's rows for `document`, read with `spec`, which is `builtin`

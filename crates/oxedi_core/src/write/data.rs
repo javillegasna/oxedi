@@ -1,9 +1,8 @@
 //! The caller's tables bound to the spec's: each spec table's columns found
 //! by name and checked against the types the spec gives them.
 
-use crate::column::{Cell, ColumnData, Table, Tables};
+use crate::column::{Cell, ColumnData, NestedType, Table, Tables};
 use crate::spec::{ROW_COLUMN, SEGMENT_COLUMN, TableDef, require_column, table_columns};
-use crate::value::ColumnType;
 
 use super::finding::WriteError;
 use super::lineage::Lineage;
@@ -145,7 +144,7 @@ fn bind_table<'t>(
 /// table has no such column or the column's type is not the spec's.
 fn locate(
     def: &TableDef,
-    schema: &[(String, ColumnType)],
+    schema: &[(String, NestedType)],
     name: &str,
     data: &ColumnData,
 ) -> Result<usize, WriteError> {
@@ -154,7 +153,7 @@ fn locate(
         return Err(WriteError::ColumnType {
             table: def.name.clone(),
             column: name.to_owned(),
-            expected: expected.into(),
+            expected,
             found: data.kind(),
         });
     }

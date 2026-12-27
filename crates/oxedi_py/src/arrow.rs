@@ -3,7 +3,8 @@
 //! The core lays its columns out as Arrow does (validity bitmap, `i32`
 //! offsets plus bytes, fixed-width values), so each buffer is handed to Arrow
 //! as it is: an Arrow `Buffer` that keeps the whole `Tables` alive through an
-//! `Arc` and points at the column's own allocation, and the tables stay
+//! `Arc` and points at the column's own allocation (a list's items and a
+//! struct's fields included), and the tables stay
 //! readable from Rust (for `render`) while Arrow holds them. Nothing is copied
 //! but a coded column (one code per row into a list of texts, such as loop
 //! names): each export writes its rows' texts into new offsets and bytes, and
@@ -21,7 +22,7 @@ use arrow_buffer::{Buffer, ToByteSlice};
 use arrow_data::ArrayData;
 use arrow_schema::{ArrowError, DataType, Field, Schema, SchemaRef, TimeUnit};
 use oxedi_core::api::{
-    Column, ColumnData, ColumnType, Spec, Table, TableSet, Tables, table_schema,
+    Column, ColumnData, ColumnType, NestedType, Spec, Table, TableSet, Tables, table_schema,
 };
 use pyo3::PyErr;
 use pyo3::exceptions::PyRuntimeError;
@@ -37,27 +38,61 @@ enum Part {
     Values,
 }
 
-/// Owns a reference to the tables and exposes one buffer of one column.
-struct Shared {
+/// A column, or a list's items or a struct's field under one, by position in
+/// tables that it keeps alive.
+#[derive(Clone)]
+struct Held {
     tables: Arc<Tables>,
     table: usize,
     column: usize,
+    /// Under the column, outermost first: 0 for a list's items, a field's
+    /// position for a struct's.
+    under: Vec<usize>,
+}
+
+impl Held {
+    /// The column at `child` of this one.
+    fn child(&self, child: usize) -> Held {
+        let mut held = self.clone();
+        held.under.push(child);
+        held
+    }
+
+    fn data(&self) -> Option<&ColumnData> {
+        let table = self.tables.iter().nth(self.table)?;
+        let (_, column) = table.columns().get(self.column)?;
+        (self.under.iter()).try_fold(column, |data, &child| match data.column() {
+            Column::List { items, .. } => Some(items.as_ref()),
+            Column::Struct(fields) => fields.get(child).map(|(_, field)| field),
+            _ => None,
+        })
+    }
+
+    /// An Arrow buffer over one buffer of the column, without copying it.
+    fn share(&self, part: Part) -> Buffer {
+        Buffer::from(bytes::Bytes::from_owner(Shared {
+            held: self.clone(),
+            part,
+        }))
+    }
+}
+
+/// Exposes one buffer of one column.
+struct Shared {
+    held: Held,
     part: Part,
 }
 
 impl AsRef<[u8]> for Shared {
     fn as_ref(&self) -> &[u8] {
-        let Some((_, data)) = self
-            .tables
-            .iter()
-            .nth(self.table)
-            .and_then(|table| table.columns().get(self.column))
-        else {
+        let Some(data) = self.held.data() else {
             return &[];
         };
         match (self.part, data.column()) {
             (Part::Validity, _) => data.validity().as_bytes(),
-            (Part::Offsets, Column::Binary { offsets, .. }) => offsets.to_byte_slice(),
+            (Part::Offsets, Column::Binary { offsets, .. } | Column::List { offsets, .. }) => {
+                offsets.to_byte_slice()
+            }
             (Part::Bytes, Column::Binary { data, .. }) => data,
             (Part::Values, Column::Int64 { values, .. }) => values.to_byte_slice(),
             (Part::Values, Column::Decimal128 { values, .. }) => values.to_byte_slice(),
@@ -69,20 +104,13 @@ impl AsRef<[u8]> for Shared {
     }
 }
 
-/// An Arrow buffer over one buffer of a column, without copying it.
-fn share(tables: &Arc<Tables>, table: usize, column: usize, part: Part) -> Buffer {
-    Buffer::from(bytes::Bytes::from_owner(Shared {
-        tables: Arc::clone(tables),
-        table,
-        column,
-        part,
-    }))
-}
-
 /// The field metadata key that marks a reference column with the table it
 /// points at; the column holds that table's `row`, the 1-based ordinal of
 /// the row's loop instance.
 const PARENT_KEY: &str = "oxedi.parent";
+
+/// The name Arrow gives the field of a list's items.
+const ITEM: &str = "item";
 
 /// The Arrow type of a column type, and the field metadata that keeps what
 /// the type alone cannot say (the implied decimals of an `Nn` integer).
@@ -110,41 +138,50 @@ fn arrow_type(kind: ColumnType) -> Result<(DataType, HashMap<String, String>), A
     Ok((data_type, metadata))
 }
 
-fn field(name: &str, kind: ColumnType) -> Result<Field, ArrowError> {
-    let (data_type, metadata) = arrow_type(kind)?;
+fn field(name: &str, kind: &NestedType) -> Result<Field, ArrowError> {
+    let (data_type, metadata) = match kind {
+        NestedType::Column(kind) => arrow_type(*kind)?,
+        NestedType::List(item) => {
+            let item = Arc::new(field(ITEM, item)?);
+            (DataType::List(item), HashMap::new())
+        }
+        NestedType::Struct(fields) => {
+            let fields = fields.iter().map(|(name, kind)| field(name, kind));
+            let fields = fields.collect::<Result<_, _>>()?;
+            (DataType::Struct(fields), HashMap::new())
+        }
+    };
     Ok(Field::new(name, data_type, true).with_metadata(metadata))
 }
 
-/// The type of a column that does not nest.
-fn scalar(data: &ColumnData) -> Result<ColumnType, ArrowError> {
-    let kind = data.kind();
-    let refused = || ArrowError::NotYetImplemented(format!("a column of {kind}"));
-    kind.scalar().ok_or_else(refused)
-}
-
-/// One column as an Arrow array over the column's own buffers.
-fn column_array(
-    tables: &Arc<Tables>,
-    table: usize,
-    column: usize,
-    data: &ColumnData,
-) -> Result<ArrayRef, ArrowError> {
-    let (data_type, _) = scalar(data).and_then(arrow_type)?;
-    let buffers = match data.column() {
-        Column::Binary { .. } => vec![
-            share(tables, table, column, Part::Offsets),
-            share(tables, table, column, Part::Bytes),
-        ],
-        Column::Coded { .. } => spelled(data)?,
-        _ => vec![share(tables, table, column, Part::Values)],
-    };
-    let validity = (data.null_count() > 0).then(|| share(tables, table, column, Part::Validity));
-    let array = ArrayData::builder(data_type)
+/// One column as Arrow data over the column's own buffers, with its items or
+/// fields under it.
+fn array_data(held: &Held, data: &ColumnData) -> Result<ArrayData, ArrowError> {
+    let (buffers, children) = parts(held, data)?;
+    ArrayData::builder(field(ITEM, &data.kind())?.data_type().clone())
         .len(data.len())
         .buffers(buffers)
-        .null_bit_buffer(validity)
-        .build()?;
-    Ok(make_array(array))
+        .child_data(children)
+        .null_bit_buffer((data.null_count() > 0).then(|| held.share(Part::Validity)))
+        .build()
+}
+
+/// The value buffers of `data` and the arrays of the columns inside it.
+fn parts(held: &Held, data: &ColumnData) -> Result<(Vec<Buffer>, Vec<ArrayData>), ArrowError> {
+    match data.column() {
+        Column::Binary { .. } => {
+            let buffers = [Part::Offsets, Part::Bytes].map(|part| held.share(part));
+            Ok((buffers.into(), Vec::new()))
+        }
+        Column::Coded { .. } => spelled(data).map(|buffers| (buffers, Vec::new())),
+        Column::List { items, .. } => array_data(&held.child(0), items)
+            .map(|items| (vec![held.share(Part::Offsets)], vec![items])),
+        Column::Struct(fields) => (fields.iter().enumerate())
+            .map(|(at, (_, data))| array_data(&held.child(at), data))
+            .collect::<Result<_, _>>()
+            .map(|fields| (Vec::new(), fields)),
+        _ => Ok((vec![held.share(Part::Values)], Vec::new())),
+    }
 }
 
 /// A coded column's rows as a binary column's offsets and bytes: the core
@@ -189,7 +226,7 @@ fn schema_of(table: &Table) -> Result<SchemaRef, ArrowError> {
     let fields = table
         .columns()
         .iter()
-        .map(|(name, data)| field(name, scalar(data)?))
+        .map(|(name, data)| field(name, &data.kind()))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Arc::new(Schema::new(fields)))
 }
@@ -202,8 +239,16 @@ fn record_batch(tables: &Arc<Tables>, index: usize) -> Result<RecordBatch, PyErr
             .columns()
             .iter()
             .enumerate()
-            .map(|(column, (_, data))| column_array(tables, index, column, data))
-            .collect::<Result<Vec<_>, _>>()?;
+            .map(|(column, (_, data))| {
+                let held = Held {
+                    tables: Arc::clone(tables),
+                    table: index,
+                    column,
+                    under: Vec::new(),
+                };
+                array_data(&held, data).map(make_array)
+            })
+            .collect::<Result<Vec<ArrayRef>, _>>()?;
         let options = RecordBatchOptions::new().with_row_count(Some(table.len()));
         RecordBatch::try_new_with_options(schema_of(table)?, arrays, &options)
     };
@@ -249,7 +294,7 @@ pub fn spec_schemas(spec: &Spec, set: TableSet) -> Result<Vec<(String, Schema)>,
                 .columns
                 .iter()
                 .map(|column| {
-                    let field = field(&column.name, column.kind)?;
+                    let field = field(&column.name, &column.kind)?;
                     Ok(match &column.parent {
                         Some(parent) => {
                             let mut metadata = field.metadata().clone();

@@ -16,8 +16,8 @@ use std::sync::Arc;
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{
-    Builtin, ChosenSpec, ColumnType, DelimiterChoice, Identity, Mask, NestedType, ROW_COLUMN, Spec,
-    SpecChoice, Table, TableSource, Tables, UnknownBuiltin, builtin,
+    Builtin, ChosenSpec, DelimiterChoice, Identity, Mask, NestedType, ROW_COLUMN, Spec, SpecChoice,
+    Table, TableSource, Tables, UnknownBuiltin, builtin,
 };
 
 use crate::builtins::Builtins;
@@ -40,7 +40,7 @@ pub struct Bound {
     /// The table to emit.
     pub table: String,
     /// The table's columns as bound: name and core type; none for `*`.
-    pub columns: Vec<(String, ColumnType)>,
+    pub columns: Vec<(String, NestedType)>,
     /// The DuckDB type of each column.
     pub types: Vec<SqlType>,
     /// The spec the call reads with.

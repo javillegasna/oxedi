@@ -1,14 +1,14 @@
 //! The schema of a spec's tables agrees with what the projector fills.
 
 use super::{delimiters, spec};
+use crate::column::NestedType;
 use crate::project::Projector;
 use crate::spec::test_support::{builtin, patched, two_names};
 use crate::spec::{Spec, TableSchema, spec_schema};
 use crate::spec_load::Version;
-use crate::value::ColumnType;
 
 /// The names and types of the tables a projector that saw no segment holds.
-fn projected(spec: &Spec) -> Vec<(String, Vec<(String, ColumnType)>)> {
+fn projected(spec: &Spec) -> Vec<(String, Vec<(String, NestedType)>)> {
     Projector::new(spec, &delimiters())
         .take_tables()
         .iter()
@@ -16,21 +16,21 @@ fn projected(spec: &Spec) -> Vec<(String, Vec<(String, ColumnType)>)> {
             let columns = table
                 .columns()
                 .iter()
-                .map(|(name, data)| (name.clone(), data.kind().scalar().unwrap()))
+                .map(|(name, data)| (name.clone(), data.kind()))
                 .collect();
             (table.name().to_string(), columns)
         })
         .collect()
 }
 
-fn names_and_kinds(schema: &[TableSchema]) -> Vec<(String, Vec<(String, ColumnType)>)> {
+fn names_and_kinds(schema: &[TableSchema]) -> Vec<(String, Vec<(String, NestedType)>)> {
     schema
         .iter()
         .map(|table| {
             let columns = table
                 .columns
                 .iter()
-                .map(|column| (column.name.clone(), column.kind))
+                .map(|column| (column.name.clone(), column.kind.clone()))
                 .collect();
             (table.name.clone(), columns)
         })

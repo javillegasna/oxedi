@@ -39,7 +39,7 @@ fn each_column_place_has_its_schema_type() {
             let schema: Vec<ColumnType> = table_columns(spec, def)
                 .into_iter()
                 .skip(2 + usize::from(spec.anchors_several_names(def)) + def.ancestors.len())
-                .map(|(_, kind)| kind)
+                .map(|(_, kind)| kind.scalar().unwrap())
                 .collect();
             assert_eq!(kinds, schema, "table {}", def.name);
         }

@@ -29,6 +29,7 @@
 //! quotes the masked datum or a value of that segment at a place that is not
 //! clear, it is replaced by its masked form (see the notes of `quote.rs`).
 
+use crate::column::NestedType;
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::document::Document;
 use crate::element::Element;
@@ -70,13 +71,13 @@ impl MaskedAs {
 }
 
 /// What a mask does with a column of type `kind` flagged `phi`; `None` keeps
-/// it as read, as it does text flagged `date`.
-pub(crate) fn masked_as(phi: Option<Phi>, kind: ColumnType) -> Option<MaskedAs> {
-    match (phi?, kind) {
-        (Phi::Name, ColumnType::Binary) => Some(MaskedAs::Name),
-        (Phi::Id, ColumnType::Binary) => Some(MaskedAs::Id),
-        (Phi::Date, ColumnType::Date32) => Some(MaskedAs::Date),
-        (Phi::Date, ColumnType::Binary) => None,
+/// it as read, as it does text flagged `date`. A list is null whole.
+pub(crate) fn masked_as(phi: Option<Phi>, kind: &NestedType) -> Option<MaskedAs> {
+    match (phi?, kind.scalar()) {
+        (Phi::Name, Some(ColumnType::Binary)) => Some(MaskedAs::Name),
+        (Phi::Id, Some(ColumnType::Binary)) => Some(MaskedAs::Id),
+        (Phi::Date, Some(ColumnType::Date32)) => Some(MaskedAs::Date),
+        (Phi::Date, Some(ColumnType::Binary)) => None,
         (Phi::Name | Phi::Id | Phi::Date, _) => Some(MaskedAs::Empty),
     }
 }
@@ -96,13 +97,15 @@ fn listed_as(
         return (None, false);
     };
     let kind = column_type(spec, def, source);
-    let by_spec = masked_as(def.phi(column), kind);
+    let shape = NestedType::from(kind);
+    let by_spec = masked_as(def.phi(column), &shape);
+    let by_nobody = || masked_as(Some(unclassified(kind)), &shape);
     if hidden.covers(spec, def, column) {
-        return (masked_as(Some(unclassified(kind)), kind), false);
+        return (by_nobody(), false);
     }
     match lists.get(def, column) {
         Some(Listed::Show) => (None, by_spec.is_some()),
-        Some(Listed::Hide) => (masked_as(Some(unclassified(kind)), kind), false),
+        Some(Listed::Hide) => (by_nobody(), false),
         None => (by_spec, false),
     }
 }

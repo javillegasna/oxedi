@@ -1,6 +1,6 @@
 //! What a mask does with each column of a spec's tables, and who decided.
 
-use crate::column::{Cell, RowError, Table};
+use crate::column::{Cell, NestedType, RowError, Table};
 use crate::project::{MaskedAs, masked_as};
 use crate::spec::{
     AutomaticTablesError, ClassifiedBy, PARTY_ID_COLUMNS, PartyColumn, Spec, TableDef, TableKind,
@@ -42,7 +42,7 @@ pub struct ColumnClass {
     /// The column's name.
     pub column: String,
     /// The type of its values.
-    pub column_type: ColumnType,
+    pub column_type: NestedType,
     /// What a mask does with it.
     pub state: ColumnState,
     /// Who decided.
@@ -81,14 +81,16 @@ impl Decider {
     }
 }
 
-/// `text`, `integer`, `decimal`, `date` or `time`.
-fn type_word(kind: ColumnType) -> &'static str {
+/// `text`, `integer`, `decimal`, `date` or `time`; `list` or `struct`.
+fn type_word(kind: &NestedType) -> &'static str {
     match kind {
-        ColumnType::Binary => "text",
-        ColumnType::Int64 { .. } => "integer",
-        ColumnType::Decimal128 { .. } => "decimal",
-        ColumnType::Date32 => "date",
-        ColumnType::Time32 => "time",
+        NestedType::Column(ColumnType::Binary) => "text",
+        NestedType::Column(ColumnType::Int64 { .. }) => "integer",
+        NestedType::Column(ColumnType::Decimal128 { .. }) => "decimal",
+        NestedType::Column(ColumnType::Date32) => "date",
+        NestedType::Column(ColumnType::Time32) => "time",
+        NestedType::List(_) => "list",
+        NestedType::Struct(_) => "struct",
     }
 }
 
@@ -110,7 +112,7 @@ fn class(
     table: &TableDef,
     at: usize,
     structural: usize,
-    kind: ColumnType,
+    kind: &NestedType,
 ) -> (ColumnState, Decider) {
     match table.kind {
         TableKind::Declared | TableKind::Automatic => match at.checked_sub(structural) {
@@ -137,7 +139,7 @@ pub fn classification(
         let schema = table_schema(spec, table).columns;
         let structural = schema.len().saturating_sub(table.columns.len());
         rows.extend(schema.into_iter().enumerate().map(|(at, column)| {
-            let (state, by) = class(table, at, structural, column.kind);
+            let (state, by) = class(table, at, structural, &column.kind);
             ColumnClass {
                 table: table.name.clone(),
                 column: column.name,
@@ -163,7 +165,7 @@ pub fn classification_table(rows: &[ColumnClass]) -> Result<Table, RowError> {
         table.push_row(&[
             Cell::Binary(row.table.as_bytes()),
             Cell::Binary(row.column.as_bytes()),
-            word(type_word(row.column_type)),
+            word(type_word(&row.column_type)),
             word(row.state.word()),
             kind,
             word(row.by.word()),

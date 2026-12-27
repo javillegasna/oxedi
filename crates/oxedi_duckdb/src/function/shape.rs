@@ -2,7 +2,7 @@
 //! DuckDB types and where its rows come from.
 
 use oxedi_core::api::{
-    ColumnType, Mask, RAW_COLUMN, SegmentChoice, TableSource, TableSourceError, WholeRead,
+    Mask, NestedType, RAW_COLUMN, SegmentChoice, TableSource, TableSourceError, WholeRead,
 };
 
 use crate::builtins::SpecSchema;
@@ -16,7 +16,7 @@ use crate::types::SqlType;
 pub(crate) struct Shape {
     pub(crate) table: String,
     /// The columns of a flat table; none for `*`, typed by its source.
-    pub(crate) columns: Vec<(String, ColumnType)>,
+    pub(crate) columns: Vec<(String, NestedType)>,
     pub(crate) types: Vec<SqlType>,
     pub(super) source: Source,
 }
@@ -85,12 +85,12 @@ impl Shape {
     /// type.
     fn typed(
         table: &str,
-        columns: Vec<(String, ColumnType)>,
+        columns: Vec<(String, NestedType)>,
         binary: bool,
         source: Source,
     ) -> Result<Shape, ReadError> {
         let types = (columns.iter())
-            .map(|(column, kind)| SqlType::of(table, column, &(*kind).into(), binary))
+            .map(|(column, kind)| SqlType::of(table, column, kind, binary))
             .collect::<Result<_, _>>()?;
         Ok(Shape {
             table: table.to_owned(),
@@ -107,7 +107,7 @@ fn columns_of(
     source: &TableSource,
     schema: &SpecSchema,
     mask: Option<&Mask>,
-) -> Result<Vec<(String, ColumnType)>, ReadError> {
+) -> Result<Vec<(String, NestedType)>, ReadError> {
     match source {
         TableSource::Spec(name) => Ok(schema.require_table(name)?.columns.clone()),
         about_the_file => Ok(about_the_file.columns(schema.spec(), mask)?),

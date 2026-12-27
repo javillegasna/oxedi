@@ -1,9 +1,9 @@
 # oxedi
 
 Read and write X12 EDI 835 files, the electronic remittance advice health plans send to
-providers, and read 837P files, the claims providers send. oxedi turns each file into clean
-tables and writes the tables of an 835 back into a valid file. Its core is written in Rust, and
-you use it from Python or from DuckDB.
+providers, and 837P files, the claims providers send. oxedi turns each file into clean tables
+and writes the tables back into a valid file. Its core is written in Rust, and you use it from
+Python or from DuckDB.
 
 - **Lossless.** Every byte of the file is kept. Nothing is dropped, and the file writes back
   exactly as it was read.

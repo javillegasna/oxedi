@@ -456,7 +456,8 @@
       "8": {"codes": ["005010X222A1"]}
     } },
     "ST": { "elements": {
-      "1": {"codes": ["837"]}
+      "1": {"codes": ["837"]},
+      "3": {"usage": "required", "codes": ["005010X222A1"]}
     } },
     "BHT": { "elements": {
       "1": {"usage": "required", "codes": ["0019"]},

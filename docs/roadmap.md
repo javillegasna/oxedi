@@ -47,6 +47,8 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
 
 ## Available now
 
+- **Write an 837P** from the automatic tables a reading gives, changed or not. See
+  [Writing](python/writing.md#write-an-837p).
 - **Match the claims of an 837P with the payments of an 835** by the claim's own number. See
   [Match claims with their payments](recipes/claims-and-payments.md).
 - **A mask can show and hide chosen columns**, and a reading says which masked ones it showed. See
@@ -96,7 +98,6 @@ pair of packages, not new code. None is scheduled: open an issue to say which on
 
 ## Being considered
 
-- **Write an 837P** from its tables, as an 835 is written today.
 - **Ask an AI assistant about your remittances**: a local tool server that answers questions
   such as totals by payer or denied claims, over a file, a folder or cloud storage, with patient
   fields masked by default.

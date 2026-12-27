@@ -297,8 +297,9 @@ under the innermost open parent that holds the loop, instances are numbered acro
 (`2300#3` is the third `2300` of the file, whichever parent holds it), and a table, a balancing rule or a batch that names the
 loop reads every copy. A guide sets a copy's `usage` and `max` with `under`, keyed by the parent.
 Tables on a listed parent that itself sits under another parent, together with tables on the loop
-and below it, are refused when the spec loads for now. Writing a table anchored on such a loop, or a
-column that reads it under several parents at once, is refused with the loop and its parents.
+and below it, are refused when the spec loads for now. Writing a declared table anchored on such a loop, or
+its column that reads it under several parents at once, is refused with the loop and its parents; an
+automatic table on it is written.
 
 `control`, four required keys and one optional (this is how `ST`/`SE`, `GS`/`GE` and `ISA`/`IEA` are checked):
 

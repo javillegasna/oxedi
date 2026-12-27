@@ -12,5 +12,12 @@
     "patch": {
       "segments": {"ISA": {"elements": {"11": {"codes": null}}}}
     }
+  },
+  {
+    "package": "oxedi/guide/005010/837/X222A1",
+    "reason": "the map marks ST03 situational and lists no code; the guide requires it and fixes it to the guide's own id, as in GS08",
+    "patch": {
+      "segments": {"ST": {"elements": {"3": {"usage": "required", "codes": ["005010X222A1"]}}}}
+    }
   }
 ]

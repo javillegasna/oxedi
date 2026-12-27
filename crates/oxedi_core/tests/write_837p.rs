@@ -33,14 +33,14 @@ fn read_bytes(name: &str, bytes: &[u8]) -> (&'static Spec, Tables) {
     (spec, tables_but(spec, bytes, delims, &[]))
 }
 
-/// The segments of a file, an envelope segment as its id alone: the
-/// `Envelope` gives its values.
+/// The segments of a file, one of the interchange or of a group as its id
+/// alone: the `Envelope` gives its values.
 fn segments(bytes: &[u8]) -> Vec<String> {
     let text = String::from_utf8_lossy(bytes);
     let shown = |segment: &str| {
         let id = segment.split('*').next().unwrap_or_default();
-        let is_header = ["ISA", "GS", "ST", "SE", "GE", "IEA"].contains(&id);
-        if is_header { id } else { segment }.to_string()
+        let is_envelope = ["ISA", "GS", "GE", "IEA"].contains(&id);
+        if is_envelope { id } else { segment }.to_string()
     };
     (text
         .split('~')

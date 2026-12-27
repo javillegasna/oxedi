@@ -257,8 +257,8 @@ fn write_error_places() {
     let type_error = WriteError::ColumnType {
         table: "t".into(),
         column: "c".into(),
-        expected: crate::value::ColumnType::Date32,
-        found: crate::value::ColumnType::Time32,
+        expected: crate::value::ColumnType::Date32.into(),
+        found: crate::value::ColumnType::Time32.into(),
     };
     assert_eq!(
         (type_error.kind(), type_error.place()),
@@ -332,8 +332,8 @@ fn write_error_kinds() {
         WriteError::ColumnType {
             table: "t".into(),
             column: "c".into(),
-            expected: crate::value::ColumnType::Date32,
-            found: crate::value::ColumnType::Time32,
+            expected: crate::value::ColumnType::Date32.into(),
+            found: crate::value::ColumnType::Time32.into(),
         },
         WriteError::SameDelimiter {
             first: DelimiterRole::Element,

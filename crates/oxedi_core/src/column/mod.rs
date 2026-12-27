@@ -7,14 +7,15 @@
 //! fixed-width types keep one slot per row, zero for a null row. A `Coded`
 //! column is a binary column of a few texts repeated on every row, such as
 //! loop names: it keeps one `u32` per row into its list of texts, and reads
-//! as binary. A
+//! as binary. A `List` column keeps `i32` offsets into the rows of one column
+//! of items, and a `Struct` column one column per field. A
 //! [`Table`] is a named list of columns that always have the same length,
 //! and [`Tables`] is a list of tables in the order its maker gives them (a
 //! reading: its spec's order).
 //!
 //! The module is split by responsibility: `table` holds the tables and the
 //! row appends; `coded` the coded columns and the typed append of their rows;
-//! `nested` the type of lists and structs over columns. This file holds the column
+//! `nested` the lists and structs over columns: their type, cells and appends. This file holds the column
 //! types, the bitmap, the cells and the column buffers.
 
 use std::sync::Arc;
@@ -27,7 +28,7 @@ mod nested;
 mod table;
 
 pub(crate) use coded::Coded;
-pub use nested::NestedType;
+pub use nested::{ListCell, NestedType, StructCell};
 pub use table::{RowError, Table, Tables};
 
 /// One validity bit per row, least significant bit first; a set bit means
@@ -135,9 +136,43 @@ pub enum Column {
         /// The texts the codes name, shared by every column that codes them.
         texts: Arc<[Box<[u8]>]>,
     },
+    /// Lists: row `i` holds rows `offsets[i]..offsets[i + 1]` of `items`.
+    List {
+        /// One more offset than rows; the first is 0.
+        offsets: Vec<i32>,
+        /// Every row's items, back to back.
+        items: Box<ColumnData>,
+    },
+    /// Structs: row `i` holds row `i` of each named field.
+    Struct(Vec<(String, ColumnData)>),
+}
+
+/// What a column's type is made of, borrowed from the column.
+enum Shape<'a> {
+    Scalar(ColumnType),
+    List(&'a ColumnData),
+    Struct(&'a [(String, ColumnData)]),
 }
 
 impl Column {
+    #[inline]
+    fn shape(&self) -> Shape<'_> {
+        match self {
+            Column::Binary { .. } | Column::Coded { .. } => Shape::Scalar(ColumnType::Binary),
+            Column::Int64 { scale, .. } => Shape::Scalar(ColumnType::Int64 { scale: *scale }),
+            Column::Decimal128 {
+                precision, scale, ..
+            } => Shape::Scalar(ColumnType::Decimal128 {
+                precision: *precision,
+                scale: *scale,
+            }),
+            Column::Date32(_) => Shape::Scalar(ColumnType::Date32),
+            Column::Time32(_) => Shape::Scalar(ColumnType::Time32),
+            Column::List { items, .. } => Shape::List(items),
+            Column::Struct(fields) => Shape::Struct(fields),
+        }
+    }
+
     /// The value of row `row`, null or not; `None` past the end.
     fn cell(&self, row: usize) -> Option<Cell<'_>> {
         match self {
@@ -147,22 +182,42 @@ impl Column {
             Column::Date32(values) => values.get(row).copied().map(Cell::Date32),
             Column::Time32(values) => values.get(row).copied().map(Cell::Time32),
             Column::Coded { codes, texts } => coded::cell(codes, texts, row),
+            Column::List { offsets, items } => {
+                nested::list_cell(offsets, items, row, 1).map(Cell::List)
+            }
+            Column::Struct(fields) => Some(nested::struct_cell(fields, row)),
         }
     }
 
     /// Makes room for `rows` more rows; a binary column's bytes grow as
-    /// they come, since a row's length is not known ahead.
+    /// they come, since a row's length is not known ahead, and so do a list's
+    /// items.
     fn reserve(&mut self, rows: usize) {
         match self {
-            Column::Binary { offsets, .. } => offsets.reserve(rows),
+            Column::Binary { offsets, .. } | Column::List { offsets, .. } => offsets.reserve(rows),
             Column::Int64 { values, .. } => values.reserve(rows),
             Column::Decimal128 { values, .. } => values.reserve(rows),
             Column::Date32(values) | Column::Time32(values) => values.reserve(rows),
             Column::Coded { codes, .. } => codes.reserve(rows),
+            Column::Struct(fields) => fields.iter_mut().for_each(|(_, data)| data.reserve(rows)),
         }
     }
 
-    fn new(kind: ColumnType) -> Column {
+    fn new(kind: NestedType) -> Column {
+        match kind {
+            NestedType::Column(kind) => Column::scalar(kind),
+            NestedType::List(item) => Column::List {
+                offsets: vec![0],
+                items: Box::new(ColumnData::new(*item)),
+            },
+            NestedType::Struct(fields) => {
+                let empty = |(name, kind)| (name, ColumnData::new::<NestedType>(kind));
+                Column::Struct(fields.into_iter().map(empty).collect())
+            }
+        }
+    }
+
+    fn scalar(kind: ColumnType) -> Column {
         match kind {
             ColumnType::Binary => Column::Binary {
                 offsets: vec![0],
@@ -190,7 +245,7 @@ fn binary_cell<'a>(offsets: &[i32], data: &'a [u8], row: usize) -> Option<Cell<'
     data.get(start..end).map(Cell::Binary)
 }
 
-/// The most bytes a binary column holds.
+/// The most bytes a binary column holds, and the most items a list column.
 #[cfg(not(test))]
 fn offset_limit() -> usize {
     i32::MAX as usize
@@ -202,7 +257,7 @@ thread_local! {
         const { std::cell::Cell::new(i32::MAX as usize) };
 }
 
-/// The most bytes a binary column holds; tests lower it per thread.
+/// The same limit; tests lower it per thread.
 #[cfg(test)]
 fn offset_limit() -> usize {
     OFFSET_LIMIT.with(std::cell::Cell::get)
@@ -223,6 +278,10 @@ pub enum Cell<'a> {
     Date32(i32),
     /// Seconds since midnight.
     Time32(i32),
+    /// The items of a list column's row.
+    List(ListCell<'a>),
+    /// The fields of a struct column's row.
+    Struct(StructCell<'a>),
 }
 
 /// Bytes as text for an error message: quoted on one line with `\xNN` for
@@ -266,6 +325,8 @@ impl Cell<'_> {
             Cell::Int64(value) => value.to_string(),
             Cell::Decimal128(value) => value.to_string(),
             Cell::Date32(value) | Cell::Time32(value) => value.to_string(),
+            Cell::List(list) => format!("{} items", list.len()),
+            Cell::Struct(fields) => format!("{} fields", fields.iter().count()),
         }
     }
 
@@ -277,6 +338,8 @@ impl Cell<'_> {
             Cell::Decimal128(_) => "decimal128",
             Cell::Date32(_) => "date32",
             Cell::Time32(_) => "time32",
+            Cell::List(_) => "list",
+            Cell::Struct(_) => "struct",
         }
     }
 }
@@ -287,13 +350,13 @@ pub enum CellError {
     /// The cell's type is not the column's.
     TypeMismatch {
         /// The column's type.
-        column: ColumnType,
+        column: NestedType,
         /// The cell's type, e.g. `int64`.
         cell: &'static str,
         /// The cell's value: integers as written, a decimal as its scaled
         /// integer, dates as days and times as seconds, bytes as a quoted
         /// string (`\xNN` for invalid bytes) cut at 32 bytes on a character
-        /// boundary.
+        /// boundary, a list or a struct as how many items or fields it has.
         value: String,
     },
     /// The bytes would take a binary column past what `i32` offsets address.
@@ -339,26 +402,31 @@ impl Eq for ColumnData {}
 
 impl ColumnData {
     /// An empty column of the given type.
-    pub fn new(kind: ColumnType) -> ColumnData {
+    pub fn new<K: Into<NestedType>>(kind: K) -> ColumnData {
         ColumnData {
-            column: Column::new(kind),
+            column: Column::new(kind.into()),
             validity: Bitmap::new(),
         }
     }
 
     /// The column's type.
-    pub fn kind(&self) -> ColumnType {
-        match &self.column {
-            Column::Binary { .. } | Column::Coded { .. } => ColumnType::Binary,
-            Column::Int64 { scale, .. } => ColumnType::Int64 { scale: *scale },
-            Column::Decimal128 {
-                precision, scale, ..
-            } => ColumnType::Decimal128 {
-                precision: *precision,
-                scale: *scale,
-            },
-            Column::Date32(_) => ColumnType::Date32,
-            Column::Time32(_) => ColumnType::Time32,
+    pub fn kind(&self) -> NestedType {
+        match self.column.shape() {
+            Shape::Scalar(kind) => NestedType::Column(kind),
+            Shape::List(items) => NestedType::list_of(items.kind()),
+            Shape::Struct(fields) => {
+                let field = |(name, data): &(String, ColumnData)| (name.clone(), data.kind());
+                NestedType::Struct(fields.iter().map(field).collect())
+            }
+        }
+    }
+
+    /// The core column type; `None` for a column of lists or structs.
+    #[inline]
+    pub(crate) fn scalar(&self) -> Option<ColumnType> {
+        match self.column.shape() {
+            Shape::Scalar(kind) => Some(kind),
+            Shape::List(_) | Shape::Struct(_) => None,
         }
     }
 
@@ -399,7 +467,8 @@ impl ColumnData {
     /// integers as digits, decimals in fixed point with the column's scale
     /// ([`decimal_display`]), dates and times as [`date_display`] and
     /// [`time_display`] show them (a date too far from 1970 to convert and a
-    /// time outside one day as their raw number) and a null as `∅`; `None`
+    /// time outside one day as their raw number), a list as `[a, b]`, a
+    /// struct as `{name: a}` and a null as `∅`; `None`
     /// past the end, and for a decimal in a column with no decimal scale
     /// rather than a scale made up.
     pub fn render(&self, row: usize) -> Option<String> {
@@ -407,12 +476,12 @@ impl ColumnData {
             Cell::Null => Some("∅".to_string()),
             Cell::Binary(bytes) => Some(String::from_utf8_lossy(bytes).into_owned()),
             Cell::Int64(value) => Some(value.to_string()),
-            Cell::Decimal128(value) => self
-                .kind()
-                .decimal_scale()
+            Cell::Decimal128(value) => (self.scalar())
+                .and_then(ColumnType::decimal_scale)
                 .map(|scale| decimal_display(value, scale)),
             Cell::Date32(days) => Some(date_display(days)),
             Cell::Time32(seconds) => Some(time_display(seconds)),
+            Cell::List(_) | Cell::Struct(_) => nested::render(&self.column, row),
         }
     }
 
@@ -423,9 +492,10 @@ impl ColumnData {
     }
 
     /// Appends a null row.
+    #[inline]
     pub fn push_null(&mut self) {
         match &mut self.column {
-            Column::Binary { offsets, .. } => {
+            Column::Binary { offsets, .. } | Column::List { offsets, .. } => {
                 let last = offsets.last().copied().unwrap_or_default();
                 offsets.push(last);
             }
@@ -433,6 +503,7 @@ impl ColumnData {
             Column::Decimal128 { values, .. } => values.push(0),
             Column::Date32(values) | Column::Time32(values) => values.push(0),
             Column::Coded { codes, .. } => codes.push(0),
+            Column::Struct(fields) => fields.iter_mut().for_each(|(_, data)| data.push_null()),
         }
         self.validity.push(false);
     }
@@ -446,51 +517,59 @@ impl ColumnData {
     }
 
     /// Whether `cell` can be appended.
+    #[inline]
     fn check(&self, cell: Cell<'_>) -> Result<(), CellError> {
-        let fits = matches!(
-            (&self.column, cell),
+        match (&self.column, cell) {
+            (Column::Binary { data, .. }, Cell::Binary(bytes)) => {
+                bytes_fit(data.len().saturating_add(bytes.len()))
+            }
+            (Column::Coded { texts, .. }, Cell::Binary(bytes)) => coded::code_of(texts, bytes)
+                .map(|_| ())
+                .ok_or_else(|| CellError::NotListed {
+                    texts: texts.len(),
+                    value: cell.raw_text(),
+                }),
             (_, Cell::Null)
-                | (
-                    Column::Binary { .. } | Column::Coded { .. },
-                    Cell::Binary(_)
-                )
-                | (Column::Int64 { .. }, Cell::Int64(_))
-                | (Column::Decimal128 { .. }, Cell::Decimal128(_))
-                | (Column::Date32(_), Cell::Date32(_))
-                | (Column::Time32(_), Cell::Time32(_))
-        );
-        if !fits {
-            return Err(CellError::TypeMismatch {
+            | (Column::Int64 { .. }, Cell::Int64(_))
+            | (Column::Decimal128 { .. }, Cell::Decimal128(_))
+            | (Column::Date32(_), Cell::Date32(_))
+            | (Column::Time32(_), Cell::Time32(_)) => Ok(()),
+            _ => self.check_nested(cell),
+        }
+    }
+
+    /// Whether `cell`, which no scalar column takes, can be appended: a list
+    /// or a struct of the column's type.
+    #[inline(never)]
+    fn check_nested(&self, cell: Cell<'_>) -> Result<(), CellError> {
+        match (&self.column, cell) {
+            (Column::List { items, .. }, Cell::List(list)) if list.is_of(items) => Ok(()),
+            (Column::Struct(fields), Cell::Struct(row)) if row.is_of(fields) => Ok(()),
+            _ => Err(CellError::TypeMismatch {
                 column: self.kind(),
                 cell: cell.kind_name(),
                 value: cell.raw_text(),
-            });
+            }),
         }
-        match (&self.column, cell) {
-            (Column::Binary { data, .. }, Cell::Binary(bytes)) => {
-                let total = data.len().saturating_add(bytes.len());
-                if total > offset_limit() {
-                    return Err(CellError::BinaryOverflow { bytes: total });
-                }
-            }
-            (Column::Coded { texts, .. }, Cell::Binary(bytes)) => {
-                coded::code_of(texts, bytes).ok_or_else(|| CellError::NotListed {
-                    texts: texts.len(),
-                    value: cell.raw_text(),
-                })?;
-            }
-            _ => {}
-        }
-        Ok(())
     }
 
     /// Appends a cell that [`ColumnData::check`] accepted.
+    #[inline]
     fn push_checked(&mut self, cell: Cell<'_>) {
-        if cell == Cell::Null {
-            self.push_null();
-            return;
+        let null = matches!(cell, Cell::Null);
+        if null || !(self.column.push_scalar(cell) || self.column.push_nested(cell)) {
+            return self.push_null();
         }
-        match (&mut self.column, cell) {
+        self.validity.push(true);
+    }
+}
+
+impl Column {
+    /// Appends the value of a scalar `cell`; `false`, with nothing appended,
+    /// for a null and a cell of another type.
+    #[inline]
+    fn push_scalar(&mut self, cell: Cell<'_>) -> bool {
+        match (self, cell) {
             (Column::Binary { offsets, data }, Cell::Binary(bytes)) => {
                 data.extend_from_slice(bytes);
                 offsets.push(i32::try_from(data.len()).unwrap_or(i32::MAX));
@@ -500,18 +579,21 @@ impl ColumnData {
             (Column::Date32(values), Cell::Date32(value))
             | (Column::Time32(values), Cell::Time32(value)) => values.push(value),
             (Column::Coded { codes, texts }, Cell::Binary(bytes)) => {
-                let Some(code) = coded::code_of(texts, bytes) else {
-                    self.push_null();
-                    return;
-                };
-                codes.push(code);
+                return coded::code_of(texts, bytes)
+                    .map(|code| codes.push(code))
+                    .is_some();
             }
-            _ => {
-                self.push_null();
-                return;
-            }
+            _ => return false,
         }
-        self.validity.push(true);
+        true
+    }
+}
+
+/// Whether a text column can hold `bytes` bytes.
+fn bytes_fit(bytes: usize) -> Result<(), CellError> {
+    match bytes > offset_limit() {
+        true => Err(CellError::BinaryOverflow { bytes }),
+        false => Ok(()),
     }
 }
 

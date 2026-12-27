@@ -83,7 +83,7 @@ pub(super) fn count(table: &str, column: &str, value: usize) -> Result<Cell<'sta
             table: table.to_owned(),
             column: column.to_owned(),
             source: CellError::TypeMismatch {
-                column: ColumnType::Int64 { scale: 0 },
+                column: ColumnType::Int64 { scale: 0 }.into(),
                 cell: "usize",
                 value: value.to_string(),
             },

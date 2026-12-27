@@ -200,7 +200,7 @@ fn a_cell_of_another_type_is_refused_and_nothing_is_appended() {
     assert_eq!(
         column.push(Cell::Int64(3)),
         Err(CellError::TypeMismatch {
-            column: ColumnType::Date32,
+            column: ColumnType::Date32.into(),
             cell: "int64",
             value: "3".into()
         })
@@ -212,7 +212,7 @@ fn a_cell_of_another_type_is_refused_and_nothing_is_appended() {
 fn cell_errors_display_the_column_and_the_cell() {
     assert_eq!(
         CellError::TypeMismatch {
-            column: ColumnType::Date32,
+            column: ColumnType::Date32.into(),
             cell: "int64",
             value: "3".into()
         }
@@ -221,7 +221,7 @@ fn cell_errors_display_the_column_and_the_cell() {
     );
     assert_eq!(
         CellError::TypeMismatch {
-            column: ColumnType::Int64 { scale: 0 },
+            column: ColumnType::Int64 { scale: 0 }.into(),
             cell: "date32",
             value: "-1".into()
         }
@@ -263,7 +263,7 @@ fn a_row_is_appended_whole_or_not_at_all() {
             table: "t".into(),
             column: "amount".into(),
             source: CellError::TypeMismatch {
-                column: ColumnType::Int64 { scale: 0 },
+                column: ColumnType::Int64 { scale: 0 }.into(),
                 cell: "binary",
                 value: "\"x\"".into()
             }
@@ -304,7 +304,8 @@ fn row_errors_display_the_table_and_the_column() {
             column: ColumnType::Decimal128 {
                 precision: 38,
                 scale: 2,
-            },
+            }
+            .into(),
             cell: "binary",
             value: "\"ab\"".into(),
         },

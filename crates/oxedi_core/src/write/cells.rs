@@ -54,7 +54,8 @@ impl Emitter<'_> {
                 .and_then(|def| def.length.max)
         };
         let start = self.texts.len();
-        let written = cell_text(cell, data.kind(), max, &mut self.texts);
+        let written = (data.scalar().ok_or(ElementTextError::SeveralValues))
+            .and_then(|kind| cell_text(cell, kind, max, &mut self.texts));
         let tables = self.tables;
         let origin = || ValueOrigin::Cell {
             table: tables.name(table),

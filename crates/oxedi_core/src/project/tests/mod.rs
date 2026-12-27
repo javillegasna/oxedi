@@ -642,7 +642,7 @@ fn the_spec_tables_give_the_columns_and_their_types() {
         .unwrap()
         .columns()
         .iter()
-        .map(|(name, column)| (name.as_str(), column.kind()))
+        .map(|(name, column)| (name.as_str(), column.kind().scalar().unwrap()))
         .collect();
     assert_eq!(
         kinds,

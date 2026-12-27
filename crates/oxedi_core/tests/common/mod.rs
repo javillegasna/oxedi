@@ -11,7 +11,6 @@ use oxedi_core::document::Document;
 use oxedi_core::process::Processor;
 use oxedi_core::spec::{Spec, TableKind, TableSet};
 use oxedi_core::spec_load::derivation;
-use oxedi_core::value::ColumnType;
 
 /// The two large samples, whose goldens keep a summary instead of every line.
 pub const SUMMARY_ONLY: &[&str] = &["edi835_test_united.rmt", "edi835_test_versant.RMT"];
@@ -526,12 +525,8 @@ pub fn rebuild<'a>(
             out.push(original.clone());
             continue;
         }
-        let columns: Vec<(String, ColumnType)> = original
-            .columns()
-            .iter()
-            .map(|(name, data)| (name.clone(), data.kind()))
-            .collect();
-        let mut rebuilt = Table::new(original.name(), columns);
+        let mut rebuilt = original.clone();
+        rebuilt.take_rows();
         let all: Vec<usize> = (0..original.len()).collect();
         for (at, &row) in rows.unwrap_or(&all).iter().enumerate() {
             let cells: Vec<Cell<'a>> = original

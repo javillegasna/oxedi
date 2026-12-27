@@ -115,6 +115,13 @@ fn field(name: &str, kind: ColumnType) -> Result<Field, ArrowError> {
     Ok(Field::new(name, data_type, true).with_metadata(metadata))
 }
 
+/// The type of a column that does not nest.
+fn scalar(data: &ColumnData) -> Result<ColumnType, ArrowError> {
+    let kind = data.kind();
+    let refused = || ArrowError::NotYetImplemented(format!("a column of {kind}"));
+    kind.scalar().ok_or_else(refused)
+}
+
 /// One column as an Arrow array over the column's own buffers.
 fn column_array(
     tables: &Arc<Tables>,
@@ -122,7 +129,7 @@ fn column_array(
     column: usize,
     data: &ColumnData,
 ) -> Result<ArrayRef, ArrowError> {
-    let (data_type, _) = arrow_type(data.kind())?;
+    let (data_type, _) = scalar(data).and_then(arrow_type)?;
     let buffers = match data.column() {
         Column::Binary { .. } => vec![
             share(tables, table, column, Part::Offsets),
@@ -182,7 +189,7 @@ fn schema_of(table: &Table) -> Result<SchemaRef, ArrowError> {
     let fields = table
         .columns()
         .iter()
-        .map(|(name, data)| field(name, data.kind()))
+        .map(|(name, data)| field(name, scalar(data)?))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Arc::new(Schema::new(fields)))
 }

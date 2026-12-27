@@ -303,6 +303,9 @@ fn assert_arrow_buffers(at: &str, rows: usize, data: &ColumnData) {
         Column::Date32(values) | Column::Time32(values) => {
             assert_eq!(values.len(), rows, "{at}")
         }
+        Column::List { .. } | Column::Struct(_) => {
+            panic!("{at}: no built-in spec has a nested column")
+        }
         Column::Coded { codes, texts } => {
             assert_eq!(codes.len(), rows, "{at}");
             assert!(

@@ -8,6 +8,9 @@ crates/oxedi_core/scripts/anonymize_835.py	anonymize_elements	32	4
 crates/oxedi_core/scripts/anonymize_835.py	main	10	1
 crates/oxedi_core/scripts/anonymize_835.py	verify	14	1
 crates/oxedi_core/src/check/balance.rs	balance_captured	12	4
+crates/oxedi_core/src/column/mod.rs	cell	8	0	flat
+crates/oxedi_core/src/column/mod.rs	kind_name	8	0	flat
+crates/oxedi_core/src/column/mod.rs	render	8	0	flat
 crates/oxedi_core/src/diagnostic/rule.rs	kind	25	0	flat
 crates/oxedi_core/src/element/mod.rs	unescape	6	4
 crates/oxedi_core/src/problem/diagnostic/rule.rs	fmt	25	0	flat
@@ -38,6 +41,7 @@ crates/oxedi_duckdb/src/files/glob.rs	open	10	1
 crates/oxedi_duckdb/src/files/write.rs	write_all	11	3
 crates/oxedi_duckdb/src/oxedi_schema/mod.rs	scan_with	9	2
 crates/oxedi_duckdb/src/packages/error.rs	fmt	10	0	flat
+crates/oxedi_duckdb/src/scan/write.rs	kind_name	8	0	flat
 crates/oxedi_duckdb/src/types/mod.rs	fmt	8	0	flat
 crates/oxedi_duckdb/src/types/mod.rs	logical_type	8	0	flat
 crates/oxedi_py/python/oxedi/edi_835_parser/_extended.py	frame	12	1

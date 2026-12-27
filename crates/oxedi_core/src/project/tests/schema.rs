@@ -16,7 +16,7 @@ fn projected(spec: &Spec) -> Vec<(String, Vec<(String, ColumnType)>)> {
             let columns = table
                 .columns()
                 .iter()
-                .map(|(name, data)| (name.clone(), data.kind()))
+                .map(|(name, data)| (name.clone(), data.kind().scalar().unwrap()))
                 .collect();
             (table.name().to_string(), columns)
         })

@@ -215,8 +215,9 @@ fn write_errors_display_their_full_text() {
                 expected: ColumnType::Decimal128 {
                     precision: 38,
                     scale: 2,
-                },
-                found: ColumnType::Int64 { scale: 0 },
+                }
+                .into(),
+                found: ColumnType::Int64 { scale: 0 }.into(),
             },
             "table \"claims\" column \"charge_amount\" is int64; the spec makes it decimal128(38, 2)",
         ),

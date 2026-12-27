@@ -101,8 +101,8 @@ fn an_edges_column_of_another_type_is_refused() {
         Err(WriteError::ColumnType {
             table: EDGES_TABLE.into(),
             column: EdgeColumn::ChildOrdinal.name().into(),
-            expected: ColumnType::Int64 { scale: 0 },
-            found: ColumnType::Binary,
+            expected: ColumnType::Int64 { scale: 0 }.into(),
+            found: ColumnType::Binary.into(),
         })
     );
 }

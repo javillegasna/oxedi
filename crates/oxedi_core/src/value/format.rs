@@ -189,6 +189,8 @@ pub enum ElementTextError {
         /// The column's type.
         kind: ColumnType,
     },
+    /// A list or a struct, whose items are written one by one.
+    SeveralValues,
 }
 
 impl std::error::Error for ElementTextError {}

@@ -687,16 +687,8 @@ fn two_payments_write_two_transactions_with_their_own_counts() {
         }
     });
     // Three provider adjustments of the first payment: one PLB, three groups.
-    let mut plb = Table::new(
-        "provider_adjustments",
-        tables
-            .get("provider_adjustments")
-            .unwrap()
-            .columns()
-            .iter()
-            .map(|(name, data)| (name.clone(), data.kind()))
-            .collect::<Vec<_>>(),
-    );
+    let mut plb = tables.get("provider_adjustments").unwrap().clone();
+    plb.take_rows();
     for (at, reason) in [b"WO", b"FB", b"L6"].iter().enumerate() {
         let cells: Vec<Cell> = plb
             .columns()

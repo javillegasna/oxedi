@@ -110,7 +110,7 @@ fn a_table_of_the_spec_read_alone_holds_the_rows_of_a_whole_read() {
         let kinds = table
             .columns()
             .iter()
-            .map(|(name, data)| (name.clone(), data.kind()));
+            .map(|(name, data)| (name.clone(), data.kind().scalar().unwrap()));
         assert_eq!(
             source.columns(&spec, None).unwrap(),
             kinds.collect::<Vec<_>>()

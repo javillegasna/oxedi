@@ -154,7 +154,7 @@ fn locate(
         return Err(WriteError::ColumnType {
             table: def.name.clone(),
             column: name.to_owned(),
-            expected,
+            expected: expected.into(),
             found: data.kind(),
         });
     }

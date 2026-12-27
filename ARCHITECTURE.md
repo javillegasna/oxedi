@@ -651,7 +651,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | anchor | The loop or loops (JSON `tables.*.loops`) or the segment (JSON `segment`) a table takes one row per. | `project/`, `spec/tables.rs` |
 | ref / reference column | The column a child row uses to point at its parent table's row. | `spec/tables.rs` |
 | table / column / cell | Arrow-shaped output (`Table`, `ColumnData`, `Bitmap`); a cell is one value. | `column/` |
-| nested type | The type of a list or a struct over the core's column types, as Arrow types its list and struct arrays (`NestedType`); the `*` table's one column has one. | `column/nested.rs` |
+| nested type | The type of a list or a struct over the core's column types (`NestedType`), as Arrow types its list and struct arrays: the `*` table's one column has one, and so may a column of a table, whose cells are then a `ListCell` or a `StructCell`. | `column/nested/` |
 | diagnostic | A reading problem as data: `rule`, SNIP `level`, `segment`, `element`, `component`, `path`, `datum`; a binding reads them through `Problem` (`place`, `detail`). | `diagnostic/` |
 | rule | The check that failed, with the values its message needs (`Rule`). | `diagnostic/rule.rs` |
 | SNIP level | The industry level of a check; oxedi reports 1 (integrity: envelopes, structure), 2 (requirements: elements) and 3 (balancing). `SnipLevel`. | `diagnostic/` |

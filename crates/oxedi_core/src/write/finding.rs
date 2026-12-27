@@ -1,12 +1,13 @@
 //! What keeps tables from becoming a valid file: the findings about their
 //! data, where each value came from, and the errors that stop a write.
 
+use crate::column::NestedType;
 use crate::delimiters::DelimiterRole;
 use crate::diagnostic::Diagnostic;
 use crate::document::DocumentError;
 use crate::message::ElementRef;
 use crate::spec::{EdgeColumn, UnknownColumn, UnknownTable};
-use crate::value::{ColumnType, ElementTextError};
+use crate::value::ElementTextError;
 
 use super::envelope::Field as EnvelopeSource;
 use super::refusal::PlanError;
@@ -179,9 +180,9 @@ pub enum WriteError {
         /// The column.
         column: String,
         /// The spec's type.
-        expected: ColumnType,
+        expected: NestedType,
         /// The column's type.
-        found: ColumnType,
+        found: NestedType,
     },
     /// Two delimiters are the same byte.
     SameDelimiter {

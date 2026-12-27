@@ -68,6 +68,7 @@ pub(super) fn cell_text(
         Cell::Time32(seconds) => {
             time_element(seconds, max()).map(|text| out.extend_from_slice(&text))
         }
+        Cell::List(_) | Cell::Struct(_) => Err(ElementTextError::SeveralValues),
     };
     written.map(|()| true)
 }

@@ -72,6 +72,12 @@ impl fmt::Display for ElementTextError {
                 f,
                 "a decimal needs the scale of a decimal128 column; the column is {kind}"
             ),
+            ElementTextError::SeveralValues => {
+                write!(
+                    f,
+                    "a list or a struct holds several values and an element one"
+                )
+            }
         }
     }
 }

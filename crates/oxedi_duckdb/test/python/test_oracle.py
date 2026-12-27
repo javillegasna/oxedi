@@ -221,7 +221,7 @@ def test_every_table_of_an_837p_equals_parse_file(con: duckdb.DuckDBPyConnection
 
 
 def test_every_837p_fixture_is_an_input() -> None:
-    assert len(PROFESSIONAL) == 8
+    assert len(PROFESSIONAL) == 13
 
 
 def ranged_read(con: duckdb.DuckDBPyConnection, path: pathlib.Path, table: str, first: int, count: int) -> Rows:

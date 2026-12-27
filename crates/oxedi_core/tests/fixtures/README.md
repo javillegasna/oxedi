@@ -154,12 +154,12 @@ and reports the other two as its own findings: the mandatory `REF02` and `NM111`
 
 ## The 837P
 
-Eight synthetic 837P files (`00501` / `005010X222A1`) in `837p/`, a folder of their own so that the
+Thirteen synthetic 837P files (`00501` / `005010X222A1`) in `837p/`, a folder of their own so that the
 suites that read every fixture as an 835 do not see them. **Never edit them.** Every name,
 identifier, date and amount is invented; each provider has its own invented NPI, whose check digit
 passes the Luhn check over the `80840` prefix, and the billing provider and service facility
 addresses carry nine-digit ZIP codes.
-`pyx12` finds nothing in the first seven, and the Python suite checks that oxedi puts each segment in
+`pyx12` finds nothing in any but `hierarchy_faults.837`, and the Python suite checks that oxedi puts each segment in
 the loop instances pyx12 puts it in.
 
 | File | What it covers |
@@ -171,4 +171,9 @@ the loop instances pyx12 puts it in.
 | `several_codes.837` | Under a subscriber's claim, 2310A, 2330C and 2420F, each opened once by `NM101` `DN` and once by `P3`. |
 | `two_transactions.837` | Two transactions in one group: a subscriber's claim, then a patient's. |
 | `two_billing_providers.837` | The same `DN` and `P3` loops under a patient's claim, then a second billing provider (2000A) with a subscriber's claim. |
+| `claim_repeats.837` | Claim-level segments that repeat, under a subscriber's claim and a patient's: `PWK`, `DTP`, `K3`, `CRC`, `HI` condition codes; the contacts and ids of 1000A, 2010AA and 2010BB, and the ids of 2310A to D. |
+| `other_payers.837` | A claim with two other payers (2320), each with its adjustments, ids and 2330 providers, then a claim whose other payer was not billed. |
+| `line_repeats.837` | Line segments that repeat: `PWK`, `CRC`, test dates, `MEA`, authorization and referral `REF`, `K3`, and the ids of 2420A to F, some naming the other payer they belong to. |
+| `line_adjudication.837` | Two lines adjudicated by two payers (2430) with their adjustments, and the forms of a rental line (2440) with their answers. |
+| `two_groups.837` | Two functional groups, each with a transaction. |
 | `hierarchy_faults.837` | Nine transactions, each with one hierarchical fault (a pointer to no earlier level, to a level that does not enclose, or on a top level; ids that skip, restart or are not numbers). It lists in `FIXTURES_837P_FAULTS`, so the suites that expect no diagnostic skip it; its twelve diagnostics are in `golden/837p/`. |

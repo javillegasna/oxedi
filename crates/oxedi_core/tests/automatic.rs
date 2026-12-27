@@ -4,6 +4,7 @@
 
 mod common;
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use oxedi_core::api::{
@@ -99,6 +100,54 @@ fn every_automatic_loop_table_has_a_row_per_instance() {
             }
         }
     }
+}
+
+#[test]
+fn every_table_of_the_837p_has_a_row_in_a_clean_fixture() {
+    let (mut every, mut filled) = (BTreeSet::new(), BTreeSet::new());
+    for (_, bytes, _) in common::fixtures_837p() {
+        for table in &every_table(&bytes).tables {
+            every.insert(table.name().to_string());
+            if !table.is_empty() {
+                filled.insert(table.name().to_string());
+            }
+        }
+    }
+    let uncovered: Vec<_> = every.difference(&filled).collect();
+    assert!(!every.is_empty());
+    assert!(uncovered.is_empty(), "no fixture fills {uncovered:?}");
+}
+
+/// Whether two rows of `def` refer to the same rows of every table above.
+fn repeats_under_a_parent(tables: &Tables, every: &[TableDef], def: &TableDef) -> bool {
+    let above: Vec<_> = (def.ancestors.iter())
+        .map(|&at| column(tables, &def.name, &every[at].reference))
+        .collect();
+    let rows = tables.get(&def.name).map_or(0, |table| table.len());
+    let parents: BTreeSet<Vec<&String>> = (0..rows)
+        .map(|row| above.iter().map(|cells| &cells[row]).collect())
+        .collect();
+    parents.len() < rows
+}
+
+#[test]
+fn every_automatic_table_of_the_837p_repeats_under_one_parent_in_a_clean_fixture() {
+    // The writer takes one interchange per file.
+    let mut repeated = BTreeSet::from(["interchange".to_string()]);
+    let mut names = BTreeSet::new();
+    for (_, bytes, _) in common::fixtures_837p() {
+        let reading = every_table(&bytes);
+        let every = reading.spec.spec().tables_of(TableSet::All).unwrap();
+        for def in every.iter().filter(|def| def.kind == TableKind::Automatic) {
+            names.insert(def.name.clone());
+            if repeats_under_a_parent(&reading.tables, every, def) {
+                repeated.insert(def.name.clone());
+            }
+        }
+    }
+    let single: Vec<_> = names.difference(&repeated).collect();
+    assert!(!names.is_empty());
+    assert!(single.is_empty(), "no fixture repeats {single:?}");
 }
 
 #[test]

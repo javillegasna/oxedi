@@ -59,72 +59,79 @@ impl Emitter<'_> {
             run: None,
         };
         for &root in self.spec.roots() {
-            for child in self.instances(root, &context) {
-                self.instance(root, &child);
-            }
+            self.write_loop(root, &context);
         }
+    }
+
+    /// Writes the instances of loop `id` inside an instance with `context`
+    /// and returns how many they are.
+    fn write_loop(&mut self, id: LoopId, context: &Context) -> usize {
+        let instances = self.instances(id, context);
+        for inner in &instances {
+            self.instance(id, inner);
+        }
+        instances.len()
     }
 
     fn instance(&mut self, id: LoopId, context: &Context) {
         if let Some(Instances::Rows { table }) = self.loop_instances(id)
-            && let Some(row) = context.rows.get(table).copied().flatten()
+            && let Some(row) = context.row(table)
         {
             self.enter(table, row);
         }
         let start = self.traces.len();
         let mut children = 0;
         let mut control = None;
-        let (layout, plan) = (self.layout, self.plan);
+        let layout = self.layout;
         let order = layout.order.get(id.index()).map_or(&[][..], Vec::as_slice);
         for &item in order {
             match item {
-                Item::Segment(at) => {
-                    let Some(segment) = plan
-                        .loops
-                        .get(id.index())
-                        .and_then(|plan| plan.segments.get(at))
-                    else {
-                        continue;
-                    };
-                    match segment.source {
-                        SegmentSource::Envelope => control = Some(self.envelope_trigger(id)),
-                        SegmentSource::Row { table, .. } => {
-                            self.row_segment(id, at, segment, table, context);
-                        }
-                        SegmentSource::Repeat { table } => {
-                            self.repeat_segments(id, segment, table, context);
-                        }
-                    }
-                }
-                Item::Loop(child) => {
-                    for inner in self.instances(child, context) {
-                        self.instance(child, &inner);
-                        children += 1;
-                    }
-                }
+                Item::Segment(at) => control = self.segment(id, at, context).or(control),
+                Item::Loop(child) => children += self.write_loop(child, context),
             }
         }
+        self.close(id, start, children, control.unwrap_or_default());
+    }
+
+    /// Writes what plan segment `at` of loop `id` gives in this instance;
+    /// the trigger of an envelope loop returns its control number.
+    fn segment(&mut self, id: LoopId, at: usize, context: &Context) -> Option<Vec<u8>> {
+        let plan = self.plan;
+        let segment = plan.loops.get(id.index())?.segments.get(at)?;
+        match segment.source {
+            SegmentSource::Envelope => return Some(self.envelope_trigger(id)),
+            SegmentSource::Row { table, .. } => self.row_segment(id, at, segment, table, context),
+            SegmentSource::Repeat { table } => self.repeat_segments(id, segment, table, context),
+        }
+        None
+    }
+
+    /// Writes the end of an envelope loop: what it counts since trace `start`
+    /// or among its `children`, and its trigger's control number.
+    fn close(&mut self, id: LoopId, start: usize, children: usize, control: Vec<u8>) {
         let def = self.spec.get(id);
-        if let (Some(end), Some(rule)) = (&def.end, def.control) {
-            let count = match rule.count {
-                ControlCount::Segments => self.traces.len() - start + 1,
-                ControlCount::Children => children,
-            };
-            self.parts.clear();
-            self.texts.clear();
-            let mut values = vec![(rule.count_element, count.to_string().into_bytes())];
-            values.push((rule.closer_element, control.unwrap_or_default()));
-            values.sort_by_key(|(element, _)| *element);
-            for (element, text) in values {
-                if element == rule.closer_element {
-                    self.traces
-                        .entry(element, None, Src::Field(Field::ControlNumber));
-                }
-                self.push_text(element, None, &text);
+        let (Some(end), Some(rule)) = (&def.end, def.control) else {
+            return;
+        };
+        let count = match rule.count {
+            ControlCount::Segments => self.traces.len() - start + 1,
+            ControlCount::Children => children,
+        };
+        self.parts.clear();
+        self.texts.clear();
+        let mut values = [
+            (rule.count_element, count.to_string().into_bytes()),
+            (rule.closer_element, control),
+        ];
+        values.sort_by_key(|(element, _)| *element);
+        for (element, text) in values {
+            if element == rule.closer_element {
+                self.traces
+                    .entry(element, None, Src::Field(Field::ControlNumber));
             }
-            let id = end.clone();
-            self.finish_segment(&id, None);
+            self.push_text(element, None, &text);
         }
+        self.finish_segment(end, None);
     }
 
     /// Marks a row of `table` as written, and reports it when the table
@@ -236,7 +243,7 @@ impl Emitter<'_> {
         table: usize,
         context: &Context,
     ) {
-        let Some(row) = context.rows.get(table).copied().flatten() else {
+        let Some(row) = context.row(table) else {
             return;
         };
         let Some(data) = self.data.get(table) else {
@@ -348,7 +355,8 @@ impl<'a> Emitter<'a> {
             Some(Instances::Rows { table } | Instances::Inside { table }) => table,
             _ => return &[],
         };
-        (context.rows.get(owner).copied().flatten())
+        context
+            .row(owner)
             .map_or(&[], |row| nest.repeat_rows(table, id.index(), row))
     }
 }

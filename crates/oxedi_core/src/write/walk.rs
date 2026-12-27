@@ -20,6 +20,22 @@ pub(super) struct Context {
     pub(super) run: Option<(usize, usize, usize)>,
 }
 
+impl Context {
+    /// The position of the row of `table` the instance sits in.
+    pub(super) fn row(&self, table: usize) -> Option<usize> {
+        self.rows.get(table).copied().flatten()
+    }
+
+    /// The context inside the instance that row `row` of `table` gives.
+    fn at(&self, table: usize, row: usize, run: Option<(usize, usize, usize)>) -> Context {
+        let mut rows = self.rows.clone();
+        if let Some(slot) = rows.get_mut(table) {
+            *slot = Some(row);
+        }
+        Context { rows, run }
+    }
+}
+
 impl Emitter<'_> {
     pub(super) fn loop_instances(&self, id: LoopId) -> Option<Instances> {
         self.plan.loops.get(id.index()).map(|plan| plan.instances)
@@ -30,7 +46,7 @@ impl Emitter<'_> {
     fn rows_in(&self, table: usize, context: &Context) -> &[usize] {
         let parent = self.tables.get(table).and_then(|def| def.parent);
         let rows = match parent {
-            Some(parent) => match context.rows.get(parent).copied().flatten() {
+            Some(parent) => match context.row(parent) {
                 Some(at) => self.nest.rows(table, Some(at)),
                 None => &[],
             },
@@ -44,50 +60,26 @@ impl Emitter<'_> {
 
     /// The instances of loop `id` inside an instance with `context`.
     pub(super) fn instances(&self, id: LoopId, context: &Context) -> Vec<Context> {
-        let Some(kind) = self.loop_instances(id) else {
-            return Vec::new();
-        };
-        match kind {
-            Instances::Absent => Vec::new(),
-            Instances::Envelope => vec![context.clone()],
-            Instances::Rows { table } => self
-                .rows_in(table, context)
-                .iter()
-                .map(|&row| {
-                    let mut inner = context.clone();
-                    if let Some(slot) = inner.rows.get_mut(table) {
-                        *slot = Some(row);
-                    }
-                    inner.run = None;
-                    inner
-                })
+        let one = |written: bool| written.then(|| context.clone()).into_iter().collect();
+        match self.loop_instances(id) {
+            None | Some(Instances::Absent) => Vec::new(),
+            Some(Instances::Envelope) => one(true),
+            Some(Instances::Rows { table }) => (self.rows_in(table, context).iter())
+                .map(|&row| context.at(table, row, None))
                 .collect(),
-            Instances::Groups { table } => self.groups(id, table, context),
-            Instances::Inside { table } => {
-                let Some(row) = context.rows.get(table).copied().flatten() else {
-                    return Vec::new();
-                };
-                let required = self.spec.get(id).usage == Usage::Required;
-                if required || self.has_data(id, table, row) {
-                    vec![context.clone()]
-                } else {
-                    Vec::new()
-                }
-            }
-            Instances::Implied => {
-                let written = self
-                    .spec
-                    .get(id)
-                    .children
-                    .iter()
-                    .any(|&child| !self.instances(child, context).is_empty());
-                if written {
-                    vec![context.clone()]
-                } else {
-                    Vec::new()
-                }
-            }
+            Some(Instances::Groups { table }) => self.groups(id, table, context),
+            Some(Instances::Inside { table }) => one(self.is_inside(id, table, context)),
+            Some(Instances::Implied) => one((self.spec.get(id).children.iter())
+                .any(|&child| !self.instances(child, context).is_empty())),
         }
+    }
+
+    /// Whether the row of `table` in the context gives an instance of loop
+    /// `id`, flattened into it: the loop is required or the row has data.
+    fn is_inside(&self, id: LoopId, table: usize, context: &Context) -> bool {
+        context.row(table).is_some_and(|row| {
+            self.spec.get(id).usage == Usage::Required || self.has_data(id, table, row)
+        })
     }
 
     /// One instance per run of consecutive rows of `table` whose columns
@@ -119,12 +111,8 @@ impl Emitter<'_> {
                 .skip(from)
                 .position(|&row| !same(first, row))
                 .map_or(rows.len(), |at| from + at);
-            let mut inner = context.clone();
-            if let Some(slot) = inner.rows.get_mut(table) {
-                *slot = Some(first);
-            }
-            inner.run = Some((table, offset + from, offset + to));
-            instances.push(inner);
+            let run = (table, offset + from, offset + to);
+            instances.push(context.at(table, first, Some(run)));
             from = to;
         }
         instances

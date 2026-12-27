@@ -9,6 +9,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+### Fixed
+
+- The viewer's SQL editor keeps what is typed in it: on the docs site, `s`, `f` or `/` moved the
+  focus to the site's search, and `p`, `n`, `,` or `.` went to another page.
+
 ## [0.8.0] - 2026-12-26
 
 oxedi now reads and writes a second transaction set, the 837P. This release also breaks the

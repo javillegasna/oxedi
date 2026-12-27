@@ -55,20 +55,11 @@ impl Emitter<'_> {
         };
         let start = self.texts.len();
         let written = cell_text(cell, data.kind(), max, &mut self.texts);
+        let tables = self.tables;
         let origin = || ValueOrigin::Cell {
-            table: self
-                .data
-                .get(table)
-                .map(|data| data.name.clone())
-                .unwrap_or_default(),
+            table: tables.name(table),
             row,
-            column: self
-                .spec
-                .tables()
-                .get(table)
-                .and_then(|def| def.columns.get(column))
-                .map(|(name, _)| name.clone())
-                .unwrap_or_default(),
+            column: tables.column_name(table, column),
         };
         let text = match written {
             Ok(true) => Some(start..self.texts.len()),

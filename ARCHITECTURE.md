@@ -643,6 +643,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | balancing | Amounts that must add up inside a loop instance (charge − payment = adjustments). | `spec/balance_rule.rs`, `spec_load/balance.rs`, `check/balance.rs` |
 | vocabulary | The closed words a typed value is written as (`Vocabulary`), one table each; `Phi`, `Classified`, `DateMode` and `Pick` live with the trait. | `vocabulary/`, `spec_load/vocabulary.rs` |
 | PHI / mask / phi seed | Patient-data columns flagged in the spec (`Phi`); a keyed digest replaces them; the seed column keys the date shift. User docs say "patient data". | `vocabulary/` (`Phi`), `mask/`, `spec_load/phi.rs`, `project/mask.rs` |
+| written tables | The tables one write reads (`WrittenTables`), asked by index. | `write/written.rs` |
 | write plan | Where each written loop instance and element value comes from; built from the columns' places at the start of each write. | `write/plan.rs`, `write/build.rs` |
 | problem | What every error, diagnostic, finding or refusal is: a `kind`, a `place` and a text, and for some families a `detail` (`Problem`). | `problem/shape/` |
 | problem place | Where a problem points (`Place`): a file position (`FilePosition`), a spec entry (`SpecPlace`), a cell, an envelope field, a package, a kit, or nowhere. | `problem/shape/` |

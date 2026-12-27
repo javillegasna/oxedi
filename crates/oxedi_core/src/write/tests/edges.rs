@@ -8,6 +8,7 @@ use crate::spec::{EDGES_TABLE, EdgeColumn, ROW_COLUMN, Spec};
 use crate::value::ColumnType;
 use crate::write::data::bind;
 use crate::write::edges::read_edges;
+use crate::write::written::WrittenTables;
 
 /// Edges `(child, ordinal, parent, parent ordinal)` as a plain table.
 fn edges(rows: &[(&str, i64, &str, i64)]) -> Table {
@@ -63,7 +64,7 @@ fn an_edge_whose_child_row_is_not_given_is_left_out() {
     ]);
     let tables = Tables::new(vec![first_row("claims"), first_row("services"), given]);
     let id = |name| spec.loop_id(name).expect("the 835 defines it");
-    let Ok((_, Some(lineage))) = bind(&spec, &tables) else {
+    let Ok((_, Some(lineage))) = bind(WrittenTables::declared(&spec), &tables) else {
         panic!("the edges name rows the tables hold");
     };
     assert_eq!(lineage.parent(id("2110"), 1), Some((id("2100"), 1, 2)));
@@ -80,7 +81,7 @@ fn a_loop_no_table_holds_keeps_the_edge_its_children_climb_through() {
     };
     let (tables, _) = Processor::run(&spec, &document, None);
     let id = |name| spec.loop_id(name).expect("the 835 defines it");
-    let Ok((_, Some(lineage))) = bind(&spec, &tables) else {
+    let Ok((_, Some(lineage))) = bind(WrittenTables::declared(&spec), &tables) else {
         panic!("the edges as read are kept");
     };
     assert_eq!(

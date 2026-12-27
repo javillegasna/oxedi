@@ -12,6 +12,7 @@ use crate::value::ColumnType;
 use super::finding::WriteError;
 use super::lineage::Lineage;
 use super::settle::checked_edges;
+use super::written::WrittenTables;
 
 /// One spec table's data: absent tables have no rows, absent columns are
 /// null.
@@ -95,17 +96,17 @@ impl<'t> Data<'t> {
 /// types are checked, keeps the edges whose child row is given, checks the
 /// rows' reference columns against them and fills the empty ones.
 pub(super) fn bind<'t>(
-    spec: &Spec,
+    written: WrittenTables<'_>,
     tables: &'t Tables,
 ) -> Result<(Vec<Data<'t>>, Option<Lineage>), WriteError> {
     for table in tables {
-        let known = spec.require_table(table.name());
-        known.map_err(|unknown| automatic_or_unknown(spec, unknown))?;
+        let known = written.spec.require_table(table.name());
+        known.map_err(|unknown| automatic_or_unknown(written.spec, unknown))?;
     }
-    let mut data: Vec<Data<'t>> = (spec.tables().iter())
-        .map(|def| bind_table(spec, def, tables.get(&def.name)))
+    let mut data: Vec<Data<'t>> = (written.all().iter())
+        .map(|def| bind_table(written, def, tables.get(&def.name)))
         .collect::<Result<_, _>>()?;
-    let lineage = checked_edges(spec, tables, &mut data)?;
+    let lineage = checked_edges(written, tables, &mut data)?;
     Ok((data, lineage))
 }
 
@@ -128,11 +129,11 @@ fn automatic_or_unknown(spec: &Spec, unknown: UnknownTable) -> WriteError {
 
 /// One spec table bound to the caller's table of that name, when given.
 fn bind_table<'t>(
-    spec: &Spec,
+    written: WrittenTables<'_>,
     def: &TableDef,
     given: Option<&'t Table>,
 ) -> Result<Data<'t>, WriteError> {
-    let schema = table_columns(spec, def);
+    let schema = table_columns(written.spec, def);
     let mut found: Vec<Option<&ColumnData>> = vec![None; schema.len()];
     for (name, data) in given.map_or(&[][..], |table| table.columns()) {
         let at = locate(def, &schema, name, data)?;
@@ -154,14 +155,7 @@ fn bind_table<'t>(
         refs: def
             .ancestors
             .iter()
-            .map(|&above| {
-                let reference = spec
-                    .tables()
-                    .get(above)
-                    .map(|table| table.reference.as_str())
-                    .unwrap_or_default();
-                (above, by_name(reference))
-            })
+            .map(|&above| (above, by_name(&written.reference(above))))
             .collect(),
         columns: def.columns.iter().map(|(name, _)| by_name(name)).collect(),
         derived: Vec::new(),

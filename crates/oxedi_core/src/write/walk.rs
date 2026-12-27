@@ -28,7 +28,7 @@ impl Emitter<'_> {
     /// The rows of `table` in the context: those its parent row holds, cut
     /// to the context's run when the run is of that table.
     fn rows_in(&self, table: usize, context: &Context) -> &[usize] {
-        let parent = self.spec.tables().get(table).and_then(|def| def.parent);
+        let parent = self.tables.get(table).and_then(|def| def.parent);
         let rows = match parent {
             Some(parent) => match context.rows.get(parent).copied().flatten() {
                 Some(at) => self.nest.rows(table, Some(at)),

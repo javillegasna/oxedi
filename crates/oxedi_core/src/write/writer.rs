@@ -14,7 +14,7 @@ use crate::document::Document;
 use crate::process::Processor;
 use crate::spec::Spec;
 
-use super::data::{Data, bind};
+use super::data::bind;
 use super::emit::Emitter;
 use super::envelope::{Envelope, delimiters, for_spec, interchange_version};
 use super::finding::{Finding, ValueOrigin, WriteError};
@@ -22,6 +22,7 @@ use super::layout::Layout;
 use super::nest::nest;
 use super::plan::WritePlan;
 use super::trace::Traces;
+use super::written::WrittenTables;
 
 /// Writes `tables` as one interchange of `spec`, or returns every finding
 /// that keeps them from making a valid file, and nothing else.
@@ -56,20 +57,22 @@ pub fn write_with_findings(
     tables: &Tables,
     envelope: &Envelope,
 ) -> Result<(Vec<u8>, Vec<Finding>), WriteError> {
-    let plan = WritePlan::new(spec)?;
+    let written = WrittenTables::declared(spec);
+    let plan = WritePlan::of(written)?;
     // A given edges table is checked and fills the empty ancestor columns:
     // rows are placed by their ancestor columns.
-    let (data, _lineage) = bind(spec, tables)?;
+    let (data, _lineage) = bind(written, tables)?;
     let version = interchange_version(spec, envelope);
     let carries = version_carries_repetition(&version);
     let effective = for_spec(envelope, carries);
     let envelope = &*effective;
     let delimiters = delimiters(envelope, carries.then_some(version.as_slice()))?;
     let mut findings = Vec::new();
-    let nest = nest(spec, &plan, &data, &mut findings);
-    let layout = Layout::new(spec, &plan);
+    let nest = nest(written, &plan, &data, &mut findings);
+    let layout = Layout::new(written, &plan);
     let mut emitter = Emitter {
         spec,
+        tables: written,
         plan: &plan,
         layout: &layout,
         data: &data,
@@ -80,7 +83,7 @@ pub fn write_with_findings(
         out: Vec::new(),
         traces: Traces::default(),
         findings: Vec::new(),
-        last: vec![None; spec.tables().len()],
+        last: vec![None; written.all().len()],
         counters: vec![envelope.control_number; spec.loops().len()],
         parts: Vec::new(),
         texts: Vec::new(),
@@ -93,48 +96,38 @@ pub fn write_with_findings(
         ..
     } = emitter;
     findings.extend(found);
-    let split = findings
-        .iter()
-        .any(|finding| matches!(finding, Finding::DelimiterInValue { .. }));
-    if !split {
-        read_back(
-            spec,
-            &data,
-            &out,
-            envelope.delimiters.release,
-            &traces,
-            &mut findings,
-        )?;
-    }
+    read_back(
+        written,
+        &out,
+        envelope.delimiters.release,
+        &traces,
+        &mut findings,
+    )?;
     Ok((out, findings))
 }
 
-/// Reads the written file back and reports its diagnostics.
+/// Reads the written file back and reports its diagnostics, unless a value
+/// holds a delimiter: the file then splits where the data does not.
 fn read_back(
-    spec: &Spec,
-    data: &[Data<'_>],
+    written: WrittenTables<'_>,
     bytes: &[u8],
     release: Option<u8>,
     traces: &Traces,
     findings: &mut Vec<Finding>,
 ) -> Result<(), WriteError> {
+    let splits = |finding: &Finding| matches!(finding, Finding::DelimiterInValue { .. });
+    if findings.iter().any(splits) {
+        return Ok(());
+    }
     let document = match Document::parse_with_release(bytes, release) {
         Ok(document) => document,
         Err(_) if !findings.is_empty() => return Ok(()),
         Err(error) => return Err(WriteError::Unreadable(error)),
     };
-    let (_, diagnostics) = Processor::run(spec, &document, None);
+    let (_, diagnostics) = Processor::run(written.spec, &document, None);
     let names = |table: usize, column: Option<usize>| match column {
-        None => data
-            .get(table)
-            .map(|data| data.name.clone())
-            .unwrap_or_default(),
-        Some(column) => spec
-            .tables()
-            .get(table)
-            .and_then(|def| def.columns.get(column))
-            .map(|(name, _)| name.clone())
-            .unwrap_or_default(),
+        None => written.name(table),
+        Some(column) => written.column_name(table, column),
     };
     for diagnostic in diagnostics {
         let origin = origin_of(&diagnostic, traces, &names);

@@ -2,6 +2,7 @@
 
 use crate::spec::Spec;
 use crate::write::layout::Layout;
+use crate::write::written::WrittenTables;
 use crate::write::*;
 
 /// The layout both built-in specs make: the same loops, plan segments and
@@ -26,6 +27,9 @@ capacity: [6, 1, 1, 6, 1, 1] }";
 fn the_layout_of_the_built_ins_is_unchanged() {
     for spec in [Spec::builtin_835(), Spec::builtin_835_4010()] {
         let plan = WritePlan::new(&spec).unwrap();
-        assert_eq!(format!("{:?}", Layout::new(&spec, &plan)), BUILT_IN_LAYOUT);
+        assert_eq!(
+            format!("{:?}", Layout::new(WrittenTables::declared(&spec), &plan)),
+            BUILT_IN_LAYOUT
+        );
     }
 }

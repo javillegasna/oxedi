@@ -2,13 +2,16 @@
 //! reference columns: which rows a parent row holds, in row order, and in
 //! which loop instance each row of a table anchored on a segment goes.
 
+use std::cmp::Reverse;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
-use crate::spec::{LoopId, Spec};
+use crate::spec::{LoopId, Spec, TableDef};
 
 use super::data::Data;
 use super::finding::Finding;
 use super::plan::{Instances, WritePlan};
+use super::written::WrittenTables;
 
 /// Where every row goes.
 #[derive(Debug, Clone, Default)]
@@ -47,182 +50,193 @@ impl Nest {
 /// Nests every row, and reports the rows that cannot be placed and the row
 /// numbers two rows of a table that others refer to share.
 pub(super) fn nest(
-    spec: &Spec,
+    tables: WrittenTables<'_>,
     plan: &WritePlan,
     data: &[Data<'_>],
     findings: &mut Vec<Finding>,
 ) -> Nest {
-    let tables = spec.tables();
-    let keys: Vec<HashMap<i64, usize>> = data
-        .iter()
-        .enumerate()
-        .map(|(index, table)| {
-            let referred = tables.iter().any(|def| def.ancestors.contains(&index));
-            if !referred {
-                return HashMap::new();
-            }
-            let mut keys = HashMap::with_capacity(table.rows);
-            for row in 0..table.rows {
-                let key = table.key(row);
-                if let Some(&first) = keys.get(&key) {
-                    findings.push(Finding::DuplicateRowNumber {
-                        table: table.name.clone(),
-                        row,
-                        value: key,
-                        first,
-                    });
-                } else {
-                    keys.insert(key, row);
-                }
-            }
-            keys
-        })
+    let keys = (data.iter().enumerate())
+        .map(|(index, table)| row_keys(tables, index, table, findings))
         .collect();
-    let mut nest = Nest {
-        children: vec![Vec::new(); tables.len()],
-        repeats: vec![HashMap::new(); tables.len()],
-        placed_by: vec![Vec::new(); tables.len()],
+    let mut nesting = Nesting {
+        tables,
+        data,
+        keys,
+        findings,
     };
-    for (index, def) in tables.iter().enumerate() {
-        let Some(table) = data.get(index) else {
-            continue;
-        };
+    let mut nest = Nest::default();
+    for (index, (def, rows)) in tables.all().iter().zip(data).enumerate() {
+        let (mut children, mut repeats, mut placed_by) = Default::default();
         if def.segment.is_some() {
-            // The deepest anchor first: a row with a reference to a row
-            // anchored deeper goes in that row's instance.
-            let mut anchors: Vec<(LoopId, usize)> = def
-                .loops
-                .iter()
-                .filter_map(|&anchor| match plan.loops.get(anchor.index())?.instances {
-                    Instances::Rows { table: owner } => Some((anchor, owner)),
-                    _ => None,
-                })
-                .collect();
-            anchors.sort_by_key(|&(anchor, _)| std::cmp::Reverse(spec.ancestors(anchor).len()));
-            let mut placed = Vec::with_capacity(table.rows);
-            for row in 0..table.rows {
-                let mut place = None;
-                let mut last = None;
-                for &(anchor, owner) in &anchors {
-                    last = Some(owner);
-                    let Some(value) = table.reference(owner, row) else {
-                        continue;
-                    };
-                    place = Some(
-                        keys.get(owner)
-                            .and_then(|keys| keys.get(&value))
-                            .map(|&at| (anchor.index(), owner, at))
-                            .ok_or((owner, Some(value))),
-                    );
-                    break;
-                }
-                let place = place.unwrap_or(Err((last.unwrap_or(index), None)));
-                match place {
-                    Ok((anchor, owner, at)) => {
-                        contradictions(spec, data, index, row, owner, at, findings);
-                        if let Some(map) = nest.repeats.get_mut(index) {
-                            map.entry((anchor, at)).or_default().push(row);
-                        }
-                        placed.push(Some(owner));
-                    }
-                    Err((owner, value)) => {
-                        findings.push(missing(spec, table, row, owner, value));
-                        placed.push(None);
-                    }
-                }
-            }
-            if let Some(slot) = nest.placed_by.get_mut(index) {
-                *slot = placed;
-            }
-            continue;
+            let holders = segment_holders(tables.spec, plan, def);
+            (repeats, placed_by) = nesting.segment_rows(index, rows, &holders);
+        } else if let Some(parent) = def.parent {
+            children = nesting.loop_rows(index, rows, parent);
+        } else {
+            children = vec![(0..rows.rows).collect()];
         }
-        let Some(parent) = def.parent else {
-            if let Some(slot) = nest.children.get_mut(index) {
-                *slot = vec![(0..table.rows).collect()];
-            }
-            continue;
-        };
-        let parent_rows = data.get(parent).map_or(0, |data| data.rows);
-        let mut lists = vec![Vec::new(); parent_rows];
-        for row in 0..table.rows {
-            let value = table.reference(parent, row);
-            let at = value.and_then(|value| keys.get(parent)?.get(&value).copied());
-            if let Some(at) = at {
-                contradictions(spec, data, index, row, parent, at, findings);
-            }
-            match at.and_then(|at| lists.get_mut(at)) {
-                Some(list) => list.push(row),
-                None => findings.push(missing(spec, table, row, parent, value)),
-            }
-        }
-        if let Some(slot) = nest.children.get_mut(index) {
-            *slot = lists;
-        }
+        nest.children.push(children);
+        nest.repeats.push(repeats);
+        nest.placed_by.push(placed_by);
     }
     nest
 }
 
-/// Reports each reference of row `row` of `table` to a table above
-/// `owner` that differs from the reference of the row it belongs to,
-/// `owner_row` of `owner`.
-fn contradictions(
-    spec: &Spec,
-    data: &[Data<'_>],
-    table: usize,
-    row: usize,
-    owner: usize,
-    owner_row: usize,
+/// The position of each row of table `index` by its row number, which the
+/// tables below refer to it by; empty when none does. A number carried twice
+/// is a finding and names its first row.
+fn row_keys(
+    tables: WrittenTables<'_>,
+    index: usize,
+    table: &Data<'_>,
     findings: &mut Vec<Finding>,
-) {
-    let (Some(rows), Some(owners)) = (data.get(table), data.get(owner)) else {
-        return;
-    };
-    let tables = spec.tables();
-    let Some(above) = tables.get(owner).map(|def| &def.ancestors) else {
-        return;
-    };
-    for &ancestor in above {
-        let (Some(value), Some(expected)) = (
-            rows.reference(ancestor, row),
-            owners.reference(ancestor, owner_row),
-        ) else {
-            continue;
-        };
-        if value == expected {
-            continue;
-        }
-        let reference = |at: usize| {
-            tables
-                .get(at)
-                .map(|def| def.reference.clone())
-                .unwrap_or_default()
-        };
-        findings.push(Finding::MismatchedReference {
-            table: rows.name.clone(),
-            row,
-            column: reference(ancestor),
-            value,
-            through: reference(owner),
-            parent: owners.name.clone(),
-            parent_row: owner_row,
-            expected,
-        });
+) -> HashMap<i64, usize> {
+    let referred = (tables.all().iter()).any(|def| def.ancestors.contains(&index));
+    if !referred {
+        return HashMap::new();
     }
+    let mut keys = HashMap::with_capacity(table.rows);
+    for row in 0..table.rows {
+        let value = table.key(row);
+        match keys.entry(value) {
+            Entry::Vacant(free) => {
+                free.insert(row);
+            }
+            Entry::Occupied(first) => findings.push(Finding::DuplicateRowNumber {
+                table: table.name.clone(),
+                row,
+                value,
+                first: *first.get(),
+            }),
+        }
+    }
+    keys
 }
 
-fn missing(
-    spec: &Spec,
-    table: &Data<'_>,
-    row: usize,
-    parent: usize,
-    value: Option<i64>,
-) -> Finding {
-    let def = spec.tables().get(parent);
-    Finding::MissingParent {
-        table: table.name.clone(),
-        row,
-        column: def.map(|def| def.reference.clone()).unwrap_or_default(),
-        value,
-        parent: def.map(|def| def.name.clone()).unwrap_or_default(),
+/// A table whose rows may hold the rows of another, and the loop of the
+/// instance that holds them.
+#[derive(Debug, Clone, Copy)]
+struct Holder {
+    anchor: LoopId,
+    table: usize,
+}
+
+/// The tables whose rows hold the segments of `def`, a table anchored on a
+/// segment, the deepest anchor first: a row with a reference to a row
+/// anchored deeper goes in that row's instance.
+fn segment_holders(spec: &Spec, plan: &WritePlan, def: &TableDef) -> Vec<Holder> {
+    let holder = |&anchor: &LoopId| {
+        let table = match plan.loops.get(anchor.index())?.instances {
+            Instances::Rows { table } => table,
+            _ => return None,
+        };
+        Some(Holder { anchor, table })
+    };
+    let mut holders: Vec<Holder> = def.loops.iter().filter_map(holder).collect();
+    holders.sort_by_key(|holder| Reverse(spec.ancestors(holder.anchor).len()));
+    holders
+}
+
+/// The rows by `(anchor loop, position of the row that holds them)`, and by
+/// row the table whose reference placed it.
+type SegmentRows = (HashMap<(usize, usize), Vec<usize>>, Vec<Option<usize>>);
+
+/// What placing a row reads and where it reports.
+struct Nesting<'a, 't> {
+    tables: WrittenTables<'a>,
+    data: &'a [Data<'t>],
+    /// By table: the position of each row by its row number.
+    keys: Vec<HashMap<i64, usize>>,
+    findings: &'a mut Vec<Finding>,
+}
+
+impl Nesting<'_, '_> {
+    /// The rows of table `index`, anchored on a segment, by the instance
+    /// that holds them.
+    fn segment_rows(&mut self, index: usize, rows: &Data<'_>, holders: &[Holder]) -> SegmentRows {
+        let mut held: HashMap<(usize, usize), Vec<usize>> = HashMap::new();
+        let mut placed_by = Vec::with_capacity(rows.rows);
+        // The table a row with no reference at all is reported against.
+        let last = holders.last().map_or(index, |holder| holder.table);
+        for row in 0..rows.rows {
+            let holder =
+                (holders.iter()).find(|holder| rows.reference(holder.table, row).is_some());
+            let at = self.place(index, row, holder.map_or(last, |holder| holder.table));
+            let placed = holder.zip(at);
+            if let Some((holder, at)) = placed {
+                held.entry((holder.anchor.index(), at))
+                    .or_default()
+                    .push(row);
+            }
+            placed_by.push(placed.map(|(holder, _)| holder.table));
+        }
+        (held, placed_by)
+    }
+
+    /// The rows of table `index` that each row of `parent` holds.
+    fn loop_rows(&mut self, index: usize, rows: &Data<'_>, parent: usize) -> Vec<Vec<usize>> {
+        let parents = self.data.get(parent).map_or(0, |data| data.rows);
+        let mut lists = vec![Vec::new(); parents];
+        for row in 0..rows.rows {
+            let list = (self.place(index, row, parent)).and_then(|at| lists.get_mut(at));
+            if let Some(list) = list {
+                list.push(row);
+            }
+        }
+        lists
+    }
+
+    /// The position of the row of `owner` that row `row` of table `index`
+    /// refers to, once its other references are checked against it; `None`,
+    /// reported, when it refers to none.
+    fn place(&mut self, index: usize, row: usize, owner: usize) -> Option<usize> {
+        let rows = self.data.get(index)?;
+        let value = rows.reference(owner, row);
+        let at = value.and_then(|value| self.keys.get(owner)?.get(&value).copied());
+        match at {
+            Some(at) => self.contradictions(index, row, owner, at),
+            None => self.findings.push(Finding::MissingParent {
+                table: rows.name.clone(),
+                row,
+                column: self.tables.reference(owner),
+                value,
+                parent: self.tables.name(owner),
+            }),
+        }
+        at
+    }
+
+    /// Reports each reference of row `row` of `table` to a table above
+    /// `owner` that differs from the reference of the row it belongs to,
+    /// `owner_row` of `owner`.
+    fn contradictions(&mut self, table: usize, row: usize, owner: usize, owner_row: usize) {
+        let (Some(rows), Some(owners), Some(def)) = (
+            self.data.get(table),
+            self.data.get(owner),
+            self.tables.get(owner),
+        ) else {
+            return;
+        };
+        for &ancestor in &def.ancestors {
+            let (Some(value), Some(expected)) = (
+                rows.reference(ancestor, row),
+                owners.reference(ancestor, owner_row),
+            ) else {
+                continue;
+            };
+            if value == expected {
+                continue;
+            }
+            self.findings.push(Finding::MismatchedReference {
+                table: rows.name.clone(),
+                row,
+                column: self.tables.reference(ancestor),
+                value,
+                through: self.tables.reference(owner),
+                parent: owners.name.clone(),
+                parent_row: owner_row,
+                expected,
+            });
+        }
     }
 }

@@ -22,12 +22,14 @@ use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource, WritePlan}
 use super::render::Part;
 use super::trace::{Src, Traces};
 use super::walk::Context;
+use super::written::WrittenTables;
 use crate::delimiters::{DelimiterRole, Syntax};
 use crate::message::ElementRef;
 
 /// The writer's state while it walks the loops.
 pub(super) struct Emitter<'a> {
     pub(super) spec: &'a Spec,
+    pub(super) tables: WrittenTables<'a>,
     pub(super) plan: &'a WritePlan,
     pub(super) layout: &'a Layout,
     pub(super) data: &'a [Data<'a>],
@@ -53,7 +55,7 @@ impl Emitter<'_> {
     /// Writes every instance of the spec's top-level loops.
     pub(super) fn run(&mut self) {
         let context = Context {
-            rows: vec![None; self.spec.tables().len()],
+            rows: vec![None; self.tables.all().len()],
             run: None,
         };
         for &root in self.spec.roots() {
@@ -136,7 +138,7 @@ impl Emitter<'_> {
         let Some(previous) = previous.filter(|&previous| row < previous) else {
             return;
         };
-        let def = self.spec.tables().get(table);
+        let def = self.tables.get(table);
         let above = match def.and_then(|def| def.segment.as_ref()) {
             Some(_) => self
                 .nest
@@ -151,12 +153,7 @@ impl Emitter<'_> {
         self.findings.push(Finding::OutOfOrder {
             table: data.name.clone(),
             row,
-            column: self
-                .spec
-                .tables()
-                .get(above)
-                .map(|def| def.reference.clone())
-                .unwrap_or_default(),
+            column: self.tables.reference(above),
             value: data.reference(above, row).unwrap_or_default(),
             previous,
         });
@@ -295,85 +292,108 @@ impl Emitter<'_> {
         table: usize,
         context: &Context,
     ) {
-        let Some(Instances::Rows { table: owner }) = self.loop_instances(id) else {
+        let (spec, all) = (self.spec, self.data);
+        let (Some(data), Some(occurrence)) = (
+            all.get(table),
+            spec.get(id).occurrences.get(segment.occurrence),
+        ) else {
             return;
         };
-        let Some(owner_row) = context.rows.get(owner).copied().flatten() else {
-            return;
-        };
-        let (spec, nest, all) = (self.spec, self.nest, self.data);
-        let rows = nest.repeat_rows(table, id.index(), owner_row);
-        let (Some(data), Some(def)) = (all.get(table), spec.tables().get(table)) else {
-            return;
-        };
-        let Some(occurrence) = spec.get(id).occurrences.get(segment.occurrence) else {
-            return;
-        };
-        let id_bytes = occurrence.segment.as_slice();
-        let step = def.repeat.map_or(0, |repeat| repeat.step);
         let capacity = self.layout.capacity.get(table).copied().unwrap_or(1).max(1);
-        let outside: Vec<usize> = segment
-            .elements
-            .iter()
-            .filter_map(|element| match element.value {
-                ValueSource::Column { column } => Some(column),
-                _ => None,
-            })
-            .collect();
-        let same = |a: usize, b: usize| {
-            let index = |row| data.segment.and_then(|column| column.get(row));
-            index(a) == index(b)
-                && outside
-                    .iter()
-                    .all(|&column| data.cell(column, a) == data.cell(column, b))
-        };
-        let mut from = 0;
-        while let Some(&first) = rows.get(from) {
-            let to = rows
-                .iter()
-                .skip(from)
-                .take(capacity)
-                .position(|&row| !same(first, row))
-                .map_or((from + capacity).min(rows.len()), |at| from + at);
-            let chunk = rows.get(from..to).unwrap_or(&[]);
-            from = to.max(from + 1);
-            self.parts.clear();
-            self.texts.clear();
-            for (k, &row) in chunk.iter().enumerate() {
-                self.enter(table, row);
-                for element in &segment.elements {
-                    match &element.value {
-                        ValueSource::Column { column } if k == 0 => {
-                            self.push_cell(
-                                id_bytes,
-                                element.element,
-                                element.component,
-                                table,
-                                *column,
-                                row,
-                            );
-                        }
-                        ValueSource::Code(code) if k == 0 => {
-                            self.push_text(element.element, element.component, code);
-                        }
-                        ValueSource::Group { column, .. } => {
-                            let position = element.element.saturating_add(k.saturating_mul(step));
-                            self.push_cell(
-                                id_bytes,
-                                position,
-                                element.component,
-                                table,
-                                *column,
-                                row,
-                            );
-                        }
-                        _ => {}
+        let cut = Cut::new(data, segment, capacity);
+        let mut rest = self.repeat_rows(id, table, context);
+        while let Some((held, after)) = cut.first(rest) {
+            self.repeat_segment(&occurrence.segment, segment, table, held);
+            rest = after;
+        }
+    }
+
+    /// Writes one segment from `held`, the rows of its element groups.
+    fn repeat_segment(&mut self, id: &[u8], segment: &SegmentPlan, table: usize, held: &[usize]) {
+        let repeat = self.tables.get(table).and_then(|def| def.repeat);
+        let step = repeat.map_or(0, |repeat| repeat.step);
+        self.parts.clear();
+        self.texts.clear();
+        for (group, &row) in held.iter().enumerate() {
+            self.enter(table, row);
+            for element in &segment.elements {
+                let shift = group.saturating_mul(step);
+                let position = element.element.saturating_add(shift);
+                let component = element.component;
+                match &element.value {
+                    ValueSource::Group { column, .. } => {
+                        self.push_cell(id, position, component, table, *column, row);
                     }
+                    // The values outside the groups are written once.
+                    _ if group > 0 => {}
+                    ValueSource::Column { column } => {
+                        self.push_cell(id, element.element, component, table, *column, row);
+                    }
+                    ValueSource::Code(code) => self.push_text(element.element, component, code),
                 }
             }
-            self.parts
-                .sort_by_key(|part| (part.element, part.component));
-            self.finish_segment(id_bytes, Some((table, first)));
         }
+        self.parts
+            .sort_by_key(|part| (part.element, part.component));
+        self.finish_segment(id, held.first().map(|&first| (table, first)));
+    }
+}
+
+impl<'a> Emitter<'a> {
+    /// The rows of `table`, anchored on a segment of loop `id`, that go in
+    /// the instance with `context`.
+    fn repeat_rows(&self, id: LoopId, table: usize, context: &Context) -> &'a [usize] {
+        let nest = self.nest;
+        let owner = match self.loop_instances(id) {
+            Some(Instances::Rows { table }) => table,
+            _ => return &[],
+        };
+        (context.rows.get(owner).copied().flatten())
+            .map_or(&[], |row| nest.repeat_rows(table, id.index(), row))
+    }
+}
+
+/// How the rows of a table anchored on a segment are cut into segments.
+struct Cut<'a> {
+    data: &'a Data<'a>,
+    /// The columns outside the element groups, whose change starts a segment.
+    outside: Vec<usize>,
+    /// How many groups one segment holds, 1 or more.
+    capacity: usize,
+}
+
+impl<'a> Cut<'a> {
+    fn new(data: &'a Data<'a>, segment: &SegmentPlan, capacity: usize) -> Self {
+        let column = |value: &ValueSource| match value {
+            ValueSource::Column { column } => Some(*column),
+            _ => None,
+        };
+        let outside = (segment.elements.iter())
+            .filter_map(|element| column(&element.value))
+            .collect();
+        Cut {
+            data,
+            outside,
+            capacity,
+        }
+    }
+
+    /// The rows of the first segment of `rows` and the rows after it; `None`
+    /// when no row is left.
+    fn first<'r>(&self, rows: &'r [usize]) -> Option<(&'r [usize], &'r [usize])> {
+        let &first = rows.first()?;
+        let held = (rows.iter())
+            .take(self.capacity)
+            .take_while(|&&row| self.same(first, row))
+            .count();
+        rows.split_at_checked(held.max(1))
+    }
+
+    /// Whether two rows are groups of one segment.
+    fn same(&self, a: usize, b: usize) -> bool {
+        let index = |row| self.data.segment.and_then(|column| column.get(row));
+        index(a) == index(b)
+            && (self.outside.iter())
+                .all(|&column| self.data.cell(column, a) == self.data.cell(column, b))
     }
 }

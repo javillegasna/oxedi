@@ -409,6 +409,22 @@ With `mask_key` the `start`, `end` and `value` columns are not in the result: th
 elements and components each segment has and what they are called, not what they hold or how long
 it is.
 
+## Read elements that repeat
+
+A column that reads an element that may repeat is a `LIST` with one item per repetition, and a
+`LIST` of `STRUCT` when the element is a composite, as `CTX01` of a 999 is:
+
+```sql
+SELECT "row", context.ctx01_01, context.ctx01_02
+FROM read_x12('contexts.999', transaction := '999', table_name := '2100'),
+     unnest(business_unit_identifier_ctx01) AS u(context);
+```
+
+An element that is absent or empty is NULL, never an empty list. `oxedi_schema` gives these types
+too, such as `STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]`. Of the built-in specs, only the 999s
+have such columns, one for each `CTX01`; in a spec of your own,
+[`max_repetitions`](../customize/spec.md#segmentsidelementsposition) says which elements repeat.
+
 ## Read chosen segments
 
 `segments` and `elements` have a row or more for every segment of the file. To read a few

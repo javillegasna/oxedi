@@ -38,4 +38,7 @@ test('the fault is the component or the whole element the place names, and none 
     faultOf(detail, { kind: 'segment', segment: 7 }),
     faultOf(detail, { kind: 'element', segment: 7, element: 9 }),
   ]).toEqual([{ kind: 'span', start: 4, end: 12 }, { kind: 'span', start: 7, end: 12 }, { kind: 'none' }, { kind: 'none' }]);
+  const [element] = detail.elements;
+  const repeats = { ...detail, elements: [element, { ...element, start: 13, end: 16 }] };
+  expect(faultOf(repeats, { kind: 'component', segment: 7, element: 1, component: 2 })).toEqual({ kind: 'span', start: 4, end: 16 });
 });

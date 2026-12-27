@@ -79,7 +79,10 @@ export interface ComponentDetail {
   readonly end: number;
 }
 
-/** One element of a segment: a simple one holds one component, a composite two or more, as the core splits them. */
+/**
+ * One element of a segment: a simple one holds one component, a composite two or more, as the core
+ * splits them. One that repeats is given once per repetition, each at the same position.
+ */
 export interface ElementDetail {
   /** 1-based, as X12 numbers them: position 1 is `XX01`. */
   readonly position: number;

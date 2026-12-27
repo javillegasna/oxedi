@@ -1,0 +1,106 @@
+# name: test/sql/read_x12_repetitions.test
+# description: an element that may repeat reads as a LIST, of STRUCT when it is a composite
+# group: [oxedi]
+
+require oxedi
+
+statement ok
+CREATE MACRO stack() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/tests/repetitions/package.json'];
+
+statement ok
+CREATE MACRO errors() AS TABLE SELECT * FROM read_x12('../oxedi_core/tests/repetitions/sample.txt', packages := stack());
+
+query TT
+SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM errors()) WHERE column_name IN ('contexts', 'dates', 'note');
+----
+contexts	STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]
+dates	DATE[]
+note	VARCHAR
+
+query TTTT
+SELECT segment_id, contexts, dates, note FROM errors() ORDER BY "row";
+----
+CLM	[{'ctx01_01': TESTCLAIM01, 'ctx01_02': SVC02}, {'ctx01_01': TESTLINE02, 'ctx01_02': NULL}]	[2024-01-02, 2024-01-03]	A^B
+SVC	[{'ctx01_01': TESTCLAIM02, 'ctx01_02': NULL}]	NULL	NULL
+NM1	NULL	NULL	NULL
+REF	[{'ctx01_01': A, 'ctx01_02': NULL}, {'ctx01_01': '', 'ctx01_02': NULL}, {'ctx01_01': B, 'ctx01_02': C}]	[2024-01-04, NULL]	NULL
+
+query TT
+SELECT segment_id, context.ctx01_01 FROM errors(), unnest(contexts) AS u(context) WHERE context.ctx01_02 IS NOT NULL ORDER BY "row";
+----
+CLM	TESTCLAIM01
+REF	B
+
+# Every table at once: the lists nest inside the rows of theirs.
+
+query TT
+SELECT len(tables.errors), tables.errors[1].dates
+FROM read_x12('../oxedi_core/tests/repetitions/sample.txt', table_name := '*', packages := stack());
+----
+4	[2024-01-02, 2024-01-03]
+
+query TT
+SELECT column_name, column_type FROM oxedi_schema(packages := stack())
+WHERE table_name = 'errors' AND column_type LIKE '%[]' ORDER BY column_name;
+----
+contexts	STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]
+dates	DATE[]
+
+# Text as BLOB, inside the list too; a mask hides a marked list whole.
+
+query TT
+SELECT typeof(contexts), contexts[1].ctx01_01
+FROM read_x12('../oxedi_core/tests/repetitions/sample.txt', packages := stack(), binary := true) WHERE "row" = 1;
+----
+STRUCT(ctx01_01 BLOB, ctx01_02 BLOB)[]	TESTCLAIM01
+
+query IT
+SELECT count(contexts), any_value(dates)
+FROM read_x12('../oxedi_core/tests/repetitions/sample.txt', packages := stack(), mask_key := 'oxedi-test-key-0');
+----
+0	[2024-01-02, 2024-01-03]
+
+query TIIIT
+SELECT kind, element, repetition, component, value
+FROM read_x12('../oxedi_core/tests/repetitions/sample.txt', table_name := 'elements', packages := stack())
+WHERE segment = 4 AND element = 1;
+----
+composite	1	1	NULL	NULL
+component	1	1	1	TESTCLAIM01
+component	1	1	2	SVC02
+simple	1	2	NULL	TESTLINE02
+
+# The built-in 999s read a repeated CTX01 as a list of records.
+
+foreach guide X231A1 X231
+
+query TT
+SELECT column_name, column_type FROM oxedi_schema(transaction := '999', guide := '${guide}')
+WHERE table_name <> '*' AND column_type LIKE '%[]' ORDER BY table_name;
+----
+business_unit_identifier_ctx01	STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]
+ctx01	STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]
+ctx01	STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]
+
+endloop
+
+query TT
+SELECT error_identification_ik301, business_unit_identifier_ctx01
+FROM read_x12('../oxedi_core/tests/repetitions/context_5010.999', transaction := '999', table_name := '2100');
+----
+CLM	[{'ctx01_01': CLM01, 'ctx01_02': TESTCLAIM01}, {'ctx01_01': SVC02, 'ctx01_02': TESTLINE02}]
+
+query TT
+SELECT kind, datum
+FROM read_x12('../oxedi_core/tests/repetitions/context_5010.999', transaction := '999', table_name := 'diagnostics');
+----
+CodeNotInList	SVC02
+
+query T
+SELECT table_name || '.' || column_name
+FROM oxedi_schema(transaction := '835') WHERE table_name <> '*' AND column_type LIKE '%[]'
+UNION ALL SELECT table_name || '.' || column_name
+FROM oxedi_schema(transaction := '835', guide := 'X091A1') WHERE table_name <> '*' AND column_type LIKE '%[]'
+UNION ALL SELECT table_name || '.' || column_name
+FROM oxedi_schema(transaction := '837') WHERE table_name <> '*' AND column_type LIKE '%[]';
+----

@@ -283,6 +283,30 @@ A table of the spec refuses a file of another transaction set with `oxedi.ParseE
 does. `diagnostics` and `*` are tables in SQL only: in Python they are `result.diagnostics` and
 `result.tables`.
 
+## Elements that repeat
+
+X12 lets some elements repeat inside one segment, as `CTX01` of a 999 does. A column that reads
+one is a list, with one item per repetition; the items of a composite are records, one field per
+component:
+
+```python
+import pyarrow as pa
+
+result = oxedi.parse_file("contexts.999", tables=oxedi.TableSet.ALL)
+errors = pa.table(result.tables["2100"])
+print(errors.schema.field("business_unit_identifier_ctx01").type)
+print(errors["business_unit_identifier_ctx01"][0].as_py())
+```
+
+```text
+list<item: struct<ctx01_01: binary, ctx01_02: binary>>
+[{'ctx01_01': b'CLM01', 'ctx01_02': b'TESTCLAIM01'}, {'ctx01_01': b'SVC02', 'ctx01_02': b'TESTLINE02'}]
+```
+
+An element that is absent or empty is null, never an empty list. Of the built-in specs, only the
+999s have such columns, one for each `CTX01`; in a spec of your own,
+[`max_repetitions`](../customize/spec.md#segmentsidelementsposition) says which elements repeat.
+
 ## Read every element: automatic tables
 
 The five tables above are the ones the spec declares. Every spec also has an automatic table for

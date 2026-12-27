@@ -7,7 +7,7 @@ import '../../../components/ox-button/ox-button.ts';
 import { levelOf } from '../../../components/ox-level-mark/ox-level-mark.ts';
 import '../../../components/ox-path-bar/ox-path-bar.ts';
 import type { PathStep } from '../../../components/ox-path-bar/ox-path-bar.ts';
-import type { DiagnosticPlace, DiagnosticRow, SegmentDetail } from '../../../engine/index.ts';
+import type { DiagnosticPlace, DiagnosticRow, ElementDetail, SegmentDetail } from '../../../engine/index.ts';
 import type { Selection } from '../../selection.ts';
 import type { CachedRow } from '../../segment-pages/page-cache.ts';
 import styles from './diagnostic-card.css?inline';
@@ -50,11 +50,17 @@ const NO_FAULT: Fault = { kind: 'none' };
 const spanOf = (found: { readonly start: number; readonly end: number } | undefined): Fault =>
   found === undefined ? NO_FAULT : { kind: 'span', start: found.start, end: found.end };
 
+// A place names no repetition, so an element that repeats is marked from its first to its last.
+function wholeOf(repetitions: readonly ElementDetail[]): Fault {
+  const [first, last] = [repetitions[0], repetitions.at(-1)];
+  return first === undefined || last === undefined ? NO_FAULT : { kind: 'span', start: first.start, end: last.end };
+}
+
 export function faultOf(detail: Extract<CardLine, { readonly kind: 'decoded' }>['detail'], place: DiagnosticPlace): Fault {
   if (place.kind !== 'element' && place.kind !== 'component') return NO_FAULT;
-  const element = detail.elements.find((each) => each.position === place.element);
-  if (place.kind === 'element' || element === undefined) return spanOf(element);
-  return spanOf(element.components.find((each) => each.position === place.component));
+  const repetitions = detail.elements.filter((each) => each.position === place.element);
+  if (place.kind === 'element' || repetitions.length > 1) return wholeOf(repetitions);
+  return spanOf(repetitions[0]?.components.find((each) => each.position === place.component));
 }
 
 // The element at fault is underlined in the line; an empty one is a mark of no width.

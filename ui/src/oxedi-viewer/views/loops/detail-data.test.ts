@@ -40,6 +40,18 @@ test('the line is the identifier, each element after its delimiter with its comp
   ]);
 });
 
+test('a repetition follows the separator the line has before it', () => {
+  const value = (text: string, start: number) => ({
+    position: 1,
+    name: { kind: 'not-given' as const },
+    components: [{ position: 1, name: { kind: 'not-given' as const }, value: text, start, end: start + 1 }],
+    start,
+    end: start + 1,
+  });
+  const pieces = piecesOf({ ...DETAIL, id: { kind: 'named', id: 'DMG' }, line: 'DMG*A^B', elements: [value('A', 4), value('B', 6)] });
+  expect(pieces.flatMap((piece) => (piece.kind === 'delimiter' ? [piece.text] : []))).toEqual(['*', '^', '~']);
+});
+
 test('the table has a row per element and per component of a composite, each choosing its place', () => {
   const text = (value: string) => ({ kind: 'shown', text: value });
   expect(rowsOf(DETAIL).map(({ key, label, name, value, level, choice }) => [key, label, name.kind, value, level, choice])).toEqual([

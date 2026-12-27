@@ -4,8 +4,9 @@
 use std::sync::Arc;
 
 use oxedi_core::api::{
-    Builtin, DelimiterChoice, Diagnostic, Document, Mask, ReadOptions, SegmentChoice, SnipLevel,
-    Spec, SpecChoice, Table, TableSet, Tables, Validation, elements_table, read_with, validate,
+    Builtin, Cell, ColumnData, ColumnType, DateMode, DelimiterChoice, Delimiters, Diagnostic,
+    Document, Envelope, ListCell, Mask, ReadOptions, SegmentChoice, SnipLevel, Spec, SpecChoice,
+    Table, TableSet, Tables, Validation, elements_table, read_with, validate, write_with_findings,
 };
 
 const SAMPLE: &str = include_str!("repetitions/sample.txt");
@@ -154,6 +155,58 @@ fn more_repetitions_than_the_spec_allows_are_kept_and_reported() {
 }
 
 #[test]
+fn a_separator_in_an_element_that_may_not_repeat_is_text() {
+    let (row, found) = row_of("CTX***A^B*CLM:5^NM1:6");
+    assert_eq!(row, "∅ | ∅ | A^B");
+    assert_eq!(
+        found,
+        [
+            "element CTX04 (place) has 3 components; the spec declares 2",
+            "element CTX04-2 (place_element) is not a valid N0 (integer with 0 implied decimals)",
+        ]
+    );
+}
+
+#[test]
+fn a_file_with_no_repetition_separator_has_lists_of_one() {
+    let old = SAMPLE.replace("*^*00501*", "*U*00401*");
+    let (tables, _) = read(&old);
+    assert_eq!(
+        errors(&tables)[0],
+        "[{ctx01_01: TESTCLAIM01, ctx01_02: SVC02^TESTLINE02}] | [∅] | A^B"
+    );
+}
+
+#[test]
+fn a_released_separator_does_not_split() {
+    let text = file("IK3*CLM~CTX*A?^B:C?:D^E~");
+    let header = Delimiters::from_isa(text.as_bytes()).unwrap();
+    let released = header.with_release(b'?');
+    let (tables, _) = read_as(&text, DelimiterChoice::Given(released), None);
+    assert_eq!(
+        errors(&tables),
+        ["[{ctx01_01: A^B, ctx01_02: C:D}, {ctx01_01: E, ctx01_02: ∅}] | ∅ | ∅"]
+    );
+}
+
+#[test]
+fn a_mask_hides_a_marked_list_whole_and_shows_a_clear_one() {
+    let mask = Mask::new(b"a key of sixteen bytes or more", DateMode::Keep).unwrap();
+    let (tables, _) = read_as(SAMPLE, DelimiterChoice::FromHeader, Some(&mask));
+    assert_eq!(errors(&tables)[0], "∅ | [2024-01-02, 2024-01-03] | A^B");
+    // An automatic column is masked until something says what it holds.
+    let claims = tables.get("2100").unwrap();
+    assert_eq!(claims.column("context_ctx01").unwrap().null_count(), 4);
+    assert_eq!(claims.column("context_ctx02").unwrap().null_count(), 4);
+    let (_, found) = read_as(
+        &file("IK3*CLM~CTX*A^B^C^SECRET:X~"),
+        DelimiterChoice::FromHeader,
+        Some(&mask),
+    );
+    assert!(!found[0].to_string().contains("SECRET"), "{}", found[0]);
+}
+
+#[test]
 fn the_elements_table_numbers_each_repetition_with_its_bytes() {
     let document = Document::parse(SAMPLE.as_bytes()).unwrap();
     let table = elements_table(&spec(), &document, SegmentChoice::Every, None).unwrap();
@@ -193,4 +246,70 @@ fn the_elements_table_numbers_each_repetition_with_its_bytes() {
         let (start, end): (usize, usize) = (at().parse().unwrap(), at().parse().unwrap());
         assert_eq!(&SAMPLE[start..end], at());
     }
+}
+
+/// The automatic tables of `text`: the declared one cannot be written with them.
+fn automatic(text: &str) -> Tables {
+    let (tables, _) = read(text);
+    let automatic = (tables.iter()).filter(|table| table.name() != "errors");
+    Tables::new(automatic.cloned().collect())
+}
+
+/// Writes the automatic tables of `text` with the delimiters it was read with, and
+/// the rendered findings.
+fn written(text: &str) -> (String, Vec<String>) {
+    write_tables(text, &automatic(text))
+}
+
+fn write_tables(text: &str, tables: &Tables) -> (String, Vec<String>) {
+    let mut envelope = Envelope::new("ZZ", "TESTSENDER", "ZZ", "TESTRECEIVER", 19_723, 43_200);
+    envelope.delimiters = Delimiters::from_isa(text.as_bytes()).unwrap();
+    let (bytes, findings) = write_with_findings(&spec(), tables, &envelope).unwrap();
+    let findings = findings.iter().map(|found| found.to_string()).collect();
+    (String::from_utf8(bytes).unwrap(), findings)
+}
+
+#[test]
+fn the_lists_write_back_to_the_segments_they_were_read_from() {
+    // The repetition separator in a value is a finding, as before.
+    let source = SAMPLE.replace("A^B*CLM", "N*CLM");
+    let (text, findings) = written(&source);
+    assert_eq!(findings, Vec::<String>::new());
+    let body = |text: &str| {
+        text.replace('\n', "")
+            .split_once("~ST*")
+            .unwrap()
+            .1
+            .to_owned()
+    };
+    assert_eq!(body(&text), body(&source));
+    let lists = ["2100", "2100_demographics"];
+    for name in lists {
+        let (before, after) = (automatic(&source), automatic(&text));
+        assert_eq!(before.get(name), after.get(name));
+    }
+}
+
+#[test]
+fn a_repetition_that_holds_the_separator_is_a_finding() {
+    let source = SAMPLE.replace("A^B*CLM", "N*CLM");
+    let mut tables: Vec<Table> = automatic(&source).iter().cloned().collect();
+    let codes = tables
+        .iter_mut()
+        .find(|table| table.name() == "2100_demographics");
+    let codes = codes.unwrap();
+    let mut items = ColumnData::new(ColumnType::Binary);
+    items.push(Cell::Binary(b"A^")).unwrap();
+    let row = [1, 8, 1, 1, 1, 3].map(Cell::Int64);
+    codes.take_rows();
+    codes
+        .push_row(&[&row[..], &[Cell::List(ListCell::of(&items))]].concat())
+        .unwrap();
+    let (_, findings) = write_tables(&source, &Tables::new(tables));
+    assert_eq!(
+        findings,
+        [
+            "table \"2100_demographics\" row index 0 column \"dmg01\" writes DMG01 with \"A^\", which holds the repetition separator \"^\"; a value cannot hold the interchange's delimiters"
+        ]
+    );
 }

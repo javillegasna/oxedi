@@ -91,6 +91,20 @@ impl<'o, O: SegmentOutput> SegmentSerializer<'o, O> {
         self.components += 1;
     }
 
+    /// Starts the next repetition of the current element; the first one needs
+    /// no call. The separator is written even when no value follows, so an
+    /// empty repetition keeps its place; nothing without a separator.
+    pub(crate) fn repetition(&mut self) -> Result<(), O::Error> {
+        let Some(separator) = self.syntax.repetition else {
+            return Ok(());
+        };
+        if self.trailing == Trailing::Trim {
+            self.components = 0;
+        }
+        self.flush()?;
+        self.out.put(&[separator])
+    }
+
     /// Writes a value of the current element or component. With a release
     /// byte each structural byte is escaped with it; without one the bytes are
     /// written as they are, so the caller checks them first. An empty value

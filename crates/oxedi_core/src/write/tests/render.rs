@@ -28,6 +28,7 @@ fn a_decimal_cell_takes_its_scale_from_a_decimal_column_only() {
 fn part(element: usize, component: Option<usize>, text: Option<std::ops::Range<usize>>) -> Part {
     Part {
         element,
+        repetition: 1,
         component,
         text,
     }
@@ -37,6 +38,7 @@ fn written(parts: &[Part], texts: &[u8], line_break: bool) -> String {
     let syntax = Syntax {
         element: b'*',
         component: b':',
+        repetition: Some(b'^'),
         end: SegmentEnd::new(b'~', None),
     };
     let mut out = Vec::new();

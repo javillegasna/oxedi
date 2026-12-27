@@ -7,7 +7,7 @@
 //! syntax rule (`read_back.rs`), of the syntax rules the plan refuses
 //! (`syntax.rs`) and of the loops under several parents it refuses
 //! (`parents.rs`), and of the parent a read `edges` table gives an instance
-//! (`edges.rs`). The writer itself is tested on parsed files in the crate's
+//! (`edges.rs`), and of lists with no separator (`lists.rs`). The writer itself is tested on parsed files in the crate's
 //! `tests/write_*.rs`.
 
 use crate::message::ElementRef;
@@ -17,6 +17,7 @@ mod display;
 mod edges;
 mod envelope;
 mod layout;
+mod lists;
 mod origin;
 mod parents;
 mod places;

@@ -6,6 +6,8 @@ use crate::frame::SegmentEnd;
 pub(crate) struct Syntax {
     pub(crate) element: u8,
     pub(crate) component: u8,
+    /// `None` when the interchange has none: no element repeats then.
+    pub(crate) repetition: Option<u8>,
     pub(crate) end: SegmentEnd,
 }
 

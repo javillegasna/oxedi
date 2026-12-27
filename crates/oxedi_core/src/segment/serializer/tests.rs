@@ -5,6 +5,7 @@ fn syntax(release: Option<u8>) -> Syntax {
     Syntax {
         element: b'*',
         component: b':',
+        repetition: Some(b'^'),
         end: SegmentEnd::new(b'~', release),
     }
 }
@@ -102,4 +103,35 @@ fn writes_the_repetition_separator_as_data() {
     let delimiters = crate::delimiters::Delimiters::new(b'*', b':', b'~').with_repetition(b'^');
     let out = written(delimiters.syntax(), Trailing::Keep, &[&[b"a^b"]]);
     assert_eq!(out, b"NM1*a^b~");
+}
+
+/// The segment whose one element has these repetitions, one component each.
+fn repeated(syntax: Syntax, trailing: Trailing, repetitions: &[&[u8]]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let Ok(mut writer) = SegmentSerializer::begin(&mut out, syntax, trailing, b"CTX");
+    let Ok(()) = writer.element();
+    for (at, text) in repetitions.iter().enumerate() {
+        if at > 0 {
+            let Ok(()) = writer.repetition();
+        }
+        let Ok(()) = writer.value(text);
+        writer.component();
+    }
+    let Ok(()) = writer.end();
+    out
+}
+
+#[test]
+fn every_repetition_keeps_its_place_even_when_empty() {
+    let texts: &[&[u8]] = &[b"A", b"", b"B", b""];
+    assert_eq!(repeated(syntax(None), Trailing::Trim, texts), b"CTX*A^^B^~");
+    assert_eq!(
+        repeated(syntax(None), Trailing::Keep, texts),
+        b"CTX*A:^:^B:^:~"
+    );
+    let none = Syntax {
+        repetition: None,
+        ..syntax(None)
+    };
+    assert_eq!(repeated(none, Trailing::Trim, &[b"A", b""]), b"CTX*A~");
 }

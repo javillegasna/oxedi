@@ -94,6 +94,13 @@ impl<'a> ListCell<'a> {
         }
     }
 
+    /// The list of the `len` rows of `items` from `start`; `None` when it
+    /// ends past them.
+    pub fn slice(items: &'a ColumnData, start: usize, len: usize) -> Option<ListCell<'a>> {
+        let end = start.checked_add(len)?;
+        (end <= items.len()).then_some(ListCell { items, start, len })
+    }
+
     /// Number of items.
     pub fn len(self) -> usize {
         self.len
@@ -108,6 +115,40 @@ impl<'a> ListCell<'a> {
     pub fn iter(self) -> impl Iterator<Item = Cell<'a>> {
         let end = self.start.saturating_add(self.len);
         (self.start..end).filter_map(move |row| self.items.get(row))
+    }
+}
+
+/// One value of a list's item: the item itself, or one field of a struct.
+pub(crate) struct ItemValue<'a> {
+    /// The item, from 1.
+    pub(crate) repetition: usize,
+    /// The struct's field, from 0; `None` when the item is the value.
+    pub(crate) field: Option<usize>,
+    /// The column that holds the value, and its row.
+    pub(crate) held: (&'a ColumnData, usize),
+}
+
+impl<'a> ListCell<'a> {
+    /// Every value of every item, in order: an item that is a struct gives
+    /// one per field.
+    pub(crate) fn values(self) -> impl Iterator<Item = ItemValue<'a>> {
+        let fields = match &self.items.column {
+            Column::Struct(fields) => Some(fields),
+            _ => None,
+        };
+        let of = move |at: usize, index: usize| {
+            let (field, data) = match fields {
+                Some(fields) => (Some(index), &fields.get(index)?.1),
+                None => (None, self.items),
+            };
+            Some(ItemValue {
+                repetition: at + 1,
+                field,
+                held: (data, self.start.checked_add(at)?),
+            })
+        };
+        let width = fields.map_or(1, Vec::len);
+        (0..self.len).flat_map(move |at| (0..width).filter_map(move |index| of(at, index)))
     }
 }
 

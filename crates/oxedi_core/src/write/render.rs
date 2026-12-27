@@ -1,7 +1,7 @@
 //! Values as element text, and segments as bytes.
 //!
 //! A segment is built from its parts, one per element or component, each
-//! holding a value or nothing. A part with nothing and a part with empty text
+//! holding a value or nothing; an element that repeats has them for each repetition. A part with nothing and a part with empty text
 //! both write an empty element; trailing empty elements, and trailing empty
 //! components of a composite, are left out.
 
@@ -73,37 +73,51 @@ pub(super) fn cell_text(
     written.map(|()| true)
 }
 
-/// One element or component of a segment being built: its place and the
+/// One element or component of a segment being built: its place, with the
+/// repetition it belongs to (1 in an element that does not repeat), and the
 /// range of its text in the builder's buffer, or nothing.
 #[derive(Debug, Clone)]
 pub(super) struct Part {
     pub(super) element: usize,
+    pub(super) repetition: usize,
     pub(super) component: Option<usize>,
     pub(super) text: Option<Range<usize>>,
 }
 
-/// Where the serializer stands among the elements and components, both
-/// 1-based, so that a part is reached with the calls its place needs.
+impl Part {
+    /// The part's element, repetition and component; a simple one is component 1.
+    #[inline]
+    pub(super) fn place(&self) -> (usize, usize, usize) {
+        (self.element, self.repetition, self.component.unwrap_or(1))
+    }
+}
+
+/// Where the serializer stands among the elements, their repetitions and
+/// their components, all 1-based, so that a part is reached with the calls its place needs.
 struct Cursor {
     element: usize,
+    repetition: usize,
     component: usize,
-    /// The place of the last part seen, empty or not (element, component).
-    seen: (usize, usize),
+    /// The place of the last part seen, empty or not.
+    seen: (usize, usize, usize),
 }
 
 impl Cursor {
     /// `true` for the first part at its place: of two parts for one place,
     /// the first is written and the second ignored.
     fn first_at_place(&mut self, part: &Part) -> bool {
-        let place = (part.element, part.component.unwrap_or(1));
+        let place = part.place();
         let first = place > self.seen;
-        self.seen = self.seen.max(place);
+        if first {
+            self.seen = place;
+        }
         first
     }
 
-    /// Starts every element up to the part's, then every component up to
-    /// its own. An element holds either one simple part or components.
-    fn move_to<O: SegmentOutput>(
+    /// Starts every element up to the part's, then every repetition up to
+    /// its own.
+    #[inline]
+    fn move_to_repetition<O: SegmentOutput>(
         &mut self,
         writer: &mut SegmentSerializer<'_, O>,
         part: &Part,
@@ -111,8 +125,25 @@ impl Cursor {
         while self.element < part.element {
             writer.element()?;
             self.element += 1;
+            self.repetition = 1;
             self.component = 1;
         }
+        while self.repetition < part.repetition {
+            writer.repetition()?;
+            self.repetition += 1;
+            self.component = 1;
+        }
+        Ok(())
+    }
+
+    /// Starts the part's element and repetition, then every component up to
+    /// its own. An element holds either one simple part or components.
+    fn move_to<O: SegmentOutput>(
+        &mut self,
+        writer: &mut SegmentSerializer<'_, O>,
+        part: &Part,
+    ) -> Result<(), O::Error> {
+        self.move_to_repetition(writer, part)?;
         let component = part.component.unwrap_or(1);
         while self.component < component {
             writer.component();
@@ -122,7 +153,7 @@ impl Cursor {
     }
 }
 
-/// Writes segment `id` from `parts` (sorted by element, then component),
+/// Writes segment `id` from `parts` (sorted by place),
 /// whose texts live in `texts`. A value holding a structural byte is escaped
 /// with the syntax's release byte when it has one, and otherwise written as it
 /// is: the caller reports it.
@@ -137,8 +168,9 @@ pub(super) fn write_segment(
     let Ok(mut writer) = SegmentSerializer::begin(out, syntax, Trailing::Trim, id);
     let mut cursor = Cursor {
         element: 0,
+        repetition: 1,
         component: 1,
-        seen: (0, 0),
+        seen: (0, 0, 0),
     };
     for part in parts {
         if !cursor.first_at_place(part) {
@@ -150,6 +182,10 @@ pub(super) fn write_segment(
             .and_then(|range| texts.get(range.clone()))
             .unwrap_or_default();
         if text.is_empty() {
+            // An empty repetition after the first keeps its separator.
+            if part.repetition > 1 {
+                let Ok(()) = cursor.move_to_repetition(&mut writer, part);
+            }
             continue;
         }
         let Ok(()) = cursor.move_to(&mut writer, part);

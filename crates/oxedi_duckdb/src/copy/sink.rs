@@ -6,13 +6,15 @@
 //! NULL list or a NULL struct adds no row; a NULL field is a null cell.
 
 use std::ffi::c_void;
+use std::ops::Range;
 
 use libduckdb_sys as ffi;
 use oxedi_core::api::{Cell, ColumnType, Table, TimeUnit};
 
 use super::convert;
 use super::error::CopyError;
-use super::input::{BoundTable, EnumIndex, FieldType, Integer};
+use super::input::{BoundField, BoundTable, EnumIndex, FieldType, Integer};
+use super::nested::Source;
 
 /// Appends the rows of `chunk` to `tables`, one per bound table.
 ///
@@ -60,7 +62,7 @@ pub unsafe fn append(
 /// # Safety
 ///
 /// `vector` must be a live vector of at least `row + 1` rows.
-unsafe fn valid(vector: ffi::duckdb_vector, row: u64) -> bool {
+pub(super) unsafe fn valid(vector: ffi::duckdb_vector, row: u64) -> bool {
     // SAFETY: the vector is live (caller contract); a null mask means every
     // row is valid.
     unsafe {
@@ -95,77 +97,127 @@ unsafe fn append_table(
             ffi::duckdb_list_vector_get_size(list),
         )
     };
-    let fields: Vec<Field<'_>> = bound
-        .fields
-        .iter()
-        .enumerate()
-        .map(|(index, field)| {
-            // SAFETY: the STRUCT vector has one child per bound field, in
-            // order (caller contract).
-            let vector =
-                unsafe { ffi::duckdb_struct_vector_get_child(structs, index as ffi::idx_t) };
-            Field {
-                // SAFETY: `vector` is a live flat child vector.
-                data: unsafe { ffi::duckdb_vector_get_data(vector) },
-                vector,
-                kind: field.kind,
-                input: field.input,
-                dictionary: &field.dictionary,
-            }
-        })
-        .collect();
-    let mut cells: Vec<Cell<'_>> = Vec::with_capacity(fields.len());
-    for row in 0..rows {
-        // SAFETY: `row` is below both vectors' row count.
-        if !unsafe { valid(input, row) && valid(list, row) } {
-            continue;
-        }
+    // SAFETY: the STRUCT vector has `size` rows and one flat child per bound
+    // field, in order, of the type it was bound from (caller contract).
+    let sources = unsafe { sources(structs, bound, size) }.map_err(|(at, column, reason)| {
+        // SAFETY: `at` is below the child's size.
+        let before = (0..at).filter(|&at| unsafe { valid(structs, at) }).count();
+        let row = table.len().saturating_add(before);
+        value_error(&bound.table, &column, row, reason)
+    })?;
+    // SAFETY: `row` is below both vectors' row count.
+    for row in (0..rows).filter(|&row| unsafe { valid(input, row) && valid(list, row) }) {
         // SAFETY: the list data holds `rows` entries and `row` is below it.
         let entry = unsafe { *entries.add(row as usize) };
-        let end = entry
-            .offset
-            .checked_add(entry.length)
-            .filter(|end| *end <= size);
-        let Some(end) = end else {
-            return Err(CopyError::Internal {
-                message: format!(
-                    "a list entry of table {:?} ends past its {size} child rows",
-                    bound.table
-                ),
-            });
-        };
-        for at in entry.offset..end {
-            // SAFETY: `at` is below the child's size.
-            if !unsafe { valid(structs, at) } {
-                continue;
-            }
-            cells.clear();
-            for (field, column) in fields.iter().zip(&bound.fields) {
-                // SAFETY: `at` is below the child's size, so below each
-                // field vector's.
-                let cell =
-                    unsafe { field.cell(at as usize) }.map_err(|reason| CopyError::Value {
-                        table: bound.table.clone(),
-                        column: column.name.clone(),
-                        row: table.len(),
-                        reason,
-                    })?;
-                cells.push(cell);
-            }
-            table.push_row(&cells).map_err(CopyError::Row)?;
-        }
+        let held = entry_rows(entry, size).ok_or_else(|| CopyError::Internal {
+            message: format!(
+                "a list entry of table {:?} ends past its {size} child rows",
+                bound.table
+            ),
+        })?;
+        // SAFETY: `held` is below the child's size.
+        unsafe { append_rows(structs, held, bound, &sources, table) }?;
     }
     Ok(())
 }
 
+/// The child rows of a list entry; `None` when they end past `size`.
+fn entry_rows(entry: ffi::duckdb_list_entry, size: u64) -> Option<Range<u64>> {
+    let end = entry.offset.checked_add(entry.length)?;
+    (end <= size).then_some(entry.offset..end)
+}
+
+/// Appends rows `held` of `structs` to `table`, but its null ones.
+///
+/// # Safety
+///
+/// `held` must be below the row count of `structs`, whose fields `sources`
+/// read.
+unsafe fn append_rows(
+    structs: ffi::duckdb_vector,
+    held: Range<u64>,
+    bound: &BoundTable,
+    sources: &[Source<'_>],
+    table: &mut Table,
+) -> Result<(), CopyError> {
+    let mut cells: Vec<Cell<'_>> = Vec::with_capacity(sources.len());
+    // SAFETY: `at` is below the row count (caller contract).
+    for at in held.filter(|&at| unsafe { valid(structs, at) }) {
+        cells.clear();
+        for (source, column) in sources.iter().zip(&bound.fields) {
+            // SAFETY: `at` is below the row count, so below each field's.
+            let cell = unsafe { source.cell(at as usize) }
+                .map_err(|reason| value_error(&bound.table, &column.name, table.len(), reason))?;
+            cells.push(cell);
+        }
+        table.push_row(&cells).map_err(CopyError::Row)?;
+    }
+    Ok(())
+}
+
+/// The refusal of a value of `column` that does not convert.
+fn value_error(table: &str, column: &str, row: usize, reason: String) -> CopyError {
+    CopyError::Value {
+        table: table.to_owned(),
+        column: column.to_owned(),
+        row,
+        reason,
+    }
+}
+
+/// What reads each field of `structs`; the row, the column and the reason of
+/// the first value of a list that does not convert.
+///
+/// # Safety
+///
+/// `structs` must be a live STRUCT vector of `size` rows with one flat child
+/// per field of `bound`, in order, of the type it was bound from.
+unsafe fn sources<'b>(
+    structs: ffi::duckdb_vector,
+    bound: &'b BoundTable,
+    size: u64,
+) -> Result<Vec<Source<'b>>, (u64, String, String)> {
+    let source = |(index, field): (usize, &'b BoundField)| {
+        // SAFETY: caller contract.
+        unsafe {
+            let vector = ffi::duckdb_struct_vector_get_child(structs, index as ffi::idx_t);
+            Source::of(vector, field, size)
+        }
+        .map_err(|(at, reason)| (at, field.name.clone(), reason))
+    };
+    bound.fields.iter().enumerate().map(source).collect()
+}
+
 /// One field vector of the STRUCT being read.
-struct Field<'a> {
+pub(super) struct Field<'a> {
     vector: ffi::duckdb_vector,
     data: *mut c_void,
     kind: ColumnType,
     input: FieldType,
     /// The values of an `ENUM` field, by index.
     dictionary: &'a [Vec<u8>],
+}
+
+impl<'a> Field<'a> {
+    /// The field `vector` holds, for a column of `kind`.
+    ///
+    /// # Safety
+    ///
+    /// `vector` must be live, flat and of the type `bound` was bound from.
+    pub(super) unsafe fn new(
+        vector: ffi::duckdb_vector,
+        bound: &'a BoundField,
+        kind: ColumnType,
+    ) -> Field<'a> {
+        Field {
+            // SAFETY: the vector is live (caller contract).
+            data: unsafe { ffi::duckdb_vector_get_data(vector) },
+            vector,
+            kind,
+            input: bound.input,
+            dictionary: &bound.dictionary,
+        }
+    }
 }
 
 impl Field<'_> {
@@ -175,7 +227,7 @@ impl Field<'_> {
     ///
     /// `row` must be below the vector's row count; the vector must be flat
     /// and of the field's input type.
-    unsafe fn cell(&self, row: usize) -> Result<Cell<'_>, String> {
+    pub(super) unsafe fn cell(&self, row: usize) -> Result<Cell<'_>, String> {
         // SAFETY: `row` is below the vector's rows (caller contract).
         if self.input == FieldType::Null || !unsafe { valid(self.vector, row as u64) } {
             return Ok(Cell::Null);
@@ -284,7 +336,9 @@ impl Field<'_> {
                 FieldType::Time => Raw::Time(at::<i64>(data, row), TimeUnit::Microsecond),
                 FieldType::TimeNs => Raw::Time(at::<i64>(data, row), TimeUnit::Nanosecond),
                 FieldType::Timestamp(unit) => Raw::Timestamp(at::<i64>(data, row), unit),
-                FieldType::Null | FieldType::Other => Raw::None,
+                FieldType::Null | FieldType::List | FieldType::Struct | FieldType::Other => {
+                    Raw::None
+                }
             }
         }
     }

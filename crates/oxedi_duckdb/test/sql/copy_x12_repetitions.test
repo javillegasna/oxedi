@@ -1,0 +1,59 @@
+# name: test/sql/copy_x12_repetitions.test
+# description: COPY writes a LIST as the repetitions of its element, and reading them gives the list back
+# group: [oxedi]
+
+require oxedi
+
+statement ok
+CREATE MACRO stack() AS ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/tests/repetitions/package.json'];
+
+# The note of the first row holds the separator, which no value may.
+statement ok
+CREATE TABLE errors AS
+SELECT * REPLACE (nullif(note, 'A^B') AS note)
+FROM read_x12('../oxedi_core/tests/repetitions/sample.txt', packages := stack());
+
+statement ok
+COPY (SELECT {'errors': list(t ORDER BY t."row")} FROM errors t) TO '__TEST_DIR__/repetitions_lists.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/tests/repetitions/package.json']);
+
+query I
+SELECT content LIKE '%~CTX*TESTCLAIM01:SVC02^TESTLINE02*20240102^20240103~IK3*SVC~CTX*TESTCLAIM02~IK3*NM1~IK3*REF~CTX*A^^B:C*20240104^~SE*%'
+FROM read_text('__TEST_DIR__/repetitions_lists.835');
+----
+true
+
+query I
+SELECT count(*) FROM (
+    SELECT segment_id, contexts, dates FROM read_x12('__TEST_DIR__/repetitions_lists.835', packages := stack())
+    INTERSECT SELECT segment_id, contexts, dates FROM errors);
+----
+4
+
+# Items of other types convert as a column's values do; a record's fields go by name.
+
+statement ok
+COPY (SELECT {'errors': [
+        {'row': 1, 'segment_id': 'CLM', 'contexts': [{'ctx01_02': NULL, 'ctx01_01': 'A'}, {'ctx01_02': 'C', 'ctx01_01': 'B'}], 'dates': [TIMESTAMP '2024-01-02', NULL]},
+        {'row': 2, 'segment_id': 'SVC', 'contexts': [], 'dates': NULL},
+        NULL,
+        {'row': 3, 'segment_id': 'REF', 'contexts': NULL, 'dates': [TIMESTAMP '2024-01-03']}]})
+TO '__TEST_DIR__/repetitions_given.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/tests/repetitions/package.json']);
+
+query I
+SELECT content LIKE '%~IK3*CLM~CTX*A^B:C*20240102^~IK3*SVC~IK3*REF~CTX**20240103~SE*%' FROM read_text('__TEST_DIR__/repetitions_given.835');
+----
+true
+
+statement error
+COPY (SELECT {'errors': [
+        {'row': 1, 'segment_id': 'CLM', 'dates': [DATE '2024-01-02']::TIMESTAMP[]},
+        {'row': 2, 'segment_id': 'SVC', 'dates': [TIMESTAMP '2024-01-02', TIMESTAMP '2024-01-02 10:00']}]})
+TO '__TEST_DIR__/repetitions_refused.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/tests/repetitions/package.json']);
+----
+column "dates" row index 1
+
+statement error
+COPY (SELECT {'errors': [{'row': 1, 'segment_id': 'CLM', 'contexts': [{'ctx01_01': 'A'}]}]})
+TO '__TEST_DIR__/repetitions_refused.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', packages ['../oxedi_core/specs/oxedi/envelope/005010.json', '../oxedi_core/tests/repetitions/package.json']);
+----
+field "contexts" is STRUCT(ctx01_01 VARCHAR)[]

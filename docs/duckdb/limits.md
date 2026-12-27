@@ -13,6 +13,7 @@ Per column of the spec:
 | Decimal | Any `DECIMAL` or integer type that holds the value exactly. Never `FLOAT` or `DOUBLE`. |
 | Date | `DATE`, or `TIMESTAMP` at midnight |
 | Time | `TIME` or `TIME_NS` in whole seconds |
+| List | A `LIST` whose items the column's item type accepts, as above; of `STRUCT` with the same fields for a composite |
 
 [Tables and columns](../reference/tables.md) gives the type of every column.
 

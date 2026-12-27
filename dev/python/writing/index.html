@@ -2394,10 +2394,22 @@ BHT*0019*00*BATCH0904*20240301*1200*CH~
 </code></pre></div>
 <p>A claim goes under the patient its <code>2000C</code> names, or under the subscriber its <code>2000B</code> names when
 <code>2000C</code> is empty. When it names both, the patient must sit under that subscriber.</p>
+<p>A null <code>HL01</code>, <code>HL02</code> or <code>HL04</code> is filled: the level's number in the transaction, the id of the level
+above it, and <code>1</code> or <code>0</code> for whether levels sit under it. A given one is written as given, and an
+<code>HL01</code> or <code>HL02</code> that does not fit is refused with what to write. So after adding or deleting
+levels, empty the three columns and the writer numbers them again:</p>
+<div class="highlight"><pre><span></span><code><span class="k">for</span> <span class="n">table</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"2000A"</span><span class="p">,</span> <span class="s2">"2000B"</span><span class="p">,</span> <span class="s2">"2000C"</span><span class="p">):</span>
+    <span class="n">numbers</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">frames</span><span class="p">[</span><span class="n">table</span><span class="p">]</span><span class="o">.</span><span class="n">columns</span> <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">((</span><span class="s2">"_hl01"</span><span class="p">,</span> <span class="s2">"_hl02"</span><span class="p">,</span> <span class="s2">"_hl04"</span><span class="p">))]</span>
+    <span class="n">empty</span> <span class="o">=</span> <span class="n">pl</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">pl</span><span class="o">.</span><span class="n">String</span><span class="p">)</span>
+    <span class="n">frames</span><span class="p">[</span><span class="n">table</span><span class="p">]</span> <span class="o">=</span> <span class="n">frames</span><span class="p">[</span><span class="n">table</span><span class="p">]</span><span class="o">.</span><span class="n">with_columns</span><span class="p">(</span><span class="n">empty</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">numbers</span><span class="p">)</span>
+
+<span class="n">data</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">frames</span><span class="p">,</span> <span class="n">envelope</span><span class="p">,</span> <span class="n">spec</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">spec</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">([</span><span class="n">segment</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span> <span class="k">if</span> <span class="n">segment</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"HL"</span><span class="p">)])</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>['HL*1**20*1~', 'HL*2*1*22*0~', 'HL*3**20*1~', 'HL*4*3*22*0~']
+</code></pre></div>
 <p>What the writer does not do for an 837P:</p>
 <ul>
-<li>It does not number the levels. <code>HL01</code>, <code>HL02</code> and <code>HL04</code> are written as your tables give them, and
-  a number out of sequence is refused with the one to write.</li>
 <li>It does not fill in the envelope tables. Give <code>interchange</code> (one row), <code>group</code> and <code>transaction</code>
   as a reading does.</li>
 <li><code>COPY</code> in DuckDB does not write it.</li>

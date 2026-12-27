@@ -2928,7 +2928,10 @@ automatic ones, not both; an 837P is written from the automatic ones. The
 written file is read back with the spec, and every diagnostic of that read
 is a finding.</p>
 <p>A null cell in the middle of a segment is written as an empty element,
-which reads back as empty text; only trailing nulls read back as null.</p>
+which reads back as empty text; only trailing nulls read back as null.
+The null id, parent id and child code of a hierarchical level (HL01, HL02
+and HL04 of an 837P) are filled instead; given ones are written as given
+and checked.</p>
 <p>Strict by default: any finding raises <code>WriteError</code> and nothing is
 returned. With <code>allow_findings</code> the bytes are returned with the
 findings, <code>(bytes, findings)</code>. When a value holds a delimiter the file

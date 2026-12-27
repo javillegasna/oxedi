@@ -3174,8 +3174,9 @@ nothing writes the other) is refused, and a row that breaks a rule is a finding 
 The built-in 835 dictionary declares the rules of its segments, and the 4010 edition drops those that
 name an element it removes.</p>
 <h3 id="segmentsidhierarchy"><code>segments.&lt;id&gt;.hierarchy</code><a class="headerlink" href="#segmentsidhierarchy" title="Permanent link">&para;</a></h3>
-<p>Optional. The two elements that make the segment a hierarchical level, as the X12 <code>HL</code> segment is:
-<code>{"id": &lt;position&gt;, "parent": &lt;position&gt;}</code>, each a 1-based element position.</p>
+<p>Optional. The elements that make the segment a hierarchical level, as the X12 <code>HL</code> segment is:
+<code>{"id": &lt;position&gt;, "parent": &lt;position&gt;, "child_code": &lt;position&gt;}</code>, each a 1-based element
+position.</p>
 <table>
 <thead>
 <tr>
@@ -3192,13 +3193,17 @@ name an element it removes.</p>
 <td><code>parent</code></td>
 <td>The element that holds the id of the level it sits under, its parent pointer.</td>
 </tr>
+<tr>
+<td><code>child_code</code></td>
+<td>Optional. The element that says whether levels sit under this one: <code>1</code> when some do, <code>0</code> when none does.</td>
+</tr>
 </tbody>
 </table>
-<p>Both are simple elements the segment defines in <code>elements</code>, not a <code>composite</code>, since each holds
-one number, and they are two different elements; a hierarchy that breaks one of these is refused
+<p>They are simple elements the segment defines in <code>elements</code>, not a <code>composite</code>, since each holds
+one value, and they are different elements; a hierarchy that breaks one of these is refused
 with the segment in the error. In a stack the check runs after each package, as for <code>syntax</code>: an
 edition that removes one of the elements also drops the hierarchy.</p>
-<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"HL"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"hierarchy"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"parent"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">}}}}</span>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"segments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"HL"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"hierarchy"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"parent"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"child_code"</span><span class="p">:</span><span class="w"> </span><span class="mi">4</span><span class="p">}}}}</span>
 </code></pre></div>
 <p>A loop whose trigger segment declares a hierarchy is a hierarchical level. The levels count from 1
 within each instance of the nearest loop above them that is not a level itself (the transaction, in
@@ -3211,7 +3216,11 @@ should carry, or the level the pointer should name, by its loop and ordinal as a
 them. The id or pointer as written is only their datum, which a mask rewrites, and the text never
 quotes the id written on another level. An empty id or pointer is left to the
 element's own usage, and a level opened without its trigger has no id to check. Writing reads the
-file back, so a written level that breaks either is a finding on its column.</p>
+file back, so a written level that breaks either is a finding on its column. Reading does not check
+the child code.</p>
+<p>Writing fills the ones that are null: the id with the level's number, the parent pointer with the id
+written on the level above it (empty on a top level), and the child code with <code>1</code> or <code>0</code>. A given
+value, empty text included, is written as given.</p>
 <h3 id="tablesname"><code>tables.&lt;name&gt;</code><a class="headerlink" href="#tablesname" title="Permanent link">&para;</a></h3>
 <p>A table's name is not <code>diagnostics</code>, <code>file</code>, <code>segments</code>, <code>*</code> or <code>edges</code>, and a loop that gets an
 automatic table is not named like one: the spec is refused when it loads.</p>

@@ -87,6 +87,11 @@ pub const FIXTURES_837P: &[&str] = &[
     "several_codes.837",
     "two_transactions.837",
     "two_billing_providers.837",
+    "claim_repeats.837",
+    "other_payers.837",
+    "line_repeats.837",
+    "line_adjudication.837",
+    "two_groups.837",
 ];
 
 /// The synthetic 837P fixtures that break a rule on purpose, each with its diagnostics in a golden.

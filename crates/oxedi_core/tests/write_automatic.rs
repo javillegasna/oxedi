@@ -77,26 +77,39 @@ fn differences(spec: &Spec, read: &Tables, written: &Tables) -> Vec<String> {
     found
 }
 
+/// The automatic tables of a file write a file that reads into the same ones.
+fn assert_writes_back(name: &str, spec: &Spec, bytes: &[u8], delims: Delimiters) {
+    let left_out = [TableKind::Declared, TableKind::Parties, TableKind::PartyIds];
+    let read = tables(spec, bytes, delims, &left_out);
+    let mut envelope = envelope();
+    // A composite the spec does not split keeps its file's separator.
+    let repetition = delims.repetition.unwrap_or(b'^');
+    envelope.delimiters = delims.with_repetition(repetition);
+    let (written, _) = write_with_findings(spec, &read, &envelope)
+        .unwrap_or_else(|error| panic!("{name}: {error}"));
+    let own = Delimiters::from_isa(&written).expect("the written file has an ISA");
+    let again = tables(spec, &written, own, &left_out);
+    assert_eq!(
+        differences(spec, &read, &again),
+        Vec::<String>::new(),
+        "{name}"
+    );
+}
+
 #[test]
 fn the_automatic_tables_of_every_835_write_back_to_the_same_tables() {
     let (five, four) = common::builtins();
-    let left_out = [TableKind::Declared, TableKind::Parties, TableKind::PartyIds];
     for (name, bytes, delims) in common::all_files() {
         let spec = common::select(&five, &four, &bytes, delims);
-        let read = tables(spec, &bytes, delims, &left_out);
-        let mut envelope = envelope();
-        // A composite the spec does not split keeps its file's separator.
-        let repetition = delims.repetition.unwrap_or(b'^');
-        envelope.delimiters = delims.with_repetition(repetition);
-        let (written, _) = write_with_findings(spec, &read, &envelope)
-            .unwrap_or_else(|error| panic!("{name}: {error}"));
-        let own = Delimiters::from_isa(&written).expect("the written file has an ISA");
-        let again = tables(spec, &written, own, &left_out);
-        assert_eq!(
-            differences(spec, &read, &again),
-            Vec::<String>::new(),
-            "{name}"
-        );
+        assert_writes_back(&name, spec, &bytes, delims);
+    }
+}
+
+#[test]
+fn the_automatic_tables_of_every_837p_write_back_to_the_same_tables() {
+    for (name, bytes, delims) in common::fixtures_837p_all() {
+        let spec = common::builtin_837p(name, &bytes, delims);
+        assert_writes_back(name, spec, &bytes, delims);
     }
 }
 

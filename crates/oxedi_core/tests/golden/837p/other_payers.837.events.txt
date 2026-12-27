@@ -1,0 +1,153 @@
+open interchange #0 at interchange#1
+cap interchange ISA #0
+open group #1 at interchange#1/group#1
+cap group GS #1
+open transaction #2 at interchange#1/group#1/transaction#1
+cap transaction ST #2
+cap transaction BHT #3
+open 1000A #4 at interchange#1/group#1/transaction#1/1000A#1
+cap 1000A NM1 #4
+cap 1000A PER #5
+close 1000A
+open 1000B #6 at interchange#1/group#1/transaction#1/1000B#1
+cap 1000B NM1 #6
+close 1000B
+open 2000A #7 at interchange#1/group#1/transaction#1/2000A#1
+cap 2000A HL #7
+open 2010AA #8 at interchange#1/group#1/transaction#1/2000A#1/2010AA#1
+cap 2010AA NM1 #8
+cap 2010AA N3 #9
+cap 2010AA N4 #10
+cap 2010AA REF #11
+close 2010AA
+open 2000B #12 at interchange#1/group#1/transaction#1/2000A#1/2000B#1
+cap 2000B HL #12
+cap 2000B SBR #13
+open 2010BA #14 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2010BA#1
+cap 2010BA NM1 #14
+cap 2010BA N3 #15
+cap 2010BA N4 #16
+cap 2010BA DMG #17
+close 2010BA
+open 2010BB #18 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2010BB#1
+cap 2010BB NM1 #18
+close 2010BB
+open 2300 #19 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1
+cap 2300 CLM #19
+cap 2300 HI #20
+open 2320 #21 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1
+cap 2320 SBR #21
+cap 2320 CAS #22
+cap 2320 CAS #23
+cap 2320 AMT #24
+cap 2320 AMT #25
+cap 2320 OI #26
+cap 2320 MOA #27
+open 2330A #28 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330A#1
+cap 2330A NM1 #28
+cap 2330A N3 #29
+cap 2330A N4 #30
+cap 2330A REF #31
+close 2330A
+open 2330B #32 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330B#1
+cap 2330B NM1 #32
+cap 2330B N3 #33
+cap 2330B N4 #34
+cap 2330B DTP #35
+cap 2330B REF #36
+cap 2330B REF #37
+cap 2330B REF #38
+cap 2330B REF #39
+cap 2330B REF #40
+cap 2330B REF #41
+close 2330B
+open 2330C #42 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330C#1
+cap 2330C NM1 #42
+cap 2330C REF #43
+cap 2330C REF #44
+close 2330C
+open 2330C #45 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330C#2
+cap 2330C NM1 #45
+cap 2330C REF #46
+cap 2330C REF #47
+close 2330C
+open 2330D #48 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330D#1
+cap 2330D NM1 #48
+cap 2330D REF #49
+cap 2330D REF #50
+close 2330D
+open 2330E #51 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330E#1
+cap 2330E NM1 #51
+cap 2330E REF #52
+cap 2330E REF #53
+close 2330E
+open 2330F #54 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330F#1
+cap 2330F NM1 #54
+cap 2330F REF #55
+cap 2330F REF #56
+close 2330F
+open 2330G #57 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#1/2330G#1
+cap 2330G NM1 #57
+cap 2330G REF #58
+cap 2330G REF #59
+close 2330G
+close 2320
+open 2320 #60 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#2
+cap 2320 SBR #60
+cap 2320 CAS #61
+cap 2320 CAS #62
+cap 2320 AMT #63
+cap 2320 OI #64
+open 2330A #65 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#2/2330A#2
+cap 2330A NM1 #65
+close 2330A
+open 2330B #66 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#2/2330B#2
+cap 2330B NM1 #66
+cap 2330B DTP #67
+cap 2330B REF #68
+cap 2330B REF #69
+close 2330B
+open 2330D #70 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#2/2330D#2
+cap 2330D NM1 #70
+cap 2330D REF #71
+close 2330D
+open 2330G #72 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2320#2/2330G#2
+cap 2330G NM1 #72
+cap 2330G REF #73
+close 2330G
+close 2320
+open 2400 #74 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#1/2400#1
+cap 2400 LX #74
+cap 2400 SV1 #75
+cap 2400 DTP #76
+close 2400
+close 2300
+open 2300 #77 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#2
+cap 2300 CLM #77
+cap 2300 HI #78
+open 2320 #79 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#2/2320#3
+cap 2320 SBR #79
+cap 2320 AMT #80
+cap 2320 OI #81
+open 2330A #82 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#2/2320#3/2330A#3
+cap 2330A NM1 #82
+close 2330A
+open 2330B #83 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#2/2320#3/2330B#3
+cap 2330B NM1 #83
+close 2330B
+close 2320
+open 2400 #84 at interchange#1/group#1/transaction#1/2000A#1/2000B#1/2300#2/2400#2
+cap 2400 LX #84
+cap 2400 SV1 #85
+cap 2400 DTP #86
+close 2400
+close 2300
+close 2000B
+close 2000A
+cap transaction SE #87
+close transaction
+cap group GE #88
+close group
+cap interchange IEA #89
+close interchange
+empty #90

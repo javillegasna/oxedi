@@ -75,7 +75,7 @@ impl fmt::Display for ElementTextError {
             ElementTextError::SeveralValues => {
                 write!(
                     f,
-                    "a list or a struct holds several values and an element one"
+                    "an element holds one value, and the interchange has no repetition separator to write several"
                 )
             }
         }

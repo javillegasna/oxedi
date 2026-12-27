@@ -42,7 +42,11 @@ impl Context {
 /// table's.
 pub(super) fn has_value(segment: &SegmentPlan, data: &Data<'_>, row: usize) -> bool {
     segment.elements.iter().any(|element| match element.value {
-        ValueSource::Column { column } => data.cell(column, row) != Cell::Null,
+        ValueSource::Column { column } => match data.cell(column, row) {
+            Cell::Null => false,
+            Cell::List(list) => !list.is_empty(),
+            _ => true,
+        },
         _ => false,
     })
 }

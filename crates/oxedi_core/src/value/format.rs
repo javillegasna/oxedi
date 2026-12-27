@@ -189,7 +189,7 @@ pub enum ElementTextError {
         /// The column's type.
         kind: ColumnType,
     },
-    /// A list or a struct, whose items are written one by one.
+    /// Several values for one element, and no repetition separator between them.
     SeveralValues,
 }
 

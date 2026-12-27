@@ -209,6 +209,7 @@ impl Delimiters {
         Syntax {
             element: self.element,
             component: self.component,
+            repetition: self.repetition,
             end: self.segment_end(),
         }
     }

@@ -12,13 +12,14 @@
 use crate::spec::{ControlCount, EnvelopeField, LoopId, Spec};
 use crate::value::{date_display, time_display};
 
+use super::cells::CellAt;
 use super::data::Data;
 use super::envelope::{Envelope, EnvelopeValue, Field, control_text, trigger_rule, trigger_values};
 use super::finding::{Finding, ValueOrigin};
 use super::hierarchy::OpenLevels;
 use super::layout::{Item, Layout};
 use super::nest::{Holder, Nest};
-use super::plan::{Instances, SegmentPlan, SegmentSource, ValueSource, WritePlan};
+use super::plan::{Instances, SegmentPlan, SegmentSource, Spot, ValueSource, WritePlan};
 use super::render::Part;
 use super::trace::{Src, Traces};
 use super::walk::{Context, has_value};
@@ -267,14 +268,7 @@ impl Emitter<'_> {
         for element in &segment.elements {
             match &element.value {
                 ValueSource::Column { column } => {
-                    self.push_cell(
-                        id_bytes,
-                        element.element,
-                        element.component,
-                        table,
-                        *column,
-                        row,
-                    );
+                    self.push_cell(id_bytes, element.place(), CellAt::new(table, *column, row));
                 }
                 ValueSource::Code(code) => {
                     self.push_text(element.element, element.component, code);
@@ -327,19 +321,22 @@ impl Emitter<'_> {
                 let component = element.component;
                 match &element.value {
                     ValueSource::Group { column, .. } => {
-                        self.push_cell(id, position, component, table, *column, row);
+                        let place = Spot {
+                            element: position,
+                            component,
+                        };
+                        self.push_cell(id, place, CellAt::new(table, *column, row));
                     }
                     // The values outside the groups are written once.
                     _ if group > 0 => {}
                     ValueSource::Column { column } => {
-                        self.push_cell(id, element.element, component, table, *column, row);
+                        self.push_cell(id, element.place(), CellAt::new(table, *column, row));
                     }
                     ValueSource::Code(code) => self.push_text(element.element, component, code),
                 }
             }
         }
-        self.parts
-            .sort_by_key(|part| (part.element, part.component));
+        self.parts.sort_by_key(Part::place);
         self.finish_segment(id, held.first().map(|&first| (table, first)));
     }
 }

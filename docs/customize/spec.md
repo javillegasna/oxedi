@@ -368,7 +368,8 @@ declares, and each repetition is checked as the element. A column reads it whole
 values, or of records when it is a composite, with one field per component (`ctx01_01`). A file
 that declares no separator, as a 4010 one, has one repetition per element. In an element that does
 not repeat, the separator is text like any other. More repetitions than the limit are all kept and
-reported as `RepetitionsOverMax`.
+reported as `RepetitionsOverMax`. The writer joins the list with the interchange's separator. A
+qualifier or a condition on such an element compares its whole text, separators included.
 
 ### `segments.<id>.syntax`
 

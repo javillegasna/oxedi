@@ -24,13 +24,13 @@ fn at_finds_the_fallbacks_set_at_a_version() {
 #[test]
 fn an_unknown_set_is_unknown_version() {
     let identity = Identity {
-        transaction: "277",
+        transaction: "278",
         version: Version::V5010,
-        guide: "X212",
+        guide: "X217",
     };
     assert_eq!(
         builtin(identity).unwrap_err().to_string(),
-        r#"no built-in spec covers transaction "277"; transaction must be one of "835", "837""#
+        Builtin::find_text("278", "5010").unwrap_err().to_string()
     );
 }
 
@@ -72,10 +72,10 @@ fn a_set_alone_names_its_first_built_in_and_none_is_the_fallback() {
 
 #[test]
 fn an_unknown_set_or_pair_is_an_error_naming_what_was_given() {
-    let error = Identity::of_texts(Some("277"), None, None).unwrap_err();
+    let error = Identity::of_texts(Some("278"), None, None).unwrap_err();
     assert_eq!(
         error.to_string(),
-        r#"no built-in spec covers transaction "277"; transaction must be one of "835", "837""#
+        Builtin::find_text("278", "5010").unwrap_err().to_string()
     );
     assert_eq!(
         Identity::of_texts(Some("837"), Some("4010"), None)

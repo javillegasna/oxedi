@@ -40,12 +40,14 @@ The 837P is the first one added that way.
 
 Writing a spec by hand takes hundreds of lines, while the open source
 [pyx12](https://github.com/azoner/pyx12) project already maps the 270/271, 276/277, 820, 834, 837
-and 999. The 837P's packages are generated from its pyx12 map, and every spec gets automatic
-tables (one per loop, one per repeating segment), so a further transaction set is a generated
-pair of packages, not new code. None is scheduled: open an issue to say which one you need.
+and 999. The packages of every set but the 835 are generated from its pyx12 map, and every spec gets
+automatic tables (one per loop, one per repeating segment), so a further guide is a generated
+pair of packages, not new code. Open an issue to say which one you need.
 
 ## Available now
 
+- **Read a 277, an 820 or a 999**: each declares its guide in `GS08` and reads with its own
+  built-in into the automatic tables. See [the built-in guides](customize/packages.md#guides-with-automatic-tables-only).
 - **Write an 837P** from the automatic tables a reading gives, changed or not. See
   [Writing](python/writing.md#write-an-837p).
 - **Match the claims of an 837P with the payments of an 835** by the claim's own number. See

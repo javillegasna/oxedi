@@ -58,9 +58,10 @@ of the pyx12 installed in `.venv`, which it finds without importing pyx12. With 
 already states of the envelope segments' elements, and writes only what goes beyond it. With `--blocks FILE`
 (`BLOCKS=file` for make), a blocks package of the maps' release, each transaction set is based on it and
 marks each occurrence whose segment is a form of one of its blocks. The built-in
-5010 dictionary and the 835 and 837P transaction sets and guides are this command's output: `make builtin-packages`
-regenerates them from pyx12's 835 and 837P maps together, so the one dictionary holds the segments of both,
-with `packages/supplements/005010-835.json` and `005010-837.json`, and a Python test fails
+5010 dictionary, transaction sets and guides are this command's output: `make builtin-packages`
+regenerates them from the pyx12 maps `MAPS_5010` of `make/quality.mk` lists, run together so the one dictionary holds the
+segments of all, with the supplements in `packages/supplements/`. To add a guide, add its map there and run it: the
+files it writes are the built-in. A supplement is needed only where the core refuses the map or a value is missing, and a Python test fails
 when the committed files differ from what it writes.
 The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
 four-digit space) and composites without an xid (named by their reference). The built-in 4010 is not

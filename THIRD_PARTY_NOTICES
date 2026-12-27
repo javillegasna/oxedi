@@ -39,9 +39,9 @@ pyx12 4.1.0
 by John Holland
 https://github.com/azoner/pyx12
 
-Used in: the package files under crates/oxedi_core/specs/oxedi/
-(element usage, lengths and code lists derived from its 835 transaction maps,
-its 837 professional map 837.5010.X222.A1.xml, dataele.xml and codes.xml), and every package that tools/packages generates from
+Used in: the package files under crates/oxedi_core/specs/
+(element usage, lengths and code lists derived from its maps of the built-in
+guides, dataele.xml and codes.xml), and every package that tools/packages generates from
 its maps. The maps themselves are read from the installed package by
 tools/packages and are not copied into the repository.
 

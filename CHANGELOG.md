@@ -17,6 +17,12 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - `VersionAuto.FIRST` and `GuideAuto.FIRST` name the defaults of `Spec.builtin`: the first built-in
   of the set. `Spec.builtin()` still gives the 835 at 5010.
 
+- Four guides are built in, generated from pyx12's maps: the 277 `X214`, the 820 `X218` and the 999
+  `X231A1` and `X231`, all 5010, with `TransactionSet.T277`, `T820` and `T999`. `oxedi.parse` and the
+  other readers choose them from `GS08`, where such a file was refused. Their tables are the
+  automatic ones, so read them with `tables=oxedi.TableSet.ALL`. The 820's amounts are not balanced,
+  and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
+
 ### Changed
 
 - The first read of a process compiles only the built-in spec it uses, not every one: it takes about

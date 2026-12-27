@@ -78,10 +78,11 @@ fn unknown_version_display_lists_the_known() {
 
 #[test]
 fn unknown_version_display_of_an_unknown_transaction() {
-    let error = Builtin::find_text("277", "3070").unwrap_err();
+    let error = Builtin::find_text("278", "3070").unwrap_err();
     assert_eq!(
         error.to_string(),
-        "no built-in spec covers transaction \"277\"; transaction must be one of \"835\", \"837\""
+        "no built-in spec covers transaction \"278\"; transaction must be one of \"835\", \
+         \"277\", \"820\", \"837\", \"999\""
     );
 }
 
@@ -112,8 +113,9 @@ fn find_text_names_the_versions_as_text() {
         "unknown version \"6020\"; version must be one of \"5010\", \"4010\""
     );
     assert_eq!(
-        Builtin::find_text("277", "5010").unwrap_err().to_string(),
-        "no built-in spec covers transaction \"277\"; transaction must be one of \"835\", \"837\""
+        Builtin::find_text("278", "5010").unwrap_err().to_string(),
+        "no built-in spec covers transaction \"278\"; transaction must be one of \"835\", \
+         \"277\", \"820\", \"837\", \"999\""
     );
 }
 
@@ -217,7 +219,7 @@ fn a_version_names_its_release() {
 
 #[test]
 fn get_finds_no_builtin_for_another_id() {
-    let other = PackageId::parse("oxedi/guide/005010/277/X212").unwrap();
+    let other = PackageId::parse("oxedi/guide/005010/278/X217").unwrap();
     assert!(Builtin::get(&other).is_none());
 }
 
@@ -245,9 +247,16 @@ fn the_packages_are_every_embedded_text_in_the_order_of_the_stacks() {
             "oxedi/envelope/004010",
             "oxedi/dictionary/004010",
             "oxedi/guide/004010/835/X091A1",
+            "oxedi/transaction-set/005010/277",
+            "oxedi/guide/005010/277/X214",
+            "oxedi/transaction-set/005010/820",
+            "oxedi/guide/005010/820/X218",
             "oxedi/transaction-set/005010/837",
             "oxedi/guide/005010/837/X222A1",
             "oxedi/views/005010/837/X222A1",
+            "oxedi/transaction-set/005010/999",
+            "oxedi/guide/005010/999/X231A1",
+            "oxedi/guide/005010/999/X231",
         ]
     );
 }
@@ -304,6 +313,8 @@ fn every_built_in_reads_its_set_at_the_transaction_header() {
     }
 }
 
+// The default set, then by set; the newest release first; views before none, then the latest
+// guide name.
 #[test]
 fn the_registry_keeps_its_order() {
     let ids: Vec<&str> = Builtin::all().iter().map(|b| b.id.as_str()).collect();
@@ -312,7 +323,11 @@ fn the_registry_keeps_its_order() {
         [
             "oxedi/views/005010/835/X221A1",
             "oxedi/guide/004010/835/X091A1",
+            "oxedi/guide/005010/277/X214",
+            "oxedi/guide/005010/820/X218",
             "oxedi/views/005010/837/X222A1",
+            "oxedi/guide/005010/999/X231A1",
+            "oxedi/guide/005010/999/X231",
         ]
     );
     let found = Builtin::find("837", Version::V5010).unwrap();
@@ -407,7 +422,11 @@ fn a_built_in_is_found_by_its_set_version_and_guide() {
     let keys = [
         ("835", "5010", "X221A1"),
         ("835", "4010", "X091A1"),
+        ("277", "5010", "X214"),
+        ("820", "5010", "X218"),
         ("837", "5010", "X222A1"),
+        ("999", "5010", "X231A1"),
+        ("999", "5010", "X231"),
     ];
     assert_eq!(keys.len(), Builtin::all().len());
     for ((set, version, guide), known) in keys.into_iter().zip(Builtin::all()) {
@@ -447,8 +466,9 @@ fn an_unknown_guide_names_the_ones_the_set_and_version_have() {
     );
     // The set and the version are checked first.
     assert_eq!(
-        text("277", None, "X212"),
-        "no built-in spec covers transaction \"277\"; transaction must be one of \"835\", \"837\""
+        text("278", None, "X217"),
+        "no built-in spec covers transaction \"278\"; transaction must be one of \"835\", \
+         \"277\", \"820\", \"837\", \"999\""
     );
     assert_eq!(
         text("835", Some("3070"), "X221A1"),
@@ -471,33 +491,6 @@ fn with_guides(ids: &[&str]) -> Vec<Builtin> {
         .chain(added.iter().map(String::as_str))
         .collect();
     registry(pool(&texts).leak())
-}
-
-#[test]
-fn a_guide_is_a_built_in_once_its_package_is_present() {
-    let ids: Vec<String> = with_guides(&[
-        "test/guide/005010/999/X231",
-        "test/guide/004010/270/X092A1",
-        "test/guide/005010/837/X223A2",
-        "test/guide/005010/999/X231A1",
-    ])
-    .iter()
-    .map(|builtin| builtin.id.to_string())
-    .collect();
-    // The default set, then by set; the newest release first; views before none, then the
-    // latest guide name.
-    assert_eq!(
-        ids,
-        [
-            "oxedi/views/005010/835/X221A1",
-            "oxedi/guide/004010/835/X091A1",
-            "test/guide/004010/270/X092A1",
-            "oxedi/views/005010/837/X222A1",
-            "test/guide/005010/837/X223A2",
-            "test/guide/005010/999/X231A1",
-            "test/guide/005010/999/X231",
-        ]
-    );
 }
 
 #[test]

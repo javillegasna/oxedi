@@ -132,8 +132,8 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 | `table_name` | `'claims'` (`'2300'` for an 837P) | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments`, `elements` or `*` (every table at once, [below](#read-every-table-at-once)) |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
-| `transaction` | `'835'` | the transaction set whose built-in spec gives the tables: `'835'` or `'837'` ([the 837P](#read-an-837p)). NULL is the default |
-| `guide` | the first of the set and version | force the built-in spec of one guide, named as its GS08 code ends: `'X221A1'` (835, 5010), `'X091A1'` (835, 4010) or `'X222A1'` (837, 5010). Without `version`, the guide's own version is used. It is looked for in the set `transaction` names; NULL is the default |
+| `transaction` | `'835'` | the transaction set whose built-in spec gives the tables: `'835'`, `'837'` ([the 837P](#read-an-837p)) or [another built-in set](#read-another-transaction-set). NULL is the default |
+| `guide` | the first of the set and version | force the built-in spec of one guide, named as its GS08 code ends: `'X221A1'` (835, 5010), `'X091A1'` (835, 4010) `'X222A1'` (837, 5010) or one of [another set](#read-another-transaction-set). Without `version`, the guide's own version is used. It is looked for in the set `transaction` names; NULL is the default |
 | `packages` | none | a stack of package files, bases first and the top last, read instead of a built-in; not with `version`, `transaction` or `guide` |
 | `binary` | `false` | return text columns as `BLOB` (the raw bytes) instead of `VARCHAR` |
 | `ignore_errors` | `false` | report a file that is not an X12 interchange as a `diagnostics` row and go on. A file of another transaction set still fails the query |
@@ -202,6 +202,27 @@ ORDER BY claim;
 A table's name that starts with a digit is written in double quotes as a column (`s."2300"`).
 `oxedi_schema(transaction := '837')` lists the tables and their columns, `version`, `mask_key`
 and the other parameters work as for an 835, and `COPY` does not write an 837P.
+
+## Read another transaction set
+
+`transaction` also names the other built-in sets, whose guides are listed in
+[Packages](../customize/packages.md#guides-with-automatic-tables-only). Their tables are the automatic ones and none is the
+default, so `table_name` names one; without it the error lists them. The transactions a 999 rejects:
+
+```sql
+SELECT transaction_set_response_header_ak202 AS control, transaction_set_response_trailer_ik501 AS result
+FROM read_x12('received.999', transaction := '999', table_name := '2000')
+WHERE result <> 'A';
+```
+
+```text
+┌─────────┬─────────┐
+│ control │ result  │
+│ varchar │ varchar │
+├─────────┼─────────┤
+│ 0001    │ R       │
+└─────────┴─────────┘
+```
 
 ## Choose what a mask shows and hides
 

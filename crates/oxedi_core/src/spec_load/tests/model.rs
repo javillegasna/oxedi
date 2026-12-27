@@ -264,15 +264,11 @@ fn a_term_sign_is_written_only_when_minus() {
 
 #[test]
 fn every_shipped_spec_reads_into_its_model() {
-    let models: Vec<SpecModel> = Builtin::all()
-        .iter()
-        .map(|builtin| builtin.model().unwrap())
-        .chain([SpecModel::from_json(test_support::SPEC).unwrap()])
-        .collect();
-    assert_eq!(models.len(), 4);
-    for (model, name) in models.iter().zip(["835", "835", "837", "t"]) {
-        assert_eq!(model.name, name);
+    for builtin in Builtin::all() {
+        let model = builtin.model().unwrap();
+        assert_eq!(model.name, builtin.transaction.as_str());
     }
+    assert_eq!(SpecModel::from_json(test_support::SPEC).unwrap().name, "t");
 }
 
 #[test]

@@ -53,6 +53,9 @@ declares no version the spec covers and its `ST01` holds a code outside the spec
 under the spec's own `GS08` is a diagnostic. `stream` refuses the same file, before its first
 batch; `parse_document` does not make that check.
 
+A file of [another built-in guide](../customize/packages.md#guides-with-automatic-tables-only), such as a 999, is read the same
+way: its `GS08` chooses the spec and its tables are the automatic ones.
+
 To share a file's tables without the patient's name, ids and dates, pass `mask=` to any of them.
 See [Sharing data without patient information](without-patient-data.md).
 

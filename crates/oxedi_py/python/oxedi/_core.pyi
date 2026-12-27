@@ -926,10 +926,9 @@ class Spec:
     @staticmethod
     def builtin_packages() -> builtins.list[builtins.str]:
         r"""
-        The package texts the library ships: the 835 5010 stack, then the 4010
-        editions, then the 837P's transaction set, guide and views over the 5010
-        envelope, dictionary and blocks. They are the pool of `Spec.from_packages` and
-        `validate_stack`.
+        The package texts the library ships, each once: the stack of every
+        built-in, bases first, starting with the 835's at 5010 and at 4010. They
+        are the pool of `Spec.from_packages` and `validate_stack`.
         """
     def patch(self, patch: builtins.str | _json.JsonObject) -> Spec:
         r"""
@@ -1178,6 +1177,14 @@ class TransactionSet:
     r"""
     A transaction set a built-in spec covers.
     """
+    T277: TransactionSet
+    r"""
+    The 277, the status of health care claims.
+    """
+    T820: TransactionSet
+    r"""
+    The 820, a payment of premiums.
+    """
     T835: TransactionSet
     r"""
     The 835, a payment and its remittance advice.
@@ -1185,6 +1192,10 @@ class TransactionSet:
     T837: TransactionSet
     r"""
     The 837, a health care claim.
+    """
+    T999: TransactionSet
+    r"""
+    The 999, the acknowledgment of the transactions received.
     """
     @property
     def text(self) -> builtins.str:

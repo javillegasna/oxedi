@@ -23,13 +23,7 @@ MAP_4010 = "835.4010.X091.A1.xml"
 BUILTIN = Spec.builtin_packages()
 BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
 BLOCKS_OPTION = ("--blocks", str(BUILTIN_DIR / "blocks/005010.json"))
-BUILTIN_5010 = (
-    "dictionary/005010.json",
-    "transaction-set/005010/835.json",
-    "guide/005010/835/X221A1.json",
-    "transaction-set/005010/837.json",
-    "guide/005010/837/X222A1.json",
-)
+GENERATED_LAYERS = ("dictionary", "transaction-set", "guide")
 
 
 def generate(out: pathlib.Path, maps: list[str], options: tuple[str, ...] = ()) -> list[str]:
@@ -75,11 +69,20 @@ def test_the_835_map_gives_a_stack_the_core_accepts(tmp_path):
     ]
 
 
+def generated_at_5010(folder: pathlib.Path) -> dict[str, bytes]:
+    """The text of each generated 5010 package under `folder`, by its path there."""
+    files = (path for layer in GENERATED_LAYERS for path in folder.joinpath(layer).rglob("*.json"))
+    texts = {path.relative_to(folder).as_posix(): path.read_bytes() for path in files}
+    return {name: text for name, text in texts.items() if "/005010" in name}
+
+
 def test_the_built_in_5010_packages_are_what_the_tool_regenerates(tmp_path):
     command = ["make", "-s", "builtin-packages", f"OUT={tmp_path}", f"PYTHON={sys.executable}"]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stdout + run.stderr
-    drifted = [name for name in BUILTIN_5010 if (tmp_path / name).read_bytes() != (BUILTIN_DIR / name).read_bytes()]
+    written, shipped = (generated_at_5010(folder) for folder in (tmp_path, BUILTIN_DIR))
+    assert sorted(written) == sorted(shipped)
+    drifted = [name for name in written if written[name] != shipped[name]]
     assert drifted == [], f"{', '.join(drifted)} differ from what the tool writes: run make builtin-packages and read the diff"
 
 
@@ -254,14 +257,13 @@ def placed(spec: Spec) -> set[str]:
     return {held["segment"] for loop in loops for held in loop.get("occurrences", {}).values()}
 
 
-SHARED = "the 005010 dictionary is shared with the 837P; the 4010 inherits its segments and places none"
+SHARED = "the 005010 dictionary is shared by every 5010 set; the 4010 inherits its segments and places none"
 
 
 def test_the_4010_map_gives_the_elements_the_built_in_4010_defines(generated_4010):
     built_in = Spec.builtin(Version.V4010)
     shared = segments_of(built_in) - segments_of(generated_4010.spec)
-    professional = Spec.from_packages(builtin_package("oxedi/guide/005010/837/X222A1"), BUILTIN)
-    assert shared and shared <= placed(professional) and not shared & placed(built_in)
+    assert shared and not shared & placed(built_in)
     accepted = {**ACCEPTED_ELEMENTS, **{key: SHARED for key in elements(built_in) if key[:-2] in shared}}
     assert_differ_only_where_accepted(elements(built_in), elements(generated_4010.spec), accepted)
 

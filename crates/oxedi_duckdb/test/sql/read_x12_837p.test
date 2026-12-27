@@ -94,9 +94,9 @@ SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837'
 read_x12: unknown version "4010" of transaction "837"; version must be one of "5010"
 
 statement error
-SELECT * FROM read_835('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '277');
+SELECT * FROM read_835('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '278');
 ----
-read_835: no built-in spec covers transaction "277"; transaction must be one of "835", "837"
+read_835: no built-in spec covers transaction "278"; transaction must be one of "835"
 
 statement error
 SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', packages := ['x.json']);
@@ -204,9 +204,9 @@ SELECT (SELECT count(*) FROM oxedi_schema(transaction := '835')) = (SELECT count
 true
 
 statement error
-SELECT * FROM oxedi_schema(transaction := '277');
+SELECT * FROM oxedi_schema(transaction := '278');
 ----
-oxedi_schema: no built-in spec covers transaction "277"; transaction must be one of "835", "837"
+oxedi_schema: no built-in spec covers transaction "278"; transaction must be one of "835"
 
 statement error
 SELECT * FROM oxedi_schema(transaction := '837', packages := ['x.json']);

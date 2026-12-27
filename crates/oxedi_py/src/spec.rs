@@ -211,6 +211,20 @@ impl PyTransactionSet {
 #[gen_stub_pymethods]
 #[pymethods]
 impl PyTransactionSet {
+    /// The 277, the status of health care claims.
+    #[classattr]
+    #[pyo3(name = "T277")]
+    fn t277() -> PyTransactionSet {
+        PyTransactionSet("277")
+    }
+
+    /// The 820, a payment of premiums.
+    #[classattr]
+    #[pyo3(name = "T820")]
+    fn t820() -> PyTransactionSet {
+        PyTransactionSet("820")
+    }
+
     /// The 835, a payment and its remittance advice.
     #[classattr]
     #[pyo3(name = "T835")]
@@ -223,6 +237,13 @@ impl PyTransactionSet {
     #[pyo3(name = "T837")]
     fn t837() -> PyTransactionSet {
         PyTransactionSet("837")
+    }
+
+    /// The 999, the acknowledgment of the transactions received.
+    #[classattr]
+    #[pyo3(name = "T999")]
+    fn t999() -> PyTransactionSet {
+        PyTransactionSet("999")
     }
 
     /// The set's three digits as text.
@@ -417,10 +438,9 @@ impl PySpec {
         }
     }
 
-    /// The package texts the library ships: the 835 5010 stack, then the 4010
-    /// editions, then the 837P's transaction set, guide and views over the 5010
-    /// envelope, dictionary and blocks. They are the pool of `Spec.from_packages` and
-    /// `validate_stack`.
+    /// The package texts the library ships, each once: the stack of every
+    /// built-in, bases first, starting with the 835's at 5010 and at 4010. They
+    /// are the pool of `Spec.from_packages` and `validate_stack`.
     #[staticmethod]
     fn builtin_packages() -> Vec<&'static str> {
         Builtin::packages().to_vec()

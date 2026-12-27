@@ -36,9 +36,10 @@ packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ..
 
 # The one place the arguments of the built-in 5010 packages are written; the Python test
 # test_the_built_in_5010_packages_are_what_the_tool_regenerates runs it and compares the bytes.
-# Both maps run together, so the one 005010 dictionary holds the segments of both.
-builtin-packages: ## regenerate the built-in 5010 dictionary and the 835 and 837P transaction sets and guides from pyx12's maps and their supplements [OUT=dir]
-	$(MAKE) packages MAPS='835.5010.X221.A1.xml 837.5010.X222.A1.xml' OUT='$(or $(OUT),crates/oxedi_core/specs/oxedi)' SUPPLEMENTS='tools/packages/supplements/005010-835.json tools/packages/supplements/005010-837.json' ENVELOPE='crates/oxedi_core/specs/oxedi/envelope/005010.json' BLOCKS='crates/oxedi_core/specs/oxedi/blocks/005010.json'
+# The maps run together, so the one 005010 dictionary holds the segments of all.
+MAPS_5010 := 277.5010.X214.xml 820.5010.X218.xml 835.5010.X221.A1.xml 837.5010.X222.A1.xml 999.5010.xml 999.5010X231.A1.xml
+builtin-packages: ## regenerate the built-in 5010 dictionary, transaction sets and guides from pyx12's maps and their supplements [OUT=dir]
+	$(MAKE) packages MAPS='$(MAPS_5010)' OUT='$(or $(OUT),crates/oxedi_core/specs/oxedi)' SUPPLEMENTS='tools/packages/supplements/005010-835.json tools/packages/supplements/005010-837.json tools/packages/supplements/005010-999.json' ENVELOPE='crates/oxedi_core/specs/oxedi/envelope/005010.json' BLOCKS='crates/oxedi_core/specs/oxedi/blocks/005010.json'
 
 ##@ Profiling
 # Unix only. Outputs: see CONTRIBUTING.md (Profiling).

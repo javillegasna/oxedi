@@ -1,0 +1,101 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/005010/999/X231",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/005010/999"]
+  },
+  "spec": {
+  "version": {"segment": "GS", "element": 8},
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "functional_group_response_header": {"usage": "required", "max": 1},
+        "functional_group_response_trailer": {"usage": "required", "max": 1}
+      }
+    },
+    "2000": {
+      "usage": "situational",
+      "occurrences": {
+        "transaction_set_response_header": {"usage": "required", "max": 1},
+        "transaction_set_response_trailer": {"usage": "required", "max": 1}
+      }
+    },
+    "2100": {
+      "usage": "situational",
+      "occurrences": {
+        "error_identification": {"usage": "required", "max": 1},
+        "segment_context": {"usage": "situational", "max": 9, "qualifier": {"element": 1, "component": 1, "codes": ["SITUATIONAL TRIGGER"]}, "elements": {"2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "business_unit_identifier": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "component": 1, "codes": ["CLM01", "ENT01", "NM109", "PATIENT NAME NM109", "SUBSCRIBER NAME NM109", "SUBSCRIBER NUMBER REF02", "TRN02"]}, "elements": {"1-2": {"usage": "required"}}}
+      }
+    },
+    "2110": {
+      "usage": "situational",
+      "occurrences": {
+        "implementation_data_element_note": {"usage": "situational", "max": 1},
+        "element_context": {"usage": "situational", "max": 10, "elements": {"1-1": {"codes": ["SITUATIONAL TRIGGER"]}, "2": {"usage": "required"}, "3": {"usage": "required"}}}
+      }
+    }
+  },
+  "segments": {
+    "GS": { "elements": {
+      "1": {"codes": ["FA"]},
+      "8": {"codes": ["005010X231"]}
+    } },
+    "ST": { "elements": {
+      "1": {"codes": ["999"]},
+      "3": {"usage": "required", "codes": ["005010X231"]}
+    } },
+    "AK1": { "elements": {
+      "1": {"usage": "required", "codes": ["BE", "HB", "HC", "HI", "HN", "HP", "HR", "HS", "RA"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"}
+    } },
+    "AK9": { "elements": {
+      "1": {"usage": "required", "codes": ["A", "E", "M", "P", "R", "W", "X"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"codes": ["1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "3", "4", "5", "6"]},
+      "6": {"codes": ["1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "3", "4", "5", "6"]},
+      "7": {"codes": ["1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "3", "4", "5", "6"]},
+      "8": {"codes": ["1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "3", "4", "5", "6"]},
+      "9": {"codes": ["1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "3", "4", "5", "6"]}
+    } },
+    "AK2": { "elements": {
+      "1": {"usage": "required", "codes": ["270", "271", "276", "277", "278", "820", "834", "835", "837"]},
+      "2": {"usage": "required"}
+    } },
+    "IK5": { "elements": {
+      "1": {"usage": "required", "codes": ["A", "E", "M", "R", "W", "X"]},
+      "2": {"codes": ["1", "10", "11", "12", "13", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "27", "3", "4", "5", "6", "7", "8", "9", "I5", "I6"]},
+      "3": {"codes": ["1", "10", "11", "12", "13", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "27", "3", "4", "5", "6", "7", "8", "9", "I5", "I6"]},
+      "4": {"codes": ["1", "10", "11", "12", "13", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "27", "3", "4", "5", "6", "7", "8", "9", "I5", "I6"]},
+      "5": {"codes": ["1", "10", "11", "12", "13", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "27", "3", "4", "5", "6", "7", "8", "9", "I5", "I6"]},
+      "6": {"codes": ["1", "10", "11", "12", "13", "15", "16", "17", "18", "19", "2", "23", "24", "25", "26", "27", "3", "4", "5", "6", "7", "8", "9", "I5", "I6"]}
+    } },
+    "IK3": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "4": {"codes": ["1", "2", "3", "4", "5", "6", "7", "8", "I4", "I6", "I7", "I8", "I9"]}
+    } },
+    "CTX": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["CLM01", "ENT01", "NM109", "PATIENT NAME NM109", "SITUATIONAL TRIGGER", "SUBSCRIBER NAME NM109", "SUBSCRIBER NUMBER REF02", "TRN02"]}
+      }},
+      "5": {"composite": {
+        "1": {"usage": "required"}
+      }},
+      "6": {"composite": {
+        "1": {"usage": "required"}
+      }}
+    } },
+    "IK4": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required"}
+      }},
+      "3": {"usage": "required", "codes": ["1", "10", "11", "12", "13", "2", "3", "4", "5", "6", "7", "8", "9", "I10", "I11", "I12", "I13", "I6", "I9"]}
+    } }
+  }
+}
+}

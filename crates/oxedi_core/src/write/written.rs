@@ -42,8 +42,17 @@ impl<'s> WrittenTables<'s> {
         })
     }
 
+    /// The set read when no table names one: the declared tables if the spec
+    /// has any, else the automatic ones.
+    pub(super) fn unnamed(spec: &'s Spec) -> Result<Self, AutomaticTablesError> {
+        if (spec.tables().iter()).any(|table| table.kind == TableKind::Declared) {
+            return Ok(Self::declared(spec));
+        }
+        Self::automatic(spec)
+    }
+
     /// The set the names of `tables` belong to; a table of each is refused.
-    /// With only `edges` or no table, the declared ones if the spec has any.
+    /// With only `edges` or no table, the one [`WrittenTables::unnamed`] gives.
     pub(super) fn of(spec: &'s Spec, tables: &Tables) -> Result<Self, WriteError> {
         let first = |wanted: &[TableKind]| {
             let is_wanted = |table: &&Table| {
@@ -60,9 +69,11 @@ impl<'s> WrittenTables<'s> {
             });
         }
         let parties = first(&[TableKind::Parties, TableKind::PartyIds]);
-        let declares = (spec.tables().iter()).any(|table| table.kind == TableKind::Declared);
-        if declared.is_some() || (declares && automatic.or(parties).is_none()) {
+        if declared.is_some() {
             return Ok(Self::declared(spec));
+        }
+        if automatic.or(parties).is_none() {
+            return Ok(Self::unnamed(spec).unwrap_or_else(|_| Self::declared(spec)));
         }
         Ok(Self::automatic(spec).unwrap_or_else(|_| Self::declared(spec)))
     }

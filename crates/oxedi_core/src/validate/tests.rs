@@ -4,7 +4,7 @@
 use super::{
     CannotWrite, Capability, Invalid, NoPatientData, Reasons, Text, Valid, Validation, validate,
 };
-use crate::spec_load::{Builtin, PackageHeader, Role};
+use crate::spec_load::{Builtin, LoadedSpec, PackageHeader, Role};
 use crate::write::{PlanError, Refusal};
 
 fn shipped() -> &'static [&'static str] {
@@ -199,13 +199,43 @@ fn the_4010_stack_can_write_and_mask() {
 }
 
 #[test]
-fn a_guide_top_cannot_write_or_mask() {
-    let valid = yes(validate(shipped()[4], shipped()));
-    assert_eq!(valid.write, Capability::Cannot(CannotWrite::NoTables));
+fn a_top_that_declares_no_table_writes_its_automatic_tables() {
+    let professional = (shipped().iter())
+        .find(|text| text.contains("\"oxedi/views/005010/837/X222A1\""))
+        .unwrap();
+    for top in [shipped()[4], professional] {
+        let valid = yes(validate(top, shipped()));
+        assert_eq!(valid.write, Capability::Can, "{}", valid.id());
+        assert!(valid.to_string().contains("\ncan write\n"), "{valid}");
+    }
+}
+
+#[test]
+fn no_declared_table_and_no_automatic_ones_is_one_reason() {
+    let json = r#"{"name":"t","loops":{
+        "c_cc01":{"trigger":{"segment":"ST"}},
+        "c":{"parent":"c_cc01","trigger":{"segment":"CC"},"occurrences":{"c":{"segment":"CC","pos":1}}}
+    },"segments":{"CC":{"elements":{"1":{"name":"a","type":"AN"}}}}}"#;
+    let loaded = LoadedSpec::from_json(json).unwrap();
+    let write = super::write_capability(&loaded);
+    assert!(matches!(
+        write,
+        Capability::Cannot(CannotWrite::NoTables(_))
+    ));
     assert_eq!(
-        valid.write.reasons(),
-        vec!["the stack has no tables; build a views package on it"]
+        write.reasons(),
+        vec![
+            "the stack declares no tables and its automatic tables cannot be derived: automatic \
+             table \"c\" column \"c_cc01\": the name \"c_cc01\" is taken by the reference \
+             column of a table above; rename the occurrence or the loop it comes from; or build \
+             a views package on the stack"
+        ]
     );
+}
+
+#[test]
+fn a_guide_top_cannot_mask() {
+    let valid = yes(validate(shipped()[4], shipped()));
     assert_eq!(
         valid.mask.reasons(),
         vec![
@@ -217,12 +247,6 @@ fn a_guide_top_cannot_write_or_mask() {
     let text = valid.to_string();
     assert!(
         text.contains("\ncannot mask (1 reason):\n1. no column of any table holds patient data"),
-        "{text}"
-    );
-    assert!(
-        text.contains(
-            "\ncannot write (1 reason):\n1. the stack has no tables; build a views package on it\n"
-        ),
         "{text}"
     );
 }

@@ -12,9 +12,10 @@ impl Reasons for CannotWrite {
     /// change to remove it.
     fn lines(&self) -> Vec<String> {
         match self {
-            CannotWrite::NoTables => {
-                vec!["the stack has no tables; build a views package on it".to_string()]
-            }
+            CannotWrite::NoTables(error) => vec![format!(
+                "the stack declares no tables and its automatic tables cannot be derived: \
+                 {error}; or build a views package on the stack"
+            )],
             CannotWrite::Refused(plan) => plan
                 .refusals
                 .iter()

@@ -3137,14 +3137,27 @@ component takes these keys:</p>
 <td><code>ElementDef::codes</code></td>
 </tr>
 <tr>
+<td><code>max_repetitions</code></td>
+<td>no</td>
+<td>The most times the element may repeat in one segment, at least 1. Left out, the element does not repeat. Refused on a component: a composite repeats whole.</td>
+<td><code>ElementDef::max_repetitions</code></td>
+</tr>
+<tr>
 <td><code>composite</code></td>
 <td>no</td>
-<td>Components by position, with these same keys. Only on <code>AN</code>, and not nested.</td>
+<td>Components by position, with these same keys but <code>max_repetitions</code>. Only on <code>AN</code>, and not nested.</td>
 <td><code>ElementDef::composite</code></td>
 </tr>
 </tbody>
 </table>
 <p>The element checks of <code>project</code> and the writer's formatting read these.</p>
+<p>An element whose <code>max_repetitions</code> is above 1 is split on the repetition separator the file
+declares, and each repetition is checked as the element. A column reads it whole, as a list of
+values, or of records when it is a composite, with one field per component (<code>ctx01_01</code>). A file
+that declares no separator, as a 4010 one, has one repetition per element. In an element that does
+not repeat, the separator is text like any other. More repetitions than the limit are all kept and
+reported as <code>RepetitionsOverMax</code>. The writer joins the list with the interchange's separator. A
+qualifier or a condition on such an element compares its whole text, separators included.</p>
 <h3 id="segmentsidsyntax"><code>segments.&lt;id&gt;.syntax</code><a class="headerlink" href="#segmentsidsyntax" title="Permanent link">&para;</a></h3>
 <p>A list of syntax rules between the segment's elements, each a string in X12 notation: one letter
 for the kind, then each element position as two digits (<code>P0304</code> is kind <code>P</code> over elements 3 and 4).
@@ -3342,7 +3355,7 @@ refused when the tables are first asked for, with the names to change. The rows 
 </tr>
 <tr>
 <td><code>component</code></td>
-<td>Position of the component of a composite element (with <code>element</code> or <code>group_element</code>).</td>
+<td>Position of the component of a composite element (with <code>element</code> or <code>group_element</code>). Refused, as <code>group_element</code> is, on an element that may repeat: its column is the list of its repetitions.</td>
 </tr>
 <tr>
 <td><code>group_element</code></td>

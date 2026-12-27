@@ -2374,7 +2374,7 @@ and <code>.span</code> its byte range in your file:</p>
 <tr>
 <td>2, requirements</td>
 <td>Required elements, types, lengths, codes, syntax rules and the loop structure</td>
-<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RowDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code>, <code>HierarchyIdOutOfSequence</code>, <code>HierarchyParentMismatch</code></td>
+<td><code>RequiredElementMissing</code>, <code>TypeMismatch</code>, <code>LengthOutOfRange</code>, <code>CompositeShape</code>, <code>RepetitionsOverMax</code>, <code>CodeNotInList</code>, <code>ValueDropped</code>, <code>RowDropped</code>, <code>RequiredOccurrenceMissing</code>, <code>OccurrenceOverMax</code>, <code>LoopOverMax</code>, <code>OutOfOrder</code>, <code>UnknownOccurrence</code>, <code>RequiredLoopMissing</code>, <code>SyntaxRuleBroken</code>, <code>HierarchyIdOutOfSequence</code>, <code>HierarchyParentMismatch</code></td>
 </tr>
 <tr>
 <td>3, balancing</td>
@@ -2436,6 +2436,10 @@ and <code>.span</code> its byte range in your file:</p>
 <tr>
 <td><code>CompositeShape</code></td>
 <td>A composite element has more components than defined.</td>
+</tr>
+<tr>
+<td><code>RepetitionsOverMax</code></td>
+<td>An element repeats more times than the spec allows. Every repetition is kept.</td>
 </tr>
 <tr>
 <td><code>CodeNotInList</code></td>

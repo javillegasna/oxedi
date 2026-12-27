@@ -3390,7 +3390,7 @@ table of its own, one row per diagnostic:</p>
 <h2 id="reserved-tables">Reserved tables<a class="headerlink" href="#reserved-tables" title="Permanent link">&para;</a></h2>
 <p><code>diagnostics</code>, <code>file</code>, <code>segments</code> and <code>elements</code> are tables oxedi gives on its own, besides the
 spec's. <code>file</code> holds facts about the file, <code>segments</code> one row per piece of it and <code>elements</code> one
-row per element and component of each segment's text; the last two take a segment range to build
+row per element, repetition and component of each segment's text; the last two take a segment range to build
 the rows of chosen segments only. Read them with <code>oxedi.read_table</code> in Python (see
 <a href="../../python/reading/#read-one-table-alone">Read one table alone</a>) or <code>table_name :=</code> in SQL (see
 <a href="../../duckdb/reading/">Reading with SQL</a>, which describes each). <code>diagnostics</code> and <code>*</code> are tables

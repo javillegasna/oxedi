@@ -905,6 +905,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write lists
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fill-in-the-envelope" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2239,6 +2250,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write lists
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#fill-in-the-envelope" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2374,6 +2396,12 @@ TRN*1*CHK100235*1512345678~
 5010 header is <code>ST*835*0001~</code>. An 837P's does: <code>ST*837*0001*005010X222A1~</code>.</p>
 </details>
 <p><a id="envelope"></a></p>
+<h2 id="write-lists">Write lists<a class="headerlink" href="#write-lists" title="Permanent link">&para;</a></h2>
+<p>A <a href="../reading/#elements-that-repeat">list column</a> writes its items as the repetitions of the
+element, joined with the interchange's repetition separator. Null and an empty list write nothing;
+an empty item keeps its place (<code>A^^B</code>). The fields of a record go by name, and one that is missing
+writes an empty component. An item that holds the separator is a finding, and so is a list of
+several items when the interchange has no separator, as in 4010.</p>
 <h2 id="fill-in-the-envelope">Fill in the envelope<a class="headerlink" href="#fill-in-the-envelope" title="Permanent link">&para;</a></h2>
 <p><code>oxedi.Envelope</code> gives what the tables cannot:</p>
 <ul>

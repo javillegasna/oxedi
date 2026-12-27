@@ -832,6 +832,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#elements-that-repeat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Elements that repeat
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-every-element-automatic-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2295,6 +2306,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#elements-that-repeat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Elements that repeat
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-every-element-automatic-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2616,7 +2638,7 @@ file of any transaction set:</p>
 </tr>
 <tr>
 <td><code>elements</code></td>
-<td>element and component of each segment's text, with its range, value and name</td>
+<td>element, repetition and component of each segment's text, with its range, value and name</td>
 </tr>
 </tbody>
 </table>
@@ -2630,6 +2652,23 @@ file of any transaction set:</p>
 <p>A table of the spec refuses a file of another transaction set with <code>oxedi.ParseError</code>, as <code>parse</code>
 does. <code>diagnostics</code> and <code>*</code> are tables in SQL only: in Python they are <code>result.diagnostics</code> and
 <code>result.tables</code>.</p>
+<h2 id="elements-that-repeat">Elements that repeat<a class="headerlink" href="#elements-that-repeat" title="Permanent link">&para;</a></h2>
+<p>X12 lets some elements repeat inside one segment, as <code>CTX01</code> of a 999 does. A column that reads
+one is a list, with one item per repetition; the items of a composite are records, one field per
+component:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pyarrow</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pa</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">parse_file</span><span class="p">(</span><span class="s2">"contexts.999"</span><span class="p">,</span> <span class="n">tables</span><span class="o">=</span><span class="n">oxedi</span><span class="o">.</span><span class="n">TableSet</span><span class="o">.</span><span class="n">ALL</span><span class="p">)</span>
+<span class="n">errors</span> <span class="o">=</span> <span class="n">pa</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">tables</span><span class="p">[</span><span class="s2">"2100"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">errors</span><span class="o">.</span><span class="n">schema</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">"business_unit_identifier_ctx01"</span><span class="p">)</span><span class="o">.</span><span class="n">type</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">errors</span><span class="p">[</span><span class="s2">"business_unit_identifier_ctx01"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">as_py</span><span class="p">())</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>list&lt;item: struct&lt;ctx01_01: binary, ctx01_02: binary&gt;&gt;
+[{'ctx01_01': b'CLM01', 'ctx01_02': b'TESTCLAIM01'}, {'ctx01_01': b'SVC02', 'ctx01_02': b'TESTLINE02'}]
+</code></pre></div>
+<p>An element that is absent or empty is null, never an empty list. Of the built-in specs, only the
+999s have such columns, one for each <code>CTX01</code>; in a spec of your own,
+<a href="../../customize/spec/#segmentsidelementsposition"><code>max_repetitions</code></a> says which elements repeat.</p>
 <h2 id="read-every-element-automatic-tables">Read every element: automatic tables<a class="headerlink" href="#read-every-element-automatic-tables" title="Permanent link">&para;</a></h2>
 <p>The five tables above are the ones the spec declares. Every spec also has an automatic table for
 each loop that repeats and for each segment that repeats inside a loop, with every element of the

@@ -2801,7 +2801,7 @@ them owns.</p>
 <td>dictionary</td>
 </tr>
 <tr>
-<td><code>segments.&lt;id&gt;.elements.&lt;pos&gt;.codes</code>, <code>.min</code>, <code>.max</code>, <code>.usage</code></td>
+<td><code>segments.&lt;id&gt;.elements.&lt;pos&gt;.codes</code>, <code>.min</code>, <code>.max</code>, <code>.usage</code>, <code>.max_repetitions</code></td>
 <td>dictionary and guide</td>
 </tr>
 <tr>
@@ -2827,7 +2827,7 @@ them owns.</p>
   and the guide write, <code>segments.&lt;id&gt;.syntax</code> and <code>segments.&lt;id&gt;.hierarchy</code> included. It does not write the views' keys.</li>
 <li>The envelope does not write <code>blocks</code>: the key is the blocks layer's own, and the envelope owns no key of it.</li>
 <li>A patch writes every key, <code>name</code> included.</li>
-<li>The dictionary and the guide both write an element's codes, lengths and usage: the dictionary
+<li>The dictionary and the guide both write an element's codes, lengths, usage and repetitions: the dictionary
   defines the element, and a guide may make it stricter for every occurrence of the segment
   without naming one. <code>elements</code> of an occurrence makes it stricter in that occurrence only
   (<a href="../spec/#loopsnameoccurrencesname">the occurrence's <code>elements</code></a>).</li>
@@ -2919,6 +2919,7 @@ refused.</p>
 <li>fewer codes: a list inside the base's list, or a list where the base had none;</li>
 <li>a larger <code>min</code> or a smaller <code>max</code> for an element, a component or an occurrence's element entry; a
   smaller <code>max</code> for a loop or an occurrence;</li>
+<li>a smaller <code>max_repetitions</code>; an element without the key counts as 1;</li>
 <li><code>required</code> where the base had <code>situational</code> (an occurrence's element entry without <code>usage</code>
   counts as situational);</li>
 <li>for each parent <code>under</code> names, before or after, the <code>usage</code> and <code>max</code> its copy gets (the entry's,
@@ -3001,7 +3002,7 @@ line shows it:</p>
 </code></pre></div>
 <h2 id="the-format-number">The format number<a class="headerlink" href="#the-format-number" title="Permanent link">&para;</a></h2>
 <ul>
-<li>This version of oxedi reads format 8, its newest. A reader reads its own number and every lower
+<li>This version of oxedi reads format 9, its newest. A reader reads its own number and every lower
   one. Format 2 lets a spec's <code>version</code> leave out <code>values</code>; packages that write <code>values</code> read in
   both. Format 3 lets an envelope loop's <code>control</code> state <code>fields</code>.
   Format 4 lets a segment state <code>syntax</code>, its <a href="../spec/#segmentsidsyntax">syntax rules</a>. Format 5
@@ -3009,20 +3010,21 @@ line shows it:</p>
   and a guide give such a loop its <code>usage</code> and <code>max</code> per parent with <code>under</code>. Format 6 lets a
   segment declare its <a href="../spec/#segmentsidhierarchy"><code>hierarchy</code></a>. Format 7 lets a spec declare
   <a href="../spec/#blocksname"><code>blocks</code></a>, in the layer of that name. Format 8 lets a segment's
-  <code>hierarchy</code> name its <a href="../spec/#segmentsidhierarchy"><code>child_code</code></a>.</li>
+  <code>hierarchy</code> name its <a href="../spec/#segmentsidhierarchy"><code>child_code</code></a>. Format 9 lets an element state
+  its <a href="../spec/#segmentsidelementsposition"><code>max_repetitions</code></a>.</li>
 <li>A package states the lowest format that reads it. Of the shipped packages, the 5010 dictionary
   declares 8 (its <code>HL</code> segment's <code>hierarchy</code> names <code>child_code</code>), the blocks package and both transaction sets 7, the
   4010 dictionary 4, the 837P guide 5, the 5010 envelope 3, the 835's 5010 guide 2, and the 835's
   views, the 4010 envelope and the 835's 4010 guide 1.</li>
 <li>A package with a higher number is refused before any other key is read, so a newer key never
-  shows up as unknown. The error names both numbers: <code>package format 9 is newer than 8, the newest
-  format this reader takes; read the package with a newer oxedi, or write it in format 8</code>.</li>
+  shows up as unknown. The error names both numbers: <code>package format 10 is newer than 9, the newest
+  format this reader takes; read the package with a newer oxedi, or write it in format 9</code>.</li>
 <li>When oxedi adds an optional key, the number goes up by one: packages that do not use the key keep
   loading, and one that uses it should say the new number, so an older oxedi refuses it with that
   text instead of reading it wrongly. This oxedi does not compare a key with the number the package
   declares: a package that writes <code>syntax</code> under format 1 still loads here.</li>
 <li>A kit manifest has its own format number, under the same rule.</li>
-<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 8 as this
+<li>The format is stable from format 3: a later oxedi reads every package of format 1 to 9 as this
   one does, and a new key comes only as an optional key under a higher number.</li>
 </ul>
 <h2 id="check-a-stack-and-run-its-kit">Check a stack and run its kit<a class="headerlink" href="#check-a-stack-and-run-its-kit" title="Permanent link">&para;</a></h2>
@@ -3208,7 +3210,7 @@ write now.</p>
 <span class="k">except</span> <span class="n">oxedi</span><span class="o">.</span><span class="n">SpecError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `composite`
+<div class="highlight"><pre><span></span><code>applying patch: spec: at segments.CLP.elements.1: unknown field `required`, expected one of `name`, `type`, `scale`, `usage`, `min`, `max`, `codes`, `max_repetitions`, `composite`
 </code></pre></div>
 <h2 id="not-in-the-format-yet">Not in the format yet<a class="headerlink" href="#not-in-the-format-yet" title="Permanent link">&para;</a></h2>
 <ul>

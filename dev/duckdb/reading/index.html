@@ -1241,6 +1241,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-elements-that-repeat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read elements that repeat
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-chosen-segments" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2437,6 +2448,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-elements-that-repeat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read elements that repeat
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-chosen-segments" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2987,7 +3009,7 @@ first element, so a malformed piece can still show data there, as <code>diagnost
 <h2 id="read-the-elements">Read the elements<a class="headerlink" href="#read-the-elements" title="Permanent link">&para;</a></h2>
 <p><code>table_name := 'elements'</code> returns one row for each part of each segment's text, in file order, as
 oxedi splits it: the segment identifier, then each element, and after a composite element one row
-for each of its components.</p>
+for each of its components. An element that may repeat has these rows once per repetition.</p>
 <table>
 <thead>
 <tr>
@@ -3011,6 +3033,11 @@ for each of its components.</p>
 <td><code>element</code></td>
 <td><code>BIGINT</code></td>
 <td>the element's position, from 1: <code>2</code> for <code>CLP02</code>; NULL for the <code>id</code> row</td>
+</tr>
+<tr>
+<td><code>repetition</code></td>
+<td><code>BIGINT</code></td>
+<td>the repetition's position in its element, from 1; NULL for an element that may not repeat</td>
 </tr>
 <tr>
 <td><code>component</code></td>
@@ -3053,8 +3080,8 @@ for each of its components.</p>
 └───────────┴─────────┴───────────┴───────┴───────┴─────────┴─────────────────────────────────────────────────┘
 </code></pre></div>
 <p>A segment without text, such as a line break alone at the end of the file, has no row here. An
-element is split only on the component delimiter, never on the repetition delimiter, and every
-segment is split the same way: the last element of the <code>ISA</code>, which holds the component delimiter
+element is split on the repetition delimiter only when the spec lets it repeat, and then on the
+component delimiter, as every segment is: the last element of the <code>ISA</code>, which holds the component delimiter
 itself, is a <code>composite</code> of two empty components. With a release character (<code>delimiters</code>), <code>start</code>
 and <code>end</code> cover the part as written and <code>value</code> is the part without its release characters. The
 names come from the spec the file was read with, so a place a 4010 file's spec does not define has
@@ -3063,6 +3090,17 @@ columns are <code>BLOB</code>.</p>
 <p>With <code>mask_key</code> the <code>start</code>, <code>end</code> and <code>value</code> columns are not in the result: the rows say which
 elements and components each segment has and what they are called, not what they hold or how long
 it is.</p>
+<h2 id="read-elements-that-repeat">Read elements that repeat<a class="headerlink" href="#read-elements-that-repeat" title="Permanent link">&para;</a></h2>
+<p>A column that reads an element that may repeat is a <code>LIST</code> with one item per repetition, and a
+<code>LIST</code> of <code>STRUCT</code> when the element is a composite, as <code>CTX01</code> of a 999 is:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="ss">"row"</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">ctx01_01</span><span class="p">,</span><span class="w"> </span><span class="n">context</span><span class="p">.</span><span class="n">ctx01_02</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">read_x12</span><span class="p">(</span><span class="s1">'contexts.999'</span><span class="p">,</span><span class="w"> </span><span class="k">transaction</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'999'</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="s1">'2100'</span><span class="p">),</span>
+<span class="w">     </span><span class="k">unnest</span><span class="p">(</span><span class="n">business_unit_identifier_ctx01</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">u</span><span class="p">(</span><span class="n">context</span><span class="p">);</span>
+</code></pre></div>
+<p>An element that is absent or empty is NULL, never an empty list. <code>oxedi_schema</code> gives these types
+too, such as <code>STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]</code>. Of the built-in specs, only the 999s
+have such columns, one for each <code>CTX01</code>; in a spec of your own,
+<a href="../../customize/spec/#segmentsidelementsposition"><code>max_repetitions</code></a> says which elements repeat.</p>
 <h2 id="read-chosen-segments">Read chosen segments<a class="headerlink" href="#read-chosen-segments" title="Permanent link">&para;</a></h2>
 <p><code>segments</code> and <code>elements</code> have a row or more for every segment of the file. To read a few
 segments of a large file, name them with <code>segment_range</code>, a struct of the 0-based index of the

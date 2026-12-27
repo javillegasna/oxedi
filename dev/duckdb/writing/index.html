@@ -1192,6 +1192,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write lists
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-from-your-own-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2228,6 +2239,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#write-lists" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write lists
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#write-from-your-own-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2472,6 +2494,10 @@ diagnostic of that read is a finding, and so is anything the writer cannot place
 <p>Any finding fails the <code>COPY</code> with the listing <code>oxedi.WriteError</code> shows, each finding naming the
 table, row and column. Nothing is written. There is no <code>allow_findings</code> here yet.
 <a href="../../python/when-write-refuses/">When the writer refuses a file</a> explains findings in detail.</p>
+<h2 id="write-lists">Write lists<a class="headerlink" href="#write-lists" title="Permanent link">&para;</a></h2>
+<p>A <code>LIST</code> column writes its items as the repetitions of the element, joined with the interchange's
+repetition separator. NULL and an empty list write nothing; a NULL or empty item keeps its place
+(<code>A^^B</code>). The structs of a composite have every field of the column's type, by name, in any order.</p>
 <h2 id="write-from-your-own-tables">Write from your own tables<a class="headerlink" href="#write-from-your-own-tables" title="Permanent link">&para;</a></h2>
 <p>The writer asks for the spec's names and nothing else. Tables built elsewhere work when they
 follow them.</p>

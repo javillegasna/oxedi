@@ -9,6 +9,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-27
+
 ### Fixed
 
 - The viewer's SQL editor keeps what is typed in it: on the docs site, `s`, `f` or `/` moved the
@@ -654,7 +656,8 @@ First usable version of oxedi835.
 
 Release candidate of 0.1.0, published to TestPyPI only. Same code as 0.1.0.
 
-[Unreleased]: https://github.com/javillegasna/oxedi/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/javillegasna/oxedi/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/javillegasna/oxedi/releases/tag/v0.8.1
 [0.8.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.8.0
 [0.7.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.7.0
 [0.6.0]: https://github.com/javillegasna/oxedi/releases/tag/v0.6.0

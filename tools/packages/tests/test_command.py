@@ -36,17 +36,24 @@ class CommandTest(unittest.TestCase):
         result = run(self.folder / "out")
         self.assertEqual(result.returncode, 0, result.stderr)
         written = sorted(str(p.relative_to(self.folder / "out")) for p in (self.folder / "out").rglob("*.json"))
-        self.assertEqual(written, ["dictionary/005010.json", "guide/005010/998/X998A1.json", "transaction-set/005010/998.json"])
-        guide = (self.folder / "out/guide/005010/998/X998A1.json").read_text()
+        self.assertEqual(written, ["oxedi/dictionary/005010.json", "oxedi/guide/005010/998/X998A1.json", "oxedi/transaction-set/005010/998.json"])
+        guide = (self.folder / "out/oxedi/guide/005010/998/X998A1.json").read_text()
         self.assertEqual(json.loads(guide)["package"]["id"], GUIDE_ID)
+
+    def test_the_dictionary_of_another_author_is_the_base_of_the_transaction_set(self):
+        result = run(self.folder / "out", "--dictionary-author", "other")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        read = lambda name: json.loads((self.folder / "out" / name).read_text())["package"]
+        self.assertEqual(read("other/dictionary/005010.json")["bases"], ["oxedi/envelope/005010"])
+        self.assertEqual(read("oxedi/transaction-set/005010/998.json")["bases"], ["other/dictionary/005010"])
 
     def test_a_loop_under_two_parents_is_written_once_with_both(self):
         result = run(self.folder / "out", map_name="twice_nested.xml")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("loop under two parents", result.stdout)
         out = self.folder / "out"
-        transaction_set = json.loads((out / "transaction-set/005010/998.json").read_text())
-        guide = json.loads((out / "guide/005010/998/X998A1.json").read_text())
+        transaction_set = json.loads((out / "oxedi/transaction-set/005010/998.json").read_text())
+        guide = json.loads((out / "oxedi/guide/005010/998/X998A1.json").read_text())
         self.assertEqual(transaction_set["spec"]["loops"]["2300"]["parent"], ["2000A", "2000B"])
         self.assertEqual(
             {key: guide["spec"]["loops"]["2300"][key] for key in ("usage", "under")},
@@ -77,10 +84,10 @@ class CommandTest(unittest.TestCase):
     def test_a_supplement_is_merged_and_needs_a_reason(self):
         result = run(self.folder / "out", "--supplement", str(supplement(self.folder)))
         self.assertEqual(result.returncode, 0, result.stderr)
-        text = (self.folder / "out/guide/005010/998/X998A1.json").read_text()
+        text = (self.folder / "out/oxedi/guide/005010/998/X998A1.json").read_text()
         self.assertIn('\n  "spec": {\n  "version": {"segment": "GS", "element": 7},\n  "loops": {\n', text)
         run(self.folder / "plain")
-        for name in ("dictionary/005010.json", "transaction-set/005010/998.json"):
+        for name in ("oxedi/dictionary/005010.json", "oxedi/transaction-set/005010/998.json"):
             self.assertEqual((self.folder / "out" / name).read_text(), (self.folder / "plain" / name).read_text())
         refused = run(self.folder / "none", "--supplement", str(supplement(self.folder, reason="  ")))
         self.assertEqual(refused.returncode, 2)
@@ -169,7 +176,7 @@ class CommandTest(unittest.TestCase):
         blocks = ROOT / "crates/oxedi_core/specs/oxedi/blocks/005010.json"
         result = run(self.folder / "out", "--blocks", str(blocks))
         self.assertEqual(result.returncode, 0, result.stderr)
-        header = json.loads((self.folder / "out/transaction-set/005010/998.json").read_text())["package"]
+        header = json.loads((self.folder / "out/oxedi/transaction-set/005010/998.json").read_text())["package"]
         self.assertEqual((header["format"], header["bases"]), (7, ["oxedi/blocks/005010"]))
 
     def test_a_write_that_fails_names_the_path_and_what_to_do(self):
@@ -177,7 +184,7 @@ class CommandTest(unittest.TestCase):
         blocked.write_text("a file, not a folder")
         result = run(blocked)
         self.assertEqual(result.returncode, 2)
-        self.assertRegex(result.stderr, r"^error: out .*dictionary/005010\.json · it cannot be written \(.*\) · give a writable folder\n$")
+        self.assertRegex(result.stderr, r"^error: out .*oxedi/dictionary/005010\.json · it cannot be written \(.*\) · give a writable folder\n$")
 
     def variant(self, *replacements):
         """A copy of the maps folder with `qualified.xml` also given as `copy.xml`, each pair replaced."""
@@ -202,10 +209,10 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(
             written,
             [
-                "dictionary/005010.json",
-                "guide/005010/998/X998A1.json",
-                "guide/005010/998/X998A2.json",
-                "transaction-set/005010/998.json",
+                "oxedi/dictionary/005010.json",
+                "oxedi/guide/005010/998/X998A1.json",
+                "oxedi/guide/005010/998/X998A2.json",
+                "oxedi/transaction-set/005010/998.json",
             ],
         )
 

@@ -1,0 +1,333 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/004010/834/X095A1",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/004010/834"]
+  },
+  "spec": {
+  "version": {"segment": "GS", "element": 8},
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_segment": {"usage": "required", "max": 1},
+        "transaction_set_policy_number": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["38"]}}},
+        "file_effective_date": {"usage": "situational", "elements": {"1": {"codes": ["007", "303", "382", "388"]}}}
+      }
+    },
+    "1000A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "sponsor_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["P5"]}, "3": {"usage": "required", "codes": ["FI", "ZZ"]}, "4": {"usage": "required"}}}
+      }
+    },
+    "1000B": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "payer": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["IN"]}, "3": {"usage": "required", "codes": ["FI", "XV"]}, "4": {"usage": "required"}}}
+      }
+    },
+    "1000C": {
+      "usage": "situational",
+      "max": 2,
+      "occurrences": {
+        "tpa_broker_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["BO", "TV"]}, "2": {"usage": "required"}, "3": {"usage": "required", "codes": ["94", "FI", "XV"]}, "4": {"usage": "required"}}}
+      }
+    },
+    "1100C": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "tpa_broker_account_information": {"usage": "required", "max": 1}
+      }
+    },
+    "2000": {
+      "usage": "required",
+      "occurrences": {
+        "member_level_detail": {"usage": "required", "max": 1},
+        "subscriber_number": {"usage": "required", "max": 1, "qualifier": {"element": 1, "codes": ["0F"]}},
+        "member_policy_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["1L"]}},
+        "member_identification_number": {"usage": "situational", "max": 5, "qualifier": {"element": 1, "codes": ["17", "23", "3H", "6O", "DX", "F6", "Q4", "ZZ"]}},
+        "prior_coverage_months": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["QQ"]}},
+        "member_level_dates": {"usage": "situational", "max": 20, "elements": {"1": {"codes": ["286", "296", "297", "300", "301", "303", "336", "337", "338", "339", "340", "341", "350", "351", "356", "357", "383", "393", "394", "473", "474"]}}}
+      }
+    },
+    "2100A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "member_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["74", "IL"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["34", "ZZ"]}}},
+        "member_communications_numbers": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["IP"]}}},
+        "member_residence_street_address": {"usage": "situational", "max": 1},
+        "member_residence_city_state_zip_code": {"usage": "situational", "max": 1, "elements": {"5": {"codes": ["60", "CY"]}}},
+        "member_demographics": {"usage": "situational", "max": 1},
+        "member_income": {"usage": "situational", "max": 1},
+        "member_policy_amounts": {"usage": "situational", "max": 4},
+        "member_health_information": {"usage": "situational", "max": 1},
+        "member_language": {"usage": "situational", "max": 5}
+      }
+    },
+    "2100B": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "incorrect_member_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["70"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["34", "ZZ"]}}},
+        "incorrect_member_demographics": {"usage": "situational", "max": 1}
+      }
+    },
+    "2100C": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "member_mailing_address": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["31"]}, "2": {"codes": ["1"]}}},
+        "member_mail_street_address": {"usage": "situational", "max": 1},
+        "member_mail_city_state_zip": {"usage": "situational", "max": 1}
+      }
+    },
+    "2100D": {
+      "usage": "situational",
+      "max": 3,
+      "occurrences": {
+        "member_employer": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["ES"]}, "8": {"codes": ["ZZ"]}}},
+        "member_employer_communications_numbers": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["EP"]}, "3": {"codes": ["EM", "EX", "FX", "TE"]}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EM", "EX", "FX", "TE"]}}},
+        "member_employer_street_address": {"usage": "situational", "max": 1},
+        "member_employer_city_state_zip": {"usage": "situational", "max": 1}
+      }
+    },
+    "2100E": {
+      "usage": "situational",
+      "max": 3,
+      "occurrences": {
+        "member_school": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["M8"]}, "2": {"codes": ["2"]}, "3": {"usage": "required"}}},
+        "member_school_communications_numbers": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["SK"]}, "3": {"codes": ["EM", "EX", "FX", "TE"]}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EM", "EX", "FX", "TE"]}}},
+        "member_school_street_address": {"usage": "situational", "max": 1},
+        "member_school_city_state_zip": {"usage": "situational", "max": 1}
+      }
+    },
+    "2100F": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "custodial_parent": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["S3"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["34", "ZZ"]}}},
+        "custodial_parent_communications_numbers": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["PQ"]}, "7": {"codes": ["EM", "EX", "HP", "TE", "WP"]}}},
+        "custodial_parent_street_address": {"usage": "situational", "max": 1},
+        "custodial_parent_city_state_zip": {"usage": "situational", "max": 1}
+      }
+    },
+    "2100G": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "responsible_person": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["E1", "EI", "EXS", "GD", "J6", "QD"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["34", "ZZ"]}}},
+        "responsible_person_communications_numbers": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["RP"]}}},
+        "responsible_person_street_address": {"usage": "situational", "max": 1},
+        "responsible_person_city_state_zip": {"usage": "situational", "max": 1}
+      }
+    },
+    "2200": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "disability_information": {"usage": "required", "max": 1},
+        "disability_eligibility_dates": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["360", "361"]}}}
+      }
+    },
+    "2300": {
+      "usage": "situational",
+      "max": 99,
+      "occurrences": {
+        "health_coverage": {"usage": "required", "max": 1},
+        "health_coverage_dates": {"usage": "required", "max": 4, "elements": {"1": {"codes": ["303", "348", "349", "543"]}}},
+        "health_coverage_policy": {"usage": "situational", "max": 4},
+        "health_coverage_policy_number": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["17", "1L", "ZZ"]}}},
+        "identification_card": {"usage": "situational", "max": 10}
+      }
+    },
+    "2310": {
+      "usage": "situational",
+      "max": 30,
+      "occurrences": {
+        "provider_information": {"usage": "required", "max": 1},
+        "provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["3D", "OD", "P3", "QA", "QN", "Y2"]}, "8": {"codes": ["34", "FI", "SV", "XX"]}, "10": {"usage": "required"}}},
+        "provider_city_state_zip_code": {"usage": "situational", "max": 1},
+        "provider_communications_numbers": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["IC"]}}},
+        "pcp_change_reason": {"usage": "situational", "max": 1}
+      }
+    },
+    "2320": {
+      "usage": "situational",
+      "max": 5,
+      "occurrences": {
+        "coordination_of_benefits": {"usage": "required", "max": 1},
+        "additional_coordination_of_benefits_identifiers": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["60", "6P", "A6", "SY", "ZZ"]}}},
+        "other_insurance_company_name": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["IN"]}, "3": {"codes": ["FI", "NI", "XV"]}}},
+        "coordination_of_benefits_eligibility_dates": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["344", "345"]}}}
+      }
+    }
+  },
+  "segments": {
+    "ISA": { "elements": {
+      "1": {"usage": "required", "codes": ["00", "03"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["00", "01"]},
+      "4": {"usage": "required"},
+      "5": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "8": {"usage": "required"},
+      "9": {"usage": "required"},
+      "10": {"usage": "required"},
+      "11": {"usage": "required", "codes": ["U"]},
+      "12": {"usage": "required", "codes": ["00401"]},
+      "13": {"usage": "required"},
+      "14": {"usage": "required", "codes": ["0", "1"]},
+      "15": {"usage": "required", "codes": ["P", "T"]},
+      "16": {"usage": "required"}
+    } },
+    "TA1": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required", "codes": ["A", "E", "R"]},
+      "5": {"usage": "required", "codes": ["000", "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016", "017", "018", "019", "020", "021", "022", "023", "024", "025", "026", "027", "028", "029", "030", "031"]}
+    } },
+    "IEA": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "GS": { "elements": {
+      "1": {"usage": "required", "codes": ["BE"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"usage": "required"},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["X"]},
+      "8": {"usage": "required", "codes": ["004010X095A1"]}
+    } },
+    "GE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "ST": { "elements": {
+      "1": {"usage": "required", "codes": ["834"]},
+      "2": {"usage": "required"}
+    } },
+    "SE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "BGN": { "elements": {
+      "1": {"usage": "required", "codes": ["00", "15", "22"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "AD", "AS", "AT", "CD", "CS", "CT", "ED", "ES", "ET", "GM", "HD", "HS", "HT", "LT", "MD", "MS", "MT", "ND", "NS", "NT", "PD", "PS", "PT", "TD", "TS", "TT", "UT"]},
+      "8": {"usage": "required", "codes": ["2", "4"]}
+    } },
+    "REF": { "elements": {
+      "1": {"usage": "required", "codes": ["0F", "17", "1L", "23", "38", "3H", "60", "6O", "6P", "A6", "DX", "F6", "Q4", "QQ", "SY", "ZZ"]},
+      "2": {"usage": "required"}
+    } },
+    "DTP": { "elements": {
+      "1": {"usage": "required", "codes": ["007", "286", "296", "297", "300", "301", "303", "336", "337", "338", "339", "340", "341", "344", "345", "348", "349", "350", "351", "356", "357", "360", "361", "382", "383", "388", "393", "394", "473", "474", "543"]},
+      "2": {"usage": "required", "codes": ["D8"]},
+      "3": {"usage": "required"}
+    } },
+    "N1": { "elements": {
+      "1": {"usage": "required", "codes": ["BO", "IN", "P5", "TV"]},
+      "3": {"codes": ["94", "FI", "NI", "XV", "ZZ"]}
+    } },
+    "ACT": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "INS": { "elements": {
+      "1": {"usage": "required", "codes": ["N", "Y"]},
+      "2": {"usage": "required", "codes": ["01", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "17", "18", "19", "23", "24", "25", "26", "31", "32", "33", "38", "48", "49", "53"]},
+      "3": {"usage": "required", "codes": ["001", "021", "024", "025", "030"]},
+      "4": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "14", "15", "16", "17", "18", "20", "21", "22", "25", "26", "27", "28", "29", "31", "32", "33", "37", "38", "39", "40", "41", "43", "AI", "XN", "XT"]},
+      "5": {"usage": "required", "codes": ["A", "C", "S", "T"]},
+      "6": {"codes": ["A", "B", "C", "D", "E"]},
+      "7": {"codes": ["1", "2", "3", "4", "5", "6", "7", "8"]},
+      "8": {"codes": ["AO", "AU", "FT", "L1", "PT", "RT", "TE"]},
+      "9": {"codes": ["F", "N", "P"]},
+      "10": {"codes": ["N", "Y"]},
+      "11": {"codes": ["D8"]}
+    } },
+    "NM1": { "elements": {
+      "1": {"usage": "required", "codes": ["31", "3D", "70", "74", "E1", "EI", "ES", "EXS", "GD", "IL", "J6", "M8", "OD", "P3", "QA", "QD", "QN", "S3", "Y2"]},
+      "2": {"usage": "required", "codes": ["1", "2"]},
+      "8": {"codes": ["34", "FI", "SV", "XX", "ZZ"]},
+      "10": {"codes": ["25", "26", "72"]}
+    } },
+    "PER": { "elements": {
+      "1": {"usage": "required", "codes": ["EP", "IC", "IP", "PQ", "RP", "SK"]},
+      "3": {"usage": "required", "codes": ["EM", "EX", "FX", "HP", "TE", "WP"]},
+      "4": {"usage": "required"},
+      "5": {"codes": ["EM", "EX", "FX", "HP", "TE", "WP"]},
+      "7": {"codes": ["EM", "EX", "FX", "HP", "TE", "WP"]}
+    } },
+    "N3": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "N4": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "5": {"codes": ["60", "CY", "RJ"]}
+    } },
+    "DMG": { "elements": {
+      "1": {"usage": "required", "codes": ["D8"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["F", "M", "U"]},
+      "4": {"codes": ["B", "D", "I", "M", "R", "S", "U", "W", "X"]},
+      "5": {"codes": ["7", "8", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "N", "O", "P", "Z"]},
+      "6": {"codes": ["1", "2", "3", "4", "5", "6", "7"]}
+    } },
+    "ICM": { "elements": {
+      "1": {"usage": "required", "codes": ["1", "2", "3", "4", "6", "7", "8", "9", "B", "C", "H", "Q", "S", "U"]},
+      "2": {"usage": "required"}
+    } },
+    "AMT": { "elements": {
+      "1": {"usage": "required", "codes": ["B9", "C1", "D2", "P3"]},
+      "2": {"usage": "required"}
+    } },
+    "HLH": { "elements": {
+      "1": {"codes": ["N", "S", "T", "U", "X"]}
+    } },
+    "LUI": { "elements": {
+      "1": {"codes": ["LD", "LE"]},
+      "4": {"codes": ["5", "7", "8"]}
+    } },
+    "DSB": { "elements": {
+      "1": {"usage": "required", "codes": ["1", "2", "3", "4"]},
+      "7": {"codes": ["DX"]}
+    } },
+    "HD": { "elements": {
+      "1": {"usage": "required", "codes": ["001", "002", "021", "024", "025", "026", "030", "032"]},
+      "3": {"usage": "required", "codes": ["AG", "AH", "AJ", "AK", "DCP", "DEN", "EPO", "FAC", "HE", "HLT", "HMO", "LTC", "LTD", "MM", "MOD", "PDG", "POS", "PPO", "PRA", "STD", "UR", "VIS"]},
+      "5": {"codes": ["CHD", "DEP", "E1D", "E2D", "E3D", "E5D", "E6D", "E7D", "E8D", "E9D", "ECH", "EMP", "ESP", "FAM", "IND", "SPC", "SPO", "TWO"]}
+    } },
+    "IDC": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required", "codes": ["D", "H", "P"]},
+      "4": {"codes": ["1", "2", "RX"]}
+    } },
+    "LX": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "PLA": { "elements": {
+      "1": {"usage": "required", "codes": ["2"]},
+      "2": {"usage": "required", "codes": ["1P"]},
+      "3": {"usage": "required"},
+      "5": {"usage": "required", "codes": ["14", "22", "46", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ"]}
+    } },
+    "COB": { "elements": {
+      "1": {"usage": "required", "codes": ["P", "S", "T", "U"]},
+      "3": {"usage": "required", "codes": ["1", "5", "6"]}
+    } }
+  }
+}
+}

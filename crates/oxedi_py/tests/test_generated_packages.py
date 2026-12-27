@@ -21,9 +21,11 @@ MAP_835 = "835.5010.X221.A1.xml"
 MAP_837P = "837.5010.X222.A1.xml"
 MAP_4010 = "835.4010.X091.A1.xml"
 BUILTIN = Spec.builtin_packages()
-BUILTIN_DIR = ROOT / "crates/oxedi_core/specs/oxedi"
-BLOCKS_OPTION = ("--blocks", str(BUILTIN_DIR / "blocks/005010.json"))
+BUILTIN_DIR = ROOT / "crates/oxedi_core/specs"
+BLOCKS_OPTION = ("--blocks", str(BUILTIN_DIR / "oxedi/blocks/005010.json"))
 GENERATED_LAYERS = ("dictionary", "transaction-set", "guide")
+# The packages of those layers written by hand: the 4010 835's deltas over the 5010.
+HAND_WRITTEN = {"oxedi/dictionary/004010.json", "oxedi/guide/004010/835/X091A1.json"}
 
 
 def generate(out: pathlib.Path, maps: list[str], options: tuple[str, ...] = ()) -> list[str]:
@@ -49,7 +51,7 @@ def builtin_package(identifier: str) -> str:
 def validate(out: pathlib.Path, transaction_set: str, guide: str):
     """The core's verdict on the generated guide over the generated transaction set and dictionary,
     on the built-in envelope; the built-in blocks package is in the pool for a set based on it."""
-    names = ("dictionary/005010.json", f"transaction-set/005010/{transaction_set}.json", f"guide/005010/{guide}.json")
+    names = ("oxedi/dictionary/005010.json", f"oxedi/transaction-set/005010/{transaction_set}.json", f"oxedi/guide/005010/{guide}.json")
     texts = [(out / name).read_text() for name in names]
     base = [builtin_package("oxedi/envelope/005010"), texts[0], builtin_package("oxedi/blocks/005010")]
     return oxedi.validate_stack(texts[2], [*base, *texts[1:]])
@@ -69,18 +71,17 @@ def test_the_835_map_gives_a_stack_the_core_accepts(tmp_path):
     ]
 
 
-def generated_at_5010(folder: pathlib.Path) -> dict[str, bytes]:
-    """The text of each generated 5010 package under `folder`, by its path there."""
-    files = (path for layer in GENERATED_LAYERS for path in folder.joinpath(layer).rglob("*.json"))
-    texts = {path.relative_to(folder).as_posix(): path.read_bytes() for path in files}
-    return {name: text for name, text in texts.items() if "/005010" in name}
+def generated_under(folder: pathlib.Path) -> dict[str, bytes]:
+    """The text of each generated package under `folder`, by its path there."""
+    texts = {path.relative_to(folder).as_posix(): path.read_bytes() for path in folder.rglob("*.json")}
+    return {name: text for name, text in texts.items() if name.split("/")[1] in GENERATED_LAYERS and name not in HAND_WRITTEN}
 
 
-def test_the_built_in_5010_packages_are_what_the_tool_regenerates(tmp_path):
+def test_the_generated_built_in_packages_are_what_the_tool_regenerates(tmp_path):
     command = ["make", "-s", "builtin-packages", f"OUT={tmp_path}", f"PYTHON={sys.executable}"]
     run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stdout + run.stderr
-    written, shipped = (generated_at_5010(folder) for folder in (tmp_path, BUILTIN_DIR))
+    written, shipped = (generated_under(folder) for folder in (tmp_path, BUILTIN_DIR))
     assert sorted(written) == sorted(shipped)
     drifted = [name for name in written if written[name] != shipped[name]]
     assert drifted == [], f"{', '.join(drifted)} differ from what the tool writes: run make builtin-packages and read the diff"
@@ -88,7 +89,7 @@ def test_the_built_in_5010_packages_are_what_the_tool_regenerates(tmp_path):
 
 def test_the_built_in_dictionary_keeps_the_scales_of_the_hand_written_one():
     # A scale sets a column's decimal type; no map holds one, so the supplement must give all five.
-    segments = json.loads((BUILTIN_DIR / "dictionary/005010.json").read_text())["spec"]["segments"]
+    segments = json.loads((BUILTIN_DIR / "oxedi/dictionary/005010.json").read_text())["spec"]["segments"]
     scales = {
         f"{segment}{int(position):02d}": element["scale"]
         for segment, definition in segments.items()
@@ -103,7 +104,7 @@ def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
     # stays on the dictionary as its base.
     # The claim loop 2300 sits under the subscriber and the patient in the map, so it is written
     # once with both as its parents, and the loops that open on several codes list them.
-    lines = generate(tmp_path, [MAP_837P], ("--envelope", str(BUILTIN_DIR / "envelope/005010.json")))
+    lines = generate(tmp_path, [MAP_837P], ("--envelope", str(BUILTIN_DIR / "oxedi/envelope/005010.json")))
     assert finding_kinds(lines) == {
         "composite without components": 6,
         "dropped syntax rule": 3,
@@ -118,7 +119,7 @@ def test_the_837p_map_gives_a_stack_the_core_accepts(tmp_path):
         "oxedi/transaction-set/005010/837",
         "oxedi/guide/005010/837/X222A1",
     ]
-    names = ("dictionary/005010.json", "transaction-set/005010/837.json", "guide/005010/837/X222A1.json")
+    names = ("oxedi/dictionary/005010.json", "oxedi/transaction-set/005010/837.json", "oxedi/guide/005010/837/X222A1.json")
     dictionary, transaction_set, guide = [(tmp_path / name).read_text() for name in names]
     spec = Spec.from_packages(guide, [builtin_package("oxedi/envelope/005010"), dictionary, transaction_set])
     claim = json.loads(spec.to_json())["loops"]["2300"]
@@ -141,7 +142,7 @@ class Generated4010:
 def generated_4010(tmp_path_factory) -> Generated4010:
     out = tmp_path_factory.mktemp("4010")
     findings = generate(out, [MAP_4010])
-    names = ("dictionary/004010.json", "transaction-set/004010/835.json", "guide/004010/835/X091A1.json")
+    names = ("oxedi/dictionary/004010.json", "oxedi/transaction-set/004010/835.json", "oxedi/guide/004010/835/X091A1.json")
     dictionary, transaction_set, guide = [(out / name).read_text() for name in names]
     envelopes = [builtin_package("oxedi/envelope/005010"), builtin_package("oxedi/envelope/004010")]
     return Generated4010(findings, Spec.from_packages(guide, [*envelopes, dictionary, transaction_set]))

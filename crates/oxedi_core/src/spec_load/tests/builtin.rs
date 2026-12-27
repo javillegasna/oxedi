@@ -82,7 +82,7 @@ fn unknown_version_display_of_an_unknown_transaction() {
     assert_eq!(
         error.to_string(),
         "no built-in spec covers transaction \"278\"; transaction must be one of \"835\", \
-         \"277\", \"820\", \"837\", \"999\""
+         \"270\", \"271\", \"276\", \"277\", \"820\", \"834\", \"837\", \"999\""
     );
 }
 
@@ -115,7 +115,7 @@ fn find_text_names_the_versions_as_text() {
     assert_eq!(
         Builtin::find_text("278", "5010").unwrap_err().to_string(),
         "no built-in spec covers transaction \"278\"; transaction must be one of \"835\", \
-         \"277\", \"820\", \"837\", \"999\""
+         \"270\", \"271\", \"276\", \"277\", \"820\", \"834\", \"837\", \"999\""
     );
 }
 
@@ -247,10 +247,24 @@ fn the_packages_are_every_embedded_text_in_the_order_of_the_stacks() {
             "oxedi/envelope/004010",
             "oxedi/dictionary/004010",
             "oxedi/guide/004010/835/X091A1",
+            "oxedi-full/dictionary/004010",
+            "oxedi/transaction-set/004010/270",
+            "oxedi/guide/004010/270/X092A1",
+            "oxedi/transaction-set/004010/271",
+            "oxedi/guide/004010/271/X092A1",
+            "oxedi/transaction-set/004010/276",
+            "oxedi/guide/004010/276/X093A1",
             "oxedi/transaction-set/005010/277",
             "oxedi/guide/005010/277/X214",
+            "oxedi/transaction-set/004010/277",
+            "oxedi/guide/004010/277/X093A1",
+            "oxedi/guide/004010/277/X070",
             "oxedi/transaction-set/005010/820",
             "oxedi/guide/005010/820/X218",
+            "oxedi/transaction-set/004010/820",
+            "oxedi/guide/004010/820/X061A1",
+            "oxedi/transaction-set/004010/834",
+            "oxedi/guide/004010/834/X095A1",
             "oxedi/transaction-set/005010/837",
             "oxedi/guide/005010/837/X222A1",
             "oxedi/views/005010/837/X222A1",
@@ -323,8 +337,15 @@ fn the_registry_keeps_its_order() {
         [
             "oxedi/views/005010/835/X221A1",
             "oxedi/guide/004010/835/X091A1",
+            "oxedi/guide/004010/270/X092A1",
+            "oxedi/guide/004010/271/X092A1",
+            "oxedi/guide/004010/276/X093A1",
             "oxedi/guide/005010/277/X214",
+            "oxedi/guide/004010/277/X093A1",
+            "oxedi/guide/004010/277/X070",
             "oxedi/guide/005010/820/X218",
+            "oxedi/guide/004010/820/X061A1",
+            "oxedi/guide/004010/834/X095A1",
             "oxedi/views/005010/837/X222A1",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
@@ -339,9 +360,20 @@ fn the_registry_keeps_its_order() {
 }
 
 #[test]
-fn every_builtin_holds_the_party_block() {
+fn every_builtin_on_the_blocks_package_holds_the_party_block() {
     for builtin in Builtin::all() {
-        let party = builtin.spec.block("party").expect("the party block");
+        // The blocks package is of 5010, so the generated 4010 guides build on none.
+        let mut steps = builtin.stack.steps();
+        let on_blocks = steps.any(|step| step.package.id().as_str() == "oxedi/blocks/005010");
+        assert_eq!(
+            builtin.spec.block("party").is_some(),
+            on_blocks,
+            "{}",
+            builtin.id
+        );
+        let Some(party) = builtin.spec.block("party") else {
+            continue;
+        };
         let at = |segment: &[u8], concept: &str| party.form(segment).unwrap().place(concept);
         let place = |element| {
             Some(BlockPlace {
@@ -422,8 +454,15 @@ fn a_built_in_is_found_by_its_set_version_and_guide() {
     let keys = [
         ("835", "5010", "X221A1"),
         ("835", "4010", "X091A1"),
+        ("270", "4010", "X092A1"),
+        ("271", "4010", "X092A1"),
+        ("276", "4010", "X093A1"),
         ("277", "5010", "X214"),
+        ("277", "4010", "X093A1"),
+        ("277", "4010", "X070"),
         ("820", "5010", "X218"),
+        ("820", "4010", "X061A1"),
+        ("834", "4010", "X095A1"),
         ("837", "5010", "X222A1"),
         ("999", "5010", "X231A1"),
         ("999", "5010", "X231"),
@@ -468,7 +507,7 @@ fn an_unknown_guide_names_the_ones_the_set_and_version_have() {
     assert_eq!(
         text("278", None, "X217"),
         "no built-in spec covers transaction \"278\"; transaction must be one of \"835\", \
-         \"277\", \"820\", \"837\", \"999\""
+         \"270\", \"271\", \"276\", \"277\", \"820\", \"834\", \"837\", \"999\""
     );
     assert_eq!(
         text("835", Some("3070"), "X221A1"),

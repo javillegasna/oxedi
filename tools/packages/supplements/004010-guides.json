@@ -1,0 +1,17 @@
+[
+  {
+    "package": "oxedi-full/dictionary/004010",
+    "reason": "no map holds a scale, and the scale sets the column's decimal type; this is the built-in 5010 dictionary's",
+    "patch": {"segments": {"CUR": {"elements": {"3": {"scale": 6}}}}}
+  },
+  {
+    "package": "oxedi/guide/004010/276/X093A1",
+    "reason": "the map lists the GS01 codes of both the 276 and the 277; X12 gives the 276 HR and the 277 HN, as pyx12's own index of its maps does, and the writer takes the first",
+    "patch": {"segments": {"GS": {"elements": {"1": {"codes": ["HR"]}}}}}
+  },
+  {
+    "package": "oxedi/guide/004010/277/X093A1",
+    "reason": "the map lists the GS01 codes of both the 276 and the 277; X12 gives the 276 HR and the 277 HN, as pyx12's own index of its maps does, and the writer takes the first",
+    "patch": {"segments": {"GS": {"elements": {"1": {"codes": ["HN"]}}}}}
+  }
+]

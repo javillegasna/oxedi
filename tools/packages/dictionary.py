@@ -213,8 +213,9 @@ def _format(segments: Sequence[Segment]) -> int:
 def dictionary(
     maps: Sequence[TransactionMap],
     data_elements: Mapping[str, DataElement],
+    author: str = AUTHOR,
 ) -> tuple[DictionaryPackage, tuple[Finding, ...]]:
-    """The dictionary of the maps' release. Maps are taken by source name, so their order does not
+    """The dictionary of the maps' release, under `author`. Maps are taken by source name, so their order does not
     change the package."""
     ordered = sorted(maps, key=lambda m: (m.source, m.xid, m.guide))
     release = _release(ordered)
@@ -226,7 +227,7 @@ def dictionary(
     segments = tuple(s for s in built if s is not None)
     header = Header(
         _format(segments),
-        PackageId(AUTHOR, "dictionary", release, None, None),
+        PackageId(author, "dictionary", release, None, None),
         ("dictionary",),
         (PackageId(AUTHOR, "envelope", release, None, None),),
     )

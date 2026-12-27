@@ -17,16 +17,18 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 - `VersionAuto.FIRST` and `GuideAuto.FIRST` name the defaults of `Spec.builtin`: the first built-in
   of the set. `Spec.builtin()` still gives the 835 at 5010.
 
-- Four guides are built in, generated from pyx12's maps: the 277 `X214`, the 820 `X218` and the 999
-  `X231A1` and `X231`, all 5010, with `TransactionSet.T277`, `T820` and `T999`. `oxedi.parse` and the
-  other readers choose them from `GS08`, where such a file was refused. Their tables are the
-  automatic ones, so read them with `tables=oxedi.TableSet.ALL`. The 820's amounts are not balanced,
-  and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
+- Eleven guides are built in, generated from pyx12's maps. At 5010: the 277 `X214`, the 820 `X218` and
+  the 999 `X231A1` and `X231`. At 4010: the 270 and 271 `X092A1`, the 276 and 277 `X093A1`, the 277
+  `X070`, the 820 `X061A1` and the 834 `X095A1`. `TransactionSet` has a member for each set, such as
+  `T999`. `oxedi.parse` and the other readers choose them from `GS08`, and from `ST01` where two sets
+  share the code, where such a file was refused. Their tables are the automatic ones, so read them
+  with `tables=oxedi.TableSet.ALL`. The 820s' amounts are not balanced, the 4010 guides have no
+  `parties` table, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
 
 ### Changed
 
-- The first read of a process compiles only the built-in spec it uses, not every one: it takes about
-  a third of the time.
+- The first read of a process compiles only the built-in spec it uses, not every one, so it starts
+  sooner.
 
 ## [0.8.1] - 2026-12-27
 

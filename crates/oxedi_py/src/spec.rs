@@ -211,6 +211,27 @@ impl PyTransactionSet {
 #[gen_stub_pymethods]
 #[pymethods]
 impl PyTransactionSet {
+    /// The 270, an inquiry about eligibility for a benefit.
+    #[classattr]
+    #[pyo3(name = "T270")]
+    fn t270() -> PyTransactionSet {
+        PyTransactionSet("270")
+    }
+
+    /// The 271, the answer to a 270.
+    #[classattr]
+    #[pyo3(name = "T271")]
+    fn t271() -> PyTransactionSet {
+        PyTransactionSet("271")
+    }
+
+    /// The 276, an inquiry about the status of health care claims.
+    #[classattr]
+    #[pyo3(name = "T276")]
+    fn t276() -> PyTransactionSet {
+        PyTransactionSet("276")
+    }
+
     /// The 277, the status of health care claims.
     #[classattr]
     #[pyo3(name = "T277")]
@@ -223,6 +244,13 @@ impl PyTransactionSet {
     #[pyo3(name = "T820")]
     fn t820() -> PyTransactionSet {
         PyTransactionSet("820")
+    }
+
+    /// The 834, an enrollment in a benefit plan.
+    #[classattr]
+    #[pyo3(name = "T834")]
+    fn t834() -> PyTransactionSet {
+        PyTransactionSet("834")
     }
 
     /// The 835, a payment and its remittance advice.

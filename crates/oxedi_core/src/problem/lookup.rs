@@ -140,11 +140,16 @@ impl fmt::Display for UnknownColumn {
 
 impl fmt::Display for OtherTransaction {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let (declares, is) = if self.version_shared {
+            ("a version both transaction sets have", "transaction set")
+        } else {
+            ("no version the spec covers", "transaction set or guide")
+        };
         write!(
             f,
             "segment #{} {} holds {:?}, not a code the spec reads there ({}), and the file \
-             declares no version the spec covers at {} ({}): it is another transaction set or \
-             guide than the spec reads; read it with a spec of its own",
+             declares {declares} at {} ({}): it is another {is} than the spec reads; read it \
+             with a spec of its own",
             self.segment,
             self.at,
             self.found,

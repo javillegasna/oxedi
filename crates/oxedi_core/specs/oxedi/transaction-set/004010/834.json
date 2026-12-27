@@ -1,0 +1,171 @@
+{
+  "package": {
+    "format": 5,
+    "id": "oxedi/transaction-set/004010/834",
+    "layers": ["transaction-set"],
+    "bases": ["oxedi-full/dictionary/004010"]
+  },
+  "spec": {
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_segment": {"segment": "BGN", "pos": 10200},
+        "transaction_set_policy_number": {"segment": "REF", "pos": 10300},
+        "file_effective_date": {"segment": "DTP", "pos": 10400}
+      }
+    },
+    "1000A": {
+      "parent": "transaction",
+      "trigger": { "segment": "N1", "where": {"1": "P5"} },
+      "occurrences": {
+        "sponsor_name": {"segment": "N1", "pos": 10700}
+      }
+    },
+    "1000B": {
+      "parent": "transaction",
+      "trigger": { "segment": "N1", "where": {"1": "IN"} },
+      "occurrences": {
+        "payer": {"segment": "N1", "pos": 10700}
+      }
+    },
+    "1000C": {
+      "parent": "transaction",
+      "trigger": { "segment": "N1", "where": {"1": ["BO", "TV"]} },
+      "occurrences": {
+        "tpa_broker_name": {"segment": "N1", "pos": 10700}
+      }
+    },
+    "1100C": {
+      "parent": "1000C",
+      "trigger": { "segment": "ACT" },
+      "occurrences": {
+        "tpa_broker_account_information": {"segment": "ACT", "pos": 11200}
+      }
+    },
+    "2000": {
+      "parent": "transaction",
+      "trigger": { "segment": "INS" },
+      "occurrences": {
+        "member_level_detail": {"segment": "INS", "pos": 20100},
+        "subscriber_number": {"segment": "REF", "pos": 20200},
+        "member_policy_number": {"segment": "REF", "pos": 20200},
+        "member_identification_number": {"segment": "REF", "pos": 20200},
+        "prior_coverage_months": {"segment": "REF", "pos": 20200},
+        "member_level_dates": {"segment": "DTP", "pos": 20250}
+      }
+    },
+    "2100A": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": ["74", "IL"]} },
+      "occurrences": {
+        "member_name": {"segment": "NM1", "pos": 20300},
+        "member_communications_numbers": {"segment": "PER", "pos": 20400},
+        "member_residence_street_address": {"segment": "N3", "pos": 20500},
+        "member_residence_city_state_zip_code": {"segment": "N4", "pos": 20600},
+        "member_demographics": {"segment": "DMG", "pos": 20800},
+        "member_income": {"segment": "ICM", "pos": 21100},
+        "member_policy_amounts": {"segment": "AMT", "pos": 21200},
+        "member_health_information": {"segment": "HLH", "pos": 21300},
+        "member_language": {"segment": "LUI", "pos": 21500}
+      }
+    },
+    "2100B": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": "70"} },
+      "occurrences": {
+        "incorrect_member_name": {"segment": "NM1", "pos": 20300},
+        "incorrect_member_demographics": {"segment": "DMG", "pos": 20800}
+      }
+    },
+    "2100C": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": "31"} },
+      "occurrences": {
+        "member_mailing_address": {"segment": "NM1", "pos": 20300},
+        "member_mail_street_address": {"segment": "N3", "pos": 20500},
+        "member_mail_city_state_zip": {"segment": "N4", "pos": 20600}
+      }
+    },
+    "2100D": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": "ES"} },
+      "occurrences": {
+        "member_employer": {"segment": "NM1", "pos": 20300},
+        "member_employer_communications_numbers": {"segment": "PER", "pos": 20400},
+        "member_employer_street_address": {"segment": "N3", "pos": 20500},
+        "member_employer_city_state_zip": {"segment": "N4", "pos": 20600}
+      }
+    },
+    "2100E": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": "M8"} },
+      "occurrences": {
+        "member_school": {"segment": "NM1", "pos": 20300},
+        "member_school_communications_numbers": {"segment": "PER", "pos": 20400},
+        "member_school_street_address": {"segment": "N3", "pos": 20500},
+        "member_school_city_state_zip": {"segment": "N4", "pos": 20600}
+      }
+    },
+    "2100F": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": "S3"} },
+      "occurrences": {
+        "custodial_parent": {"segment": "NM1", "pos": 20300},
+        "custodial_parent_communications_numbers": {"segment": "PER", "pos": 20400},
+        "custodial_parent_street_address": {"segment": "N3", "pos": 20500},
+        "custodial_parent_city_state_zip": {"segment": "N4", "pos": 20600}
+      }
+    },
+    "2100G": {
+      "parent": "2000",
+      "trigger": { "segment": "NM1", "where": {"1": ["E1", "EI", "EXS", "GD", "J6", "QD"]} },
+      "occurrences": {
+        "responsible_person": {"segment": "NM1", "pos": 20300},
+        "responsible_person_communications_numbers": {"segment": "PER", "pos": 20400},
+        "responsible_person_street_address": {"segment": "N3", "pos": 20500},
+        "responsible_person_city_state_zip": {"segment": "N4", "pos": 20600}
+      }
+    },
+    "2200": {
+      "parent": "2000",
+      "trigger": { "segment": "DSB" },
+      "occurrences": {
+        "disability_information": {"segment": "DSB", "pos": 22000},
+        "disability_eligibility_dates": {"segment": "DTP", "pos": 22100}
+      }
+    },
+    "2300": {
+      "parent": "2000",
+      "trigger": { "segment": "HD" },
+      "occurrences": {
+        "health_coverage": {"segment": "HD", "pos": 22600},
+        "health_coverage_dates": {"segment": "DTP", "pos": 22700},
+        "health_coverage_policy": {"segment": "AMT", "pos": 22800},
+        "health_coverage_policy_number": {"segment": "REF", "pos": 22900},
+        "identification_card": {"segment": "IDC", "pos": 23000}
+      }
+    },
+    "2310": {
+      "parent": "2300",
+      "trigger": { "segment": "LX" },
+      "occurrences": {
+        "provider_information": {"segment": "LX", "pos": 23100},
+        "provider_name": {"segment": "NM1", "pos": 23200},
+        "provider_city_state_zip_code": {"segment": "N4", "pos": 23600},
+        "provider_communications_numbers": {"segment": "PER", "pos": 23700},
+        "pcp_change_reason": {"segment": "PLA", "pos": 23950}
+      }
+    },
+    "2320": {
+      "parent": "2300",
+      "trigger": { "segment": "COB" },
+      "occurrences": {
+        "coordination_of_benefits": {"segment": "COB", "pos": 24000},
+        "additional_coordination_of_benefits_identifiers": {"segment": "REF", "pos": 24050},
+        "other_insurance_company_name": {"segment": "N1", "pos": 24100},
+        "coordination_of_benefits_eligibility_dates": {"segment": "DTP", "pos": 24500}
+      }
+    }
+  }
+}
+}

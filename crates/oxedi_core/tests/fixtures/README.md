@@ -154,12 +154,13 @@ and reports the other two as its own findings: the mandatory `REF02` and `NM111`
 
 ## The other guides
 
-One synthetic file in `guides/` for a guide whose tables are the automatic ones, where the SQL tests need a
-file on disk; the Python suite makes a file of every such guide from its spec. **Never edit it.**
+Two synthetic files in `guides/`, one per release, for guides whose tables are the automatic ones, where the
+SQL tests need a file on disk; the Python suite makes a file of every such guide from its spec. **Never edit them.**
 
 | File | What it covers |
 |------|----------------|
 | `acknowledgment_5010.999` | A 999 (`005010X231A1`) for two 837P transactions: one rejected, with a segment error, an element error and the context of each, and one accepted. |
+| `eligibility_4010.271` | A 271 (`004010X092A1`) for one subscriber with two benefits. |
 
 ## The 837P
 

@@ -1,0 +1,236 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/004010/820/X061A1",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/004010/820"]
+  },
+  "spec": {
+  "version": {"segment": "GS", "element": 8},
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "financial_information": {"usage": "required", "max": 1},
+        "reassociation_key": {"usage": "required", "max": 1},
+        "non_us_dollars_currency": {"usage": "situational", "max": 1},
+        "premium_receivers_identification_key": {"usage": "situational"},
+        "process_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["009"]}, "elements": {"2": {"usage": "required"}}},
+        "delivery_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["035"]}, "elements": {"2": {"usage": "required"}}},
+        "coverage_period": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["582"]}, "elements": {"5": {"usage": "required"}, "6": {"usage": "required"}}}
+      }
+    },
+    "1000A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "premium_receiver_s_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PE"]}, "3": {"codes": ["1", "9", "EQ", "FI", "XV"]}}},
+        "premium_receiver_additional_name": {"usage": "situational", "max": 1},
+        "premium_receiver_s_address": {"usage": "situational", "max": 1},
+        "premium_receiver_s_city_state_zip": {"usage": "situational", "max": 1}
+      }
+    },
+    "1000B": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "premium_payer_s_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PR"]}, "3": {"codes": ["1", "24", "65", "75", "9", "EQ", "FI", "PI"]}}},
+        "premium_payer_additional_name": {"usage": "situational", "max": 1},
+        "premium_payer_s_address": {"usage": "situational", "max": 1},
+        "premium_payer_s_city_state_zip": {"usage": "situational", "max": 1},
+        "premium_payer_s_administrative_contact": {"usage": "situational"}
+      }
+    },
+    "2000A": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "organization_summary_remittance": {"usage": "required", "max": 1, "elements": {"2": {"codes": ["2L"]}, "3": {"codes": ["1", "9", "FI"]}}}
+      }
+    },
+    "2300A": {
+      "usage": "required",
+      "occurrences": {
+        "organization_summary_remittance_detail": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["11", "1L", "CT", "IK"]}}}
+      }
+    },
+    "2310A": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "summary_line_item": {"usage": "required", "max": 1}
+      }
+    },
+    "2315A": {
+      "usage": "situational",
+      "occurrences": {
+        "member_count": {"usage": "required", "max": 1}
+      }
+    },
+    "2320A": {
+      "usage": "situational",
+      "occurrences": {
+        "organization_summary_remittance_level_adjustment": {"usage": "required", "max": 1, "elements": {"2": {"codes": ["20", "52", "53", "AA", "H1", "H6", "IA", "J3"]}}}
+      }
+    },
+    "2000B": {
+      "usage": "situational",
+      "occurrences": {
+        "individual_remittance": {"usage": "required", "max": 1, "elements": {"2": {"codes": ["2J"]}, "3": {"usage": "required", "codes": ["34", "EI", "ZZ"]}, "4": {"usage": "required"}}}
+      }
+    },
+    "2100B": {
+      "usage": "situational",
+      "occurrences": {
+        "individual_name": {"usage": "required", "max": 1}
+      }
+    },
+    "2300B": {
+      "usage": "situational",
+      "occurrences": {
+        "individual_premium_remittance_detail": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["11", "9J", "AZ", "B7", "CT", "ID", "IG", "IK", "KW"]}, "3": {"codes": ["PI", "PP"]}}},
+        "individual_coverage_period": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["582"]}, "5": {"usage": "required"}, "6": {"usage": "required"}}}
+      }
+    },
+    "2320B": {
+      "usage": "situational",
+      "occurrences": {
+        "individual_premium_adjustment": {"usage": "required", "max": 1}
+      }
+    }
+  },
+  "segments": {
+    "ISA": { "elements": {
+      "1": {"usage": "required", "codes": ["00", "03"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["00", "01"]},
+      "4": {"usage": "required"},
+      "5": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "8": {"usage": "required"},
+      "9": {"usage": "required"},
+      "10": {"usage": "required"},
+      "11": {"usage": "required", "codes": ["U"]},
+      "12": {"usage": "required", "codes": ["00401"]},
+      "13": {"usage": "required"},
+      "14": {"usage": "required", "codes": ["0", "1"]},
+      "15": {"usage": "required", "codes": ["P", "T"]},
+      "16": {"usage": "required"}
+    } },
+    "TA1": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required", "codes": ["A", "E", "R"]},
+      "5": {"usage": "required", "codes": ["000", "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016", "017", "018", "019", "020", "021", "022", "023", "024", "025", "026", "027", "028", "029", "030", "031"]}
+    } },
+    "IEA": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "GS": { "elements": {
+      "1": {"usage": "required", "codes": ["RA"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"usage": "required"},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["X"]},
+      "8": {"usage": "required", "codes": ["004010X061A1"]}
+    } },
+    "GE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "ST": { "elements": {
+      "1": {"usage": "required", "codes": ["820"]},
+      "2": {"usage": "required"}
+    } },
+    "SE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "BPR": { "elements": {
+      "1": {"usage": "required", "codes": ["C", "D", "I", "P", "U", "X"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["C", "D"]},
+      "4": {"usage": "required", "codes": ["ACH", "BOP", "CHK", "FWT", "SWT"]},
+      "5": {"codes": ["CCP", "CTX"]},
+      "6": {"codes": ["01", "04"]},
+      "8": {"codes": ["ALC", "DA"]},
+      "12": {"codes": ["01", "04"]},
+      "14": {"codes": ["DA", "SG"]},
+      "16": {"usage": "required"}
+    } },
+    "TRN": { "elements": {
+      "1": {"usage": "required", "codes": ["1", "3"]},
+      "2": {"usage": "required"}
+    } },
+    "CUR": { "elements": {
+      "1": {"usage": "required", "codes": ["2B", "PR"]},
+      "2": {"usage": "required", "codes": ["CAD", "MXP", "USD"]}
+    } },
+    "REF": { "elements": {
+      "1": {"usage": "required", "codes": ["14", "18", "2F", "38", "72"]},
+      "2": {"usage": "required"}
+    } },
+    "DTM": { "elements": {
+      "1": {"usage": "required", "codes": ["009", "035", "582"]},
+      "5": {"codes": ["RD8"]}
+    } },
+    "N1": { "elements": {
+      "1": {"usage": "required", "codes": ["PE", "PR"]},
+      "3": {"codes": ["1", "24", "65", "75", "9", "EQ", "FI", "PI", "XV"]}
+    } },
+    "N2": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "N3": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "N4": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"}
+    } },
+    "PER": { "elements": {
+      "1": {"usage": "required", "codes": ["IC"]},
+      "2": {"usage": "required"},
+      "3": {"codes": ["EM", "FX", "TE"]},
+      "5": {"codes": ["EM", "EX", "FX", "TE"]},
+      "7": {"codes": ["EM", "EX", "FX", "TE"]}
+    } },
+    "ENT": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required", "codes": ["2J", "2L"]},
+      "3": {"codes": ["1", "34", "9", "EI", "FI", "ZZ"]}
+    } },
+    "RMR": { "elements": {
+      "1": {"usage": "required", "codes": ["11", "1L", "9J", "AZ", "B7", "CT", "ID", "IG", "IK", "KW"]},
+      "2": {"usage": "required"},
+      "3": {"codes": ["PA", "PI", "PO", "PP"]},
+      "4": {"usage": "required"}
+    } },
+    "IT1": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "SLN": { "elements": {
+      "1": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["O"]},
+      "4": {"usage": "required"},
+      "5": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["10", "IE", "PR"]}
+      }}
+    } },
+    "ADX": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required", "codes": ["20", "52", "53", "AA", "AX", "H1", "H6", "IA", "J3"]}
+    } },
+    "NM1": { "elements": {
+      "1": {"usage": "required", "codes": ["EY", "QE"]},
+      "2": {"usage": "required", "codes": ["1"]},
+      "8": {"codes": ["34", "EI", "N"]}
+    } }
+  }
+}
+}

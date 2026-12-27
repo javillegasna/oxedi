@@ -296,11 +296,16 @@ fn every_shipped_package_is_in_a_builtin_stack() {
 }
 
 #[test]
-fn the_builtins_narrow_and_the_4010_packages_are_editions() {
+fn the_builtins_narrow_and_the_hand_written_4010_packages_are_editions() {
+    const EDITIONS: [&str; 3] = [
+        "oxedi/envelope/004010",
+        "oxedi/dictionary/004010",
+        "oxedi/guide/004010/835/X091A1",
+    ];
     let pool = shipped();
     for stack in builtin_stacks(&pool) {
         for step in stack.steps() {
-            let edition = step.package.id().release().as_str() == "004010";
+            let edition = EDITIONS.contains(&step.package.id().as_str());
             let role = if edition {
                 Role::Edition
             } else {

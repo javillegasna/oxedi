@@ -1,0 +1,235 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/004010/270/X092A1",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/004010/270"]
+  },
+  "spec": {
+  "version": {"segment": "GS", "element": 8},
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_of_hierarchical_transaction": {"usage": "required", "max": 1}
+      }
+    },
+    "2000A": {
+      "usage": "required",
+      "occurrences": {
+        "information_source_level": {"usage": "required", "max": 1, "elements": {"3": {"codes": ["20"]}, "4": {"codes": ["1"]}}}
+      }
+    },
+    "2100A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "information_source_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["2B", "36", "GP", "P5", "PR"]}, "8": {"usage": "required", "codes": ["24", "46", "FI", "NI", "PI", "XV", "XX"]}, "9": {"usage": "required"}}}
+      }
+    },
+    "2000B": {
+      "usage": "required",
+      "occurrences": {
+        "information_receiver_level": {"usage": "required", "max": 1, "elements": {"2": {"usage": "required"}, "3": {"codes": ["21"]}, "4": {"codes": ["1"]}}}
+      }
+    },
+    "2100B": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "information_receiver_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["1P", "2B", "36", "80", "FA", "GP", "P5", "PR"]}, "8": {"usage": "required", "codes": ["24", "34", "FI", "PI", "PP", "SV", "XV", "XX"]}, "9": {"usage": "required"}}},
+        "information_receiver_additional_identification": {"usage": "situational", "max": 9, "elements": {"1": {"codes": ["0B", "1C", "1D", "1J", "4A", "CT", "EL", "EO", "HPI", "JD", "N5", "N7", "Q4", "SY", "TJ"]}}},
+        "information_receiver_address": {"usage": "situational", "max": 1},
+        "information_receiver_city_state_zip_code": {"usage": "situational", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "information_receiver_contact_information": {"usage": "situational", "max": 3},
+        "information_receiver_provider_information": {"usage": "situational", "max": 1, "elements": {"2": {"codes": ["ZZ"]}}}
+      }
+    },
+    "2000C": {
+      "usage": "required",
+      "occurrences": {
+        "subscriber_level": {"usage": "required", "max": 1, "elements": {"2": {"usage": "required"}, "3": {"codes": ["22"]}}},
+        "subscriber_trace_number": {"usage": "situational", "max": 2}
+      }
+    },
+    "2100C": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "subscriber_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["IL"]}, "2": {"codes": ["1"]}, "8": {"codes": ["MI", "ZZ"]}}},
+        "subscriber_additional_identification": {"usage": "situational", "max": 9, "elements": {"1": {"codes": ["18", "1L", "1W", "49", "6P", "A6", "CT", "EA", "EJ", "F6", "GH", "HJ", "IG", "N6", "NQ", "SY"]}}},
+        "subscriber_address": {"usage": "situational", "max": 1},
+        "subscriber_city_state_zip_code": {"usage": "situational", "max": 1},
+        "provider_information": {"usage": "situational", "max": 1},
+        "subscriber_demographic_information": {"usage": "situational", "max": 1},
+        "subscriber_relationship": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["Y"]}, "2": {"codes": ["18"]}, "17": {"usage": "required"}}},
+        "subscriber_date": {"usage": "situational", "max": 2}
+      }
+    },
+    "2110C": {
+      "usage": "situational",
+      "max": 99,
+      "occurrences": {
+        "subscriber_eligibility_or_benefit_inquiry_information": {"usage": "required", "max": 1},
+        "subscriber_spend_down_amount": {"usage": "situational", "max": 1},
+        "subscriber_eligibility_or_benefit_additional_inquiry_information": {"usage": "situational", "max": 10},
+        "subscriber_additional_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["9F", "G1"]}}},
+        "subscriber_eligibility_benefit_date": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["307", "435", "472"]}}}
+      }
+    },
+    "2000D": {
+      "usage": "situational",
+      "occurrences": {
+        "dependent_level": {"usage": "required", "max": 1, "elements": {"2": {"usage": "required"}, "3": {"codes": ["23"]}, "4": {"codes": ["0"]}}},
+        "dependent_trace_number": {"usage": "situational", "max": 2}
+      }
+    },
+    "2100D": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "dependent_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["03"]}, "2": {"codes": ["1"]}}},
+        "dependent_additional_identification": {"usage": "situational", "max": 9, "elements": {"1": {"codes": ["18", "1L", "6P", "A6", "CT", "EA", "EJ", "F6", "GH", "HJ", "IF", "IG", "N6", "SY"]}}},
+        "dependent_address": {"usage": "situational", "max": 1},
+        "dependent_city_state_zip_code": {"usage": "situational", "max": 1},
+        "provider_information": {"usage": "situational", "max": 1},
+        "dependent_demographic_information": {"usage": "situational", "max": 1},
+        "dependent_relationship": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["N"]}, "2": {"codes": ["01", "19", "34"]}}},
+        "dependent_date": {"usage": "situational", "max": 2}
+      }
+    },
+    "2110D": {
+      "usage": "required",
+      "max": 99,
+      "occurrences": {
+        "dependent_eligibility_or_benefit_inquiry_information": {"usage": "required", "max": 1, "elements": {"4": {"codes": ["AP", "C1", "CO", "GP", "HM", "IP", "MA", "MB", "MC", "PR", "PS", "SP", "WC"]}}},
+        "dependent_eligibility_or_benefit_additional_inquiry_information": {"usage": "situational", "max": 10},
+        "dependent_additional_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["9F", "G1"]}}},
+        "dependent_eligibility_benefit_date": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["307", "435", "472"]}}}
+      }
+    }
+  },
+  "segments": {
+    "ISA": { "elements": {
+      "1": {"usage": "required", "codes": ["00", "03"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["00", "01"]},
+      "4": {"usage": "required"},
+      "5": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "8": {"usage": "required"},
+      "9": {"usage": "required"},
+      "10": {"usage": "required"},
+      "11": {"usage": "required", "codes": ["U"]},
+      "12": {"usage": "required", "codes": ["00401"]},
+      "13": {"usage": "required"},
+      "14": {"usage": "required", "codes": ["0", "1"]},
+      "15": {"usage": "required", "codes": ["P", "T"]},
+      "16": {"usage": "required"}
+    } },
+    "TA1": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required", "codes": ["A", "E", "R"]},
+      "5": {"usage": "required", "codes": ["000", "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016", "017", "018", "019", "020", "021", "022", "023", "024", "025", "026", "027", "028", "029", "030", "031"]}
+    } },
+    "IEA": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "GS": { "elements": {
+      "1": {"usage": "required", "codes": ["HS"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"usage": "required"},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["X"]},
+      "8": {"usage": "required", "codes": ["004010X092A1"]}
+    } },
+    "GE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "ST": { "elements": {
+      "1": {"usage": "required", "codes": ["270"]},
+      "2": {"usage": "required"}
+    } },
+    "SE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "BHT": { "elements": {
+      "1": {"usage": "required", "codes": ["0022"]},
+      "2": {"usage": "required", "codes": ["01", "13", "36"]},
+      "4": {"usage": "required"},
+      "5": {"usage": "required"},
+      "6": {"codes": ["RT", "RU"]}
+    } },
+    "HL": { "elements": {
+      "1": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["20", "21", "22", "23"]},
+      "4": {"usage": "required", "codes": ["0", "1"]}
+    } },
+    "NM1": { "elements": {
+      "1": {"usage": "required", "codes": ["03", "1P", "2B", "36", "80", "FA", "GP", "IL", "P5", "PR"]},
+      "2": {"usage": "required", "codes": ["1", "2"]},
+      "8": {"codes": ["24", "34", "46", "FI", "MI", "NI", "PI", "PP", "SV", "XV", "XX", "ZZ"]}
+    } },
+    "REF": { "elements": {
+      "1": {"usage": "required", "codes": ["0B", "18", "1C", "1D", "1J", "1L", "1W", "49", "4A", "6P", "9F", "A6", "CT", "EA", "EJ", "EL", "EO", "F6", "G1", "GH", "HJ", "HPI", "IF", "IG", "JD", "N5", "N6", "N7", "NQ", "Q4", "SY", "TJ"]},
+      "2": {"usage": "required"}
+    } },
+    "N3": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "PER": { "elements": {
+      "1": {"usage": "required", "codes": ["IC"]},
+      "3": {"codes": ["ED", "EM", "FX", "TE"]},
+      "5": {"codes": ["ED", "EM", "EX", "FX", "TE"]},
+      "7": {"codes": ["ED", "EM", "EX", "FX", "TE"]}
+    } },
+    "PRV": { "elements": {
+      "1": {"usage": "required", "codes": ["AD", "AT", "BI", "CO", "CV", "H", "HH", "LA", "OT", "P1", "P2", "PC", "PE", "R", "RF", "SB", "SK", "SU"]},
+      "2": {"usage": "required", "codes": ["9K", "D3", "EI", "HPI", "SY", "TJ", "ZZ"]},
+      "3": {"usage": "required"}
+    } },
+    "TRN": { "elements": {
+      "1": {"usage": "required", "codes": ["1"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"}
+    } },
+    "DMG": { "elements": {
+      "1": {"codes": ["D8"]},
+      "3": {"codes": ["F", "M"]}
+    } },
+    "INS": { "elements": {
+      "1": {"usage": "required", "codes": ["N", "Y"]},
+      "2": {"usage": "required", "codes": ["01", "18", "19", "34"]}
+    } },
+    "DTP": { "elements": {
+      "1": {"usage": "required", "codes": ["102", "307", "435", "472"]},
+      "2": {"usage": "required", "codes": ["D8", "RD8"]},
+      "3": {"usage": "required"}
+    } },
+    "EQ": { "elements": {
+      "1": {"codes": ["1", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "2", "20", "21", "22", "23", "24", "25", "26", "27", "28", "3", "30", "32", "33", "34", "35", "36", "37", "38", "39", "4", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "5", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59", "6", "60", "61", "62", "63", "64", "65", "66", "67", "68", "69", "7", "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "8", "80", "81", "82", "83", "84", "85", "86", "87", "88", "89", "9", "90", "91", "92", "93", "94", "95", "96", "97", "98", "99", "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AQ", "AR", "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BP", "BQ", "BR", "BS"]},
+      "2": {"composite": {
+        "1": {"usage": "required", "codes": ["AD", "CJ", "HC", "ID", "IV", "N4", "ZZ"]},
+        "2": {"usage": "required"}
+      }},
+      "3": {"codes": ["CHD", "DEP", "ECH", "EMP", "ESP", "FAM", "IND", "SPC", "SPO"]},
+      "4": {"codes": ["AP", "C1", "CO", "GP", "HM", "HN", "IP", "MA", "MB", "MC", "PR", "PS", "SP", "WC"]}
+    } },
+    "AMT": { "elements": {
+      "1": {"usage": "required", "codes": ["R"]},
+      "2": {"usage": "required"}
+    } },
+    "III": { "elements": {
+      "1": {"usage": "required", "codes": ["BF", "BK", "ZZ"]},
+      "2": {"usage": "required"}
+    } }
+  }
+}
+}

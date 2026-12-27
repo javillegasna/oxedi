@@ -258,6 +258,7 @@ fn other_transaction_error() -> ReadError {
             codes: ["835".to_owned()].into(),
             version_at: "GS08".to_owned(),
             versions: ["005010X221A1".to_owned()].into(),
+            version_shared: false,
         }),
     }
 }

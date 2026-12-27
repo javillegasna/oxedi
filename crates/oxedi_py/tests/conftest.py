@@ -52,7 +52,7 @@ FIXTURES_837P = [
 # The 837P files that break a rule on purpose.
 FIXTURES_837P_FAULTS = ["hierarchy_faults.837"]
 # The files of the guides read into automatic tables only.
-FIXTURES_GUIDES = ["acknowledgment_5010.999"]
+FIXTURES_GUIDES = ["acknowledgment_5010.999", "eligibility_4010.271"]
 SAMPLES = [
     "edi835_test_davisvision.RMT",
     "edi835_test_eyemed.RMT",

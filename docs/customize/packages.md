@@ -89,18 +89,30 @@ package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
 
 ### Guides with automatic tables only
 
-Four more guides are built in, each generated from its pyx12 map as a transaction set and a guide on
-the same 5010 packages. They declare no table, so their tables are the
+Eleven more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
+5010 ones build on the same 5010 packages as the 835; the 4010 ones on `oxedi/envelope/004010` and
+`oxedi-full/dictionary/004010`, a dictionary generated from their maps. It has another author because
+`oxedi/dictionary/004010` is the 4010 835's own: a delta over the 5010 dictionary, which stays as it is
+for the stacks built on it. They declare no table, so their tables are the
 [automatic ones](../reference/tables.md#automatic-tables) and a call that reads one table names it:
 
 | Transaction set | Guide | Version | What the file is |
 |---|---|---|---|
+| 270 | `X092A1` | 4010 | an inquiry about eligibility for a benefit |
+| 271 | `X092A1` | 4010 | the answer to a 270 |
+| 276 | `X093A1` | 4010 | an inquiry about the status of claims |
 | 277 | `X214` | 5010 | the acknowledgment of the claims received |
+| 277 | `X093A1` | 4010 | the answer to a 276 |
+| 277 | `X070` | 4010 | the status of claims, sent without a 276 |
 | 820 | `X218` | 5010 | a payment of premiums; its amounts are not balanced |
+| 820 | `X061A1` | 4010 | the same, at 4010; not balanced either |
+| 834 | `X095A1` | 4010 | an enrollment in a benefit plan |
 | 999 | `X231A1` | 5010 | the acknowledgment of the transactions received |
 | 999 | `X231` | 5010 | the same, before its addendum |
 
-A set with several guides at one version gives the first of the table when none is named.
+A set with several guides gives the first of the table when no guide or version is named. The 270 and
+the 271 share their `GS08` code, and so do the 276 and the 277 `X093A1`: such a file is told apart by its
+`ST01`. The 4010 guides build on no blocks package, so they have no `parties` table.
 `oxedi.Spec.builtin_packages()` returns every text once: the 835's six 5010 packages first, then the three 4010
 packages, then each other set's.
 

@@ -196,7 +196,7 @@ fn a_set_alone_binds_its_first_built_in_and_a_text_no_built_in_covers_is_refused
     assert_eq!(
         text("278", None, None),
         "read_x12: no built-in spec covers transaction \"278\"; transaction must be one of \
-         \"835\", \"277\", \"820\", \"837\", \"999\""
+         \"835\", \"270\", \"271\", \"276\", \"277\", \"820\", \"834\", \"837\", \"999\""
     );
     assert_eq!(
         text("837", None, Some("X223A2")),

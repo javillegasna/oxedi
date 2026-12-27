@@ -13,7 +13,7 @@ export const read = (value: number): Fact<number> => ({ kind: 'read', value });
 
 /** What the engine reports of a file, from its transaction set, its sizes and its diagnostics. */
 const factsOf = (set: string, segments: number, bytes: number, pieces: number, diagnostics: Fact<number>): FileFacts => ({
-  summary: { specVersion: '5010', transactionSet: set, segments, bytes, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: '^' },
+  summary: { specVersion: '5010', transactionSet: set, guide: set === '837' ? 'X222A1' : 'X221A1', segments, bytes, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: '^' },
   segments: read(pieces),
   diagnostics,
 });

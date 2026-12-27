@@ -331,6 +331,7 @@ SELECT DISTINCT table_name FROM oxedi_schema(packages := ['packages/oxedi/envelo
 | `bytes` | `BIGINT` | the size of the file in bytes |
 | `element`, `component`, `segment` | `VARCHAR` | the element delimiter, the component delimiter and the segment terminator |
 | `repetition` | `VARCHAR` | the repetition delimiter; NULL when the file has none (a 4010 file) |
+| `guide` | `VARCHAR` | the guide of that spec, such as `X221A1`, as the `guide` parameter takes it; NULL for a spec from `packages` |
 
 A file of another transaction set (an 837P) is not refused here: its row names its own set.
 The row holds no patient data, so a mask changes nothing in it.

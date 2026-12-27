@@ -6,7 +6,7 @@ import { CORE_FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
 // Every fixture and payer sample but the one with no interchange.
 const FILES = CORE_FILES.filter(([path]) => path !== NOT_AN_INTERCHANGE);
 // The set a fixture is of, named to read_x12 apart from the viewer.
-const setOf = (path: string): string => (path.endsWith('.837') ? '837' : '835');
+const setOf = (path: string): string => /\.(\d{3})$/.exec(path)?.[1] ?? '835';
 
 const failed = (error: unknown) => expect.unreachable(String(error));
 const engine = new DuckDbEngine(engineUrls('/engine/', location.href), failed);

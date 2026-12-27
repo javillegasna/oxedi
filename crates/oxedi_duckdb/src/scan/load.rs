@@ -198,7 +198,7 @@ fn check_schema(
     Err(ReadError::SchemaMismatch {
         file: file.to_owned(),
         table: bound.table.clone(),
-        version: declared.version.text(),
-        bound: identity.version.text(),
+        declared: Box::new(Identity::of(declared)),
+        bound: Box::new(*identity),
     })
 }

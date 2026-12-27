@@ -5,8 +5,8 @@
 use std::fmt;
 
 use oxedi_core::api::{
-    ColumnListError, ColumnType, DocumentError, MaskError, OtherTransaction, ReservedTable,
-    UnknownBuiltin, UnknownTable,
+    ColumnListError, ColumnType, DocumentError, Identity, MaskError, OtherTransaction,
+    ReservedTable, UnknownBuiltin, UnknownTable,
 };
 
 use crate::builtins::LookupError;
@@ -203,10 +203,10 @@ pub enum ReadError {
         file: String,
         /// The table read.
         table: String,
-        /// The version of the spec the file selected.
-        version: &'static str,
-        /// The version of the spec the columns were bound with.
-        bound: &'static str,
+        /// The guide and version of the spec the file selected.
+        declared: Box<Identity<'static>>,
+        /// The guide and version of the spec the columns were bound with.
+        bound: Box<Identity<'static>>,
     },
     /// A column type of the core has no DuckDB type here.
     UnsupportedType {
@@ -499,13 +499,18 @@ impl fmt::Display for ReadError {
             ReadError::SchemaMismatch {
                 file,
                 table,
-                version,
+                declared,
                 bound,
             } => write!(
                 f,
-                "{FUNCTION}: {file:?} declares version {version}, whose table {table:?} has \
-                 other columns than version {bound}, which the query was bound with; \
-                 pass version := '{version}' to read such files on their own"
+                "{FUNCTION}: {file:?} declares guide {} (version {}), whose table {table:?} has \
+                 other columns than guide {} (version {}), which the query was bound with; \
+                 pass guide := '{}' to read such files on their own",
+                declared.guide,
+                declared.version.text(),
+                bound.guide,
+                bound.version.text(),
+                declared.guide
             ),
             ReadError::UnsupportedType {
                 table,

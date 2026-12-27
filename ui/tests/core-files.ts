@@ -1,7 +1,7 @@
 // Every fixture and payer sample of the core, by its path under the core's tests (`fixtures/…` or
 // `samples/…`), as a URL the test server serves: what the engine's browser tests read.
 export const CORE_FILES: ReadonlyArray<[string, string]> = Object.entries(
-  import.meta.glob<string>(['../../crates/oxedi_core/tests/fixtures/**/*.{txt,835,837,rmt}', '../../crates/oxedi_core/tests/samples/*.{RMT,rmt}'], {
+  import.meta.glob<string>(['../../crates/oxedi_core/tests/fixtures/**/*.{txt,271,277,835,837,999,rmt}', '../../crates/oxedi_core/tests/samples/*.{RMT,rmt}'], {
     query: '?url',
     import: 'default',
     eager: true,

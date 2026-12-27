@@ -50,24 +50,24 @@ export interface ReadTable<T> {
 /** `name` qualified with its catalog, so that no table of the same name elsewhere is read instead. */
 export const tableOf = (name: string): string => `temp.${name}`;
 
-/** The transaction set a call of read_x12 names: none, or the one whose built-in spec gives the tables. */
-export type NamedSet = { readonly kind: 'none' } | { readonly kind: 'set'; readonly set: SqlLiteral };
+/** The built-in spec a call of read_x12 names, by its transaction set and guide: none, or the one that gives the tables. */
+export type NamedSet = { readonly kind: 'none' } | { readonly kind: 'set'; readonly set: SqlLiteral; readonly guide: SqlLiteral };
 
 /** No set named, as for the `file` table, which tells the file's own. */
 export const NO_SET: NamedSet = { kind: 'none' };
 
-/** The set `set`, as the `file` table names it, to be named. */
-export const setNamed = (set: string): NamedSet => ({ kind: 'set', set: SqlLiteral.transactionSet(set) });
+/** The set `set` and its guide `guide`, as the `file` table names them, to be named. */
+export const setNamed = (set: string, guide: string): NamedSet => ({ kind: 'set', set: SqlLiteral.transactionSet(set), guide: SqlLiteral.guide(guide) });
 
-/** What read_x12 reads: the registered file, its mask and the transaction set named. */
+/** What read_x12 reads: the registered file, its mask and the built-in named. */
 export interface Source {
   readonly handle: FileHandle;
   readonly mask: Mask;
   readonly named: NamedSet;
 }
 
-/** The `transaction` argument that names `named`, after another argument; empty when it names none. */
-export const transactionArgument = (named: NamedSet): string => (named.kind === 'none' ? '' : `, transaction := ${named.set.sql()}`);
+/** The `transaction` and `guide` arguments that name `named`, after another argument; empty when it names none. */
+export const transactionArgument = (named: NamedSet): string => (named.kind === 'none' ? '' : `, transaction := ${named.set.sql()}, guide := ${named.guide.sql()}`);
 
 /** The statement that builds `table` under `mask` with the set `named`: the handle binds the first `?` and a mask's key the second. */
 export function buildSql({ name, from }: Pick<Table<unknown>, 'name' | 'from'>, mask: MaskKind, named: NamedSet): string {

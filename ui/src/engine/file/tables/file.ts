@@ -8,7 +8,7 @@ const TABLE = 'oxedi_file';
 
 export const FILE_SUMMARY = oneRow<FileSummary>(
   'file summary',
-  `SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition FROM ${tableOf(TABLE)}`,
+  `SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition, guide FROM ${tableOf(TABLE)}`,
   (row) => ({
     specVersion: row.text('spec_version'),
     transactionSet: row.text('transaction_set'),
@@ -18,6 +18,7 @@ export const FILE_SUMMARY = oneRow<FileSummary>(
     componentDelimiter: row.text('component'),
     segmentTerminator: row.text('segment'),
     repetitionDelimiter: row.textOrNull('repetition'),
+    guide: row.text('guide'),
   }),
 );
 

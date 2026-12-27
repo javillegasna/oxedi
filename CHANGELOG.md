@@ -25,6 +25,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   with `tables=oxedi.TableSet.ALL`. The 820s' amounts are not balanced, the 4010 guides have no
   `parties` table, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
 
+- The `file` table of `read_table` has a last column, `guide`: the guide of the built-in the file is
+  read with, such as `X221A1`.
+- The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010
+  guide shows its tables.
+
 ### Changed
 
 - The first read of a process compiles only the built-in spec it uses, not every one, so it starts

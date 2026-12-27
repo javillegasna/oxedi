@@ -20,6 +20,8 @@ export interface FileSummary {
   readonly segmentTerminator: string;
   /** `null` when the file has none, as a 4010 file. */
   readonly repetitionDelimiter: string | null;
+  /** The guide of that spec, such as X221A1. */
+  readonly guide: string;
 }
 
 /** What the viewer shows of a loaded file: the summary every file has, and the counts the engine may refuse. */

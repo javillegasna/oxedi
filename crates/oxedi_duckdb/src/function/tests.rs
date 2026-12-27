@@ -138,7 +138,7 @@ fn the_file_table_is_the_cores_columns() {
     let shape = Shape::of(builtins.fallback(), &options_of("file"), None).unwrap();
     assert_eq!(
         (shape.table.as_str(), shape.columns.len(), shape.types.len()),
-        ("file", 8, 8)
+        ("file", 9, 9)
     );
 }
 

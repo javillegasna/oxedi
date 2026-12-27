@@ -45,7 +45,7 @@ describe('the page cache', () => {
   });
 });
 
-const FACTS: FileFacts = { summary: { specVersion: '5010', transactionSet: '835', segments: 2, bytes: 9, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: null }, segments: { kind: 'read', value: 2 }, diagnostics: { kind: 'read', value: 0 } };
+const FACTS: FileFacts = { summary: { specVersion: '5010', transactionSet: '835', guide: 'X221A1', segments: 2, bytes: 9, elementDelimiter: '*', componentDelimiter: ':', segmentTerminator: '~', repetitionDelimiter: null }, segments: { kind: 'read', value: 2 }, diagnostics: { kind: 'read', value: 0 } };
 const EMPTY = loadedFileOf(emptyFileOf(FACTS), 'shown');
 const fileOf = (read: (range: SegmentRange) => Promise<readonly SegmentRow[]>): LoadedFile => ({ ...EMPTY, repository: { ...EMPTY.repository, segments: read } });
 

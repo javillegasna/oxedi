@@ -16,7 +16,7 @@ async function reported(bytes: Uint8Array) {
   const handle = await engine.register(bytes);
   try {
     const one = async (sql: string) => (await engine.run(sql, [handle])).rows[0] ?? [];
-    const [specVersion, transactionSet, segments, size, element, component, segment, repetition] = await one(
+    const [specVersion, transactionSet, segments, size, element, component, segment, repetition, guide] = await one(
       "SELECT * FROM read_x12(?, table_name := 'file')",
     );
     const [pieces] = await one("SELECT count(*) FROM read_x12(?, table_name := 'segments')");
@@ -31,6 +31,7 @@ async function reported(bytes: Uint8Array) {
         componentDelimiter: component,
         segmentTerminator: segment,
         repetitionDelimiter: repetition,
+        guide,
       },
       segments: { kind: 'read', value: Number(pieces) },
       diagnostics: { kind: 'read', value: Number(diagnostics) },

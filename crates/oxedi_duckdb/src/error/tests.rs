@@ -3,7 +3,8 @@ use std::error::Error;
 use crate::copy::DelimitersError;
 use crate::packages::PackagesError;
 use oxedi_core::api::{
-    Builtin, ColumnListError, ColumnType, Document, MaskError, OtherTransaction, UnknownTable,
+    Builtin, ColumnListError, ColumnType, Document, Identity, MaskError, OtherTransaction,
+    UnknownTable, Version,
 };
 
 use super::ReadError;
@@ -201,12 +202,12 @@ fn schema_mismatch() {
         text(ReadError::SchemaMismatch {
             file: "a.835".to_owned(),
             table: "claims".to_owned(),
-            version: "4010",
-            bound: "5010",
+            declared: Box::new(Identity::at(Version::V4010).unwrap()),
+            bound: Box::new(Identity::fallback()),
         }),
-        "read_x12: \"a.835\" declares version 4010, whose table \"claims\" has other columns \
-         than version 5010, which the query was bound with; pass version := '4010' to read \
-         such files on their own"
+        "read_x12: \"a.835\" declares guide X091A1 (version 4010), whose table \"claims\" has \
+         other columns than guide X221A1 (version 5010), which the query was bound with; pass \
+         guide := 'X091A1' to read such files on their own"
     );
 }
 

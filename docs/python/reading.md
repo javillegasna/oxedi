@@ -263,7 +263,7 @@ file of any transaction set:
 
 | Table | One row per |
 |---|---|
-| `file` | file: spec version, transaction set, segments, bytes and delimiters |
+| `file` | file: spec version, transaction set, segments, bytes, delimiters and guide |
 | `segments` | piece of the file: index, id, byte range, bytes and loop |
 | `elements` | element and component of each segment's text, with its range, value and name |
 

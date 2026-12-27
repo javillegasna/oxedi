@@ -20,8 +20,13 @@ and the extension has its own version.
   the automatic ones and none is the default, so `table_name` names one. The 820s' amounts are not
   balanced, the 4010 guides have no `parties` table, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
 
+- `table_name := 'file'` has a last column, `guide`: the guide of the built-in each file is read with,
+  such as `X221A1`.
+
 ### Changed
 
+- The error for a file whose table has other columns than the query was bound with names both guides
+  and says to pass `guide`, which picks the version too.
 - `LOAD oxedi` compiles no built-in spec and describes no table: each spec is compiled and described
   the first time a call uses it.
 

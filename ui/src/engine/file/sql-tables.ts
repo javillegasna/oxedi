@@ -34,9 +34,9 @@ export class SqlFileTables implements FileTables {
   async build(handle: FileHandle, mask: Mask, live: () => boolean): Promise<Built> {
     const guard = guardOf(live);
     const summary = await this.#open(FILE, { handle, mask, named: NO_SET }, guard);
-    // The `file` table names the set of the built-in the file is read with, the default one for a file
-    // no built-in reads: so the set always has a built-in, and such a file keeps the engine's refusal.
-    const source: Source = { handle, mask, named: setNamed(summary.transactionSet) };
+    // The `file` table names the set and guide of the built-in the file is read with, the default one for a file
+    // no built-in reads: so they always name one, and such a file keeps the engine's refusal.
+    const source: Source = { handle, mask, named: setNamed(summary.transactionSet, summary.guide) };
     const segments = await this.#open(SEGMENTS, source, guard);
     const diagnostics = await this.#open(DIAGNOSTICS, source, guard);
     const edges = await this.#open(EDGES, source, guard);

@@ -48,6 +48,11 @@ pub enum PackagesError {
         /// The transaction set given.
         transaction: String,
     },
+    /// `packages` and `guide` were both given.
+    WithGuide {
+        /// The guide given.
+        guide: String,
+    },
     /// DuckDB's file system could not open or read a file.
     File {
         /// The path as given.
@@ -113,6 +118,11 @@ impl fmt::Display for PackagesError {
                 f,
                 "packages and transaction both name the spec (transaction {transaction:?}); \
                  give packages for a stack of your own or transaction for a built-in, not both"
+            ),
+            PackagesError::WithGuide { guide } => write!(
+                f,
+                "packages and guide both name the spec (guide {guide:?}); give packages for a \
+                 stack of your own or guide for a built-in, not both"
             ),
             PackagesError::File {
                 file,

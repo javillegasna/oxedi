@@ -1,6 +1,6 @@
 //! The options of `COPY … (FORMAT x12, …)`: the envelope, with the names
-//! and defaults of `oxedi.Envelope`, and the spec: a version or a stack of
-//! package files.
+//! and defaults of `oxedi.Envelope`, and the spec: a version and a guide, or a
+//! stack of package files.
 //!
 //! DuckDB hands the options over as one STRUCT value, upper-cased names to
 //! values; [`OptionValue`] is that value read into Rust, so the rules here
@@ -11,7 +11,7 @@ use oxedi_core::api::{
 };
 
 use super::error::{CopyError, DelimitersError};
-use crate::options::{SetOption, SpecOption, VersionOption};
+use crate::options::{BuiltinOption, GuideOption, SetOption, SpecOption, VersionOption};
 use crate::packages::{ListFault, PackagesError};
 
 /// Every option, in the order the messages list them.
@@ -29,6 +29,7 @@ pub const OPTIONS: &[&str] = &[
     "delimiters",
     "line_break",
     "version",
+    "guide",
     "packages",
 ];
 
@@ -48,6 +49,7 @@ const DATE: &str = "a DATE, or text in the form YYYY-MM-DD";
 const TIME: &str = "a TIME or TIME_NS, or text in the form HH:MM, HHMM or HH:MM:SS";
 const BOOLEAN: &str = "a BOOLEAN";
 const VERSION: &str = "text (VARCHAR) naming a version";
+const GUIDE: &str = "text (VARCHAR) naming a guide";
 
 /// One option value as DuckDB gave it.
 #[derive(Debug, Clone, PartialEq)]
@@ -90,8 +92,8 @@ pub enum Kind {
 pub struct Settings {
     /// The envelope to write.
     pub envelope: Envelope,
-    /// The spec to write with: a built-in version (checked by the caller
-    /// against the built-ins) or a stack of package files (read by the
+    /// The spec to write with: a built-in (checked by the caller
+    /// against the registry) or a stack of package files (read by the
     /// caller).
     pub spec: SpecOption,
 }
@@ -237,15 +239,31 @@ fn line_break(value: &OptionValue) -> Result<bool, CopyError> {
     }
 }
 
-/// The version option; the file's own choice (the default built-in) when it
-/// is not given.
-fn version(given: &[(String, OptionValue)]) -> Result<VersionOption, CopyError> {
-    match lookup(given, "version").map(|value| (&value.kind, value)) {
-        None => Ok(VersionOption::FromFile),
-        Some((Kind::Text(version), _)) => Ok(VersionOption::Named(version.clone())),
-        Some((Kind::Null, _)) => Err(CopyError::NoValue { name: "version" }),
-        Some((_, value)) => Err(wrong("version", value, VERSION)),
+/// The text of an option that names part of a built-in; `None` when it is not
+/// given.
+fn builtin_text(
+    given: &[(String, OptionValue)],
+    name: &'static str,
+    expected: &'static str,
+) -> Result<Option<String>, CopyError> {
+    match lookup(given, name).map(|value| (&value.kind, value)) {
+        None => Ok(None),
+        Some((Kind::Text(text), _)) => Ok(Some(text.clone())),
+        Some((Kind::Null, _)) => Err(CopyError::NoValue { name }),
+        Some((_, value)) => Err(wrong(name, value, expected)),
     }
+}
+
+/// The built-in `version` and `guide` name, of the default set: its first one
+/// when neither is given.
+fn builtin(given: &[(String, OptionValue)]) -> Result<BuiltinOption, CopyError> {
+    let version = builtin_text(given, "version", VERSION)?;
+    let guide = builtin_text(given, "guide", GUIDE)?;
+    Ok(BuiltinOption {
+        set: SetOption::Fallback,
+        version: version.map_or(VersionOption::FromFile, VersionOption::Named),
+        guide: guide.map_or(GuideOption::First, GuideOption::Named),
+    })
 }
 
 /// The paths of `packages`; `None` when it is not given.
@@ -289,7 +307,7 @@ impl Settings {
         reject_unknown(given)?;
         Ok(Settings {
             envelope: envelope(given)?,
-            spec: SpecOption::of(SetOption::Fallback, version(given)?, packages(given)?)?,
+            spec: SpecOption::of(builtin(given)?, packages(given)?)?,
         })
     }
 }

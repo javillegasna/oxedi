@@ -30,7 +30,7 @@ fn unknown_option() {
         "x12: unknown option \"header\"; the options are \"sender_id\", \"receiver_id\", \
          \"date\", \"time\", \"sender_qualifier\", \"receiver_qualifier\", \"usage_indicator\", \
          \"control_number\", \"application_sender\", \"application_receiver\", \"delimiters\", \
-         \"line_break\", \"version\", \"packages\""
+         \"line_break\", \"version\", \"guide\", \"packages\""
     );
 }
 

@@ -10,7 +10,7 @@ use super::load::of_bound_transaction;
 use super::write::{cell_bytes, hugeint};
 use crate::builtins::Builtins;
 use crate::error::ReadError;
-use crate::options::{SetOption, VersionOption};
+use crate::options::BuiltinOption;
 use crate::packages::stack_of;
 
 #[test]
@@ -98,10 +98,7 @@ fn a_named_version_reads_a_file_with_its_spec_whatever_the_file_declares() {
         panic!("the interchange indexes");
     };
     let builtins = Builtins::load();
-    let Ok(named) = builtins.by_option(
-        &SetOption::Fallback,
-        &VersionOption::Named("4010".to_owned()),
-    ) else {
+    let Ok(named) = builtins.by_option(&BuiltinOption::of(None, Some("4010"), None)) else {
         panic!("4010 is a built-in");
     };
     let given = SpecChoice::Given(named.spec()).choose(document.segments());
@@ -149,19 +146,15 @@ fn an_837_file_is_refused_under_the_default_set_and_read_under_its_own() {
         panic!("the interchange indexes");
     };
     let builtins = Builtins::load();
-    let options = [
-        VersionOption::FromFile,
-        VersionOption::Named("5010".to_owned()),
-        VersionOption::Named("4010".to_owned()),
-    ];
-    let bound_of = |set: &SetOption, option: &VersionOption| {
-        let Ok(schema) = builtins.by_option(set, option) else {
-            panic!("{set:?} {option:?} names a built-in");
+    let bound_of = |option: &BuiltinOption| {
+        let Ok(schema) = builtins.by_option(option) else {
+            panic!("{option:?} names a built-in");
         };
         option.bound_spec(schema)
     };
-    for option in options {
-        let bound = bound_of(&SetOption::Fallback, &option);
+    for version in [None, Some("5010"), Some("4010")] {
+        let option = BuiltinOption::of(None, version, None);
+        let bound = bound_of(&option);
         let refused = bound_check(&bound, "a.837", &document);
         let Err(ReadError::OtherTransaction { source, .. }) = refused else {
             panic!("{option:?}: an 837 file is refused: {refused:?}");
@@ -173,13 +166,11 @@ fn an_837_file_is_refused_under_the_default_set_and_read_under_its_own() {
     let Ok(other) = Document::parse(remittance.to_vec()) else {
         panic!("the interchange indexes");
     };
-    let set = SetOption::Named("837".to_owned());
-    for option in [
-        VersionOption::FromFile,
-        VersionOption::Named("5010".to_owned()),
-    ] {
-        let bound = bound_of(&set, &option);
-        assert!(matches!(bound, BoundSpec::Declared { .. }) == (option == VersionOption::FromFile));
+    for (version, guide) in [(None, None), (Some("5010"), None), (None, Some("X222A1"))] {
+        let option = BuiltinOption::of(Some("837"), version, guide);
+        let bound = bound_of(&option);
+        let from_file = version.is_none() && guide.is_none();
+        assert!(matches!(bound, BoundSpec::Declared { .. }) == from_file);
         assert!(
             bound_check(&bound, "a.837", &document).is_ok(),
             "{option:?}"
@@ -199,7 +190,7 @@ fn an_835_file_of_another_version_is_not_refused_as_another_transaction_set() {
     let Ok(document) = Document::parse(std::fs::read(path).unwrap()) else {
         panic!("the sample indexes");
     };
-    let bound = VersionOption::FromFile.bound_spec(Builtins::load().fallback());
+    let bound = BuiltinOption::default().bound_spec(Builtins::load().fallback());
     assert!(bound_check(&bound, "a.835", &document).is_ok());
 }
 
@@ -210,7 +201,7 @@ fn a_wrong_transaction_code_under_the_bound_version_is_read() {
     let Ok(document) = Document::parse(typo.to_vec()) else {
         panic!("the interchange indexes");
     };
-    let bound = VersionOption::FromFile.bound_spec(Builtins::load().fallback());
+    let bound = BuiltinOption::default().bound_spec(Builtins::load().fallback());
     assert!(bound_check(&bound, "a.835", &document).is_ok());
 }
 
@@ -229,7 +220,7 @@ fn a_4010_file_with_a_wrong_transaction_code_is_read_when_no_version_is_named() 
         panic!("the interchange indexes");
     };
     let builtins = Builtins::load();
-    let from_file = VersionOption::FromFile.bound_spec(builtins.fallback());
+    let from_file = BuiltinOption::default().bound_spec(builtins.fallback());
     assert!(bound_check(&from_file, "a.835", &document).is_ok());
     let Ok(reading) = read(typo.as_slice(), ReadOptions::<Arc<Spec>>::default()) else {
         panic!("the interchange reads");
@@ -240,12 +231,10 @@ fn a_4010_file_with_a_wrong_transaction_code_is_read_when_no_version_is_named() 
         "{:?}",
         reading.diagnostics
     );
-    let Ok(five) = builtins.by_option(
-        &SetOption::Fallback,
-        &VersionOption::Named("5010".to_owned()),
-    ) else {
+    let five_option = BuiltinOption::of(None, Some("5010"), None);
+    let Ok(five) = builtins.by_option(&five_option) else {
         panic!("5010 is a built-in");
     };
-    let named = VersionOption::Named("5010".to_owned()).bound_spec(five);
+    let named = five_option.bound_spec(five);
     assert!(bound_check(&named, "a.835", &document).is_err());
 }

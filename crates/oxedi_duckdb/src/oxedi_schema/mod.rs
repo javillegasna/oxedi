@@ -1,5 +1,5 @@
-//! `oxedi_schema(transaction := '835', version := '5010', binary := false,
-//! packages := [...])`: one
+//! `oxedi_schema(transaction := '835', version := '5010', guide := 'X221A1',
+//! binary := false, packages := [...])`: one
 //! row per column of every table `read_x12` returns for a built-in spec or a
 //! stack of package files, without a data file.
 //!
@@ -10,9 +10,9 @@
 //! spec's order, then the tables of the extension itself (`diagnostics`,
 //! `file`, `segments` and `elements`, the last two as a read without a mask
 //! returns them).
-//! `transaction` and `version` follow `read_x12`: NULL or left out is the
-//! default set and its first built-in. `packages` is the stack's files, the
-//! last the top and the others its bases; it cannot be given with either. Every callback catches panics,
+//! `transaction`, `version` and `guide` follow `read_x12`: NULL or left out is
+//! the default set and its first built-in. `packages` is the stack's files, the
+//! last the top and the others its bases; it cannot be given with any. Every callback catches panics,
 //! so none unwinds into DuckDB.
 //!
 //! - `mod.rs`: the rows, the registration and the bind, init and scan
@@ -32,9 +32,7 @@ use crate::files::ClientContext;
 use crate::function::{
     Shape, TableFunction, c_message, drop_box, extra_info, file_system_of, guarded, no_context,
 };
-use crate::options::{
-    Named, ParamType, SpecOption, builtin_text, named, packages_option, set_of, version_of,
-};
+use crate::options::{Named, ParamType, SpecOption, builtin_option, named, packages_option};
 use crate::scan::Vector;
 use crate::types::{self, LogicalType, SqlType};
 pub use error::{FUNCTION, SchemaError};
@@ -50,9 +48,10 @@ const COLUMNS: [(&str, bool); 5] = [
 ];
 
 /// The named parameters, in registration order, with their types.
-const NAMED: [(&str, ParamType); 4] = [
+const NAMED: [(&str, ParamType); 5] = [
     ("version", ParamType::Varchar),
     ("transaction", ParamType::Varchar),
+    ("guide", ParamType::Varchar),
     ("binary", ParamType::Boolean),
     ("packages", ParamType::VarcharList),
 ];
@@ -237,20 +236,21 @@ unsafe fn add_columns(info: ffi::duckdb_bind_info) -> Result<(), SchemaError> {
 ///
 /// `info` must be the live bind info of `oxedi_schema`.
 unsafe fn options_of(info: ffi::duckdb_bind_info) -> Result<(SpecOption, bool), SchemaError> {
-    // SAFETY: `info` is live (caller contract) and the names are among the
-    // registered named parameters.
-    let [set, version, binary, packages] =
-        ["transaction", "version", "binary", "packages"].map(|name| unsafe { named(info, name) });
+    // SAFETY: `info` is live (caller contract) and every name read is among
+    // the registered named parameters.
+    let named = |name| unsafe { named(info, name) };
     let refuse = |name, parameter, value| SchemaError::MacroParameter {
         name,
         parameter,
         value,
     };
-    let set = builtin_text("transaction", set, refuse)?;
-    let version = builtin_text("version", version, refuse)?;
-    let packages = packages_option(packages, SchemaError::NullOption { name: "packages" })?;
-    let spec = SpecOption::of(set_of(set), version_of(version), packages)?;
-    Ok((spec, binary_option(binary)?))
+    let builtin = builtin_option(named, refuse)?;
+    let packages = packages_option(
+        named("packages"),
+        SchemaError::NullOption { name: "packages" },
+    )?;
+    let spec = SpecOption::of(builtin, packages)?;
+    Ok((spec, binary_option(named("binary"))?))
 }
 
 /// The schema of the spec the call names; the file system is asked for only

@@ -4,7 +4,7 @@ use oxedi_core::api::{Builtin, ColumnType};
 
 use super::{Row, SchemaError, rows};
 use crate::builtins::Builtins;
-use crate::options::{SetOption, VersionOption};
+use crate::options::BuiltinOption;
 use crate::packages::PackagesError;
 use crate::types::SqlType;
 
@@ -98,30 +98,28 @@ fn types_are_the_ones_read_x12_gives() {
     assert_eq!(find(&diagnostics, "level").position, 1);
 }
 
-/// The built-in `version` names, the default for `FromFile`.
+/// The built-in `version` names, the default for `None`.
 fn builtin<'b>(
     builtins: &'b Builtins,
-    version: &VersionOption,
+    version: Option<&str>,
 ) -> Result<&'b crate::builtins::SpecSchema, SchemaError> {
-    Ok(builtins.by_option(&SetOption::Fallback, version)?)
+    Ok(builtins.by_option(&BuiltinOption::of(None, version, None))?)
 }
 
 #[test]
 fn the_version_picks_the_builtin() {
     let builtins = Builtins::load();
     assert_eq!(
-        builtin(&builtins, &VersionOption::FromFile)
-            .ok()
-            .and_then(|b| b.version()),
+        builtin(&builtins, None).ok().and_then(|b| b.version()),
         Some("5010")
     );
     assert_eq!(
-        builtin(&builtins, &VersionOption::Named("4010".to_owned()))
+        builtin(&builtins, Some("4010"))
             .ok()
             .and_then(|b| b.version()),
         Some("4010")
     );
-    let Err(error) = builtin(&builtins, &VersionOption::Named("3070".to_owned())) else {
+    let Err(error) = builtin(&builtins, Some("3070")) else {
         panic!("3070 is not a built-in");
     };
     assert_eq!(

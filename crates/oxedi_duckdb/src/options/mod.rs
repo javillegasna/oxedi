@@ -49,11 +49,12 @@ impl ParamType {
 }
 
 /// The named parameters, in registration order, with their types.
-pub const NAMED: [(&str, ParamType); 13] = [
+pub const NAMED: [(&str, ParamType); 14] = [
     ("table_name", ParamType::Varchar),
     ("filename", ParamType::Boolean),
     ("version", ParamType::Varchar),
     ("transaction", ParamType::Varchar),
+    ("guide", ParamType::Varchar),
     ("binary", ParamType::Boolean),
     ("ignore_errors", ParamType::Boolean),
     ("mask_key", ParamType::Varchar),
@@ -99,60 +100,101 @@ pub enum TableChoice {
 }
 
 /// Which transaction set a call names.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum SetOption {
     /// `transaction` was not given (for `read_x12`, also NULL): the set of
     /// the registry's default built-in.
+    #[default]
     Fallback,
     /// The set `transaction` names, as text.
     Named(String),
 }
 
 /// Which spec version a call names.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum VersionOption {
     /// `version` was not given (for `read_x12`, also NULL): `read_x12` reads
     /// each file with the version it declares, `COPY` writes the default
-    /// built-in.
+    /// built-in. With a guide named, both use the guide's own version.
+    #[default]
     FromFile,
     /// The version `version` names, as text.
     Named(String),
 }
 
-impl VersionOption {
-    /// The built-in this option names in `set`: the set's first for
-    /// `FromFile`; texts no built-in covers are the core's `UnknownBuiltin`.
-    pub fn identity(&self, set: &SetOption) -> Result<Identity<'static>, UnknownBuiltin> {
-        let transaction = match set {
+/// Which guide a call names.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum GuideOption {
+    /// `guide` was not given (for `read_x12`, also NULL): the first one of the
+    /// set and version.
+    #[default]
+    First,
+    /// The guide `guide` names, as text.
+    Named(String),
+}
+
+/// The built-in a call names by its set, version and guide.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BuiltinOption {
+    /// The transaction set.
+    pub set: SetOption,
+    /// The version.
+    pub version: VersionOption,
+    /// The guide.
+    pub guide: GuideOption,
+}
+
+impl BuiltinOption {
+    /// The first built-in the options name; texts no built-in covers are the
+    /// core's `UnknownBuiltin`.
+    pub fn identity(&self) -> Result<Identity<'static>, UnknownBuiltin> {
+        let transaction = match &self.set {
             SetOption::Fallback => None,
             SetOption::Named(text) => Some(text.as_str()),
         };
-        let version = match self {
+        let version = match &self.version {
             VersionOption::FromFile => None,
             VersionOption::Named(text) => Some(text.as_str()),
         };
-        Identity::of_texts(transaction, version, None)
+        let guide = match &self.guide {
+            GuideOption::First => None,
+            GuideOption::Named(text) => Some(text.as_str()),
+        };
+        Identity::of_texts(transaction, version, guide)
     }
 
-    /// The spec a bind reads with over `schema`: `Given` when a version was
-    /// named, so every file uses it; else each file's declared version, with
-    /// the identity of the schema's built-in bound.
+    /// The spec a bind reads with over `schema`: `Given` when a version or a
+    /// guide was named, so every file uses it; else each file's declared
+    /// version, with the identity of the schema's built-in bound.
     pub fn bound_spec(&self, schema: &SpecSchema) -> BoundSpec {
-        match (self, schema.origin().builtin()) {
-            (VersionOption::FromFile, Some(builtin)) => BoundSpec::Declared {
+        match (&self.version, &self.guide, schema.origin().builtin()) {
+            (VersionOption::FromFile, GuideOption::First, Some(builtin)) => BoundSpec::Declared {
                 bound: Identity::of(builtin),
             },
-            (_, named) => BoundSpec::Given(schema.shared_spec(), named),
+            (.., named) => BoundSpec::Given(schema.shared_spec(), named),
         }
     }
 }
 
-/// The spec a call names: a built-in by set and version, or a stack of
+#[cfg(test)]
+impl BuiltinOption {
+    /// The options of a call that gives these texts and leaves out each `None`.
+    pub fn of(set: Option<&str>, version: Option<&str>, guide: Option<&str>) -> BuiltinOption {
+        let text = |text: Option<&str>| text.map(str::to_owned);
+        BuiltinOption {
+            set: text(set).map_or(SetOption::Fallback, SetOption::Named),
+            version: text(version).map_or(VersionOption::FromFile, VersionOption::Named),
+            guide: text(guide).map_or(GuideOption::First, GuideOption::Named),
+        }
+    }
+}
+
+/// The spec a call names: a built-in by set, version and guide, or a stack of
 /// package files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SpecOption {
     /// A built-in of the set, or the file's own version of it.
-    Builtin(SetOption, VersionOption),
+    Builtin(BuiltinOption),
     /// The package files, bases first and the top last.
     Packages(Vec<String>),
 }
@@ -167,7 +209,7 @@ impl SpecOption {
         file_system: impl FnOnce() -> Result<FileSystem, E>,
     ) -> Result<SpecSchema, E> {
         match self {
-            SpecOption::Builtin(set, version) => Ok(builtins.by_option(set, version)?.clone()),
+            SpecOption::Builtin(builtin) => Ok(builtins.by_option(builtin)?.clone()),
             SpecOption::Packages(files) => {
                 Ok(packages::load(files.clone(), &file_system()?)?.schema()?)
             }
@@ -177,27 +219,27 @@ impl SpecOption {
     /// The spec a bind reads with over `schema`, the one `self` gave.
     pub fn bound_spec(&self, schema: &SpecSchema) -> BoundSpec {
         match self {
-            SpecOption::Builtin(_, version) => version.bound_spec(schema),
+            SpecOption::Builtin(builtin) => builtin.bound_spec(schema),
             SpecOption::Packages(_) => BoundSpec::Given(schema.shared_spec(), None),
         }
     }
 
     /// The spec the call names: `packages` is `None` when the option was
-    /// left out, and it cannot be given with a set or a version.
+    /// left out, and it cannot be given with a set, a version or a guide.
     pub fn of(
-        set: SetOption,
-        version: VersionOption,
+        builtin: BuiltinOption,
         packages: Option<Vec<String>>,
     ) -> Result<SpecOption, PackagesError> {
-        match (set, version, packages) {
-            (set, version, None) => Ok(SpecOption::Builtin(set, version)),
-            (_, VersionOption::Named(version), Some(_)) => {
-                Err(PackagesError::WithVersion { version })
-            }
-            (SetOption::Named(transaction), VersionOption::FromFile, Some(_)) => {
+        let Some(files) = packages else {
+            return Ok(SpecOption::Builtin(builtin));
+        };
+        match (builtin.version, builtin.set, builtin.guide) {
+            (VersionOption::Named(version), ..) => Err(PackagesError::WithVersion { version }),
+            (_, SetOption::Named(transaction), _) => {
                 Err(PackagesError::WithTransaction { transaction })
             }
-            (SetOption::Fallback, VersionOption::FromFile, Some(files)) => {
+            (.., GuideOption::Named(guide)) => Err(PackagesError::WithGuide { guide }),
+            (VersionOption::FromFile, SetOption::Fallback, GuideOption::First) => {
                 Ok(SpecOption::Packages(files))
             }
         }
@@ -292,7 +334,7 @@ impl Bind {
         }
     }
 
-    /// The spec `transaction`, `version` and `packages` name.
+    /// The spec `transaction`, `version`, `guide` and `packages` name.
     fn spec(&self) -> Result<SpecOption, ReadError> {
         let packages = packages_option(
             self.named("packages"),
@@ -303,9 +345,8 @@ impl Bind {
             parameter,
             value,
         };
-        let set = builtin_text("transaction", self.named("transaction"), refuse)?;
-        let version = builtin_text("version", self.named("version"), refuse)?;
-        Ok(SpecOption::of(set_of(set), version_of(version), packages)?)
+        let builtin = builtin_option(|name| self.named(name), refuse)?;
+        Ok(SpecOption::of(builtin, packages)?)
     }
 
     /// The mask `mask_key` and `mask_dates` ask for, with the columns
@@ -441,19 +482,19 @@ fn constant(name: &'static str, text: String) -> Result<String, ReadError> {
 /// exactly one dot separates the macro from the parameter, and `Some(None)`
 /// when more dots make the split ambiguous (the macro's name may contain a
 /// dot too).
-pub(crate) fn macro_parameter(text: &str) -> Option<Option<String>> {
+fn macro_parameter(text: &str) -> Option<Option<String>> {
     let qualified = text.strip_prefix(MACRO_PARAMETERS)?;
     let (_, parameter) = qualified.split_once('.')?;
     Some((!parameter.contains('.')).then(|| parameter.to_owned()))
 }
 
-/// The text of `transaction` or `version`, the parameter `name`: `None` when
+/// The text of `transaction`, `version` or `guide`, the parameter `name`: `None` when
 /// not given or NULL; a table macro's parameter is refused as `refuse`
 /// builds it.
-pub(crate) fn builtin_text<E>(
+fn builtin_text<E>(
     name: &'static str,
     given: Named,
-    refuse: impl FnOnce(&'static str, Option<String>, String) -> E,
+    refuse: &impl Fn(&'static str, Option<String>, String) -> E,
 ) -> Result<Option<String>, E> {
     let Named::Given(value) = given else {
         return Ok(None);
@@ -465,14 +506,18 @@ pub(crate) fn builtin_text<E>(
     }
 }
 
-/// The set a `transaction` text names: the default set without one.
-pub(crate) fn set_of(text: Option<String>) -> SetOption {
-    text.map_or(SetOption::Fallback, SetOption::Named)
-}
-
-/// The version a `version` text names: the file's own without one.
-pub(crate) fn version_of(text: Option<String>) -> VersionOption {
-    text.map_or(VersionOption::FromFile, VersionOption::Named)
+/// The built-in the parameters `transaction`, `version` and `guide` name,
+/// each read by `named`; `refuse` is as in [`builtin_text`].
+pub(crate) fn builtin_option<E>(
+    named: impl Fn(&'static str) -> Named,
+    refuse: impl Fn(&'static str, Option<String>, String) -> E,
+) -> Result<BuiltinOption, E> {
+    let text = |name| builtin_text(name, named(name), &refuse);
+    Ok(BuiltinOption {
+        set: text("transaction")?.map_or(SetOption::Fallback, SetOption::Named),
+        version: text("version")?.map_or(VersionOption::FromFile, VersionOption::Named),
+        guide: text("guide")?.map_or(GuideOption::First, GuideOption::Named),
+    })
 }
 
 impl From<ListFault> for ReadError {

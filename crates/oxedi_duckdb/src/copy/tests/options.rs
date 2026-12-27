@@ -4,7 +4,7 @@ use super::super::error::{CopyError, DelimitersError};
 use super::super::options::{
     Kind, OptionValue, Settings, delimiters as struct_delimiters, parse_date, parse_time,
 };
-use crate::options::{SetOption, SpecOption, VersionOption};
+use crate::options::{BuiltinOption, SpecOption};
 
 fn value(kind: Kind, shown: &str) -> OptionValue {
     OptionValue {
@@ -46,7 +46,7 @@ fn defaults_are_those_of_python() {
         settings,
         Some(Settings {
             envelope: expected,
-            spec: SpecOption::Builtin(SetOption::Fallback, VersionOption::FromFile),
+            spec: SpecOption::Builtin(BuiltinOption::default()),
         })
     );
 }
@@ -74,6 +74,7 @@ fn every_option_reaches_the_envelope() {
         ("delimiters", delimiters),
         ("line_break", value(Kind::Bool(true), "BOOLEAN true")),
         ("version", varchar("4010")),
+        ("guide", varchar("X091A1")),
     ]))
     .ok();
     let mut expected = Envelope::new("01", "SENDER", "14", "RECEIVER", 19_724, 37_800);
@@ -90,7 +91,7 @@ fn every_option_reaches_the_envelope() {
         settings,
         Some(Settings {
             envelope: expected,
-            spec: SpecOption::Builtin(SetOption::Fallback, VersionOption::Named("4010".to_owned())),
+            spec: SpecOption::Builtin(BuiltinOption::of(None, Some("4010"), Some("X091A1"))),
         })
     );
 }
@@ -190,6 +191,14 @@ fn wrong_types_name_the_option_value_and_form() {
         )]),
         "x12: the option \"version\" is INTEGER 5010; it must be text (VARCHAR) naming a \
          version"
+    );
+    assert_eq!(
+        error(vec![("guide", value(Kind::Integer(222), "INTEGER 222"))]),
+        "x12: the option \"guide\" is INTEGER 222; it must be text (VARCHAR) naming a guide"
+    );
+    assert_eq!(
+        error(vec![("guide", value(Kind::Null, "NULL"))]),
+        "x12: the option \"guide\" needs a value"
     );
     assert_eq!(
         error(vec![("delimiters", varchar("|"))]),

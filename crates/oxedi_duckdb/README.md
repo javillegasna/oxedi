@@ -63,6 +63,7 @@ The tables, columns and types `read_x12` returns, without a file (references nam
 ```sql
 FROM oxedi_schema();                               -- version := '5010' by default
 FROM oxedi_schema(version := '4010') WHERE table_name = 'claims';
+FROM oxedi_schema(guide := 'X091A1');              -- the built-in of one guide, here also the 4010
 ```
 
 Parameters, options, types, limits and writing from your own tables are in the

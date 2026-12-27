@@ -7,6 +7,13 @@ and the extension has its own version.
 
 ## [Unreleased]
 
+### Added
+
+- `guide := 'X222A1'` in `read_x12`, `read_835` and `oxedi_schema`, and `guide 'X221A1'` in `COPY`:
+  the built-in spec by its guide, the last part of its `GS08` code, next to `transaction` and
+  `version`. Without `version`, the guide's own version is used; a guide the set and version do not
+  have is an error that names the ones they have, and it cannot be given with `packages`.
+
 ## [0.4.1] - 2026-12-27
 
 ### Fixed

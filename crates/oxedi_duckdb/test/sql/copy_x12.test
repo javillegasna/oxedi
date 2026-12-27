@@ -41,6 +41,43 @@ SELECT count(*) FROM (
 
 endloop
 
+# A guide writes with its own built-in, as naming its version does.
+
+statement ok
+COPY (SELECT tables FROM every_table) TO '__TEST_DIR__/copy_x12_guide.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', guide 'X221A1');
+
+query I
+SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_x12_guide.835'))
+     = (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_x12.835'));
+----
+true
+
+statement ok
+CREATE VIEW every_4010 AS
+SELECT tables FROM read_x12('../oxedi_core/tests/fixtures/balanced_4010_sample.txt', table_name := '*');
+
+statement ok
+COPY (SELECT tables FROM every_4010) TO '__TEST_DIR__/copy_x12_4010.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', version '4010');
+
+statement ok
+COPY (SELECT tables FROM every_4010) TO '__TEST_DIR__/copy_x12_guide_4010.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', guide 'X091A1');
+
+query I
+SELECT (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_x12_guide_4010.835'))
+     = (SELECT md5(content) FROM read_blob('__TEST_DIR__/copy_x12_4010.835'));
+----
+true
+
+statement error
+COPY (SELECT tables FROM every_table) TO '__TEST_DIR__/copy_x12_refused.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', guide 'X222A1');
+----
+x12: unknown guide "X222A1" of transaction "835"; guide must be one of "X221A1", "X091A1"
+
+statement error
+COPY (SELECT tables FROM every_table) TO '__TEST_DIR__/copy_x12_refused.835' (FORMAT x12, sender_id 'SENDER', receiver_id 'RECEIVER', date '2024-01-02', time '10:30', guide 'X221A1', packages ['x.json']);
+----
+x12: packages and guide both name the spec (guide "X221A1")
+
 # A refusal names x12 when the statement gave it: at the bind, and when the file is written.
 
 statement error

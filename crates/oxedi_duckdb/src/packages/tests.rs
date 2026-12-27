@@ -133,6 +133,13 @@ fn every_text_in_full() {
              for a stack of your own or transaction for a built-in, not both",
         ),
         (
+            PackagesError::WithGuide {
+                guide: "X222A1".to_owned(),
+            },
+            "packages and guide both name the spec (guide \"X222A1\"); give packages for a \
+             stack of your own or guide for a built-in, not both",
+        ),
+        (
             PackagesError::Tables {
                 top: "t".to_owned(),
                 source: oxedi_core::api::AutomaticTablesError::NameOfAutomaticTable {

@@ -79,7 +79,8 @@ SELECT count(*) AS claims, sum(payment_amount) AS paid FROM read_x12('out.835');
 | `delimiters` | `*` `:` `~` `^` | a struct of delimiters (see below) |
 | `line_break` | `false` | a line break after each segment |
 | `version` | `'5010'` | the built-in spec, `'5010'` or `'4010'` |
-| `packages` | none | a list of package files, bases first and the top last, to write with instead of a built-in; not with `version` |
+| `guide` | the version's first | the built-in spec by its guide, `'X221A1'` (5010) or `'X091A1'` (4010); without `version`, the guide's own version is used |
+| `packages` | none | a list of package files, bases first and the top last, to write with instead of a built-in; not with `version` or `guide` |
 
 The options are those of [`oxedi.Envelope`](../python/writing.md#fill-in-the-envelope), with the
 same defaults.

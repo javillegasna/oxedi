@@ -6,13 +6,13 @@
 //! read_x12(path, table_name := <the spec's default table>, filename := false, version := NULL,
 //!          binary := false, ignore_errors := false, mask_key := <no mask>, mask_dates := 'year',
 //!          mask_show := [], mask_hide := [], packages := <a built-in>, delimiters := <the ISA's>,
-//!          segment_range := <every segment>, transaction := NULL)
+//!          segment_range := <every segment>, transaction := NULL, guide := NULL)
 //! ```
 //!
 //! `path` is a path, a glob pattern or a list of them, opened through
 //! DuckDB's file system. Each file is parsed with the built-in spec of the
 //! set `transaction` names (the 835 by default) at the version it declares
-//! (or `version`), or with the stack of package files
+//! (or the `version` or `guide` given), or with the stack of package files
 //! `packages` lists, and the rows of one projected table
 //! are returned with the column types the core declares. Without
 //! `table_name`, the table is the one the spec declares as its
@@ -50,10 +50,10 @@
 //! of them are read through the caller's own file system and secrets.
 //!
 //! The second needs no file:
-//! `oxedi_schema(transaction := '835', version := '5010', binary := false,
-//! packages := [...])`
+//! `oxedi_schema(transaction := '835', version := '5010', guide := 'X221A1',
+//! binary := false, packages := [...])`
 //! returns one row per column of every table `read_x12` returns for that
-//! version or stack (`diagnostics`, `file`, `segments` and `elements`
+//! built-in or stack (`diagnostics`, `file`, `segments` and `elements`
 //! included, `*` not): `table_name`, `column_name`,
 //! `column_type` (the DuckDB type `read_x12` gives it with the same
 //! `binary`), `parent` (the table a reference column points at, else NULL)
@@ -71,8 +71,8 @@
 //! The query returns one STRUCT column whose fields are named after the
 //! spec's tables, each a list of structs, one struct per row with the
 //! table's columns; the lists of several query rows concatenate. The
-//! options are the fields of `oxedi.Envelope` and `version` (`'5010'` by
-//! default, `'4010'`). The file is written with the core's writer in strict
+//! options are the fields of `oxedi.Envelope`, `version` (`'5010'` by
+//! default, `'4010'`) and `guide` (`'X221A1'`, `'X091A1'`). The file is written with the core's writer in strict
 //! mode: any finding fails the `COPY` and nothing is written. `FORMAT edi835`
 //! is the same format under its other name.
 //!

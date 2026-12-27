@@ -69,7 +69,7 @@ pub enum CopyError {
         /// The core's account of why the envelope cannot hold it.
         source: EnvelopeValueError,
     },
-    /// `version` names no built-in spec.
+    /// `version` and `guide` name no built-in spec.
     UnknownBuiltin {
         /// The core's account of the one given and the ones there are.
         source: UnknownBuiltin,

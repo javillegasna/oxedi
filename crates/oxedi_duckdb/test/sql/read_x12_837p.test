@@ -103,6 +103,63 @@ SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837'
 ----
 read_x12: packages and transaction both name the spec (transaction "837"); give packages for a stack of your own or transaction for a built-in, not both
 
+# A guide of the set, under both names; with no transaction it is looked for in the default set.
+
+foreach name read_x12 read_835
+
+query I
+SELECT count(*)
+FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', guide := 'X222A1');
+----
+2
+
+query I
+SELECT count(*)
+FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', version := '5010', guide := NULL);
+----
+2
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', guide := 'X223A2');
+----
+unknown guide "X223A2" of transaction "837"; guide must be one of "X222A1"
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', guide := 'X222A1');
+----
+unknown guide "X222A1" of transaction "835"; guide must be one of "X221A1", "X091A1"
+
+statement error
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', version := '5010', guide := 'X091A1');
+----
+unknown guide "X091A1" of transaction "835" at version "5010"; guide must be one of "X221A1"
+
+endloop
+
+# A guide is read with its own version, whatever the file declares, as a version named is.
+
+query I
+SELECT count(*) FROM (
+    (SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics', guide := 'X091A1')
+     EXCEPT ALL
+     SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics', version := '4010'))
+    UNION ALL
+    (SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics', version := '4010')
+     EXCEPT ALL
+     SELECT * FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'diagnostics', guide := 'X091A1')));
+----
+0
+
+query T
+SELECT spec_version FROM read_x12('../oxedi_core/tests/fixtures/balanced_5010_sample.txt', table_name := 'file', guide := 'X091A1');
+----
+4010
+
+statement error
+SELECT * FROM read_x12('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', guide := 'X222A1', packages := ['x.json']);
+----
+read_x12: packages and guide both name the spec (guide "X222A1"); give packages for a stack of your own or guide for a built-in, not both
+
 # A pattern that mixes the two sets is refused naming the file of the other one, under either
 # binding, for the diagnostics table and with ignore_errors too.
 
@@ -155,3 +212,25 @@ statement error
 SELECT * FROM oxedi_schema(transaction := '837', packages := ['x.json']);
 ----
 oxedi_schema: packages and transaction both name the spec (transaction "837")
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(transaction := '837', guide := 'X222A1')
+                      EXCEPT SELECT * FROM oxedi_schema(transaction := '837'));
+----
+0
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(guide := 'X091A1')
+                      EXCEPT SELECT * FROM oxedi_schema(version := '4010'));
+----
+0
+
+statement error
+SELECT * FROM oxedi_schema(transaction := '837', guide := 'X223A2');
+----
+oxedi_schema: unknown guide "X223A2" of transaction "837"; guide must be one of "X222A1"
+
+statement error
+SELECT * FROM oxedi_schema(guide := 'X222A1', packages := ['x.json']);
+----
+oxedi_schema: packages and guide both name the spec (guide "X222A1")

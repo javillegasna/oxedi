@@ -45,6 +45,21 @@ export const TypeAndRun: StoryObj = {
   },
 };
 
+// No key typed in the editor reaches the page, whose shortcuts would take it.
+export const KeysStayInside: StoryObj = {
+  render: () => editor(''),
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-sql-editor');
+    const seen: string[] = [];
+    const listen = (event: KeyboardEvent): number => seen.push(event.key);
+    window.addEventListener('keydown', listen);
+    host.focus();
+    await userEvent.keyboard('s/{Control>}{Enter}{/Control}');
+    window.removeEventListener('keydown', listen);
+    await expect([seen, part(host, 'input', HTMLTextAreaElement).value]).toEqual([[], 's/']);
+  },
+};
+
 // An editor without a name says so once on the console, until it is given one.
 export const Unnamed: StoryObj = {
   render: () => html``,

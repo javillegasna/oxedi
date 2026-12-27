@@ -55,7 +55,9 @@ export class OxSqlEditor extends LitElement {
     this.announce('oxedi-statement-change');
   };
 
+  // Typing stays in the editor: a page's single-key shortcuts do not see it.
   private readonly keyed = (event: KeyboardEvent): void => {
+    event.stopPropagation();
     if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
     this.announce('oxedi-run');

@@ -710,7 +710,10 @@ fn spec_error_places() {
     );
     let hierarchy = SpecError::BadHierarchy {
         segment: "LV".into(),
-        reason: crate::spec_load::HierarchyError::SamePosition { position: 2 },
+        reason: crate::spec_load::HierarchyError::UndefinedElement {
+            role: crate::spec_load::HierarchyRole::Id,
+            position: 2,
+        },
     };
     assert_eq!(
         (hierarchy.kind(), hierarchy.place()),

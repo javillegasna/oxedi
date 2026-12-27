@@ -26,7 +26,7 @@ fn a_package_reads_its_header_and_keeps_its_spec() {
 
 #[test]
 fn every_format_up_to_the_readers_reads() {
-    assert_eq!(PackageHeader::FORMAT, 7);
+    assert_eq!(PackageHeader::FORMAT, 8);
     for n in 1..=PackageHeader::FORMAT {
         let header = HEADER.replace("\"format\":1", &format!("\"format\":{n}"));
         assert!(Package::from_json(&package_text(&header, "{}")).is_ok());
@@ -34,35 +34,35 @@ fn every_format_up_to_the_readers_reads() {
 }
 
 #[test]
-fn a_package_of_format_seven_is_read() {
+fn a_package_of_format_eight_is_read() {
     let with = |n: u32| {
         let header = HEADER.replace("\"format\":1", &format!("\"format\":{n}"));
         Package::from_json(&package_text(&header, "{}"))
     };
-    assert!(with(7).is_ok());
-    let err = with(8).unwrap_err();
+    assert!(with(8).is_ok());
+    let err = with(9).unwrap_err();
     assert!(
-        err.to_string().contains("package format 8 is newer than 7"),
+        err.to_string().contains("package format 9 is newer than 8"),
         "{err}"
     );
 }
 
 #[test]
 fn a_newer_format_is_refused_naming_both_before_its_keys() {
-    let header = r#"{"format":8,"id":"test/envelope/005010","layers":["envelope"],"bases":[],"hierarchy":{}}"#;
+    let header = r#"{"format":9,"id":"test/envelope/005010","layers":["envelope"],"bases":[],"hierarchy":{}}"#;
     let err = read_err(&package_text(header, "{}"));
     assert!(matches!(
         err,
         SpecError::BadHeader {
             reason: HeaderError::FormatTooNew {
-                found: 8,
-                reader: 7
+                found: 9,
+                reader: 8
             }
         }
     ));
     assert_eq!(
         err.to_string(),
-        "the package header is invalid: package format 8 is newer than 7, the newest format this reader takes; read the package with a newer oxedi, or write it in format 7"
+        "the package header is invalid: package format 9 is newer than 8, the newest format this reader takes; read the package with a newer oxedi, or write it in format 8"
     );
 }
 

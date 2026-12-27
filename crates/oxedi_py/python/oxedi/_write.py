@@ -76,6 +76,9 @@ def write(
 
     A null cell in the middle of a segment is written as an empty element,
     which reads back as empty text; only trailing nulls read back as null.
+    The null id, parent id and child code of a hierarchical level (HL01, HL02
+    and HL04 of an 837P) are filled instead; given ones are written as given
+    and checked.
 
     Strict by default: any finding raises ``WriteError`` and nothing is
     returned. With ``allow_findings`` the bytes are returned with the

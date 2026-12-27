@@ -21,6 +21,7 @@ DATA = {
     "66": DataElement("66", "Qualifier", "ID", 1, 2),
     "628": DataElement("628", "Hierarchical ID Number", "AN", 1, 12),
     "734": DataElement("734", "Hierarchical Parent ID Number", "AN", 1, 12),
+    "736": DataElement("736", "Hierarchical Child Code", "ID", 1, 1),
 }
 
 
@@ -96,8 +97,15 @@ class DictionaryTest(unittest.TestCase):
     def test_a_segment_with_the_hierarchical_id_and_parent_declares_its_hierarchy(self):
         level = segment(100, [element(1, "628"), element(2, "734")], name="LV")
         package, findings = dictionary([transaction("a.xml", [level])], DATA)
-        self.assertEqual(package.spec.segments[0].hierarchy, Hierarchy(1, 2))
+        self.assertEqual(package.spec.segments[0].hierarchy, Hierarchy(1, 2, None))
         self.assertEqual(package.header.format, 6)
+        self.assertEqual(findings, ())
+
+    def test_a_hierarchy_names_the_child_code_the_segment_has(self):
+        level = segment(100, [element(1, "628"), element(2, "734"), element(4, "736")], name="LV")
+        package, findings = dictionary([transaction("a.xml", [level])], DATA)
+        self.assertEqual(package.spec.segments[0].hierarchy, Hierarchy(1, 2, 4))
+        self.assertEqual(package.header.format, 8)
         self.assertEqual(findings, ())
 
     def test_a_segment_with_one_of_them_declares_none(self):

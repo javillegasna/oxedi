@@ -94,6 +94,16 @@ def test_the_4010_stack_lists_85_changes():
     }
 
 
+@pytest.mark.parametrize(
+    "top", ["oxedi/guide/005010/835/X221A1", "oxedi/views/005010/837/X222A1"]
+)
+def test_a_top_that_declares_no_table_writes_its_automatic_tables(top):
+    report = oxedi.validate_stack(package_text(top), PACKAGES)
+    assert isinstance(report, Valid)
+    assert report.write.can and report.write.reasons == []
+    assert "\ncan write\n" in str(report)
+
+
 def test_a_guide_top_cannot_mask():
     report = oxedi.validate_stack(GUIDE_5010, PACKAGES)
     assert isinstance(report, Valid)

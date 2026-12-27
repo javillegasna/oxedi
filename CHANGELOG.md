@@ -10,7 +10,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 ## [Unreleased]
 
 ### Added
-- `oxedi.write` writes an 837P from its automatic tables: each claim goes under the patient or the subscriber it refers to, and the file has the segments of the one it was read from. The `HL` numbers are written as given, and one out of sequence is refused with the number to write. The built-in 837P requires `ST03` with the guide's id, `005010X222A1`: a file without it, or with another, reads with a diagnostic.
+- `oxedi.write` writes an 837P from its automatic tables: each claim goes under the patient or the subscriber it refers to, and the file has the segments of the one it was read from. A null `HL01`, `HL02` or `HL04` is filled with the level's number, the id of the level above it and whether levels sit under it; a given one is written as given, and an `HL01` or `HL02` that does not fit is refused with what to write. The built-in 837P requires `ST03` with the guide's id, `005010X222A1`: a file without it, or with another, reads with a diagnostic.
 - `oxedi.write` takes the automatic tables a reading with `tables=TableSet.ALL` gives, so a written 835 keeps the segments no declared table reads. The table names say which set is written; declared and automatic tables together are refused, naming one of each. The tables `interchange` (one row), `group` and `transaction` must be given, their `ISA`, `GS` and `ST` values come from the `Envelope`, and `parties` and `party_ids` are ignored.
 - The built-in 837P declares its default table, `2300` (its claims), in the new package `oxedi/views/005010/837/X222A1`, now the top of its stack: `Spec.builtin_packages()` returns twelve texts. `default_table` may name an automatic table. The error of a version no built-in of a set other than the 835 covers names the set (`unknown version "4010" of transaction "837"`).
 - `Spec.builtin(version, transaction)` takes the transaction set as an `oxedi.TransactionSet` (`T835`, the default, or `T837`), so `Spec.builtin(transaction=oxedi.TransactionSet.T837)` gives the built-in 837P spec to patch, to ask its classification or to build a mask's column lists. A version no built-in of the set covers raises `ValueError`; `TransactionSet.all()` lists the sets.
@@ -69,9 +69,9 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   its instances across every parent (`2300#3` is the third `2300` of the file, whichever parent holds it). `Spec.loops()`
   lists it once. A table on it, balancing rules and batches read every copy; tables on a listed
   parent that sits under another parent, together with tables on the loop and below it, are not
-  supported yet. Writing it is not supported yet: a table anchored on it or on a loop inside it,
+  supported yet. A declared table does not write it yet: a table anchored on it or on a loop inside it,
   or a column that reads it under several parents at once, is refused with the loop and its
-  parents.
+  parents, and the refusal says that the automatic tables of the spec write it.
 - A guide can give a loop under several parents its own `usage` and `max` under one of them
   (`"under": {"2000C": {"usage": "required"}}`); the plain keys apply under every other parent. A key
   that is not one of the loop's parents, `under` on a loop with one parent and a `max` of 0 are
@@ -101,7 +101,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `oxedi.pyx12.validate`, and the viewer's **Hide patient data**. A spec that flags a column masks
   as before.
 - A dictionary segment may declare its `hierarchy`: which element is a hierarchical level's id and
-  which its parent pointer (package format 6).
+  which its parent pointer (package format 6), and which its child code, `child_code` (package
+  format 8).
 - The built-in 005010 dictionary declares the HL segment's hierarchy, so an 837P file's hierarchical
   ids and parent pointers are checked.
 - Two SNIP 2 diagnostics check hierarchical levels: `HierarchyIdOutOfSequence` and
@@ -119,6 +120,7 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   table with its reason: writing does not read them yet.
 
 ### Changed
+- `oxedi.validate_stack` reports `can write` for a stack that declares no table, such as the 835 guide's or the 837P's: a write reads its automatic tables. It reported `the stack has no tables` before; a stack with declared tables reports as before.
 - Under a mask a declared column with no `phi` that the party block does not classify is hidden by its type: text becomes an `id` token, a date follows the date mode, and a number or a time is null; before it was shown as read. A segment index and an envelope control number or count still show as read. A spec of your own that relies on the old default must write `"phi": "clear"` on the columns it shows; the built-in specs and the `edi_835_parser` spec classify every column, so their output does not change. A validation now says a spec can be masked when one of its columns is not clear.
 - Under a mask the automatic tables show a party's entity code and id qualifier, and the name and first name of a party when the spec fixes its role to one the block names as not the patient (a provider, a payer, the submitter, the receiver); the name of a patient, an insured or any party whose role is not fixed is masked as a name, so its token equals the one `parties` gives. Every id of a party stays masked.
 - A declared column with no `phi` that reads a party takes the block's state the same way, classified by the block; a `phi` word the package writes on such a column is kept, `"clear"` included.

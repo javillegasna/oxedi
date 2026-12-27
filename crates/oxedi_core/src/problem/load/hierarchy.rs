@@ -9,29 +9,34 @@ impl fmt::Display for HierarchyError {
         match self {
             HierarchyError::UndefinedElement { role, position } => write!(
                 f,
-                "{} names element {position}, which the segment does not define: name one of \
+                "its {} names element {position}, which the segment does not define: name one of \
                  its elements",
                 role_text(*role)
             ),
             HierarchyError::CompositeElement { role, position } => write!(
                 f,
-                "{} names element {position}, which is a composite: a hierarchical level's id \
-                 and parent pointer are each one number, so name a simple element",
+                "its {} names element {position}, which is a composite: a hierarchical level's \
+                 id, parent pointer and child code are each one value, so name a simple element",
                 role_text(*role)
             ),
-            HierarchyError::SamePosition { position } => write!(
+            HierarchyError::SamePosition {
+                roles: [first, second],
+                position,
+            } => write!(
                 f,
-                "the id and the parent pointer are both element {position}: name two different \
-                 elements"
+                "the {} and the {} are both element {position}: name two different elements",
+                role_text(*first),
+                role_text(*second)
             ),
         }
     }
 }
 
-/// The element a role names, as the sentence's subject.
+/// What the element a role names holds.
 fn role_text(role: HierarchyRole) -> &'static str {
     match role {
-        HierarchyRole::Id => "its id",
-        HierarchyRole::Parent => "its parent pointer",
+        HierarchyRole::Id => "id",
+        HierarchyRole::Parent => "parent pointer",
+        HierarchyRole::ChildCode => "child code",
     }
 }

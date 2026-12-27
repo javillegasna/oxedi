@@ -231,7 +231,7 @@ each call. A spec that cannot be written is refused with a `PlanError` holding e
 | Envelope rows | `WrittenTables::check_envelopes` | `write/written.rs` | For automatic tables: a table on an envelope loop with no rows is `Finding::NoEnvelopeRow`, and a second interchange row is `WriteError::SeveralInterchanges`. |
 | Nest | `nest` | `write/nest.rs` | Nests the rows under the rows above them by their reference columns. A row goes under the nearest `Holder` it refers to: a claim of the 837P under its patient, or under its subscriber when it names no patient. A row that refers to none is `Finding::MissingParent`, and one whose other references disagree with its parent's is `Finding::MismatchedReference`. A declared table on a loop under several parents is refused (`write/parents.rs`). |
 | Layout | `Layout::new` | `write/layout.rs` | Works out the order of segments and loops. |
-| Emit | `Emitter::run` | `write/emit.rs` | Walks the loops and writes the bytes, recording which cell each written element came from. |
+| Emit | `Emitter::run` | `write/emit.rs` | Walks the loops and writes the bytes, recording which cell each written element came from. A null id, parent pointer or child code of a hierarchical level is filled from the walk (`write/hierarchy.rs`). |
 | Read back | `Processor::run` | `read_back` in `write/writer.rs` | Reads the written bytes back. Every diagnostic of that read becomes a `Finding::ReadBack` whose `ValueOrigin` (`write/finding.rs`) names the cell, row or envelope field behind it, when it can be traced. |
 
 An envelope loop's trigger takes each element from these sources, in this order:
@@ -621,7 +621,7 @@ Internal words used in the code. X12 and payment terms for users are in
 | held / captured | A segment an open loop's occurrences allow / the event saying an open loop took it. | `engine/` |
 | unmatched | A segment no open loop holds and no trigger opens; kept, and reported as `UnknownSegment`. | `engine/`, `diagnostic/rule.rs` |
 | implicit loop | A loop opened without its trigger, to hold a descendant. | `Rule::ImplicitLoop` |
-| hierarchical level | A loop whose trigger segment declares a `hierarchy` (the X12 `HL`): its id counts up from 1 within the nearest enclosing loop that is not a level, and its parent pointer names the level it opens under. | `spec/elements.rs` (`Hierarchy`), `check/hierarchy.rs` |
+| hierarchical level | A loop whose trigger segment declares a `hierarchy` (the X12 `HL`): its id counts up from 1 within the nearest enclosing loop that is not a level, and its parent pointer names the level it opens under; its child code, when declared, says whether levels sit under it. | `spec/elements.rs` (`Hierarchy`), `check/hierarchy.rs`, `write/hierarchy.rs` |
 | block | The segments that carry one idea, where each concept sits in each, the segment of its extra ids and the codes it reads; checked against the spec's segments when it loads (`BlockDef`). | `spec/blocks.rs`, `spec_load/blocks.rs` |
 | loop tree | The tree of loop instances built from events; node 0 is the root. | `tree/` |
 | instance / ordinal | One occurrence of a loop in the file, numbered by the engine in opening order (`InstanceId`) / its 1-based number among the occurrences of that loop (`ordinal_in_stream`, the `2` of `2100#2`). | `engine/` (`Instance`), `LoopRef` |

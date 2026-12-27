@@ -15,6 +15,7 @@ from .maps.refs import pos
 from .maps.syntax import Located, SegmentSyntax, syntax_of
 from .model import (
     AUTHOR,
+    CHILD_CODE_FORMAT,
     HIERARCHY_FORMAT,
     Composite,
     Dictionary,
@@ -29,9 +30,11 @@ from .names import snake, unique
 
 FORMAT = 4
 # The X12 data elements 628 (hierarchical id number) and 734 (hierarchical parent id number): a
-# segment whose places carry both declares which of its elements are a level's id and parent.
+# segment whose places carry both declares which of its elements are a level's id and parent, and,
+# when they carry 736 (hierarchical child code), which is its child code.
 HIERARCHICAL_ID = "628"
 HIERARCHICAL_PARENT = "734"
+HIERARCHICAL_CHILD_CODE = "736"
 
 
 def _release(maps: Sequence[TransactionMap]) -> str:
@@ -133,26 +136,28 @@ class _Reader:
         self.findings.append(Finding(FindingKind.SEGMENT_WITHOUT_ELEMENTS, (segment_id,), detail))
         return None
 
-    def _position_of(self, segment_id: str, places: Sequence[Located], data_element: str) -> int | None:
+    def _position_of(self, segment_id: str, places: Sequence[Located], data_element: str, declares: str) -> int | None:
         """The one position whose places carry `data_element`; None when none does, and None with a
-        finding when it sits at several positions, which leaves the segment without a hierarchy."""
+        finding when it sits at several positions, which leaves the segment without what it
+        `declares`."""
         found = [(e.position, located.label) for located in places for e in located.place.elements if e.data_element == data_element]
         positions = sorted({position for position, _ in found})
         if len(positions) > 1:
             at = ", ".join(segment_id + pos(position) for position in positions)
             labels = ", ".join(dict.fromkeys(label for _, label in found))
-            detail = f"data element {data_element} sits at {at}, so the segment declares no hierarchy, at: {labels}"
+            detail = f"data element {data_element} sits at {at}, so the segment declares no {declares}, at: {labels}"
             self.findings.append(Finding(FindingKind.HIERARCHY_AT_SEVERAL_POSITIONS, (segment_id,), detail))
         return positions[0] if len(positions) == 1 else None
 
     def _hierarchy(self, segment_id: str, places: Sequence[Located]) -> Hierarchy | None:
         """The hierarchy a segment declares: the positions of its hierarchical id and parent, both
-        present, each at one position."""
-        id_position = self._position_of(segment_id, places, HIERARCHICAL_ID)
-        parent_position = self._position_of(segment_id, places, HIERARCHICAL_PARENT)
+        present, each at one position, and of its child code when it has one."""
+        id_position = self._position_of(segment_id, places, HIERARCHICAL_ID, "hierarchy")
+        parent_position = self._position_of(segment_id, places, HIERARCHICAL_PARENT, "hierarchy")
         if id_position is None or parent_position is None:
             return None
-        return Hierarchy(id_position, parent_position)
+        child_code = self._position_of(segment_id, places, HIERARCHICAL_CHILD_CODE, "child code")
+        return Hierarchy(id_position, parent_position, child_code)
 
 
 def _is_composite(seen: Sequence[_Seen], where: tuple[str, ...]) -> bool:
@@ -197,6 +202,14 @@ def _rename(element: Simple | Composite, name: str) -> Simple | Composite:
     return Composite(element.position, name, element.parts)
 
 
+def _format(segments: Sequence[Segment]) -> int:
+    """The lowest format that reads what the segments declare."""
+    hierarchies = [s.hierarchy for s in segments if s.hierarchy is not None]
+    if any(h.child_code is not None for h in hierarchies):
+        return CHILD_CODE_FORMAT
+    return HIERARCHY_FORMAT if hierarchies else FORMAT
+
+
 def dictionary(
     maps: Sequence[TransactionMap],
     data_elements: Mapping[str, DataElement],
@@ -210,12 +223,12 @@ def dictionary(
     places = group_by(own_places(ordered), lambda located: located.place.segment)
     reader = _Reader(data_elements)
     built = [reader.segment(segment_id, places[segment_id]) for segment_id in sorted(places)]
-    declares = any(s is not None and s.hierarchy is not None for s in built)
+    segments = tuple(s for s in built if s is not None)
     header = Header(
-        HIERARCHY_FORMAT if declares else FORMAT,
+        _format(segments),
         PackageId(AUTHOR, "dictionary", release, None, None),
         ("dictionary",),
         (PackageId(AUTHOR, "envelope", release, None, None),),
     )
-    package = DictionaryPackage(header, Dictionary(tuple(s for s in built if s is not None)))
+    package = DictionaryPackage(header, Dictionary(segments))
     return package, tuple(reader.findings)

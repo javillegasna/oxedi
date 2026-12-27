@@ -1,6 +1,6 @@
 //! The 837P written from its automatic tables: a claim, its loops and its
 //! segments sit under a subscriber or under a patient, and each row goes
-//! under the nearest one it refers to.
+//! under the nearest one it refers to. The null numbers of a level are filled.
 
 mod common;
 
@@ -266,4 +266,129 @@ fn segment_rows_open_the_optional_loop_they_sit_in() {
         assert!(written.iter().any(|segment| segment == id), "{written:?}");
     }
     assert!(!written.iter().any(|segment| segment.contains("THETA")));
+}
+
+/// `tables` with the numbers `is_number` accepts null in every level's table.
+fn without_numbers(tables: &Tables, is_number: impl Fn(&str) -> bool) -> Tables {
+    ["2000A", "2000B", "2000C"]
+        .iter()
+        .fold(tables.clone(), |tables, level| {
+            rebuild(&tables, level, None, |column, _, cell| {
+                if is_number(column) { Cell::Null } else { cell }
+            })
+        })
+}
+
+/// The id, the parent pointer and the child code of a level.
+fn any_number(column: &str) -> bool {
+    ["_hl01", "_hl02", "_hl04"]
+        .iter()
+        .any(|end| column.ends_with(end))
+}
+
+/// The `HL` segments of a file, in order.
+fn levels(bytes: &[u8]) -> Vec<String> {
+    let mut found = segments(bytes);
+    found.retain(|segment| segment.starts_with("HL*"));
+    found
+}
+
+#[test]
+fn null_level_numbers_write_the_bytes_the_read_ones_do() {
+    for (name, ..) in common::fixtures_837p() {
+        let (spec, tables) = read(name);
+        let bare = without_numbers(&tables, any_number);
+        assert_ne!(bare, tables, "{name}");
+        let written = write(spec, &tables, &envelope());
+        assert!(written.is_ok(), "{name}");
+        assert_eq!(write(spec, &bare, &envelope()), written, "{name}");
+    }
+}
+
+#[test]
+fn null_level_numbers_count_in_written_order_and_say_which_levels_hold_others() {
+    let (spec, tables) = read("two_billing_providers.837");
+    let written = write(spec, &without_numbers(&tables, any_number), &envelope()).unwrap();
+    let expected = [
+        "HL*1**20*1",
+        "HL*2*1*22*1",
+        "HL*3*2*23*0",
+        "HL*4**20*1",
+        "HL*5*4*22*0",
+    ];
+    assert_eq!(levels(&written), expected);
+}
+
+#[test]
+fn null_level_numbers_clear_the_faults_of_a_file() {
+    let (spec, tables) = read("hierarchy_faults.837");
+    let bare = without_numbers(&tables, any_number);
+    let written = write(spec, &bare, &envelope()).expect("every level is numbered");
+    let faulty = levels(&common::load_fixture_837p("hierarchy_faults.837"));
+    let filled = levels(&written);
+    let changed: Vec<_> = (faulty.iter().zip(&filled))
+        .filter(|(before, after)| before != after)
+        .map(|(before, after)| (before.as_str(), after.as_str()))
+        .collect();
+    assert_eq!(filled.len(), faulty.len());
+    let expected = [
+        ("HL*4*9*22*0", "HL*4*1*22*0"),
+        ("HL*5*2*23*0", "HL*5*4*23*0"),
+        ("HL*4*2*22*0", "HL*4*1*22*0"),
+        ("HL*3*1*23*0", "HL*3*2*23*0"),
+        ("HL*5*1*22*0", "HL*4*1*22*0"),
+        ("HL*A*1*22*0", "HL*4*1*22*0"),
+        ("HL*3**20*1", "HL*1**20*1"),
+        ("HL*4*3*22*1", "HL*2*1*22*1"),
+        ("HL*5*4*23*0", "HL*3*2*23*0"),
+        ("HL*5*1*22*1", "HL*4*1*22*1"),
+        ("HL*6*5*23*0", "HL*5*4*23*0"),
+        ("HL*3*1*20*1", "HL*3**20*1"),
+    ];
+    assert_eq!(changed, expected);
+}
+
+#[test]
+fn null_numbers_are_filled_around_the_given_ones() {
+    let (spec, tables) = read("two_billing_providers.837");
+    let ids = without_numbers(&tables, |column| column.ends_with("_hl01"));
+    let pointers = without_numbers(&tables, |column| column.ends_with("_hl02"));
+    let codes = without_numbers(&tables, |column| column.ends_with("_hl04"));
+    let whole = write(spec, &tables, &envelope());
+    assert!(whole.is_ok());
+    for given in [ids, pointers, codes] {
+        assert_eq!(write(spec, &given, &envelope()), whole);
+    }
+}
+
+#[test]
+fn a_given_id_out_of_sequence_moves_no_filled_id_and_the_levels_under_it_point_at_it() {
+    let (spec, tables) = read("two_billing_providers.837");
+    let bare = without_numbers(&tables, any_number);
+    let column = "subscriber_hierarchical_level_hl01";
+    let given = set(&bare, "2000B", column, 0, Cell::Binary(b"9"));
+    let (written, findings) = write_with_findings(spec, &given, &envelope()).unwrap();
+    let expected = [
+        "HL*1**20*1",
+        "HL*9*1*22*1",
+        "HL*3*9*23*0",
+        "HL*4**20*1",
+        "HL*5*4*22*0",
+    ];
+    assert_eq!(levels(&written), expected);
+    let [finding] = findings.as_slice() else {
+        panic!("only the given id is at fault: {findings:?}");
+    };
+    let text = finding.to_string();
+    assert!(text.contains(column), "{text}");
+    assert!(text.contains("this is level 2: write 2 "), "{text}");
+}
+
+#[test]
+fn an_empty_text_is_a_given_number() {
+    let (spec, tables) = read(PATIENTS);
+    let column = "patient_hierarchical_level_hl02";
+    let given = set(&tables, "2000C", column, 0, Cell::Binary(b""));
+    let (written, _) = write_with_findings(spec, &given, &envelope()).unwrap();
+    assert_eq!(levels(&written)[2], "HL*3**23*0");
 }

@@ -18,6 +18,8 @@ LISTS_FORMAT = 5
 HIERARCHY_FORMAT = 6
 # The format number of a package based on a blocks package.
 BLOCKS_FORMAT = 7
+# The format number of a package whose hierarchy declaration names the child code.
+CHILD_CODE_FORMAT = 8
 _AUTHOR = re.compile(r"[a-z][a-z0-9-]{0,31}")
 _RELEASE = re.compile(r"[0-9]{6}")
 _TRANSACTION_SET = re.compile(r"[0-9]{3}")
@@ -113,10 +115,12 @@ class Composite:
 
 @dataclass(frozen=True, slots=True)
 class Hierarchy:
-    """The 1-based positions of a segment's hierarchical id and of its parent's id."""
+    """The 1-based positions of a segment's hierarchical id, of its parent's id and of its child
+    code, None when the segment has no child code."""
 
     id: int
     parent: int
+    child_code: int | None
 
 
 @dataclass(frozen=True, slots=True)

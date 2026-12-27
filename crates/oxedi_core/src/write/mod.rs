@@ -23,7 +23,8 @@
 //! (the rows nested by their references), `layout.rs` (what the walk works
 //! out once per spec), `emit.rs` (the walk that writes the file),
 //! `walk.rs` (the instances a loop takes inside an instance), `cells.rs`
-//! (the parts of the segment being written),
+//! (the parts of the segment being written), `hierarchy.rs` (the null numbers
+//! of a hierarchical level, filled from the walk),
 //! `render.rs` (values as text and segments as bytes), `trace.rs` (where
 //! each written element came from), `finding.rs` (the findings and the write
 //! error, without their text) and `tests/`. The text of the refusals,
@@ -38,6 +39,7 @@ mod edges;
 mod emit;
 mod envelope;
 mod finding;
+mod hierarchy;
 mod layout;
 mod lineage;
 mod nest;

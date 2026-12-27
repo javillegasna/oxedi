@@ -31,19 +31,23 @@ spec_object! {
     /// two-digit positions, e.g. `P0304`.
     syntax: Vec<String>, default;
     /// The elements that make the segment a hierarchical level, when it is
-    /// one: which holds the level's id and which its parent's.
+    /// one: which holds the level's id, its parent's and its child code.
     #[serde(default, deserialize_with = "present")]
     hierarchy: Option<HierarchyModel>, optional;
 }
 
 spec_object! {
-    /// The elements of a hierarchical level's segment that number it and
-    /// point at the level it sits under.
+    /// The elements of a hierarchical level's segment that number it, point
+    /// at the level it sits under and say whether it has levels under it.
     HierarchyModel, "a hierarchy object";
     /// 1-based element position of the level's id.
     id: usize, required;
     /// 1-based element position of the id of the level it sits under.
     parent: usize, required;
+    /// 1-based element position of the code that says whether levels sit
+    /// under it, when the segment has one.
+    #[serde(default, deserialize_with = "present")]
+    child_code: Option<usize>, optional;
 }
 
 /// The keys an element object takes, as an unknown-key error lists them.

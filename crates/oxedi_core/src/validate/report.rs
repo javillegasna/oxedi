@@ -1,5 +1,6 @@
 //! The answer of [`validate`](super::validate).
 
+use crate::spec::AutomaticTablesError;
 use crate::spec_load::{Change, LoadedSpec, PackageId, Role, SpecError};
 use crate::write::PlanError;
 
@@ -62,9 +63,9 @@ impl<R: Reasons> Capability<R> {
 /// Why a spec's tables cannot be written back into a file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CannotWrite {
-    /// The spec has no tables, so every required loop would lack a source;
-    /// one reason says so instead of one refusal per loop.
-    NoTables,
+    /// The spec declares no table and its automatic tables cannot be
+    /// derived, so a write has no table to read.
+    NoTables(AutomaticTablesError),
     /// The write plan refuses the tables.
     Refused(PlanError),
 }

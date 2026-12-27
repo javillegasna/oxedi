@@ -426,6 +426,11 @@ fn written_element(column: usize, target: Target, from: usize) -> Option<Element
             component,
             value: ValueSource::Column { column },
         }),
+        Target::List { element } => Some(ElementPlan {
+            element,
+            component: None,
+            value: ValueSource::Column { column },
+        }),
         Target::Group { offset, component } => Some(ElementPlan {
             element: from.saturating_add(offset),
             component,

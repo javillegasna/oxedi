@@ -18,7 +18,7 @@ pub(super) fn place_columns(spec: &Spec, tables: &[TableDef]) -> Vec<Vec<ColumnP
                 .iter()
                 .map(|(_, source)| ColumnPlace {
                     kind: column_type(spec, def, source),
-                    target: target_of(source),
+                    target: target_of(spec, source),
                     reading: reading(spec, def, source, &mut carried),
                 })
                 .collect()
@@ -26,8 +26,11 @@ pub(super) fn place_columns(spec: &Spec, tables: &[TableDef]) -> Vec<Vec<ColumnP
         .collect()
 }
 
-fn target_of(source: &ColumnSource) -> Target {
+fn target_of(spec: &Spec, source: &ColumnSource) -> Target {
     match source {
+        ColumnSource::Element {
+            segment, element, ..
+        } if spec.repeats(segment, *element) => Target::List { element: *element },
         ColumnSource::Element {
             element, component, ..
         } => Target::Element {

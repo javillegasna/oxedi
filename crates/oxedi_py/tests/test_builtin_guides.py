@@ -84,4 +84,6 @@ def test_a_999_gives_each_error_with_its_context():
     held = _held(result)
     assert [row["transaction_set_response_trailer_ik501"] for row in held["2000"]] == [b"R", b"A"]
     assert [row["error_identification_ik301"] for row in held["2100"]] == [b"CLM"]
-    assert [row["business_unit_identifier_ctx01_02"] for row in held["2100"]] == [b"TESTCLAIM01"]
+    assert [row["business_unit_identifier_ctx01"] for row in held["2100"]] == [
+        [{"ctx01_01": b"CLM01", "ctx01_02": b"TESTCLAIM01"}]
+    ]

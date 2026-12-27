@@ -16,6 +16,8 @@ pub(crate) enum ReadTarget {
         element: usize,
         component: Option<usize>,
     },
+    /// Every repetition of a 1-based element that may repeat, as a list.
+    List { element: usize },
     /// The 0-based index of the segment in the stream.
     Index,
 }
@@ -25,6 +27,7 @@ impl ReadTarget {
     fn of(target: Target) -> Option<Self> {
         match target {
             Target::Element { element, component } => Some(Self::Element { element, component }),
+            Target::List { element } => Some(Self::List { element }),
             Target::Index => Some(Self::Index),
             Target::Group { .. } => None,
         }

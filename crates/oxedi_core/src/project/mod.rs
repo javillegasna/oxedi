@@ -47,9 +47,10 @@
 //! definition's). An element defined without components is read as one text,
 //! with any component separator it contains kept in place; components are
 //! read only where the definition declares them. An element that may repeat
-//! is cut at the interchange's repetition separator and each repetition is
-//! checked as the element; in an element that may not repeat that separator
-//! is text. A column reads the value
+//! is cut at the interchange's repetition separator, each repetition is
+//! checked as the element, and a column that reads it holds the list of them
+//! (null when the element is absent or empty); in an element that may not
+//! repeat that separator is text. A column reads the value
 //! the check already parsed, so no element is parsed twice. In a text column an
 //! element (or component) the segment does not have is null and one it has
 //! but leaves empty is the empty text. In the other columns a value that is
@@ -129,6 +130,7 @@ use crate::spec::{
 use carry::{Carried, carried};
 use check::Checked;
 use edges::{OpenInstances, declared_table, edges_table, loop_names};
+use lists::Repeated;
 use parties::{PartyPlans, party_table};
 use plan::{Checks, SegmentCheck};
 use row::{Row, TableState};
@@ -148,6 +150,9 @@ pub struct Projector<'s> {
     /// Per segment id: the element checks of the segment when it is captured.
     checks: Checks<'s>,
     checked: Vec<Checked>,
+    /// The repetitions of the segment's elements that may repeat and a
+    /// column reads.
+    lists: Vec<Repeated>,
     /// The occurrence the segment being checked takes in its loop, when it
     /// narrows any of its elements.
     occurrence: Option<&'s OccurrenceDef>,
@@ -257,6 +262,7 @@ impl<'s> Projector<'s> {
             tables,
             checks,
             checked: Vec::new(),
+            lists: Vec::new(),
             occurrence: None,
             matched: None,
             cells: Vec::new(),

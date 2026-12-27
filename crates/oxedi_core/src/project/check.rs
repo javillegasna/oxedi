@@ -33,6 +33,7 @@ impl<'s> Projector<'s> {
         joined: &mut Vec<u8>,
     ) {
         self.checked.clear();
+        self.lists.clear();
         let elements = &segment_check.elements;
         let present = if segment_check.repeats {
             self.check_repeating(elements, segment, joined)

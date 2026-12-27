@@ -363,6 +363,13 @@ component takes these keys:
 
 The element checks of `project` and the writer's formatting read these.
 
+An element whose `max_repetitions` is above 1 is split on the repetition separator the file
+declares, and each repetition is checked as the element. A column reads it whole, as a list of
+values, or of records when it is a composite, with one field per component (`ctx01_01`). A file
+that declares no separator, as a 4010 one, has one repetition per element. In an element that does
+not repeat, the separator is text like any other. More repetitions than the limit are all kept and
+reported as `RepetitionsOverMax`.
+
 ### `segments.<id>.syntax`
 
 A list of syntax rules between the segment's elements, each a string in X12 notation: one letter
@@ -492,7 +499,7 @@ A column has exactly one source: `element`, `group_element` or `segment_index`.
 | Key | Meaning |
 |-----|---------|
 | `element` | Position of the element to read. |
-| `component` | Position of the component of a composite element (with `element` or `group_element`). |
+| `component` | Position of the component of a composite element (with `element` or `group_element`). Refused, as `group_element` is, on an element that may repeat: its column is the list of its repetitions. |
 | `group_element` | Offset inside the group of a `repeat` table, from 0 to `step - 1`. Needs `repeat`. |
 | `segment_index` | `true` reads the index of the segment instead of a value. Cannot take `component`. |
 | `segment` | Id of the segment to read. A column of a table without `segment` names `segment` or `occurrence`. |

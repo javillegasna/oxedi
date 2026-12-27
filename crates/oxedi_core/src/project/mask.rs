@@ -32,7 +32,7 @@
 use crate::column::NestedType;
 use crate::diagnostic::{Diagnostic, Rule};
 use crate::document::Document;
-use crate::element::Element;
+use crate::element::{Element, Pieces};
 use crate::mask::{ColumnLists, Listed, Mask};
 use crate::segment::Segment;
 use crate::spec::{DatumPlaces, Place, PlaceRead, Spec, TableDef, column_type, unclassified};
@@ -135,7 +135,9 @@ fn masked_slot(
         (MaskedAs::Id, Slot::Bytes(start, end)) if end > start => token(Phi::Id, bytes, start, end),
         (MaskedAs::Date, Slot::Date(days)) => date(days),
         (_, kept @ (Slot::Bytes(..) | Slot::Unset | Slot::Null)) => kept,
-        (_, Slot::Int(_) | Slot::Decimal(_) | Slot::Date(_) | Slot::Time(_)) => Slot::Null,
+        (_, Slot::Int(_) | Slot::Decimal(_) | Slot::Date(_) | Slot::Time(_) | Slot::List(_)) => {
+            Slot::Null
+        }
     }
 }
 
@@ -148,12 +150,20 @@ pub(super) struct DatumMask<'s> {
     places: DatumPlaces<'s>,
     /// The places the mask's lists hide.
     hidden: HiddenPlaces<'s>,
+    /// The byte that separates repetitions in the file, if any.
+    repetition: Option<u8>,
 }
 
 impl<'s> DatumMask<'s> {
     /// The places of `spec`, worked out once, each place in `hidden`
     /// masked as its kind.
-    pub(super) fn new(spec: &'s Spec, mask: &'s Mask, hidden: HiddenPlaces<'s>) -> Self {
+    /// `repetition` is the file's repetition separator.
+    pub(super) fn new(
+        spec: &'s Spec,
+        mask: &'s Mask,
+        hidden: HiddenPlaces<'s>,
+        repetition: Option<u8>,
+    ) -> Self {
         let mut places = DatumPlaces::new(spec);
         for (place, kind) in hidden.iter() {
             places.hide(place, kind);
@@ -163,6 +173,7 @@ impl<'s> DatumMask<'s> {
             spec,
             places,
             hidden,
+            repetition,
         }
     }
 
@@ -273,12 +284,16 @@ impl<'s> DatumMask<'s> {
     }
 
     /// Each non-empty value `segment` holds at a place that is not clear,
-    /// with its masked form.
+    /// with its masked form; of a value with repetitions, each of them too,
+    /// at the place of the whole element.
     fn values(&self, segment: &Segment<'_>) -> Vec<(Vec<u8>, Vec<u8>)> {
         let held = (segment.elements.iter().zip(1..)).flat_map(|(element, at)| {
             leaves(element)
                 .into_iter()
-                .map(move |(component, value)| (at, component, value))
+                .flat_map(move |(component, value)| {
+                    let whole = std::iter::once((at, component, value));
+                    whole.chain(self.repetitions(value).map(move |value| (at, None, value)))
+                })
         });
         held.filter(|(.., value)| !value.is_empty())
             .filter_map(|(at, component, value)| {
@@ -286,6 +301,15 @@ impl<'s> DatumMask<'s> {
                 Some((value.to_vec(), masked))
             })
             .collect()
+    }
+
+    /// The repetitions in `value`; none when it holds no separator.
+    fn repetitions<'v>(&self, value: &'v [u8]) -> impl Iterator<Item = &'v [u8]> + use<'v> {
+        let separator = self
+            .repetition
+            .filter(|separator| value.contains(separator));
+        let pieces = separator.map(|separator| Pieces::new(value, separator, None));
+        pieces.into_iter().flatten()
     }
 
     /// The keyed token of a datum whose kind is not known.
@@ -338,7 +362,12 @@ impl<'s> Projector<'s> {
         }
         shown.sort();
         self.shown = shown;
-        self.datums = Some(DatumMask::new(spec, mask, hidden));
+        self.datums = Some(DatumMask::new(
+            spec,
+            mask,
+            hidden,
+            self.delimiters.repetition,
+        ));
         self.mask = Some(mask);
         self
     }

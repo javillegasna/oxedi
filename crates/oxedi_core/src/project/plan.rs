@@ -1,7 +1,8 @@
 //! The element checks and syntax rule tests each projector builds once from
 //! the spec's segment definitions, with the read marks of the spec's index.
 
-use crate::spec::{ElementDef, IdMap, Reads, SegmentDef, SyntaxRule, SyntaxTest};
+use crate::column::NestedType;
+use crate::spec::{ElementDef, IdMap, Reads, SegmentDef, SyntaxRule, SyntaxTest, repetition_type};
 use crate::value::ColumnType;
 
 /// One value the check visits: a simple element, or one declared component.
@@ -39,16 +40,36 @@ pub(super) struct ElementCheck<'s> {
     /// The element itself when it is simple, else each declared component,
     /// in position order.
     pub(super) leaves: Vec<LeafCheck<'s>>,
-    /// The most times it may repeat; `None` when it may not.
-    pub(super) repeats: Option<usize>,
+    /// What an element that may repeat needs besides; `None` for the others.
+    pub(super) repeats: Option<Box<Repeats>>,
+}
+
+/// How often an element may repeat, and whether a column reads the list.
+#[derive(Debug, Clone)]
+pub(super) struct Repeats {
+    pub(super) max: usize,
+    /// The type of one repetition; `None` when no column reads them.
+    pub(super) kept_as: Option<NestedType>,
+}
+
+impl Repeats {
+    fn of(reads: Reads<'_>, id: &[u8], position: usize, def: &ElementDef) -> Option<Box<Self>> {
+        (def.max_repetitions > 1).then(|| {
+            Box::new(Self {
+                max: def.max_repetitions,
+                kept_as: (reads.is_read(id, position, None))
+                    .then(|| repetition_type(id, position, def)),
+            })
+        })
+    }
 }
 
 impl<'s> ElementCheck<'s> {
     /// The check of the element at `position` of segment `id`, whose leaves
     /// are marked read from the projector's indexes.
     pub(super) fn new(reads: Reads<'_>, id: &[u8], position: usize, def: &'s ElementDef) -> Self {
-        let repeats = Some(def.max_repetitions).filter(|&max| max > 1);
-        // The check parses one repetition, never the whole element.
+        let repeats = Repeats::of(reads, id, position, def);
+        // The list of a repeating element is built apart from its checks.
         let read = |component| repeats.is_none() && reads.is_read(id, position, component);
         let leaves = if def.composite.is_empty() {
             vec![LeafCheck::new(None, def, read(None))]

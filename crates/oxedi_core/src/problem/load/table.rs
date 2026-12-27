@@ -151,6 +151,14 @@ impl fmt::Display for TableDefError {
             TableDefError::ComponentOnIndex => {
                 write!(f, "\"component\" does not apply to \"segment_index\"")
             }
+            TableDefError::PartOfRepeating {
+                segment,
+                element,
+                max,
+            } => write!(
+                f,
+                "element {element} of segment {segment:?} repeats up to {max} times, so a column holds the list of its repetitions; read it whole, with \"element\": {element} and no \"component\" or \"group_element\""
+            ),
             TableDefError::PhiNeedsText { kind, found } => {
                 write!(
                     f,

@@ -11,6 +11,8 @@ pub(crate) enum Target {
         element: usize,
         component: Option<usize>,
     },
+    /// Every repetition of a 1-based element that may repeat, as a list.
+    List { element: usize },
     /// The element at 0-based `offset` in each group of the table's repeat,
     /// and its 1-based component when it reads one.
     Group {
@@ -24,7 +26,8 @@ pub(crate) enum Target {
 /// Where one declared column reads, compiled once with the spec.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ColumnPlace {
-    /// The type of the values the column holds.
+    /// The type of the values the column holds; of a list column, the type
+    /// its element's definition maps to.
     pub(crate) kind: ColumnType,
     /// What of a segment the column reads.
     pub(crate) target: Target,
@@ -205,6 +208,12 @@ impl Spec {
                     .map(|id| (id, *element, *component))
                     .collect()
             }
+            (Target::List { element }, ColumnSource::Element { segment, .. }) => {
+                std::iter::once(segment.as_slice())
+                    .chain(anchor)
+                    .map(|id| (id, *element, None))
+                    .collect()
+            }
             (Target::Group { offset, component }, _) => {
                 let (Some(anchor), Some(repeat)) = (anchor, table.repeat) else {
                     return Vec::new();
@@ -221,7 +230,7 @@ impl Spec {
             // The place's target is compiled from the source, so an element
             // target never pairs with another kind of source.
             (
-                Target::Element { .. },
+                Target::Element { .. } | Target::List { .. },
                 ColumnSource::GroupElement { .. } | ColumnSource::SegmentIndex { .. },
             ) => Vec::new(),
         }

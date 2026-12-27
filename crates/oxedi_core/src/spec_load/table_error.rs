@@ -224,6 +224,16 @@ pub enum TableDefError {
     },
     /// `component` is given with `segment_index`.
     ComponentOnIndex,
+    /// A column reads part of an element that may repeat: one component, or
+    /// one position of a repeated group.
+    PartOfRepeating {
+        /// The segment.
+        segment: String,
+        /// The 1-based element position.
+        element: usize,
+        /// The most repetitions the element may hold.
+        max: usize,
+    },
     /// `phi` is `name` or `id` on a column that is not text.
     PhiNeedsText {
         /// The kind given: `name` or `id`.

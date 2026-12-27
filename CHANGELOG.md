@@ -22,8 +22,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `X070`, the 820 `X061A1` and the 834 `X095A1`. `TransactionSet` has a member for each set, such as
   `T999`. `oxedi.parse` and the other readers choose them from `GS08`, and from `ST01` where two sets
   share the code, where such a file was refused. Their tables are the automatic ones, so read them
-  with `tables=oxedi.TableSet.ALL`. The 820s' amounts are not balanced, the 4010 guides have no
-  `parties` table, and a repeated `CTX01` of a 999 (`A^B`) is read as one value for now.
+  with `tables=oxedi.TableSet.ALL`. The 820s' amounts are not balanced and the 4010 guides
+  have no `parties` table.
 
 - The `file` table of `read_table` has a last column, `guide`: the guide of the built-in the file is
   read with, such as `X221A1`.
@@ -31,8 +31,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   guide shows its tables.
 - A spec's element takes `max_repetitions`, the most times it may repeat in one segment. Package
   format 9 holds it: a package that writes the key declares `"format": 9`.
-- Each repetition of an element that may repeat is checked as the element, and more repetitions than
-  the spec allows are the new diagnostic `RepetitionsOverMax`.
+- An element that may repeat reads as a list column with one item per repetition: a list of values,
+  or of records for a composite. More repetitions than the spec allows are the new diagnostic
+  `RepetitionsOverMax`. In the built-ins, only `CTX01` of the 999s is one: a repeated context reads
+  as its records.
 
 ### Changed
 

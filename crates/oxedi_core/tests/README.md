@@ -68,7 +68,7 @@ the ISA-less fragment and every sample.
 | `samples_fixtures` | The samples are lossless, identical through document and tokenizer. | Samples |
 | `fixtures_837p` | The 837P fixtures are lossless; the engine captures each segment once with nothing unmatched or implicit; the loop tree gives the file back in order; no diagnostic in the clean ones; the hierarchy faults of `hierarchy_faults.837` read as their diagnostics, in full; a claim under a patient sits under the patient. | The 837P fixtures |
 | `elements_table` | The `elements` table holds the pieces the segment parser gives, kind and value, and their byte ranges tile each segment's text, with and without a release byte. | All files |
-| `repetitions` | An element that may repeat: its limit, its checks and its `elements` rows. | `repetitions/` |
+| `repetitions` | An element that may repeat reads as a list, simple or composite; its limit, checks, mask and `elements` rows; one that may not, or a file with no separator, is not split. | `repetitions/` |
 | `byte_order_mark` | A leading UTF-8 mark is trivia of segment 0 and changes nothing else but one informational diagnostic. | All files and random input |
 
 ### Structure: segments become a loop tree

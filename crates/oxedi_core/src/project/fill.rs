@@ -10,6 +10,7 @@ use crate::value::{ColumnType, Parsed};
 
 use super::Projector;
 use super::check::Checked;
+use super::lists::list;
 use super::row::{Row, Slot};
 
 impl<'s> Projector<'s> {
@@ -49,6 +50,10 @@ impl<'s> Projector<'s> {
                         joined,
                         destination.bytes,
                     )
+                }
+                ReadTarget::List { element } => {
+                    self.fill_list(watcher, element, segment.index);
+                    continue;
                 }
                 ReadTarget::Index => i64::try_from(segment.index).map_or(Slot::Null, Slot::Int),
             };
@@ -95,13 +100,22 @@ impl<'s> Projector<'s> {
             .extend(def.ancestors.iter().map(|&above| self.open_row(above)));
         row.cells.clear();
         row.bytes.clear();
-        for place in &def.places {
+        row.lists.clear();
+        for (column, place) in def.places.iter().enumerate() {
             let kind = place.kind;
             let at = match place.target {
                 Target::Element { element, component } => Some((element, component)),
                 Target::Group { offset, component } => group
                     .and_then(|start| start.checked_add(offset))
                     .map(|element| (element, component)),
+                Target::List { element } => {
+                    let slot = list(&self.lists, element, &mut row.lists);
+                    row.cells.push(slot.unwrap_or_else(|error| {
+                        self.report_list(index, column, &error, segment.index);
+                        Slot::Null
+                    }));
+                    continue;
+                }
                 Target::Index => {
                     row.cells
                         .push(i64::try_from(segment.index).map_or(Slot::Null, Slot::Int));
@@ -156,6 +170,32 @@ impl<'s> Projector<'s> {
             };
             self.push_diagnostic(rule, segment, None, None, &value);
         }
+    }
+
+    /// Reports the list of declared column `column` of table `table` that
+    /// `error` says no column can hold, stored as null.
+    #[cold]
+    pub(super) fn report_list(
+        &mut self,
+        table: usize,
+        column: usize,
+        error: &CellError,
+        segment: usize,
+    ) {
+        let def = &self.defs[table];
+        let (table, column) = (def.name.clone(), def.columns[column].0.clone());
+        let rule = match error {
+            CellError::BinaryOverflow { bytes } => Rule::ValueDropped {
+                table,
+                column,
+                bytes: *bytes,
+            },
+            _ => Rule::RowDropped {
+                table,
+                column: Some(column),
+            },
+        };
+        self.push_diagnostic(rule, segment, None, None, &[]);
     }
 
     /// Reports the row `error` refused, which its table did not store; the
@@ -363,7 +403,11 @@ pub(super) fn append(
             .iter()
             .map(|parent| parent.map_or(Cell::Null, index)),
     );
-    cells.extend(row.cells.iter().map(|slot| slot.cell(&row.bytes)));
+    cells.extend(
+        row.cells
+            .iter()
+            .map(|slot| slot.cell(&row.bytes, &row.lists)),
+    );
     let dropped = push_or_drop(table, &mut cells, push);
     cells.clear();
     *scratch = cells.into_iter().map_while(|_| None).collect();

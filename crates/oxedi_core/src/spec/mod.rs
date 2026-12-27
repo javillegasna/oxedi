@@ -100,7 +100,7 @@ pub(crate) use places::{
 };
 pub(crate) use read_index::{ReadIndex, ReadTarget, Reads, Watcher};
 pub(crate) use rule::ElementRule;
-pub(crate) use schema::column_type;
+pub(crate) use schema::{column_type, repetition_type, value_name};
 pub(crate) use tables::unclassified;
 pub(crate) use version::chosen;
 
@@ -259,6 +259,11 @@ impl Spec {
         component: Option<usize>,
     ) -> Option<&ElementDef> {
         occurrences::element_def(&self.segments, segment, element, component)
+    }
+
+    /// Whether `element` of `segment` may repeat in one segment.
+    pub(crate) fn repeats(&self, segment: &[u8], element: usize) -> bool {
+        (self.element_def(segment, element, None)).is_some_and(|def| def.max_repetitions > 1)
     }
 
     /// Whether a mask hides some column of a declared table: one that is not

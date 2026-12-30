@@ -120,9 +120,9 @@ FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transact
 2
 
 statement error
-SELECT * FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', guide := 'X223A2');
+SELECT * FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', transaction := '837', guide := 'X224A2');
 ----
-unknown guide "X223A2" of transaction "837"; guide must be one of "X222A1"
+unknown guide "X224A2" of transaction "837"; guide must be one of "X222A1", "X223A2"
 
 statement error
 SELECT * FROM ${name}('../oxedi_core/tests/fixtures/837p/subscriber_claims.837', guide := 'X222A1');
@@ -226,9 +226,9 @@ SELECT count(*) FROM (SELECT * FROM oxedi_schema(guide := 'X091A1')
 0
 
 statement error
-SELECT * FROM oxedi_schema(transaction := '837', guide := 'X223A2');
+SELECT * FROM oxedi_schema(transaction := '837', guide := 'X224A2');
 ----
-oxedi_schema: unknown guide "X223A2" of transaction "837"; guide must be one of "X222A1"
+oxedi_schema: unknown guide "X224A2" of transaction "837"; guide must be one of "X222A1", "X223A2"
 
 statement error
 SELECT * FROM oxedi_schema(guide := 'X222A1', packages := ['x.json']);

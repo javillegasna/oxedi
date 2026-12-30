@@ -73,6 +73,8 @@ class _Maker:
     segments: dict
     loops: dict
     levels: count = field(default_factory=lambda: count(1))
+    # The (parent, loop) pairs left out: a loop is not written under that parent.
+    left_out: frozenset[tuple[str, str]] = frozenset()
 
     def segment(self, occurrence: dict, asked: dict[str, list[str]]) -> str:
         """The segment of an occurrence, holding the codes `asked` of it."""
@@ -97,7 +99,8 @@ class _Maker:
             for occurrence in loop["occurrences"].values()
             if occurrence is opener or occurrence.get("usage") == "required"
         ]
-        under = [child for child, held in self.loops.items() if name in _listed(held.get("parent"))]
+        children = [child for child, held in self.loops.items() if name in _listed(held.get("parent"))]
+        under = [child for child in children if (name, child) not in self.left_out]
         openers = [(self.opener(child), child) for child in under]
         places += [((first["segment"] == "HL", first["pos"]), child) for first, child in openers]
         return [held for _, held in sorted(places, key=lambda item: item[0])]
@@ -121,13 +124,14 @@ class _Maker:
         return [*written, f"{loop['end']}*1~"] if ended else written
 
 
-def interchange(spec: Spec, envelope: Envelope) -> bytes:
-    """One interchange with one transaction of `spec`, from and to the parties of `envelope`."""
+def interchange(spec: Spec, envelope: Envelope, left_out: frozenset[tuple[str, str]] = frozenset()) -> bytes:
+    """One interchange with one transaction of `spec`, from and to the parties of `envelope`; a
+    loop is not written under a parent that `left_out` pairs it with."""
     model = json.loads(spec.to_json())
     elements = {name: model["segments"][name]["elements"] for name in ("ISA", "GS")}
     version, (guide,) = elements["ISA"]["12"]["codes"][0], elements["GS"]["8"]["codes"]
     sender, receiver = envelope.sender_id, envelope.receiver_id
-    transaction = _Maker(model["segments"], model["loops"]).loop("transaction")
+    transaction = _Maker(model["segments"], model["loops"], left_out=left_out).loop("transaction")
     control = transaction[0].rstrip("~").split("*")[2]
     blank = " " * 10
     return "".join(

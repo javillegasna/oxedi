@@ -54,6 +54,11 @@ mingw_rust_target:
 	touch target/mingw-lib/libgcc_eh.a
 endif
 
+# One codegen unit for DuckDB-WASM: the extension a browser downloads is smaller.
+ifeq ($(DUCKDB_PLATFORM),wasm_eh)
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS := 1
+endif
+
 configure: venv platform extension_version
 
 debug: build_extension_library_debug build_extension_with_metadata_debug

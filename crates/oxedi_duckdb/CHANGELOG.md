@@ -30,6 +30,8 @@ and the extension has its own version.
 
 ### Changed
 
+- The extension for DuckDB-WASM is built as one codegen unit, which makes the file a browser downloads
+  smaller. The native builds are unchanged.
 - The error for a file whose table has other columns than the query was bound with names both guides
   and says to pass `guide`, which picks the version too.
 - `LOAD oxedi` compiles no built-in spec and describes no table: each spec is compiled and described

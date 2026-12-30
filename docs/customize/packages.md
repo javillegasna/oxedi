@@ -47,8 +47,11 @@ on the layer:
 |---|---|
 | `envelope`, `dictionary` | `<author>/<layer>/<release>` |
 | `blocks` | `<author>/blocks/<release>` |
-| `transaction-set` | `<author>/transaction-set/<release>/<transaction set>` |
+| `transaction-set` | `<author>/transaction-set/<release>/<transaction set>[/<guide>]` |
 | `guide`, `views`, `patch` | `<author>/<layer>/<release>/<transaction set>/<guide>` |
+
+A transaction set that several guides build on has no guide in its id. One written for a single
+guide, because that guide's loops differ from the shared set's, names the guide.
 
 Each part has its own rule:
 

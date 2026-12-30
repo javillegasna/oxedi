@@ -62,7 +62,9 @@ marks each occurrence whose segment is a form of one of its blocks. With `--dict
 5010 dictionary, transaction sets and guides are this command's output: `make builtin-packages`
 regenerates them from the pyx12 maps `MAPS_5010` and `MAPS_4010` of `make/quality.mk` list, a release's together so its one
 dictionary holds the segments of all, with the supplements in `packages/supplements/`. To add a guide, add its map there and run it: the
-files it writes are the built-in. A supplement is needed only where the core refuses the map or a value is missing, and a Python test fails
+files it writes are the built-in. Maps of one transaction set share its package while they give the same one: the first map of a set in
+the list writes it at the set's id, and a later map whose set differs writes its own copy at that id followed by its guide
+(`oxedi/transaction-set/005010/837/X223A2`); sets are never merged. A supplement is needed only where the core refuses the map or a value is missing, and a Python test fails
 when the committed files differ from what it writes.
 The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
 four-digit space) and composites without an xid (named by their reference). The built-in 4010 835 is not

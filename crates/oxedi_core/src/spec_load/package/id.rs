@@ -177,7 +177,7 @@ impl PackageId {
         let [release, tail @ ..] = rest else {
             return Err(parts_error(layer.form()));
         };
-        if fields.len() != layer.parts() {
+        if !layer.parts().contains(&fields.len()) {
             return Err(parts_error(layer.form()));
         }
         let named = [

@@ -29,6 +29,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   read with, such as `X221A1`.
 - The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010
   guide shows its tables.
+- A transaction-set package's id may end in a guide, as `oxedi/transaction-set/005010/837/X223A2`: the
+  set of one guide whose loops differ from the set its other guides share.
 - A spec's element takes `max_repetitions`, the most times it may repeat in one segment. Package
   format 9 holds it: a package that writes the key declares `"format": 9`.
 - An element that may repeat reads as a list column with one item per repetition: a list of values,

@@ -84,6 +84,21 @@ def test_the_837_with_no_guide_is_the_837p():
     assert Spec.builtin(transaction=oxedi.TransactionSet.T837).to_json() == professional
     assert Spec.builtin(oxedi.Version.V5010, oxedi.TransactionSet.T837).to_json() == professional
     assert Spec.builtin(transaction=oxedi.TransactionSet.T837, guide="X223A2").to_json() != professional
+    older = Spec.builtin(transaction=oxedi.TransactionSet.T837, guide="X098A1").to_json()
+    assert Spec.builtin(oxedi.Version.V4010, oxedi.TransactionSet.T837).to_json() == older
+
+
+@pytest.mark.parametrize("guide", ["X096A1", "X097A1", "X098A1"])
+def test_a_location_number_of_a_4010_billing_provider_is_its_secondary_identification(guide):
+    # The maps list REF01 LU for the card information of 2010AA too; pyx12 reads it as the first place.
+    spec = Spec.builtin(oxedi.Version.V4010, oxedi.TransactionSet.T837, guide)
+    data = interchange(spec, ENVELOPE)
+    provider = data.index(b"~", data.index(b"~N4*", data.index(b"NM1*85*")) + 1) + 1
+    result = oxedi.parse(data[:provider] + b"REF*LU*DEMO1~" + data[provider:], tables=TableSet.ALL)
+    held = _held(result)
+    places = {table + "." + column for table, rows in held.items() for row in rows for column, value in row.items() if value == b"LU"}
+    assert places and all("secondary_identification" in place for place in places), places
+    assert [str(found) for found in result.diagnostics if b"LU" in str(found).encode()] == []
 
 
 @pytest.mark.parametrize("name", FIXTURES_GUIDES)

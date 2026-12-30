@@ -23,6 +23,10 @@ and the extension has its own version.
 - The 837I of 5010, `X223A2`. `transaction := '837'` still gives the 837P; the 837I is chosen from
   `GS08` or with `guide := 'X223A2'`. Its tables are the automatic ones, so `table_name` names one.
 
+- The three 837s of 4010: `X098A1` (professional), `X097A1` (dental) and `X096A1` (institutional).
+  `transaction := '837', version := '4010'` gives `X098A1`. Their tables are the automatic ones and
+  they have no `parties` table.
+
 - `table_name := 'file'` has a last column, `guide`: the guide of the built-in each file is read with,
   such as `X221A1`.
 - An element that may repeat (`max_repetitions` in its spec) reads as a `LIST` column, of `STRUCT`
@@ -33,6 +37,8 @@ and the extension has its own version.
 
 ### Changed
 
+- A `CUR` of a 4010 820 is checked against the segment's syntax rules, which the 4010 837 maps state
+  and the 4010 dictionary now holds.
 - The extension for DuckDB-WASM is built as one codegen unit, which makes the file a browser downloads
   smaller. The native builds are unchanged.
 - The error for a file whose table has other columns than the query was bound with names both guides

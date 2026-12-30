@@ -201,11 +201,11 @@ fn a_set_alone_binds_its_first_built_in_and_a_text_no_built_in_covers_is_refused
     assert_eq!(
         text("837", None, Some("X224A2")),
         "read_x12: unknown guide \"X224A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
-         \"X223A2\""
+         \"X223A2\", \"X098A1\", \"X097A1\", \"X096A1\""
     );
     assert_eq!(
-        text("837", Some("4010"), None),
-        "read_x12: unknown version \"4010\" of transaction \"837\"; version must be one of \
+        text("999", Some("4010"), None),
+        "read_x12: unknown version \"4010\" of transaction \"999\"; version must be one of \
          \"5010\""
     );
 }

@@ -270,6 +270,12 @@ fn the_packages_are_every_embedded_text_in_the_order_of_the_stacks() {
             "oxedi/views/005010/837/X222A1",
             "oxedi/transaction-set/005010/837/X223A2",
             "oxedi/guide/005010/837/X223A2",
+            "oxedi/transaction-set/004010/837/X098A1",
+            "oxedi/guide/004010/837/X098A1",
+            "oxedi/transaction-set/004010/837/X097A1",
+            "oxedi/guide/004010/837/X097A1",
+            "oxedi/transaction-set/004010/837",
+            "oxedi/guide/004010/837/X096A1",
             "oxedi/transaction-set/005010/999",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
@@ -350,13 +356,16 @@ fn the_registry_keeps_its_order() {
             "oxedi/guide/004010/834/X095A1",
             "oxedi/views/005010/837/X222A1",
             "oxedi/guide/005010/837/X223A2",
+            "oxedi/guide/004010/837/X098A1",
+            "oxedi/guide/004010/837/X097A1",
+            "oxedi/guide/004010/837/X096A1",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
         ]
     );
     let found = Builtin::find("837", Version::V5010).unwrap();
     assert_eq!(found.id.as_str(), "oxedi/views/005010/837/X222A1");
-    assert_eq!(Builtin::versions("837"), [Version::V5010]);
+    assert_eq!(Builtin::versions("837"), [Version::V5010, Version::V4010]);
     let four = Builtin::find("835", Version::V4010).unwrap();
     let mut steps = four.stack.steps();
     assert!(!steps.any(|step| step.package.id().as_str().contains("/837")));
@@ -468,6 +477,9 @@ fn a_built_in_is_found_by_its_set_version_and_guide() {
         ("834", "4010", "X095A1"),
         ("837", "5010", "X222A1"),
         ("837", "5010", "X223A2"),
+        ("837", "4010", "X098A1"),
+        ("837", "4010", "X097A1"),
+        ("837", "4010", "X096A1"),
         ("999", "5010", "X231A1"),
         ("999", "5010", "X231"),
     ];
@@ -554,7 +566,7 @@ fn a_second_guide_of_one_set_and_version_is_reached_by_its_name() {
     assert_eq!(
         id(None, Some("X225A2")).unwrap_err().to_string(),
         "unknown guide \"X225A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
-         \"X224A2\", \"X223A2\""
+         \"X224A2\", \"X223A2\", \"X098A1\", \"X097A1\", \"X096A1\""
     );
 }
 

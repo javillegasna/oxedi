@@ -92,7 +92,7 @@ package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
 
 ### Guides with automatic tables only
 
-Fifteen more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
+Sixteen more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
 5010 ones build on the same 5010 packages as the 835; the 4010 ones on `oxedi/envelope/004010` and
 `oxedi-full/dictionary/004010`, a dictionary generated from their maps. It has another author because
 `oxedi/dictionary/004010` is the 4010 835's own: a delta over the 5010 dictionary, which stays as it is
@@ -109,7 +109,8 @@ for the stacks built on it. They declare no table, so their tables are the
 | 277 | `X070` | 4010 | the status of claims, sent without a 276 |
 | 820 | `X218` | 5010 | a payment of premiums; its amounts are not balanced |
 | 820 | `X061A1` | 4010 | the same, at 4010; not balanced either |
-| 834 | `X095A1` | 4010 | an enrollment in a benefit plan |
+| 834 | `X220A1` | 5010 | an enrollment in a benefit plan |
+| 834 | `X095A1` | 4010 | the same, at 4010 |
 | 837 | `X223A2` | 5010 | institutional claims (837I) |
 | 837 | `X098A1` | 4010 | professional claims (837P) |
 | 837 | `X097A1` | 4010 | dental claims (837D) |

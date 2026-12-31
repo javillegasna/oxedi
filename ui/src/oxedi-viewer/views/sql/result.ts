@@ -2,26 +2,33 @@
 // says what came back, and the CSV of the rows held.
 import type { GridColumn } from '../../../components/ox-data-grid/ox-data-grid.ts';
 import type { Cell, QueryAnswer, ResultColumn } from '../../../engine/index.ts';
+import { shortType } from './schema-list.ts';
 
 export type Rows = Extract<QueryAnswer, { readonly kind: 'rows' }>;
 
+// A list or a struct holds several values in one cell.
+const fitOf = (type: string): GridColumn['fit'] => (type.endsWith('[]') || type.startsWith('STRUCT') ? 'wide' : 'text');
+
 const NUMERIC = /^(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT|UTINYINT|USMALLINT|UINTEGER|UBIGINT|FLOAT|DOUBLE|DECIMAL)/;
 const hex = (byte: number): string => `\\x${byte.toString(16).padStart(2, '0').toUpperCase()}`;
+const byteText = (byte: number): string => (byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : hex(byte));
+const fieldText = ([field, value]: [string, Cell]): string => `'${field}': ${cellText(value)}`;
 
 /** A cell as text, as DuckDB's shell writes it: NULL, numbers and text as they are, bytes with `\xNN` outside printable ASCII, lists and structs in brackets. */
 export function cellText(cell: Cell): string {
   if (cell === null) return 'NULL';
   if (typeof cell !== 'object') return String(cell);
-  if (cell instanceof Uint8Array) return Array.from(cell, (byte) => (byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : hex(byte))).join('');
+  if (cell instanceof Uint8Array) return Array.from(cell, byteText).join('');
   if (Array.isArray(cell)) return `[${cell.map(cellText).join(', ')}]`;
-  return `{${Object.entries(cell).map(([field, value]) => `'${field}': ${cellText(value)}`).join(', ')}}`;
+  return `{${Object.entries(cell).map(fieldText).join(', ')}}`;
 }
 
-/** A column as the grid heads it: its name, its type, and "not shown" when its cells could not be read. */
+/** A column as the grid heads it: its name, its type in short, "not shown" when its cells could not be read, and room for a list or struct. */
 export const gridColumnOf = ({ name, type, cells }: ResultColumn): GridColumn => ({
   name,
-  detail: cells.kind === 'read' ? type : `${type} · not shown`,
+  detail: cells.kind === 'read' ? shortType(type) : `${shortType(type)} · not shown`,
   align: NUMERIC.test(type) ? 'end' : 'start',
+  fit: fitOf(type),
 });
 
 /** The text of the cell at `row` and `column`; a column that could not be read shows nothing. */

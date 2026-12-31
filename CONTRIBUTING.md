@@ -9,7 +9,7 @@ flowchart LR
   branch["Branch from master"]
   loop["Fast loop"]
   gates["make gates<br/>(plus make py-test when crates/oxedi_py changed)"]
-  pr["Pull request: Intent, Verification, 400 added lines,<br/>CHANGELOG line for a change users can see"]
+  pr["Pull request: Intent, Verification, 600 added lines,<br/>CHANGELOG line for a change users can see"]
   ci["CI result"]
   merge["The maintainer merges"]
   issue --> branch --> loop --> gates --> pr --> ci --> merge
@@ -358,7 +358,7 @@ ids, claim numbers, service dates). Instead:
 
 ## Pull requests
 
-- Branch from `master`. A pull request holds one change and adds at most 400 lines (deletions do
+- Branch from `master`. A pull request holds one change and adds at most 600 lines (deletions do
   not count; tests included, generated goldens and stubs excluded); split a larger change into
   pull requests that each stand on their own.
 - The body has two sections. **Intent**: what the change is for and why. **Verification**: how
@@ -498,7 +498,7 @@ so each statement reads the file. The views write the handle and the mask's key 
 
 The `file` table is built first and names the transaction set and guide of the built-in the file is
 read with. Every other table and view passes them to `read_x12` as `transaction` and `guide`, and
-the SQL view's examples are chosen by the set (`views/sql/examples.ts`). A file no built-in reads gets the default
+the SQL view's examples are made from the tables the engine lists for it (`views/sql/examples.ts`). A file no built-in reads gets the default
 set, so its loops, diagnostics and spec tables show the engine's refusal.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,

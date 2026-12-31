@@ -42,7 +42,7 @@ Rules for every change and refactor, checked by implementers and reviewers alike
   (`Closes #N`), never left out of date.
 - Names say what the work does: a branch, a commit subject, a pull request title or a plan is
   named after its change (`spec-vocabulary-tables`), never after a phase or round number.
-- A PR adds at most 400 lines (deletions do not count; tests included, generated goldens and
+- A PR adds at most 600 lines (deletions do not count; tests included, generated goldens and
   stubs excluded); a larger change is planned as several PRs, each merging on its own with
   its own gate. Its body is in English with two sections, **Intent** and **Verification**; never
   list the diff content; no attribution lines. The maintainer merges.

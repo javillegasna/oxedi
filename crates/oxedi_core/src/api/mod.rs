@@ -5,6 +5,7 @@
 //!
 //! The folder holds: `choice.rs` (which spec, delimiters and segments a read
 //! uses), `classification.rs` (what a mask does with each column of a spec),
+//! `default_table.rs` (the table a read gives when none is named),
 //! `read.rs` (the reads over a whole file), `batches.rs` (a stream cut into
 //! batches), `file.rs` (the `file` table), `segments.rs` (the `segments` table),
 //! `elements.rs` (the `elements` table), `every.rs` (the `*` table),
@@ -17,6 +18,7 @@
 mod batches;
 mod choice;
 mod classification;
+mod default_table;
 mod elements;
 mod every;
 mod file;
@@ -34,6 +36,7 @@ pub use choice::{ChosenSpec, DelimiterChoice, SegmentChoice, SpecChoice};
 pub use classification::{
     CLASSIFICATION_TABLE, ColumnClass, ColumnState, Decider, classification, classification_table,
 };
+pub use default_table::default_table;
 pub use elements::{ELEMENTS_TABLE, elements_columns, elements_table};
 pub use every::{EVERY_TABLE, TABLES_COLUMN, every_tables, every_type};
 pub use file::{FILE_TABLE, file_columns, file_table};

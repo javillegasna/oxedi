@@ -241,7 +241,7 @@ components are 1-based. The code names differ from the JSON in three places: a t
 | `tables` | no | The tables of the projection, by table name. | `TableDef`, `spec_load/compile.rs` |
 | `balancing` | no | Amounts that must add up inside a loop, by rule name. | `BalanceRule`, `spec_load/balance.rs` |
 | `version` | no | Which versions of the format the spec covers, used to choose a built-in spec. | `DeclaredVersion`, `spec/version.rs` |
-| `default_table` | no | The table a reader shows when the caller names none. | `Spec::default_table`, `spec_load/default_table.rs` |
+| `default_table` | no | The table a reader shows when the caller names none; the automatic table of the transaction loop when absent. | `Spec::default_table`, `spec_load/default_table.rs`, `api/default_table.rs` |
 
 ### `blocks.<name>`
 
@@ -541,3 +541,8 @@ change `default_table` too, or it fails to load with an error that names the tab
 ```
 
 The built-in 837P declares `"2300"`, the automatic table of its claims.
+
+A spec that declares none has the automatic table of its innermost envelope loop as its default:
+`transaction`, with one row for each `ST`, in the built-in guides. `read_x12` reads it when the
+tables it reads include it, which is when the spec declares no table of its own; otherwise
+`table_name` must name a table, and the error lists them.

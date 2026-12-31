@@ -9,6 +9,12 @@ and the extension has its own version.
 
 ### Added
 
+- `read_x12` with no `table_name` reads the `transaction` table, one row for each transaction
+  (`ST`), for a built-in set or a stack of `packages` that declares no default table and no table of
+  its own: `read_x12('received.999', transaction := '999')`. It was an error that listed the tables.
+  The 835 still gives `claims` and the 837P `2300`. A stack that declares tables of its own and no
+  `default_table` keeps the error, which now also says that none of its tables is its transactions'.
+
 - `guide := 'X222A1'` in `read_x12`, `read_835` and `oxedi_schema`, and `guide 'X221A1'` in `COPY`:
   the built-in spec by its guide, the last part of its `GS08` code, next to `transaction` and
   `version`. Without `version`, the guide's own version is used; a guide the set and version do not
@@ -17,11 +23,11 @@ and the extension has its own version.
 - `transaction` takes seven more sets, whose eleven guides are generated from pyx12's maps. At 5010:
   the 277 `X214`, the 820 `X218` and the 999 `X231A1` and `X231`. At 4010: the 270 and 271 `X092A1`,
   the 276 and 277 `X093A1`, the 277 `X070`, the 820 `X061A1` and the 834 `X095A1`. Their tables are
-  the automatic ones and none is the default, so `table_name` names one. The 820s' amounts are not
+  the automatic ones. The 820s' amounts are not
   balanced and the 4010 guides have no `parties` table.
 
 - The 837I of 5010, `X223A2`. `transaction := '837'` still gives the 837P; the 837I is chosen from
-  `GS08` or with `guide := 'X223A2'`. Its tables are the automatic ones, so `table_name` names one.
+  `GS08` or with `guide := 'X223A2'`. Its tables are the automatic ones.
 
 - The 834 of 5010, `X220A1`. `transaction := '834'` with no version is now this one;
   `version := '4010'` or `guide := 'X095A1'` gives the 4010 one. Its tables are the automatic ones.

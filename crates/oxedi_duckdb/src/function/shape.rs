@@ -3,6 +3,7 @@
 
 use oxedi_core::api::{
     Mask, NestedType, RAW_COLUMN, SegmentChoice, TableSource, TableSourceError, WholeRead,
+    default_table,
 };
 
 use crate::builtins::SpecSchema;
@@ -114,18 +115,18 @@ fn columns_of(
     }
 }
 
-/// The table `table_name` names, or the default table of `builtin`'s spec.
+/// The table `table_name` names, or the default table of `builtin`'s spec
+/// when the schema projects it.
 pub(super) fn table_name<'a>(
     builtin: &'a SpecSchema,
     choice: &'a TableChoice,
 ) -> Result<&'a str, ReadError> {
     match choice {
         TableChoice::Named(name) => Ok(name),
-        TableChoice::SpecDefault => {
-            let tables = || builtin.tables.iter().map(|table| table.name.clone());
-            (builtin.spec().default_table()).ok_or_else(|| ReadError::NoDefaultTable {
-                tables: tables().collect(),
-            })
-        }
+        TableChoice::SpecDefault => default_table(builtin.spec())
+            .filter(|name| builtin.table(name).is_some())
+            .ok_or_else(|| ReadError::NoDefaultTable {
+                tables: (builtin.tables.iter().map(|table| table.name.clone())).collect(),
+            }),
     }
 }

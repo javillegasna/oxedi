@@ -97,7 +97,8 @@ Sixteen more guides are built in, each generated from its pyx12 map as a transac
 `oxedi-full/dictionary/004010`, a dictionary generated from their maps. It has another author because
 `oxedi/dictionary/004010` is the 4010 835's own: a delta over the 5010 dictionary, which stays as it is
 for the stacks built on it. They declare no table, so their tables are the
-[automatic ones](../reference/tables.md#automatic-tables) and a call that reads one table names it:
+[automatic ones](../reference/tables.md#automatic-tables). A call that names no table reads
+`transaction`, with one row for each transaction (`ST`):
 
 | Transaction set | Guide | Version | What the file is |
 |---|---|---|---|

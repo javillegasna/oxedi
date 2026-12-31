@@ -116,7 +116,8 @@ pub enum ReadError {
         /// The core's account of the name given and the tables there are.
         source: UnknownTable,
     },
-    /// `table_name` was not given and the spec declares no default table.
+    /// `table_name` was not given and the spec has no default table among
+    /// the tables read: it declares none, and its transactions' is not one.
     NoDefaultTable {
         /// The tables of the spec, in its order.
         tables: Vec<String>,
@@ -449,8 +450,9 @@ impl fmt::Display for ReadError {
             ),
             ReadError::NoDefaultTable { tables } => write!(
                 f,
-                "{FUNCTION}: the spec declares no default table, so table_name must name one; \
-                 its tables are {}; table_name may also be {}",
+                "{FUNCTION}: the spec declares no default table and none of its tables is the one \
+                 of its transactions, so table_name must name one; its tables are {}; \
+                 table_name may also be {}",
                 (tables.iter().map(|table| format!("{table:?}")))
                     .collect::<Vec<_>>()
                     .join(", "),

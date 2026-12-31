@@ -1,10 +1,11 @@
-use oxedi_core::api::{DelimiterChoice, SegmentChoice, TableSource};
+use oxedi_core::api::{Builtin, DelimiterChoice, SegmentChoice, TableSource};
 
 use super::shape::table_name;
 use super::{Read835, ReadX12, Registered, Shape, c_message, guarded, panic_message};
-use crate::builtins::Builtins;
+use crate::builtins::{Builtins, SpecSchema};
 use crate::error::ReadError;
 use crate::options::{BuiltinOption, Options, SpecOption, TableChoice};
+use crate::packages::stack_of;
 use crate::scan::Source;
 
 #[test]
@@ -101,6 +102,48 @@ fn the_837p_default_table_is_its_automatic_claim_table() {
     let name = table_name(schema, &TableChoice::SpecDefault);
     assert_eq!(name.ok(), Some("2300"));
     assert!(schema.table("2300").is_some());
+}
+
+#[test]
+fn a_builtin_that_declares_no_default_table_reads_its_transaction_table() {
+    let builtins = Builtins::load();
+    let set = BuiltinOption::of(Some("999"), None, None);
+    let schema = builtins.by_option(&set).unwrap();
+    assert!(schema.spec().default_table().is_none());
+    let name = table_name(schema, &TableChoice::SpecDefault);
+    assert_eq!(name.ok(), Some("transaction"));
+}
+
+/// The shipped 835 guide of 5010 and its bases, then `top` when given.
+fn guide_stack(top: Option<&str>) -> SpecSchema {
+    let shipped = Builtin::packages()[..5].iter().copied();
+    let files = shipped.chain(top).enumerate();
+    let files = files.map(|(at, text)| (format!("p{at}.json"), text.as_bytes().to_vec()));
+    let Ok(stack) = stack_of(files.collect()) else {
+        panic!("the stack loads");
+    };
+    stack.schema().unwrap()
+}
+
+#[test]
+fn a_stack_that_declares_no_table_reads_its_transaction_table() {
+    let schema = guide_stack(None);
+    let name = table_name(&schema, &TableChoice::SpecDefault);
+    assert_eq!(name.ok(), Some("transaction"));
+}
+
+#[test]
+fn a_stack_with_its_own_tables_and_no_default_table_names_none() {
+    let views = r#"{"package":{"format":1,"id":"test/views/005010/835/X221A1","layers":["views"],
+        "bases":["oxedi/guide/005010/835/X221A1"]},
+        "spec":{"tables":{"payments":{"loops":["transaction"],"ref":"payment","columns":{
+            "handling_code":{"segment":"BPR","element":1,"phi":"clear"}}}}}}"#;
+    let schema = guide_stack(Some(views));
+    let Err(ReadError::NoDefaultTable { tables }) = table_name(&schema, &TableChoice::SpecDefault)
+    else {
+        panic!("the transaction table is not one of the tables read");
+    };
+    assert_eq!(tables, ["payments", "edges"]);
 }
 
 /// The options of a call that reads the table `name` of the file's own version.

@@ -1,6 +1,7 @@
 mod batches;
 mod choice;
 mod classification;
+mod default_table;
 mod elements;
 mod every;
 mod file;

@@ -395,6 +395,7 @@ mod api_door {
     use oxedi_core::api::date_from_midnight;
     use oxedi_core::api::date_from_millis;
     use oxedi_core::api::decimal_display;
+    use oxedi_core::api::default_table;
     use oxedi_core::api::elements_columns;
     use oxedi_core::api::elements_table;
     use oxedi_core::api::every_tables;

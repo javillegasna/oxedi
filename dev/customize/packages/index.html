@@ -2520,7 +2520,7 @@ on the layer:</p>
 </tr>
 <tr>
 <td><code>transaction-set</code></td>
-<td><code>&lt;author&gt;/transaction-set/&lt;release&gt;/&lt;transaction set&gt;</code></td>
+<td><code>&lt;author&gt;/transaction-set/&lt;release&gt;/&lt;transaction set&gt;[/&lt;guide&gt;]</code></td>
 </tr>
 <tr>
 <td><code>guide</code>, <code>views</code>, <code>patch</code></td>
@@ -2528,6 +2528,8 @@ on the layer:</p>
 </tr>
 </tbody>
 </table>
+<p>A transaction set that several guides build on has no guide in its id. One written for a single
+guide, because that guide's loops differ from the shared set's, names the guide.</p>
 <p>Each part has its own rule:</p>
 <ul>
 <li>author: lowercase ASCII letters, digits and <code>-</code>, starting with a letter, at most 32.</li>
@@ -2619,7 +2621,7 @@ the guide's id. The 5010 dictionary is
 generated from the maps of every 5010 guide together, so it holds the segments of all. The edi_835_parser compatibility tables are the patch
 package <code>edi-835-parser/patch/005010/835/X221A1</code>, built on the 5010 views.</p>
 <h3 id="guides-with-automatic-tables-only">Guides with automatic tables only<a class="headerlink" href="#guides-with-automatic-tables-only" title="Permanent link">&para;</a></h3>
-<p>Eleven more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
+<p>Sixteen more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
 5010 ones build on the same 5010 packages as the 835; the 4010 ones on <code>oxedi/envelope/004010</code> and
 <code>oxedi-full/dictionary/004010</code>, a dictionary generated from their maps. It has another author because
 <code>oxedi/dictionary/004010</code> is the 4010 835's own: a delta over the 5010 dictionary, which stays as it is
@@ -2685,9 +2687,39 @@ for the stacks built on it. They declare no table, so their tables are the
 </tr>
 <tr>
 <td>834</td>
+<td><code>X220A1</code></td>
+<td>5010</td>
+<td>an enrollment in a benefit plan</td>
+</tr>
+<tr>
+<td>834</td>
 <td><code>X095A1</code></td>
 <td>4010</td>
-<td>an enrollment in a benefit plan</td>
+<td>the same, at 4010</td>
+</tr>
+<tr>
+<td>837</td>
+<td><code>X223A2</code></td>
+<td>5010</td>
+<td>institutional claims (837I)</td>
+</tr>
+<tr>
+<td>837</td>
+<td><code>X098A1</code></td>
+<td>4010</td>
+<td>professional claims (837P)</td>
+</tr>
+<tr>
+<td>837</td>
+<td><code>X097A1</code></td>
+<td>4010</td>
+<td>dental claims (837D)</td>
+</tr>
+<tr>
+<td>837</td>
+<td><code>X096A1</code></td>
+<td>4010</td>
+<td>institutional claims (837I)</td>
 </tr>
 <tr>
 <td>999</td>
@@ -2703,7 +2735,16 @@ for the stacks built on it. They declare no table, so their tables are the
 </tr>
 </tbody>
 </table>
-<p>A set with several guides gives the first of the table when no guide or version is named. The 270 and
+<p>A set with several guides gives the first of the table when no guide or version is named; the 837
+gives the 837P, <code>X222A1</code>, so the 837I is read by its <code>GS08</code> or asked for by its guide. The 837I's loops
+differ from the 837P's, so it has a transaction set of its own, <code>oxedi/transaction-set/005010/837/X223A2</code>:
+guides share a transaction-set package only while their maps give the same one. pyx12's map of it
+is named <code>X223.A1</code> and holds the guide's later id, <code>005010X223A2</code>, which is the one files declare.
+The three 4010 837s differ too: the first in the generator's list, <code>X096A1</code>, has
+<code>oxedi/transaction-set/004010/837</code> and the other two their own. With <code>version</code> 4010 and no guide the
+837 gives <code>X098A1</code>. In their billing provider loop (2010AA) the maps list <code>REF01</code> <code>LU</code> both for the
+provider's secondary identification and for the card information; such a <code>REF</code> is read as the first,
+as pyx12 reads it. The 270 and
 the 271 share their <code>GS08</code> code, and so do the 276 and the 277 <code>X093A1</code>: such a file is told apart by its
 <code>ST01</code>. The 4010 guides build on no blocks package, so they have no <code>parties</code> table.
 <code>oxedi.Spec.builtin_packages()</code> returns every text once: the 835's six 5010 packages first, then the three 4010

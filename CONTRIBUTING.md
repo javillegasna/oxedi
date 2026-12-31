@@ -498,7 +498,7 @@ so each statement reads the file. The views write the handle and the mask's key 
 
 The `file` table is built first and names the transaction set and guide of the built-in the file is
 read with. Every other table and view passes them to `read_x12` as `transaction` and `guide`, and
-the SQL view's examples are chosen by the set (`views/sql/examples.ts`). A file no built-in reads gets the default
+the SQL view's examples are made from the tables the engine lists for it (`views/sql/examples.ts`). A file no built-in reads gets the default
 set, so its loops, diagnostics and spec tables show the engine's refusal.
 
 Views import the engine only from `engine/index.ts`; the root files of the host element's module,

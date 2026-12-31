@@ -153,12 +153,14 @@ export const AN_835: StoryFile = {
   free: NO_TABLES,
 };
 
+const columnsOf = (...names: string[]) => names.map((name) => ({ name, type: /0\d$/.test(name) ? 'VARCHAR' : 'BIGINT' }));
+
 // Some of the tables the engine lists for the 837P, with some of their columns.
 const CLAIMS_TABLES: Schema = {
   tables: [
-    { name: '2300', rows: { kind: 'none' }, columns: [{ name: 'row', type: 'BIGINT' }, { name: 'claim_information_clm01', type: 'VARCHAR' }] },
-    { name: '2400', rows: { kind: 'none' }, columns: [{ name: '2300', type: 'BIGINT' }, { name: 'professional_service_sv102', type: 'DECIMAL(38,2)' }] },
-    { name: 'segments', rows: { kind: 'none' }, columns: [{ name: 'segment', type: 'BIGINT' }] },
+    { name: '2300', rows: { kind: 'count', rows: 2 }, references: [], columns: columnsOf('row', 'segment', 'claim_information_clm01', 'claim_information_clm02') },
+    { name: '2400', rows: { kind: 'count', rows: 3 }, references: [{ column: '2300', table: '2300' }], columns: columnsOf('row', 'segment', '2300', 'professional_service_sv101_02', 'professional_service_sv102') },
+    { name: 'segments', rows: { kind: 'none' }, references: [], columns: columnsOf('segment') },
   ],
   unavailable: [],
 };

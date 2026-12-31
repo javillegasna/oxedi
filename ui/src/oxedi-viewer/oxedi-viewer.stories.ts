@@ -231,8 +231,8 @@ export const LoadedAn837P = opening('an 837P', async (first) => {
   await userEvent.click(tabsOf(first)[3] ?? first);
   const sql = () => first.shadowRoot?.querySelector('oxedi-sql-view')?.shadowRoot;
   await waitFor(() => expect([...(sql()?.querySelectorAll('.table') ?? [])].map((name) => name.textContent)).toEqual(['"2300"', '"2400"', 'segments']));
-  await expect(sql()?.querySelector('ox-sql-editor')?.value).toContain('FROM "2300"');
-  await expect([...(sql()?.querySelectorAll('.examples ox-button') ?? [])].map((each) => each.textContent)).toEqual(['Claims and their charge', 'Service lines and their claim', 'Segments with diagnostics']);
+  await waitFor(() => expect(sql()?.querySelector('ox-sql-editor')?.value).toContain('FROM "2300"'));
+  await expect([...(sql()?.querySelectorAll('.examples ox-button') ?? [])].map((each) => each.textContent)).toEqual(['Claims and their charge', 'Service lines and their claim', 'Rows of 2400', '2400 joined to 2300']);
 });
 
 // The switch unmasks and the facts are read again; Close returns to the intake.

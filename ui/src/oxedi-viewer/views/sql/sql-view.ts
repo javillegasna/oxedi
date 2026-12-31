@@ -25,8 +25,9 @@ type Run =
 
 const IDLE: Run = { kind: 'idle' };
 const VIEW_ID = 'sql';
-const examplesFor = (file: ViewedFile): readonly Example[] => (isLoaded(file) ? examplesOf(file.facts.summary.transactionSet) : []);
-const firstStatement = (file: ViewedFile): string => examplesFor(file)[0]?.statement ?? '';
+const examplesFor = (tables: Tables): readonly Example[] => (tables.kind === 'read' ? examplesOf(tables.schema) : []);
+// An editor with no text of the person's starts with the first example, once the tables are read.
+const started = (statement: string, tables: Tables): string => (statement === '' ? (examplesFor(tables)[0]?.statement ?? '') : statement);
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function saveCsv(rows: Rows): void {
@@ -65,8 +66,9 @@ export class OxediSqlView extends LitElement {
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('memory')) {
       const kept = this.memory.text(VIEW_ID);
-      this.statement = kept.kind === 'kept' ? kept.text : firstStatement(this.file);
+      this.statement = kept.kind === 'kept' ? kept.text : '';
     }
+    if (changed.has('tables')) this.statement = started(this.statement, this.tables);
     if (changed.has('statement')) this.memory.keep(VIEW_ID, this.statement);
     if (!changed.has('file')) return;
     if (this.run.kind === 'running') this.run.running.cancel();
@@ -81,7 +83,7 @@ export class OxediSqlView extends LitElement {
         <h2>Tables</h2>
         ${schemaList(this.tables)}
         <h2>Examples</h2>
-        <div class="examples">${examplesFor(this.file).map(({ label, statement }) => html`<ox-button size="sm" @click=${() => (this.statement = statement)}>${label}</ox-button>`)}</div>
+        <div class="examples">${examplesFor(this.tables).map(({ label, statement }) => html`<ox-button size="sm" title=${label} @click=${() => (this.statement = statement)}>${label}</ox-button>`)}</div>
       </div>
       <div class="main">
         <ox-sql-editor label="SQL statement" .value=${this.statement}

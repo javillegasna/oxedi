@@ -48,6 +48,22 @@ summary {
 .table {
   font-weight: 700;
 }
+.table,
+.columns span:first-child {
+  overflow-wrap: anywhere;
+}
+.type {
+  flex: none;
+}
+.empty {
+  margin-bottom: var(--ox-space-4);
+}
+.empty > summary {
+  color: var(--ox-text-muted);
+}
+.empty .tables {
+  margin: 0 0 0 var(--ox-space-2);
+}
 .rows,
 .type {
   color: var(--ox-text-muted);

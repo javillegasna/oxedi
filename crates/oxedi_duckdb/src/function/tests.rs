@@ -139,8 +139,7 @@ fn a_stack_with_its_own_tables_and_no_default_table_names_none() {
         "spec":{"tables":{"payments":{"loops":["transaction"],"ref":"payment","columns":{
             "handling_code":{"segment":"BPR","element":1,"phi":"clear"}}}}}}"#;
     let schema = guide_stack(Some(views));
-    let Err(ReadError::NoDefaultTable { tables }) =
-        table_name(&schema, &TableChoice::SpecDefault)
+    let Err(ReadError::NoDefaultTable { tables }) = table_name(&schema, &TableChoice::SpecDefault)
     else {
         panic!("the transaction table is not one of the tables read");
     };

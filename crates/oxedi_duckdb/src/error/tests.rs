@@ -125,8 +125,8 @@ fn no_default_table() {
             tables: vec!["a".to_owned(), "b".to_owned()],
         }),
         "read_x12: the spec declares no default table and none of its tables is the one of its \
-         transactions, so table_name must name one; its tables are \"a\", \"b\"; table_name may also be \"diagnostics\", \"file\", \"segments\", \
-         \"elements\" or \"*\""
+         transactions, so table_name must name one; its tables are \"a\", \"b\"; table_name \
+         may also be \"diagnostics\", \"file\", \"segments\", \"elements\" or \"*\""
     );
 }
 

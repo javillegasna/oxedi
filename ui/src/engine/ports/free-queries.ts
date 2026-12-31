@@ -38,14 +38,21 @@ export interface SchemaColumn {
   readonly type: string;
 }
 
-/** How many rows a name holds: a table's count, or none for a view, which holds no rows of its own. */
+/** A column that holds the `row` of another table, as the engine's schema reports it. */
+export interface Reference {
+  readonly column: string;
+  readonly table: string;
+}
+
+/** How many rows a name holds: its count, or none where the engine gives none without reading it whole. */
 export type RowCount = { readonly kind: 'count'; readonly rows: number } | { readonly kind: 'none' };
 
-/** A table or view a query can read: its name, its row count when it has one, and its columns. */
+/** A table or view a query can read: its name, its row count when it has one, its columns, and its references, outermost first. */
 export interface SchemaTable {
   readonly name: string;
   readonly rows: RowCount;
   readonly columns: readonly SchemaColumn[];
+  readonly references: readonly Reference[];
 }
 
 /** A table of the file the engine refuses for it, with its reason. */

@@ -7,8 +7,9 @@ hide:
 
 # Try it in your browser
 
-Read an 835 or 837P file here, without installing anything. Drop a file on the viewer, choose one, or
-press **Try the sample**, which opens a small synthetic file.
+Read an 835, an 837P or a file of any other [built-in guide](../customize/packages.md#guides-with-automatic-tables-only)
+here, without installing anything. Drop a file on the viewer, choose one, or press **Try the sample**,
+which opens a small synthetic 835.
 
 <div>
 <oxedi-viewer><p>The viewer has not loaded. It needs JavaScript and Chrome or Edge 123, Firefox 120, Safari 17.5, or a later version.</p></oxedi-viewer>
@@ -29,11 +30,14 @@ Under it, the file opens in four views:
 | Loops | The file's facts (transaction set, version, segments, bytes, delimiters) and its loops as a tree you can fold. Choose a segment to see its elements, each with its position and name. |
 | Diagnostics | Each problem oxedi found, as a card with its level, rule, place and value. You can filter them by level, and **Show in Loops** opens the segment a card names. The first 200 are drawn. |
 | Text | The file, one segment per line, in file order. |
-| SQL | Your own statement over the file's tables, the ones [`read_x12`](../duckdb/reading.md) gives, run in the page. The view lists the tables of an 835 or an 837P and offers examples for each; a result shows up to 10,000 rows and downloads as CSV. |
+| SQL | Your own statement over the file's tables, the ones [`read_x12`](../duckdb/reading.md) gives, run in the page. The view lists the file's tables with their rows, those with none under one line, and offers examples made from them; a result shows up to 10,000 rows and downloads as CSV. |
 
-The tables of an 837P are the [automatic ones](../reference/tables.md#automatic-tables): they have
-many columns, and a name that starts with a digit needs double quotes, as in `FROM "2300"`. With the
-mask on, their amounts read NULL.
+The tables of every set but the 835 are the [automatic ones](../reference/tables.md#automatic-tables):
+they have many columns, and a name that starts with a digit needs double quotes, as in `FROM "2300"`.
+With the mask on, their amounts read NULL. The examples are made from the tables that hold rows in your
+file: the rows of the largest, a table joined to the one above it through its reference column, and
+[an element that repeats](../duckdb/reading.md#read-elements-that-repeat), one row per repetition. Such
+an element is one cell in a result, a list of its repetitions.
 
 ## The mask
 

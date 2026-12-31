@@ -11,10 +11,10 @@ const meta: Meta = { title: 'ox-data-grid', component: 'ox-data-grid' };
 export default meta;
 
 const COLUMNS: readonly GridColumn[] = [
-  { name: 'claim_id', detail: 'VARCHAR', align: 'start' },
-  { name: 'status', detail: 'VARCHAR', align: 'start' },
-  { name: 'charge', detail: 'DECIMAL(38,2)', align: 'end' },
-  { name: 'paid', detail: 'DECIMAL(38,2)', align: 'end' },
+  { name: 'claim_id', detail: 'VARCHAR', align: 'start', fit: 'text' },
+  { name: 'status', detail: 'VARCHAR', align: 'start', fit: 'text' },
+  { name: 'charge', detail: 'DECIMAL(38,2)', align: 'end', fit: 'text' },
+  { name: 'paid', detail: 'DECIMAL(38,2)', align: 'end', fit: 'text' },
 ];
 const cell = (row: number, column: number): string => [`CLM-${String(row + 1).padStart(4, '0')}`, row % 3 === 0 ? '4' : '1', `${(row * 7.25).toFixed(2)}`, `${(row * 5).toFixed(2)}`][column] ?? '';
 const grid = (rows: number) => html`<ox-data-grid style="height: 260px" label="Result" .columns=${COLUMNS} .rowCount=${rows} .cell=${cell}></ox-data-grid>`;
@@ -36,6 +36,19 @@ export const Small: StoryObj = {
     const headers = [...(host.shadowRoot?.querySelectorAll('[role="columnheader"]') ?? [])].map((each) => each.textContent?.replace(/\s+/g, ' ').trim());
     await expect(headers).toEqual(['claim_id VARCHAR', 'status VARCHAR', 'charge DECIMAL(38,2)', 'paid DECIMAL(38,2)']);
     await expect(cells(host)[2]?.className).toBe('end');
+  },
+};
+
+// A text column stops at 40 characters and gives its cut text whole in a title; a wide one holds the same text uncut.
+export const LongCells: StoryObj = {
+  render: () => {
+    const columns: readonly GridColumn[] = [{ name: 'note', detail: 'VARCHAR', align: 'start', fit: 'text' }, { name: 'codes', detail: 'VARCHAR[]', align: 'start', fit: 'wide' }];
+    return html`<ox-data-grid style="height: 120px" label="Result" .columns=${columns} .rowCount=${1} .cell=${() => 'A'.repeat(60)}></ox-data-grid>`;
+  },
+  play: async ({ canvasElement }) => {
+    const host = await rendered(canvasElement, 'ox-data-grid');
+    await waitFor(() => expect(cells(host).map((each) => each.getAttribute('title'))).toEqual(['A'.repeat(60), null]));
+    await expect(host.shadowRoot?.querySelector('[role="grid"]')?.getAttribute('style')).toContain('40ch 62ch');
   },
 };
 

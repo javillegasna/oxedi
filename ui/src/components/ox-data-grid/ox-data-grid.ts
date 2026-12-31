@@ -8,16 +8,19 @@ import { renderedOf, revealOffset, windowOf } from '../ox-virtual-list/window.ts
 import { moved } from './moves.ts';
 import type { GridCell } from './moves.ts';
 
-/** One column: its name, a line under it (such as its type), and which side its cells keep to. */
+/** One column: its name, a line under it (such as its type), which side its cells keep to, and how wide it may grow. */
 export interface GridColumn {
   readonly name: string;
   readonly detail: string;
   readonly align: 'start' | 'end';
+  /** `text` stops at 40 characters; `wide`, for cells that hold several values, at 160. */
+  readonly fit: 'text' | 'wide';
 }
 
 const OVERSCAN = 8;
 // A column's width in characters: as wide as its widest text among the rows measured, within these bounds.
-const [NARROWEST, WIDEST, MEASURED] = [6, 40, 200];
+const [NARROWEST, MEASURED] = [6, 200];
+const WIDEST = { text: 40, wide: 160 } as const;
 
 /**
  * A read-only APG data grid over many rows, drawn only while near the viewport; one cell takes the focus at a time.
@@ -51,6 +54,7 @@ export class OxDataGrid extends LitElement {
   private declare active: GridCell;
 
   private widths = '';
+  private chars: readonly number[] = [];
   private focusing = false;
   private readonly resizes = new ResizeObserver(([entry]) => {
     this.viewport = entry?.contentRect.height ?? 0;
@@ -82,7 +86,8 @@ export class OxDataGrid extends LitElement {
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (!(Number.isSafeInteger(this.rowCount) && this.rowCount >= 0)) this.rowCount = 0;
     if (changed.has('columns') || changed.has('rowCount') || changed.has('cell')) {
-      this.widths = this.columns.map((_, column) => `${this.widthOf(column)}ch`).join(' ');
+      this.chars = this.columns.map((_, column) => this.widthOf(column));
+      this.widths = this.chars.map((width) => `${width}ch`).join(' ');
       this.active = { row: Math.min(this.active.row, this.rowCount - 1), column: Math.min(this.active.column, Math.max(this.columns.length - 1, 0)) };
     }
   }
@@ -115,8 +120,14 @@ export class OxDataGrid extends LitElement {
 
   private row(row: number): TemplateResult {
     return html`<div role="row" class="row" aria-rowindex=${row + 2} style=${styleMap({ top: `${row * this.rowHeight}px` })}>
-      ${this.columns.map(({ align }, column) => html`<div role="gridcell" class=${align} data-row=${row} data-column=${column} aria-colindex=${column + 1} tabindex=${this.tabOf(row, column)}>${this.cell(row, column)}</div>`)}
+      ${this.columns.map((_, column) => this.gridCell(row, column, this.cell(row, column)))}
     </div>`;
+  }
+
+  // A text its column cuts is whole in the cell's title.
+  private gridCell(row: number, column: number, text: string): TemplateResult {
+    const cut = text.length + 2 > (this.chars[column] ?? 0);
+    return html`<div role="gridcell" class=${this.columns[column]?.align ?? 'start'} data-row=${row} data-column=${column} aria-colindex=${column + 1} tabindex=${this.tabOf(row, column)} title=${cut ? text : nothing}>${text}</div>`;
   }
 
   private tabOf(row: number, column: number): number {
@@ -124,10 +135,10 @@ export class OxDataGrid extends LitElement {
   }
 
   private widthOf(column: number): number {
-    const { name, detail } = this.columns[column] ?? { name: '', detail: '' };
+    const { name, detail, fit } = this.columns[column] ?? { name: '', detail: '', fit: 'text' as const };
     let widest = Math.max(name.length, detail.length);
     for (let row = 0; row < Math.min(this.rowCount, MEASURED); row += 1) widest = Math.max(widest, this.cell(row, column).length);
-    return Math.min(Math.max(widest + 2, NARROWEST), WIDEST);
+    return Math.min(Math.max(widest + 2, NARROWEST), WIDEST[fit]);
   }
 
   private box(): HTMLElement | undefined {

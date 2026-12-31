@@ -20,16 +20,33 @@ and the extension has its own version.
   the automatic ones and none is the default, so `table_name` names one. The 820s' amounts are not
   balanced and the 4010 guides have no `parties` table.
 
+- The 837I of 5010, `X223A2`. `transaction := '837'` still gives the 837P; the 837I is chosen from
+  `GS08` or with `guide := 'X223A2'`. Its tables are the automatic ones, so `table_name` names one.
+
+- The 834 of 5010, `X220A1`. `transaction := '834'` with no version is now this one;
+  `version := '4010'` or `guide := 'X095A1'` gives the 4010 one. Its tables are the automatic ones.
+
+- The three 837s of 4010: `X098A1` (professional), `X097A1` (dental) and `X096A1` (institutional).
+  `transaction := '837', version := '4010'` gives `X098A1`. Their tables are the automatic ones and
+  they have no `parties` table.
+
 - `table_name := 'file'` has a last column, `guide`: the guide of the built-in each file is read with,
   such as `X221A1`.
 - An element that may repeat (`max_repetitions` in its spec) reads as a `LIST` column, of `STRUCT`
-  for a composite, and `oxedi_schema` gives its type. In the built-ins, only `CTX01` of the 999s is
-  one: a repeated context reads as its records.
+  for a composite, and `oxedi_schema` gives its type. In the built-ins, `CTX01` of the 999s is
+  one, a repeated context that reads as its records, and so is `DMG05` of the 5010 guides.
 - `COPY` takes those `LIST` columns and joins their items with the interchange's repetition
   separator.
 
 ### Changed
 
+- The 837P's automatic tables `2000B` and `2000C` have one more column each, a `LIST` of `STRUCT`:
+  `subscriber_demographic_information_dmg05` and `patient_demographic_information_dmg05`. Every 5010
+  guide shares the 5010 dictionary, and the 834 gives `DMG` its fifth element, which repeats.
+- A `CUR` of a 4010 820 is checked against the segment's syntax rules, which the 4010 837 maps state
+  and the 4010 dictionary now holds.
+- The extension for DuckDB-WASM is built as one codegen unit, which makes the file a browser downloads
+  smaller. The native builds are unchanged.
 - The error for a file whose table has other columns than the query was bound with names both guides
   and says to pass `guide`, which picks the version too.
 - `LOAD oxedi` compiles no built-in spec and describes no table: each spec is compiled and described

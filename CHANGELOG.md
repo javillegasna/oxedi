@@ -25,16 +25,30 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   with `tables=oxedi.TableSet.ALL`. The 820s' amounts are not balanced and the 4010 guides
   have no `parties` table.
 
+- The 837I of 5010, `X223A2`, is built in, generated from pyx12's map.
+  `Spec.builtin(transaction=TransactionSet.T837)` still gives the 837P; the 837I is chosen from `GS08`
+  or with `guide="X223A2"`. Its tables are the automatic ones.
+
+- The 834 of 5010, `X220A1`, is built in, generated from pyx12's map. With no version the 834 is now
+  this one; `Version.V4010` or `guide="X095A1"` gives the 4010 one. Its tables are the automatic ones.
+
+- The three 837s of 4010 are built in, generated from pyx12's maps: `X098A1` (professional), `X097A1`
+  (dental) and `X096A1` (institutional). `Spec.builtin(Version.V4010, TransactionSet.T837)` gives
+  `X098A1`. Their tables are the automatic ones, and like the other 4010 guides they have no
+  `parties` table.
+
 - The `file` table of `read_table` has a last column, `guide`: the guide of the built-in the file is
   read with, such as `X221A1`.
 - The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010
   guide shows its tables.
+- A transaction-set package's id may end in a guide, as `oxedi/transaction-set/005010/837/X223A2`: the
+  set of one guide whose loops differ from the set its other guides share.
 - A spec's element takes `max_repetitions`, the most times it may repeat in one segment. Package
   format 9 holds it: a package that writes the key declares `"format": 9`.
 - An element that may repeat reads as a list column with one item per repetition: a list of values,
   or of records for a composite. More repetitions than the spec allows are the new diagnostic
-  `RepetitionsOverMax`. In the built-ins, only `CTX01` of the 999s is one: a repeated context reads
-  as its records.
+  `RepetitionsOverMax`. In the built-ins, `CTX01` of the 999s is one, a repeated context that reads
+  as its records, and so is `DMG05` of the 5010 guides.
 - `oxedi.write` takes list columns and joins their items with the interchange's repetition
   separator.
 
@@ -42,6 +56,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 - **Breaking**: the `elements` table has a `repetition` column, between `element` and `component`,
   null for an element that may not repeat.
+- The 837P's automatic tables `2000B` and `2000C` have one more column each, a list of records:
+  `subscriber_demographic_information_dmg05` and `patient_demographic_information_dmg05`. Every 5010
+  guide shares the 5010 dictionary, and the 834 gives `DMG` its fifth element, which repeats.
+- A `CUR` of a 4010 820 is checked against the segment's syntax rules, which the 4010 837 maps state
+  and the 4010 dictionary now holds.
 - The first read of a process compiles only the built-in spec it uses, not every one, so it starts
   sooner.
 

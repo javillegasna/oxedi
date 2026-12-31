@@ -18,6 +18,12 @@ fn each_layer_reads_its_own_form() {
             None,
         ),
         (
+            "oxedi/transaction-set/005010/837/X223A2",
+            Layer::TransactionSet,
+            Some("837"),
+            Some("X223A2"),
+        ),
+        (
             "oxedi/guide/005010/835/X221A1",
             Layer::Guide,
             Some("835"),

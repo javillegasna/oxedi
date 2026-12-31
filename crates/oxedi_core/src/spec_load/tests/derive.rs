@@ -179,7 +179,7 @@ fn the_built_ins_derive_their_loop_tables() {
     assert_eq!(ancestors(professional, "2400"), format!("{envelope} 2300"));
     let count = |spec: &Spec, name| automatic(spec, name).columns.len();
     assert_eq!(count(professional, "2300"), 576);
-    assert_eq!(count(professional, "2000B"), 101);
+    assert_eq!(count(professional, "2000B"), 102);
     assert_eq!(count(professional, "transaction"), 33);
     assert_eq!(names(professional.tables()), "edges");
 

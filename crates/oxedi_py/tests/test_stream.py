@@ -293,9 +293,9 @@ def test_a_stream_refuses_another_transaction_set_as_parse_does(version):
 
 
 def test_a_stream_of_an_837_no_built_in_declares_is_refused_by_the_default_835():
-    institutional = PROFESSIONAL.replace(b"005010X222A1", b"005010X223A2")
+    dental = PROFESSIONAL.replace(b"005010X222A1", b"005010X224A2")
     default = refused(oxedi.Version.V5010)
-    assert refusals(institutional) == (default, default)
+    assert refusals(dental) == (default, default)
 
 
 def test_a_stream_reads_a_wrong_transaction_code_under_the_specs_own_version():

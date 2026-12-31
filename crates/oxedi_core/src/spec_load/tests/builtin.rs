@@ -263,11 +263,21 @@ fn the_packages_are_every_embedded_text_in_the_order_of_the_stacks() {
             "oxedi/guide/005010/820/X218",
             "oxedi/transaction-set/004010/820",
             "oxedi/guide/004010/820/X061A1",
+            "oxedi/transaction-set/005010/834",
+            "oxedi/guide/005010/834/X220A1",
             "oxedi/transaction-set/004010/834",
             "oxedi/guide/004010/834/X095A1",
             "oxedi/transaction-set/005010/837",
             "oxedi/guide/005010/837/X222A1",
             "oxedi/views/005010/837/X222A1",
+            "oxedi/transaction-set/005010/837/X223A2",
+            "oxedi/guide/005010/837/X223A2",
+            "oxedi/transaction-set/004010/837/X098A1",
+            "oxedi/guide/004010/837/X098A1",
+            "oxedi/transaction-set/004010/837/X097A1",
+            "oxedi/guide/004010/837/X097A1",
+            "oxedi/transaction-set/004010/837",
+            "oxedi/guide/004010/837/X096A1",
             "oxedi/transaction-set/005010/999",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
@@ -314,7 +324,7 @@ fn built_ins_that_share_a_version_are_told_apart_by_the_transaction_header() {
     for headers in ["", "ST*999*1~", "ST~"] {
         assert_eq!(chosen("005010X222A1", headers), professional, "{headers}");
     }
-    assert_eq!(chosen("005010X223A2", "ST*838*1~"), None);
+    assert_eq!(chosen("005010X224A2", "ST*838*1~"), None);
 }
 
 #[test]
@@ -345,15 +355,20 @@ fn the_registry_keeps_its_order() {
             "oxedi/guide/004010/277/X070",
             "oxedi/guide/005010/820/X218",
             "oxedi/guide/004010/820/X061A1",
+            "oxedi/guide/005010/834/X220A1",
             "oxedi/guide/004010/834/X095A1",
             "oxedi/views/005010/837/X222A1",
+            "oxedi/guide/005010/837/X223A2",
+            "oxedi/guide/004010/837/X098A1",
+            "oxedi/guide/004010/837/X097A1",
+            "oxedi/guide/004010/837/X096A1",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
         ]
     );
     let found = Builtin::find("837", Version::V5010).unwrap();
     assert_eq!(found.id.as_str(), "oxedi/views/005010/837/X222A1");
-    assert_eq!(Builtin::versions("837"), [Version::V5010]);
+    assert_eq!(Builtin::versions("837"), [Version::V5010, Version::V4010]);
     let four = Builtin::find("835", Version::V4010).unwrap();
     let mut steps = four.stack.steps();
     assert!(!steps.any(|step| step.package.id().as_str().contains("/837")));
@@ -462,8 +477,13 @@ fn a_built_in_is_found_by_its_set_version_and_guide() {
         ("277", "4010", "X070"),
         ("820", "5010", "X218"),
         ("820", "4010", "X061A1"),
+        ("834", "5010", "X220A1"),
         ("834", "4010", "X095A1"),
         ("837", "5010", "X222A1"),
+        ("837", "5010", "X223A2"),
+        ("837", "4010", "X098A1"),
+        ("837", "4010", "X097A1"),
+        ("837", "4010", "X096A1"),
         ("999", "5010", "X231A1"),
         ("999", "5010", "X231"),
     ];
@@ -489,9 +509,9 @@ fn an_unknown_guide_names_the_ones_the_set_and_version_have() {
         error.to_string()
     };
     assert_eq!(
-        text("837", Some("5010"), "X223A2"),
-        "unknown guide \"X223A2\" of transaction \"837\" at version \"5010\"; guide must be \
-         one of \"X222A1\""
+        text("837", Some("5010"), "X224A2"),
+        "unknown guide \"X224A2\" of transaction \"837\" at version \"5010\"; guide must be \
+         one of \"X222A1\", \"X223A2\""
     );
     assert_eq!(
         text("835", Some("5010"), "X091A1"),
@@ -534,20 +554,60 @@ fn with_guides(ids: &[&str]) -> Vec<Builtin> {
 
 #[test]
 fn a_second_guide_of_one_set_and_version_is_reached_by_its_name() {
-    let builtins = with_guides(&["test/guide/005010/837/X223A2"]);
+    let builtins = with_guides(&["test/guide/005010/837/X224A2"]);
     let id = |version, guide| {
         first_named(&builtins, "837", version, guide).map(|found| found.id.to_string())
     };
     let first = Ok("oxedi/views/005010/837/X222A1".to_owned());
-    let second = Ok("test/guide/005010/837/X223A2".to_owned());
+    let second = Ok("oxedi/guide/005010/837/X223A2".to_owned());
+    let added = Ok("test/guide/005010/837/X224A2".to_owned());
     for version in [None, Some("5010")] {
         assert_eq!(id(version, None), first);
         assert_eq!(id(version, Some("X222A1")), first);
         assert_eq!(id(version, Some("X223A2")), second);
+        assert_eq!(id(version, Some("X224A2")), added);
     }
     assert_eq!(
-        id(None, Some("X224A2")).unwrap_err().to_string(),
-        "unknown guide \"X224A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
-         \"X223A2\""
+        id(None, Some("X225A2")).unwrap_err().to_string(),
+        "unknown guide \"X225A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
+         \"X224A2\", \"X223A2\", \"X098A1\", \"X097A1\", \"X096A1\""
+    );
+}
+
+#[test]
+fn a_transaction_set_written_for_one_guide_tops_no_built_in() {
+    let package = |id, layer, base| {
+        format!(
+            r#"{{"package":{{"format":7,"id":"{id}","layers":["{layer}"],"bases":["{base}"]}},"spec":{{}}}}"#
+        )
+    };
+    let set = "test/transaction-set/005010/837/X224A2";
+    let added = [
+        package(set, "transaction-set", "oxedi/blocks/005010"),
+        package("test/guide/005010/837/X224A2", "guide", set),
+    ];
+    let texts: Vec<&str> = PACKAGES
+        .iter()
+        .copied()
+        .chain(added.iter().map(String::as_str))
+        .collect();
+    let builtins = registry(pool(&texts).leak());
+    let of_guide: Vec<&Builtin> = builtins
+        .iter()
+        .filter(|builtin| builtin.guide.as_str() == "X224A2")
+        .collect();
+    let [builtin] = of_guide.as_slice() else {
+        panic!("one built-in of the guide, found {}", of_guide.len());
+    };
+    assert_eq!(builtin.id.as_str(), "test/guide/005010/837/X224A2");
+    let ids: Vec<&str> = builtin
+        .stack
+        .steps()
+        .map(|step| step.package.id().as_str())
+        .collect();
+    assert!(ids.contains(&set), "{ids:?}");
+    assert!(
+        !ids.contains(&"oxedi/transaction-set/005010/837"),
+        "{ids:?}"
     );
 }

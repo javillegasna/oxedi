@@ -12,8 +12,11 @@ spellings, so those are left open and reported.
 
 An occurrence says what its place narrows beyond its segment. When a loop holds several places of
 one segment, an element or component at which every place lists codes and no two places share one
-is their qualifier: each occurrence is told apart by its codes there. Places nothing tells apart
-are written without a qualifier and reported, as the core refuses such a loop."""
+is their qualifier: each occurrence is told apart by its codes there. Places at one position that
+share codes are told apart as pyx12 reads them, which takes the first place of a position that a
+segment fits: each code is the qualifier of the first place in map order that lists it, and that is
+reported. Places nothing tells apart are written without a qualifier and reported, as the core
+refuses such a loop."""
 
 import re
 from collections import Counter
@@ -158,6 +161,25 @@ def _shared(listed: Sequence[tuple[str, ...]]) -> list[str]:
     return sorted(code for code, places_listing in counted.items() if places_listing > 1)
 
 
+def _first_kept(listed: Sequence[tuple[str, ...]]) -> tuple[tuple[str, ...], ...]:
+    """Each place's codes without those an earlier place lists."""
+    seen: set[str] = set()
+    kept = []
+    for codes in listed:
+        kept.append(tuple(code for code in codes if code not in seen))
+        seen.update(codes)
+    return tuple(kept)
+
+
+def _first_fit(segment: str, places: Sequence[NamedPlace], path: _Path, listed: Sequence[tuple[str, ...]]) -> str:
+    """What was done with the codes several places at one position list at `path`."""
+    names = ", ".join(named.name for named in places)
+    return (
+        f"{ref(segment, *path)} lists {', '.join(_shared(listed))} at more than one of {names}, all at one position; "
+        "each code is the qualifier of the first that lists it, as pyx12 reads a segment at the first place it fits"
+    )
+
+
 _REFUSED = (
     "written without a qualifier, so the core refuses the loop until a qualifier tells them apart"
 )
@@ -264,16 +286,24 @@ class _Occurrences:
         """Each place's qualifier by occurrence name, at a path where every place lists codes and
         no two places share one. Of those, the first that every place requires wins, as a segment
         that may leave its qualifier out could match no occurrence; else the first: elements come
-        before components, each by position. None found, the mapping is empty and that is
-        reported."""
-        separating = [(path, listed) for path, listed in _listing(places) if _disjoint(listed)]
-        if separating:
-            path, listed = min(separating, key=lambda item: not _required_everywhere(places, item[0]))
-            return {named.name: _qualifier(path, codes) for named, codes in zip(places, listed)}
-        detail = _overlap(segment, places, _listing(places))
-        overlap = Finding(FindingKind.QUALIFIER_OVERLAPS, (*loop_path, segment), detail)
-        self.segments.findings.append(overlap)
-        return {}
+        before components, each by position. With no such path, places at one position keep each
+        code at the first of them that lists it, where that leaves every place a code, and that
+        is reported. None found, the mapping is empty and that is reported."""
+        listing = _listing(places)
+        separating = [(path, listed) for path, listed in listing if _disjoint(listed)]
+        shared = not separating and len({named.pos for named in places}) == 1
+        if shared:
+            separating = [(path, kept) for path, listed in listing if all(kept := _first_kept(listed))]
+        if not separating:
+            self._report(segment, loop_path, _overlap(segment, places, listing))
+            return {}
+        path, listed = min(separating, key=lambda item: not _required_everywhere(places, item[0]))
+        if shared:
+            self._report(segment, loop_path, _first_fit(segment, places, path, dict(listing)[path]))
+        return {named.name: _qualifier(path, codes) for named, codes in zip(places, listed)}
+
+    def _report(self, segment: str, loop_path: tuple[str, ...], detail: str) -> None:
+        self.segments.findings.append(Finding(FindingKind.QUALIFIER_OVERLAPS, (*loop_path, segment), detail))
 
     def _occurrence(self, named: NamedPlace, qualifier: Qualifier | None) -> GuideOccurrence:
         """The qualifier's element is not narrowed again."""
@@ -312,14 +342,19 @@ def _under(loop: WrittenLoop) -> tuple[GuideUnder, ...]:
     return tuple(under for under in said if under.usage is not None or under.max is not None)
 
 
-def _header(model: TransactionMap, loops: Sequence[GuideLoop]) -> Header:
-    """The guide's id is the part of the map's version after its release (`X221A1`)."""
-    guide = model.guide[len(model.release) :]
+def guide_name(model: TransactionMap) -> str:
+    """The guide's name in an id: the part of the map's version after its release (`X221A1`)."""
+    return model.guide[len(model.release) :]
+
+
+def _header(model: TransactionMap, loops: Sequence[GuideLoop], transaction_set: PackageId | None) -> Header:
+    """The guide builds on `transaction_set`, the set's own id when none is given."""
+    base = transaction_set or PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None)
     return Header(
         LISTS_FORMAT if any(loop.under for loop in loops) else FORMAT,
-        PackageId(AUTHOR, "guide", model.release, model.transaction_set, guide),
+        PackageId(AUTHOR, "guide", model.release, model.transaction_set, guide_name(model)),
         ("guide",),
-        (PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None),),
+        (base,),
     )
 
 
@@ -342,8 +377,10 @@ def guide(
     dictionary: DictionaryPackage,
     code_sets: Mapping[str, frozenset[str]],
     envelope: Envelope,
+    transaction_set: PackageId | None = None,
 ) -> tuple[GuidePackage, tuple[Finding, ...]]:
-    """The guide of `model` over `dictionary`, with the code sets of the code set file. A segment
+    """The guide of `model` over `dictionary`, with the code sets of the code set file, based on
+    the package `transaction_set` when the map's set is held under an id of its own. A segment
     the envelope states writes only what goes beyond it, and one left with nothing is not written;
     an occurrence still narrows beyond the segment's whole narrowing. The walk's own findings are
     the transaction-set package's, so they are not reported again."""
@@ -356,4 +393,4 @@ def guide(
     occurrences = _Occurrences(narrower, whole)
     transaction = occurrences.of(walked.transaction, (TRANSACTION,))
     spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments, _selector(model.guide, whole))
-    return GuidePackage(_header(model, spec.loops), spec), tuple(narrower.findings)
+    return GuidePackage(_header(model, spec.loops, transaction_set), spec), tuple(narrower.findings)

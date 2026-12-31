@@ -94,6 +94,15 @@ class ReaderTest(unittest.TestCase):
             'broken.xml · 999W1/GS_LOOP/ST_LOOP/2000/2100/SVC/SVC01/SVC01-01/usage · usage is "X" · write R, S or N',
         )
 
+    def test_a_composite_may_restate_its_reference(self):
+        restated = ('<composite xid="SVC01">', "<composite><refdes>SVC01</refdes>")
+        self.assertEqual(self.read_changed(restated), read_map(SMALL))
+        self.assertEqual(
+            self.read_broken("broken.xml", '<composite xid="SVC01">', "<composite><refdes>SVC02</refdes>"),
+            'broken.xml · 999W1/GS_LOOP/ST_LOOP/2000/2100/SVC/SVC01/refdes · <refdes> is "SVC02", not SVC01, '
+            "the name the composite is read by · write the composite's own reference in <refdes>, or remove it",
+        )
+
     def test_an_element_without_xid_is_still_an_error(self):
         self.assertEqual(
             self.read_broken("broken.xml", '<element xid="SVC01-01">', "<element>"),

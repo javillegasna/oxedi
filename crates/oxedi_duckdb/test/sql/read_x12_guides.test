@@ -84,3 +84,52 @@ query I
 SELECT count(*) > 0 FROM oxedi_schema(transaction := '999', guide := 'X231') WHERE table_name = '2110';
 ----
 true
+
+# The 837 with no guide is the 837P; the 837I is asked for by its guide.
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(transaction := '837')
+                      EXCEPT SELECT * FROM oxedi_schema(transaction := '837', guide := 'X222A1'));
+----
+0
+
+query I
+SELECT count(*) > 0 FROM oxedi_schema(transaction := '837', guide := 'X223A2') WHERE column_name LIKE '%sv2%';
+----
+true
+
+query I
+SELECT count(*) FROM oxedi_schema(transaction := '837') WHERE column_name LIKE '%sv2%';
+----
+0
+
+# The 837 at 4010 with no guide is the professional one.
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(transaction := '837', version := '4010')
+                      EXCEPT SELECT * FROM oxedi_schema(transaction := '837', guide := 'X098A1'));
+----
+0
+
+query I
+SELECT count(DISTINCT table_name) > 0 FROM oxedi_schema(transaction := '837', guide := 'X096A1') WHERE column_name LIKE '%sv2%';
+----
+true
+
+query I
+SELECT count(*) > 0 FROM oxedi_schema(transaction := '837', guide := 'X097A1') WHERE column_name LIKE '%sv3%';
+----
+true
+
+# The 834 with no version is the 5010 one.
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(transaction := '834')
+                      EXCEPT SELECT * FROM oxedi_schema(transaction := '834', guide := 'X220A1'));
+----
+0
+
+query I
+SELECT count(*) > 0 FROM oxedi_schema(transaction := '834', guide := 'X095A1') WHERE table_name = '2000';
+----
+true

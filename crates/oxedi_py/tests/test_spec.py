@@ -286,7 +286,7 @@ def test_a_guide_no_builtin_of_the_set_and_version_covers_is_refused():
         Spec.builtin(transaction=TransactionSet.T837, guide="x222a1")
     assert str(info.value) == (
         'Spec.builtin(transaction="837", guide="x222a1"): '
-        'unknown guide "x222a1" of transaction "837"; guide must be one of "X222A1"'
+        'unknown guide "x222a1" of transaction "837"; guide must be one of "X222A1", "X223A2"'
     )
 
 

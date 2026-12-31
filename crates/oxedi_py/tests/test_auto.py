@@ -86,9 +86,9 @@ def test_an_837_file_read_with_an_835_spec_is_refused(version):
 
 
 def test_an_837_file_no_built_in_declares_is_refused_by_the_default_835():
-    institutional = PROFESSIONAL.replace(b"005010X222A1", b"005010X223A2")
+    dental = PROFESSIONAL.replace(b"005010X222A1", b"005010X224A2")
     with pytest.raises(oxedi.ParseError) as info:
-        oxedi.parse(institutional)
+        oxedi.parse(dental)
     assert str(info.value) == refused(oxedi.Version.V5010)
 
 

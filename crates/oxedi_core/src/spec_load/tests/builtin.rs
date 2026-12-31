@@ -268,6 +268,8 @@ fn the_packages_are_every_embedded_text_in_the_order_of_the_stacks() {
             "oxedi/transaction-set/005010/837",
             "oxedi/guide/005010/837/X222A1",
             "oxedi/views/005010/837/X222A1",
+            "oxedi/transaction-set/005010/837/X223A2",
+            "oxedi/guide/005010/837/X223A2",
             "oxedi/transaction-set/005010/999",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
@@ -314,7 +316,7 @@ fn built_ins_that_share_a_version_are_told_apart_by_the_transaction_header() {
     for headers in ["", "ST*999*1~", "ST~"] {
         assert_eq!(chosen("005010X222A1", headers), professional, "{headers}");
     }
-    assert_eq!(chosen("005010X223A2", "ST*838*1~"), None);
+    assert_eq!(chosen("005010X224A2", "ST*838*1~"), None);
 }
 
 #[test]
@@ -347,6 +349,7 @@ fn the_registry_keeps_its_order() {
             "oxedi/guide/004010/820/X061A1",
             "oxedi/guide/004010/834/X095A1",
             "oxedi/views/005010/837/X222A1",
+            "oxedi/guide/005010/837/X223A2",
             "oxedi/guide/005010/999/X231A1",
             "oxedi/guide/005010/999/X231",
         ]
@@ -464,6 +467,7 @@ fn a_built_in_is_found_by_its_set_version_and_guide() {
         ("820", "4010", "X061A1"),
         ("834", "4010", "X095A1"),
         ("837", "5010", "X222A1"),
+        ("837", "5010", "X223A2"),
         ("999", "5010", "X231A1"),
         ("999", "5010", "X231"),
     ];
@@ -489,9 +493,9 @@ fn an_unknown_guide_names_the_ones_the_set_and_version_have() {
         error.to_string()
     };
     assert_eq!(
-        text("837", Some("5010"), "X223A2"),
-        "unknown guide \"X223A2\" of transaction \"837\" at version \"5010\"; guide must be \
-         one of \"X222A1\""
+        text("837", Some("5010"), "X224A2"),
+        "unknown guide \"X224A2\" of transaction \"837\" at version \"5010\"; guide must be \
+         one of \"X222A1\", \"X223A2\""
     );
     assert_eq!(
         text("835", Some("5010"), "X091A1"),
@@ -534,21 +538,23 @@ fn with_guides(ids: &[&str]) -> Vec<Builtin> {
 
 #[test]
 fn a_second_guide_of_one_set_and_version_is_reached_by_its_name() {
-    let builtins = with_guides(&["test/guide/005010/837/X223A2"]);
+    let builtins = with_guides(&["test/guide/005010/837/X224A2"]);
     let id = |version, guide| {
         first_named(&builtins, "837", version, guide).map(|found| found.id.to_string())
     };
     let first = Ok("oxedi/views/005010/837/X222A1".to_owned());
-    let second = Ok("test/guide/005010/837/X223A2".to_owned());
+    let second = Ok("oxedi/guide/005010/837/X223A2".to_owned());
+    let added = Ok("test/guide/005010/837/X224A2".to_owned());
     for version in [None, Some("5010")] {
         assert_eq!(id(version, None), first);
         assert_eq!(id(version, Some("X222A1")), first);
         assert_eq!(id(version, Some("X223A2")), second);
+        assert_eq!(id(version, Some("X224A2")), added);
     }
     assert_eq!(
-        id(None, Some("X224A2")).unwrap_err().to_string(),
-        "unknown guide \"X224A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
-         \"X223A2\""
+        id(None, Some("X225A2")).unwrap_err().to_string(),
+        "unknown guide \"X225A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
+         \"X224A2\", \"X223A2\""
     );
 }
 

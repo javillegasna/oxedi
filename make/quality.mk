@@ -37,7 +37,7 @@ packages: ## write oxedi packages from pyx12 maps: MAPS='835.5010.X221.A1.xml ..
 # The one place the arguments of the generated built-in packages are written; the Python test
 # test_the_generated_built_in_packages_are_what_the_tool_regenerates runs it and compares the bytes.
 # A release's maps run together, so its one dictionary holds the segments of all.
-MAPS_5010 := 277.5010.X214.xml 820.5010.X218.xml 835.5010.X221.A1.xml 837.5010.X222.A1.xml 999.5010.xml 999.5010X231.A1.xml
+MAPS_5010 := 277.5010.X214.xml 820.5010.X218.xml 835.5010.X221.A1.xml 837.5010.X222.A1.xml 837Q3.I.5010.X223.A1.xml 999.5010.xml 999.5010X231.A1.xml
 MAPS_4010 := 270.4010.X092.A1.xml 271.4010.X092.A1.xml 276.4010.X093.A1.xml 277.4010.X093.A1.xml 277U.4010.X070.xml 820.4010.X061.A1.xml 834.4010.X095.A1.xml
 SPECS := crates/oxedi_core/specs
 builtin-packages: ## regenerate the built-in dictionaries, transaction sets and guides that come from pyx12's maps and their supplements [OUT=dir]

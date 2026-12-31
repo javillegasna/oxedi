@@ -25,6 +25,10 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   with `tables=oxedi.TableSet.ALL`. The 820s' amounts are not balanced and the 4010 guides
   have no `parties` table.
 
+- The 837I of 5010, `X223A2`, is built in, generated from pyx12's map.
+  `Spec.builtin(transaction=TransactionSet.T837)` still gives the 837P; the 837I is chosen from `GS08`
+  or with `guide="X223A2"`. Its tables are the automatic ones.
+
 - The `file` table of `read_table` has a last column, `guide`: the guide of the built-in the file is
   read with, such as `X221A1`.
 - The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010

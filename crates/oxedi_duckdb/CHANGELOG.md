@@ -20,6 +20,9 @@ and the extension has its own version.
   the automatic ones and none is the default, so `table_name` names one. The 820s' amounts are not
   balanced and the 4010 guides have no `parties` table.
 
+- The 837I of 5010, `X223A2`. `transaction := '837'` still gives the 837P; the 837I is chosen from
+  `GS08` or with `guide := 'X223A2'`. Its tables are the automatic ones, so `table_name` names one.
+
 - `table_name := 'file'` has a last column, `guide`: the guide of the built-in each file is read with,
   such as `X221A1`.
 - An element that may repeat (`max_repetitions` in its spec) reads as a `LIST` column, of `STRUCT`

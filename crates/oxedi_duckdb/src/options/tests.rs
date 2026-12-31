@@ -199,8 +199,9 @@ fn a_set_alone_binds_its_first_built_in_and_a_text_no_built_in_covers_is_refused
          \"835\", \"270\", \"271\", \"276\", \"277\", \"820\", \"834\", \"837\", \"999\""
     );
     assert_eq!(
-        text("837", None, Some("X223A2")),
-        "read_x12: unknown guide \"X223A2\" of transaction \"837\"; guide must be one of \"X222A1\""
+        text("837", None, Some("X224A2")),
+        "read_x12: unknown guide \"X224A2\" of transaction \"837\"; guide must be one of \"X222A1\", \
+         \"X223A2\""
     );
     assert_eq!(
         text("837", Some("4010"), None),

@@ -29,6 +29,11 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   `Spec.builtin(transaction=TransactionSet.T837)` still gives the 837P; the 837I is chosen from `GS08`
   or with `guide="X223A2"`. Its tables are the automatic ones.
 
+- The three 837s of 4010 are built in, generated from pyx12's maps: `X098A1` (professional), `X097A1`
+  (dental) and `X096A1` (institutional). `Spec.builtin(Version.V4010, TransactionSet.T837)` gives
+  `X098A1`. Their tables are the automatic ones, and like the other 4010 guides they have no
+  `parties` table.
+
 - The `file` table of `read_table` has a last column, `guide`: the guide of the built-in the file is
   read with, such as `X221A1`.
 - The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010
@@ -48,6 +53,8 @@ This file covers the Python package; the DuckDB extension has its own changelog 
 
 - **Breaking**: the `elements` table has a `repetition` column, between `element` and `component`,
   null for an element that may not repeat.
+- A `CUR` of a 4010 820 is checked against the segment's syntax rules, which the 4010 837 maps state
+  and the 4010 dictionary now holds.
 - The first read of a process compiles only the built-in spec it uses, not every one, so it starts
   sooner.
 

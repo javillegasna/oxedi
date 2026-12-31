@@ -1,0 +1,784 @@
+{
+  "package": {
+    "format": 2,
+    "id": "oxedi/guide/004010/837/X098A1",
+    "layers": ["guide"],
+    "bases": ["oxedi/transaction-set/004010/837/X098A1"]
+  },
+  "spec": {
+  "version": {"segment": "GS", "element": 8},
+  "loops": {
+    "transaction": {
+      "occurrences": {
+        "beginning_of_hierarchical_transaction": {"usage": "required", "max": 1},
+        "transmission_type_identification": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["87"]}, "2": {"codes": ["004010X098A1", "004010X098DA1"]}}}
+      }
+    },
+    "1000A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "submitter_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["41"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["46"]}, "9": {"usage": "required"}}},
+        "submitter_edi_contact_information": {"usage": "required", "max": 2}
+      }
+    },
+    "1000B": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "receiver_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["40"]}, "2": {"codes": ["2"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["46"]}, "9": {"usage": "required"}}}
+      }
+    },
+    "2000A": {
+      "usage": "required",
+      "occurrences": {
+        "billing_pay_to_provider_hierarchical_level": {"usage": "required", "max": 1, "elements": {"3": {"codes": ["20"]}, "4": {"codes": ["1"]}}},
+        "billing_pay_to_provider_specialty_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["BI", "PT"]}}},
+        "foreign_currency_information": {"usage": "situational", "max": 1}
+      }
+    },
+    "2010AA": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "billing_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["85"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["24", "34", "XX"]}, "9": {"usage": "required"}}},
+        "billing_provider_address": {"usage": "required", "max": 1},
+        "billing_provider_city_state_zip_code": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "billing_provider_secondary_identification": {"usage": "situational", "max": 8, "qualifier": {"element": 1, "codes": ["0B", "1A", "1B", "1C", "1D", "1G", "1H", "1J", "B3", "BQ", "EI", "FH", "G2", "G5", "LU", "SY", "U3", "X5"]}},
+        "credit_debit_card_billing_information": {"usage": "situational", "max": 8, "qualifier": {"element": 1, "codes": ["06", "8U", "EM", "IJ", "RB", "ST", "TT"]}},
+        "billing_provider_contact_information": {"usage": "situational", "max": 2, "elements": {"3": {"codes": ["EM", "FX", "TE"]}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EM", "EX", "FX", "TE"]}}}
+      }
+    },
+    "2010AB": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "pay_to_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["87"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["24", "34", "XX"]}, "9": {"usage": "required"}}},
+        "pay_to_provider_address": {"usage": "required", "max": 1},
+        "pay_to_provider_city_state_zip_code": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "pay_to_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1A", "1B", "1C", "1D", "1G", "1H", "1J", "B3", "BQ", "EI", "FH", "G2", "G5", "LU", "SY", "U3", "X5"]}}}
+      }
+    },
+    "2000B": {
+      "usage": "required",
+      "occurrences": {
+        "subscriber_hierarchical_level": {"usage": "required", "max": 1, "elements": {"2": {"usage": "required"}, "3": {"codes": ["22"]}}},
+        "subscriber_information": {"usage": "required", "max": 1, "elements": {"2": {"codes": ["18"]}, "5": {"codes": ["12", "13", "14", "15", "16", "41", "42", "43", "47"]}}},
+        "patient_information": {"usage": "situational", "max": 1}
+      }
+    },
+    "2010BA": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "subscriber_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["IL"]}, "3": {"usage": "required"}, "8": {"codes": ["MI", "ZZ"]}}},
+        "subscriber_address": {"usage": "situational", "max": 1},
+        "subscriber_city_state_zip_code": {"usage": "situational", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "subscriber_demographic_information": {"usage": "situational", "max": 1},
+        "subscriber_secondary_identification": {"usage": "situational", "max": 4, "qualifier": {"element": 1, "codes": ["1W", "23", "IG", "SY"]}},
+        "property_and_casualty_claim_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["Y4"]}}
+      }
+    },
+    "2010BB": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "destination_payer_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PR"]}, "2": {"codes": ["2"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["PI", "XV"]}, "9": {"usage": "required"}}},
+        "destination_payer_address": {"usage": "situational", "max": 1},
+        "destination_payer_city_state_zip_code": {"usage": "situational", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "destination_payer_secondary_identification": {"usage": "situational", "max": 3, "elements": {"1": {"codes": ["2U", "FY", "NF", "TJ"]}}}
+      }
+    },
+    "2010BC": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "responsible_party_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["QD"]}, "3": {"usage": "required"}}},
+        "responsible_party_address": {"usage": "required", "max": 1},
+        "responsible_party_city_state_zip_code": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}}
+      }
+    },
+    "2010BD": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "credit_debit_card_holder_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["AO"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["MI"]}, "9": {"usage": "required"}}},
+        "credit_debit_card_information": {"usage": "situational", "max": 2, "elements": {"1": {"codes": ["AB", "BB"]}}}
+      }
+    },
+    "2300": {
+      "usage": "situational",
+      "max": 100,
+      "occurrences": {
+        "claim_information": {"usage": "required", "max": 1},
+        "date_initial_treatment": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["454"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_date_last_seen": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["304"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_onset_of_current_illness_symptom": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["431"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_acute_manifestation": {"usage": "situational", "max": 5, "qualifier": {"element": 1, "codes": ["453"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_similar_illness_symptom_onset": {"usage": "situational", "max": 10, "qualifier": {"element": 1, "codes": ["438"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_accident": {"usage": "situational", "max": 10, "qualifier": {"element": 1, "codes": ["439"]}, "elements": {"2": {"codes": ["D8", "DT"]}}},
+        "date_last_menstrual_period": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["484"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_last_x_ray": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["455"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_hearing_and_vision_prescription_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["471"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_disability_begin": {"usage": "situational", "max": 5, "qualifier": {"element": 1, "codes": ["360"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_disability_end": {"usage": "situational", "max": 5, "qualifier": {"element": 1, "codes": ["361"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_last_worked": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["297"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_authorized_return_to_work": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["296"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_admission": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["435"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_discharge": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["096"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_assumed_and_relinquished_care_dates": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["090", "091"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "claim_supplemental_information": {"usage": "situational", "max": 10, "elements": {"2": {"codes": ["AA", "BM", "EL", "EM", "FX"]}}},
+        "contract_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["02", "03", "04", "05", "06", "09"]}}},
+        "credit_debit_card_maximum_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["MA"]}},
+        "patient_amount_paid": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F5"]}},
+        "total_purchased_service_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["NE"]}},
+        "service_authorization_exception_code": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["4N"]}, "elements": {"2": {"codes": ["1", "2", "3", "4", "5", "6", "7"]}}},
+        "mandatory_medicare_section_4081_crossover_indicator": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F5"]}, "elements": {"2": {"codes": ["N", "Y"]}}},
+        "mammography_certification_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["EW"]}},
+        "prior_authorization_or_referral_number": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["9F", "G1"]}},
+        "original_reference_number_icn_dcn": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F8"]}},
+        "clinical_laboratory_improvement_amendment_clia_number": {"usage": "situational", "max": 3, "qualifier": {"element": 1, "codes": ["X4"]}},
+        "repriced_claim_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["9A"]}},
+        "adjusted_repriced_claim_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["9C"]}},
+        "investigational_device_exemption_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["LX"]}},
+        "claim_identification_number_for_clearing_houses_and_other_transmission_intermediaries": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["D9"]}},
+        "ambulatory_patient_group_apg": {"usage": "situational", "max": 4, "qualifier": {"element": 1, "codes": ["1S"]}},
+        "medical_record_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["EA"]}},
+        "demonstration_project_identifier": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["P4"]}},
+        "file_information": {"usage": "situational", "max": 10},
+        "claim_note": {"usage": "situational", "max": 1},
+        "ambulance_transport_information": {"usage": "situational", "max": 1},
+        "spinal_manipulation_service_information": {"usage": "situational", "max": 1},
+        "ambulance_certification": {"usage": "situational", "max": 3, "qualifier": {"element": 1, "codes": ["07"]}, "elements": {"3": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "4": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "5": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "6": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "7": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}}},
+        "patient_condition_information_vision": {"usage": "situational", "max": 3, "qualifier": {"element": 1, "codes": ["E1", "E2", "E3"]}, "elements": {"3": {"codes": ["L1", "L2", "L3", "L4", "L5"]}, "4": {"codes": ["L1", "L2", "L3", "L4", "L5"]}, "5": {"codes": ["L1", "L2", "L3", "L4", "L5"]}, "6": {"codes": ["L1", "L2", "L3", "L4", "L5"]}, "7": {"codes": ["L1", "L2", "L3", "L4", "L5"]}}},
+        "homebound_indicator": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["75"]}, "elements": {"2": {"codes": ["Y"]}, "3": {"codes": ["IH"]}}},
+        "epsdt_referral": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["ZZ"]}, "elements": {"3": {"codes": ["AV", "NU", "S2", "ST"]}, "4": {"codes": ["AV", "NU", "S2", "ST"]}, "5": {"codes": ["AV", "NU", "S2", "ST"]}}},
+        "health_care_diagnosis_code": {"usage": "situational", "max": 1},
+        "claim_pricing_repricing_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["00", "01", "02", "03", "04", "05", "07", "08", "09", "10", "11", "12", "13", "14"]}}}
+      }
+    },
+    "2305": {
+      "usage": "situational",
+      "max": 6,
+      "occurrences": {
+        "home_health_care_plan_information": {"usage": "required", "max": 1},
+        "health_care_services_delivery": {"usage": "situational", "max": 3, "elements": {"5": {"codes": ["35", "7"]}}}
+      }
+    },
+    "2310A": {
+      "usage": "situational",
+      "max": 2,
+      "occurrences": {
+        "referring_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DN", "P3"]}, "3": {"usage": "required"}, "8": {"codes": ["24", "34", "XX"]}}},
+        "referring_provider_specialty_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["RF"]}}},
+        "referring_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}}
+      }
+    },
+    "2310B": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "rendering_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["82"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["24", "34", "XX"]}, "9": {"usage": "required"}}},
+        "rendering_provider_specialty_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["PE"]}}},
+        "rendering_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}}
+      }
+    },
+    "2310C": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "purchased_service_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["QB"]}, "3": {"usage": "required"}, "8": {"codes": ["24", "34", "XX"]}}},
+        "purchased_service_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1A", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "U3", "X5"]}}}
+      }
+    },
+    "2310D": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "service_facility_location": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["77", "FA", "LI", "TL"]}, "2": {"codes": ["2"]}, "8": {"codes": ["24", "34", "XX"]}}},
+        "service_facility_location_address": {"usage": "required", "max": 1},
+        "service_facility_location_city_state_zip": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "service_facility_location_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1A", "1B", "1C", "1D", "1G", "1H", "G2", "LU", "N5", "TJ", "X4", "X5"]}}}
+      }
+    },
+    "2310E": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "supervising_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DQ"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["24", "34", "XX"]}}},
+        "supervising_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}}
+      }
+    },
+    "2320": {
+      "usage": "situational",
+      "max": 10,
+      "occurrences": {
+        "other_subscriber_information": {"usage": "required", "max": 1, "elements": {"2": {"usage": "required"}, "5": {"usage": "required", "codes": ["AP", "C1", "CP", "GP", "HM", "IP", "LD", "LT", "MB", "MC", "MI", "MP", "OT", "PP", "SP"]}}},
+        "claim_level_adjustments": {"usage": "situational", "max": 5},
+        "coordination_of_benefits_cob_payer_paid_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["D"]}},
+        "coordination_of_benefits_cob_approved_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["AAE"]}},
+        "coordination_of_benefits_cob_allowed_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["B6"]}},
+        "coordination_of_benefits_cob_patient_responsibility_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F2"]}},
+        "coordination_of_benefits_cob_covered_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["AU"]}},
+        "coordination_of_benefits_cob_discount_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["D8"]}},
+        "coordination_of_benefits_cob_per_day_limit_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["DY"]}},
+        "coordination_of_benefits_cob_patient_paid_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F5"]}},
+        "coordination_of_benefits_cob_tax_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["T"]}},
+        "coordination_of_benefits_cob_total_claim_before_taxes_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["T2"]}},
+        "subscriber_demographic_information": {"usage": "situational", "max": 1},
+        "other_insurance_coverage_information": {"usage": "required", "max": 1},
+        "medicare_outpatient_adjudication_information": {"usage": "situational", "max": 1}
+      }
+    },
+    "2330A": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "other_subscriber_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["IL"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["MI", "ZZ"]}, "9": {"usage": "required"}}},
+        "other_subscriber_address": {"usage": "situational", "max": 1},
+        "other_subscriber_city_state_zip_code": {"usage": "situational", "max": 1},
+        "other_subscriber_secondary_identification": {"usage": "situational", "max": 3, "elements": {"1": {"codes": ["1W", "23", "IG", "SY"]}}}
+      }
+    },
+    "2330B": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "other_payer_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PR"]}, "2": {"codes": ["2"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["PI", "XV"]}, "9": {"usage": "required"}}},
+        "other_payer_contact_information": {"usage": "situational", "max": 2},
+        "claim_adjudication_date": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["573"]}, "2": {"codes": ["D8"]}}},
+        "other_payer_secondary_identifier": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["2U", "F8", "FY", "NF", "TJ"]}},
+        "other_payer_prior_authorization_or_referral_number": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["9F", "G1"]}},
+        "other_payer_claim_adjustment_indicator": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["T4"]}, "elements": {"2": {"codes": ["Y"]}}}
+      }
+    },
+    "2330C": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "other_payer_patient_information": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["QC"]}, "2": {"codes": ["1"]}, "8": {"usage": "required", "codes": ["MI"]}, "9": {"usage": "required"}}},
+        "other_payer_patient_identification": {"usage": "situational", "max": 3, "elements": {"1": {"codes": ["1W", "23", "IG", "SY"]}}}
+      }
+    },
+    "2330D": {
+      "usage": "situational",
+      "max": 2,
+      "occurrences": {
+        "other_payer_referring_provider": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DN", "P3"]}}},
+        "other_payer_referring_provider_identification": {"usage": "required", "max": 3, "elements": {"1": {"codes": ["1B", "1C", "1D", "EI", "G2", "LU", "N5"]}}}
+      }
+    },
+    "2330E": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "other_payer_rendering_provider": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["82"]}}},
+        "other_payer_rendering_provider_secondary_identification": {"usage": "required", "max": 3, "elements": {"1": {"codes": ["1B", "1C", "1D", "EI", "G2", "LU", "N5"]}}}
+      }
+    },
+    "2330F": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "other_payer_purchased_service_provider": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["QB"]}}},
+        "other_payer_purchased_service_provider_identification": {"usage": "required", "max": 3, "elements": {"1": {"codes": ["1A", "1B", "1C", "1D", "EI", "G2", "LU", "N5"]}}}
+      }
+    },
+    "2330G": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "other_payer_service_facility_location": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["77", "FA", "LI", "TL"]}, "2": {"codes": ["2"]}}},
+        "other_payer_service_facility_location_identification": {"usage": "required", "max": 3, "elements": {"1": {"codes": ["1A", "1B", "1C", "1D", "G2", "LU", "N5"]}}}
+      }
+    },
+    "2330H": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "other_payer_supervising_provider": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DQ"]}, "2": {"codes": ["1"]}}},
+        "other_payer_supervising_provider_identification": {"usage": "required", "max": 3, "elements": {"1": {"codes": ["1B", "1C", "1D", "EI", "G2", "N5"]}}}
+      }
+    },
+    "2400": {
+      "usage": "required",
+      "max": 50,
+      "occurrences": {
+        "service_line": {"usage": "required", "max": 1},
+        "professional_service": {"usage": "required", "max": 1},
+        "durable_medical_equipment_service": {"usage": "situational", "max": 1},
+        "dmerc_cmn_indicator": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["CT"]}, "2": {"codes": ["AB", "AD", "AF", "AG", "NS"]}}},
+        "ambulance_transport_information": {"usage": "situational", "max": 1},
+        "spinal_manipulation_service_information": {"usage": "situational", "max": 5},
+        "durable_medical_equipment_certification": {"usage": "situational", "max": 1},
+        "home_oxygen_therapy_information": {"usage": "situational", "max": 1},
+        "ambulance_certification": {"usage": "situational", "max": 3, "qualifier": {"element": 1, "codes": ["07"]}, "elements": {"3": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "4": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "5": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "6": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}, "7": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "60"]}}},
+        "hospice_employee_indicator": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["70"]}, "elements": {"3": {"codes": ["65"]}}},
+        "dmerc_condition_indicator": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["09", "11"]}, "elements": {"3": {"codes": ["37", "38", "AL", "P1", "ZV"]}, "4": {"codes": ["37", "38", "AL", "P1", "ZV"]}, "5": {"codes": ["37", "38", "AL", "P1", "ZV"]}, "6": {"codes": ["37", "38", "AL", "P1", "ZV"]}, "7": {"codes": ["37", "38", "AL", "P1", "ZV"]}}},
+        "date_service_date": {"usage": "required", "max": 1, "qualifier": {"element": 1, "codes": ["472"]}, "elements": {"2": {"codes": ["D8", "RD8"]}}},
+        "date_certification_revision_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["607"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_begin_therapy_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["463"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_last_certification_date": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["461"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_date_last_seen": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["304"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_test": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["738", "739"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_oxygen_saturation_arterial_blood_gas_test": {"usage": "situational", "max": 3, "qualifier": {"element": 1, "codes": ["119", "480", "481"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_shipped": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["011"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_onset_of_current_symptom_illness": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["431"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_last_x_ray": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["455"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_acute_manifestation": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["453"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_initial_treatment": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["454"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "date_similar_illness_symptom_onset": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["438"]}, "elements": {"2": {"codes": ["D8"]}}},
+        "test_result": {"usage": "situational", "max": 20},
+        "contract_information": {"usage": "situational", "max": 1},
+        "repriced_line_item_reference_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["9B"]}},
+        "adjusted_repriced_line_item_reference_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["9D"]}},
+        "prior_authorization_or_referral_number": {"usage": "situational", "max": 2, "qualifier": {"element": 1, "codes": ["9F", "G1"]}},
+        "line_item_control_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["6R"]}},
+        "mammography_certification_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["EW"]}},
+        "clinical_laboratory_improvement_amendment_clia_identification": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["X4"]}},
+        "referring_clinical_laboratory_improvement_amendment_clia_facility_identification": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F4"]}},
+        "immunization_batch_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["BT"]}},
+        "ambulatory_patient_group_apg": {"usage": "situational", "max": 4, "qualifier": {"element": 1, "codes": ["1S"]}},
+        "oxygen_flow_rate": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["TP"]}},
+        "universal_product_number_upn": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["OZ", "VP"]}},
+        "sales_tax_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["T"]}},
+        "approved_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["AAE"]}},
+        "postage_claimed_amount": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["F4"]}},
+        "file_information": {"usage": "situational", "max": 10},
+        "line_note": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["ADD", "DCP", "PMT", "TPO"]}}},
+        "purchased_service_information": {"usage": "situational", "max": 1},
+        "health_care_services_delivery": {"usage": "situational", "max": 1, "elements": {"7": {"codes": ["1", "2", "3", "4", "5", "6", "7", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "N", "O", "SA", "SB", "SC", "SD", "SG", "SL", "SP", "SX", "SY", "SZ", "W"]}}},
+        "line_pricing_repricing_information": {"usage": "situational", "max": 1}
+      }
+    },
+    "2410": {
+      "usage": "situational",
+      "max": 25,
+      "occurrences": {
+        "drug_identification": {"usage": "required", "max": 1},
+        "drug_pricing": {"usage": "situational", "max": 1},
+        "prescription_number": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["XZ"]}}}
+      }
+    },
+    "2420A": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "rendering_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["82"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["24", "34", "XX"]}, "9": {"usage": "required"}}},
+        "rendering_provider_specialty_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["PE"]}}},
+        "rendering_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}}
+      }
+    },
+    "2420B": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "purchased_service_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["QB"]}, "8": {"codes": ["24", "34", "XX"]}}},
+        "purchased_service_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1A", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "U3", "X5"]}}}
+      }
+    },
+    "2420C": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "service_facility_location": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["77", "FA", "LI", "TL"]}, "2": {"codes": ["2"]}, "8": {"codes": ["24", "34", "XX"]}}},
+        "service_facility_location_address": {"usage": "required", "max": 1},
+        "service_facility_location_city_state_zip": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "service_facility_location_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1A", "1B", "1C", "1D", "1G", "1H", "G2", "LU", "N5", "TJ", "X4", "X5"]}}}
+      }
+    },
+    "2420D": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "supervising_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DQ"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["24", "34", "XX"]}}},
+        "supervising_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}}
+      }
+    },
+    "2420E": {
+      "usage": "situational",
+      "max": 1,
+      "occurrences": {
+        "ordering_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DK"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["24", "34", "XX"]}}},
+        "ordering_provider_address": {"usage": "situational", "max": 1},
+        "ordering_provider_city_state_zip_code": {"usage": "situational", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "ordering_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}},
+        "ordering_provider_contact_information": {"usage": "situational", "max": 1, "elements": {"3": {"codes": ["EM", "FX", "TE"]}, "5": {"codes": ["EM", "EX", "FX", "TE"]}, "7": {"codes": ["EM", "EX", "FX", "TE"]}}}
+      }
+    },
+    "2420F": {
+      "usage": "situational",
+      "max": 2,
+      "occurrences": {
+        "referring_provider_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["DN", "P3"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["24", "34", "XX"]}}},
+        "referring_provider_specialty_information": {"usage": "situational", "max": 1, "elements": {"1": {"codes": ["RF"]}}},
+        "referring_provider_secondary_identification": {"usage": "situational", "max": 5, "elements": {"1": {"codes": ["0B", "1B", "1C", "1D", "1G", "1H", "EI", "G2", "LU", "N5", "SY", "X5"]}}}
+      }
+    },
+    "2420G": {
+      "usage": "situational",
+      "max": 4,
+      "occurrences": {
+        "other_payer_prior_authorization_or_referral_number": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["PR"]}, "2": {"codes": ["2"]}, "3": {"usage": "required"}, "8": {"usage": "required", "codes": ["PI", "XV"]}, "9": {"usage": "required"}}},
+        "other_payer_prior_authorization_or_referral_number_2": {"usage": "required", "max": 2, "elements": {"1": {"codes": ["9F", "G1"]}}}
+      }
+    },
+    "2430": {
+      "usage": "situational",
+      "max": 25,
+      "occurrences": {
+        "line_adjudication_information": {"usage": "required", "max": 1},
+        "line_adjustment": {"usage": "situational", "max": 99},
+        "line_adjudication_date": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["573"]}, "2": {"codes": ["D8"]}}}
+      }
+    },
+    "2440": {
+      "usage": "situational",
+      "max": 5,
+      "occurrences": {
+        "form_identification_code": {"usage": "required", "max": 1},
+        "supporting_documentation": {"usage": "required", "max": 99}
+      }
+    },
+    "2000C": {
+      "usage": "situational",
+      "occurrences": {
+        "patient_hierarchical_level": {"usage": "required", "max": 1, "elements": {"2": {"usage": "required"}, "3": {"codes": ["23"]}, "4": {"codes": ["0"]}}},
+        "patient_information": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}}}
+      }
+    },
+    "2010CA": {
+      "usage": "required",
+      "max": 1,
+      "occurrences": {
+        "patient_name": {"usage": "required", "max": 1, "elements": {"1": {"codes": ["QC"]}, "2": {"codes": ["1"]}, "3": {"usage": "required"}, "4": {"usage": "required"}, "8": {"codes": ["MI", "ZZ"]}}},
+        "patient_address": {"usage": "required", "max": 1},
+        "patient_city_state_zip_code": {"usage": "required", "max": 1, "elements": {"1": {"usage": "required"}, "2": {"usage": "required"}, "3": {"usage": "required"}}},
+        "patient_demographic_information": {"usage": "required", "max": 1},
+        "patient_secondary_identification": {"usage": "situational", "max": 5, "qualifier": {"element": 1, "codes": ["1W", "23", "IG", "SY"]}},
+        "property_and_casualty_claim_number": {"usage": "situational", "max": 1, "qualifier": {"element": 1, "codes": ["Y4"]}}
+      }
+    }
+  },
+  "segments": {
+    "ISA": { "elements": {
+      "1": {"usage": "required", "codes": ["00", "03"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["00", "01"]},
+      "4": {"usage": "required"},
+      "5": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["01", "14", "20", "27", "28", "29", "30", "33", "ZZ"]},
+      "8": {"usage": "required"},
+      "9": {"usage": "required"},
+      "10": {"usage": "required"},
+      "11": {"usage": "required", "codes": ["U"]},
+      "12": {"usage": "required", "codes": ["00401"]},
+      "13": {"usage": "required"},
+      "14": {"usage": "required", "codes": ["0", "1"]},
+      "15": {"usage": "required", "codes": ["P", "T"]},
+      "16": {"usage": "required"}
+    } },
+    "TA1": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required", "codes": ["A", "E", "R"]},
+      "5": {"usage": "required", "codes": ["000", "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016", "017", "018", "019", "020", "021", "022", "023", "024", "025", "026", "027", "028", "029", "030", "031"]}
+    } },
+    "IEA": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "GS": { "elements": {
+      "1": {"usage": "required", "codes": ["HC"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"usage": "required"},
+      "6": {"usage": "required"},
+      "7": {"usage": "required", "codes": ["X"]},
+      "8": {"usage": "required", "codes": ["004010X098A1"]}
+    } },
+    "GE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "ST": { "elements": {
+      "1": {"usage": "required", "codes": ["837"]},
+      "2": {"usage": "required"}
+    } },
+    "SE": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "BHT": { "elements": {
+      "1": {"usage": "required", "codes": ["0019"]},
+      "2": {"usage": "required", "codes": ["00", "18"]},
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"usage": "required"},
+      "6": {"usage": "required", "codes": ["CH", "RP"]}
+    } },
+    "REF": { "elements": {
+      "1": {"usage": "required", "codes": ["06", "0B", "1A", "1B", "1C", "1D", "1G", "1H", "1J", "1S", "1W", "23", "2U", "4N", "6R", "87", "8U", "9A", "9B", "9C", "9D", "9F", "AB", "B3", "BB", "BQ", "BT", "D9", "EA", "EI", "EM", "EW", "F4", "F5", "F8", "FH", "FY", "G1", "G2", "G5", "IG", "IJ", "LU", "LX", "N5", "NF", "OZ", "P4", "RB", "ST", "SY", "T4", "TJ", "TP", "TT", "U3", "VP", "X4", "X5", "XZ", "Y4"]},
+      "2": {"usage": "required"}
+    } },
+    "NM1": { "elements": {
+      "1": {"usage": "required", "codes": ["40", "41", "77", "82", "85", "87", "AO", "DK", "DN", "DQ", "FA", "IL", "LI", "P3", "PR", "QB", "QC", "QD", "TL"]},
+      "2": {"usage": "required", "codes": ["1", "2"]},
+      "8": {"codes": ["24", "34", "46", "MI", "PI", "XV", "XX", "ZZ"]}
+    } },
+    "PER": { "elements": {
+      "1": {"usage": "required", "codes": ["IC"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["ED", "EM", "FX", "TE"]},
+      "4": {"usage": "required"},
+      "5": {"codes": ["ED", "EM", "EX", "FX", "TE"]},
+      "7": {"codes": ["ED", "EM", "EX", "FX", "TE"]}
+    } },
+    "HL": { "elements": {
+      "1": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["20", "22", "23"]},
+      "4": {"usage": "required", "codes": ["0", "1"]}
+    } },
+    "PRV": { "elements": {
+      "1": {"usage": "required", "codes": ["BI", "PE", "PT", "RF"]},
+      "2": {"usage": "required", "codes": ["ZZ"]},
+      "3": {"usage": "required"}
+    } },
+    "CUR": { "elements": {
+      "1": {"usage": "required", "codes": ["85"]},
+      "2": {"usage": "required"}
+    } },
+    "N3": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "SBR": { "elements": {
+      "1": {"usage": "required", "codes": ["P", "S", "T"]},
+      "2": {"codes": ["01", "04", "05", "07", "10", "15", "17", "18", "19", "20", "21", "22", "23", "24", "29", "32", "33", "36", "39", "40", "41", "43", "53", "G8"]},
+      "5": {"codes": ["12", "13", "14", "15", "16", "41", "42", "43", "47", "AP", "C1", "CP", "GP", "HM", "IP", "LD", "LT", "MB", "MC", "MI", "MP", "OT", "PP", "SP"]},
+      "9": {"codes": ["09", "10", "11", "12", "13", "14", "15", "16", "AM", "BL", "CH", "CI", "DS", "HM", "LI", "LM", "MB", "MC", "OF", "TV", "VA", "WC", "ZZ"]}
+    } },
+    "PAT": { "elements": {
+      "1": {"codes": ["01", "04", "05", "07", "09", "10", "15", "17", "19", "20", "21", "22", "23", "24", "29", "32", "33", "34", "36", "39", "40", "41", "43", "53", "G8"]},
+      "5": {"codes": ["D8"]},
+      "7": {"codes": ["01"]},
+      "9": {"codes": ["Y"]}
+    } },
+    "DMG": { "elements": {
+      "1": {"usage": "required", "codes": ["D8"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["F", "M", "U"]}
+    } },
+    "CLM": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "5": {"usage": "required", "composite": {
+        "1": {"usage": "required"},
+        "3": {"usage": "required"}
+      }},
+      "6": {"usage": "required", "codes": ["N", "Y"]},
+      "7": {"usage": "required", "codes": ["A", "B", "C", "P"]},
+      "8": {"usage": "required", "codes": ["N", "Y"]},
+      "9": {"usage": "required", "codes": ["A", "I", "M", "N", "O", "Y"]},
+      "10": {"codes": ["B", "C", "M", "P", "S"]},
+      "11": {"composite": {
+        "1": {"usage": "required", "codes": ["AA", "AP", "EM", "OA"]},
+        "2": {"codes": ["AA", "AP", "EM", "OA"]},
+        "3": {"codes": ["AA", "AP", "EM", "OA"]}
+      }},
+      "12": {"codes": ["01", "02", "03", "05", "07", "08", "09"]},
+      "16": {"codes": ["P"]},
+      "20": {"codes": ["1", "10", "11", "2", "3", "4", "5", "6", "7", "8", "9"]}
+    } },
+    "DTP": { "elements": {
+      "1": {"usage": "required", "codes": ["011", "090", "091", "096", "119", "296", "297", "304", "360", "361", "431", "435", "438", "439", "453", "454", "455", "461", "463", "471", "472", "480", "481", "484", "573", "607", "738", "739"]},
+      "2": {"usage": "required", "codes": ["D8", "DT", "RD8"]},
+      "3": {"usage": "required"}
+    } },
+    "PWK": { "elements": {
+      "1": {"usage": "required", "codes": ["77", "AS", "B2", "B3", "B4", "CT", "DA", "DG", "DS", "EB", "MT", "NN", "OB", "OZ", "PN", "PO", "PZ", "RB", "RR", "RT"]},
+      "2": {"usage": "required", "codes": ["AA", "AB", "AD", "AF", "AG", "BM", "EL", "EM", "FX", "NS"]},
+      "5": {"codes": ["AC"]}
+    } },
+    "CN1": { "elements": {
+      "1": {"usage": "required", "codes": ["01", "02", "03", "04", "05", "06", "09"]}
+    } },
+    "AMT": { "elements": {
+      "1": {"usage": "required", "codes": ["AAE", "AU", "B6", "D", "D8", "DY", "F2", "F4", "F5", "MA", "NE", "T", "T2"]},
+      "2": {"usage": "required"}
+    } },
+    "K3": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "NTE": { "elements": {
+      "1": {"usage": "required", "codes": ["ADD", "CER", "DCP", "DGN", "PMT", "TPO"]},
+      "2": {"usage": "required"}
+    } },
+    "CR1": { "elements": {
+      "1": {"codes": ["LB"]},
+      "3": {"usage": "required", "codes": ["I", "R", "T", "X"]},
+      "4": {"usage": "required", "codes": ["A", "B", "C", "D", "E"]},
+      "5": {"usage": "required", "codes": ["DH"]},
+      "6": {"usage": "required"}
+    } },
+    "CR2": { "elements": {
+      "8": {"usage": "required", "codes": ["A", "C", "D", "E", "F", "G", "M"]},
+      "12": {"codes": ["N", "Y"]}
+    } },
+    "CRC": { "elements": {
+      "1": {"usage": "required", "codes": ["07", "09", "11", "70", "75", "E1", "E2", "E3", "ZZ"]},
+      "2": {"usage": "required", "codes": ["N", "Y"]},
+      "3": {"usage": "required", "codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "37", "38", "60", "65", "AL", "AV", "IH", "L1", "L2", "L3", "L4", "L5", "NU", "P1", "S2", "ST", "ZV"]},
+      "4": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "37", "38", "60", "AL", "AV", "L1", "L2", "L3", "L4", "L5", "NU", "P1", "S2", "ST", "ZV"]},
+      "5": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "37", "38", "60", "AL", "AV", "L1", "L2", "L3", "L4", "L5", "NU", "P1", "S2", "ST", "ZV"]},
+      "6": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "37", "38", "60", "AL", "L1", "L2", "L3", "L4", "L5", "P1", "ZV"]},
+      "7": {"codes": ["01", "02", "03", "04", "05", "06", "07", "08", "09", "37", "38", "60", "AL", "L1", "L2", "L3", "L4", "L5", "P1", "ZV"]}
+    } },
+    "HI": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["BK"]},
+        "2": {"usage": "required"}
+      }},
+      "2": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }},
+      "3": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }},
+      "4": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }},
+      "5": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }},
+      "6": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }},
+      "7": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }},
+      "8": {"composite": {
+        "1": {"usage": "required", "codes": ["BF"]},
+        "2": {"usage": "required"}
+      }}
+    } },
+    "HCP": { "elements": {
+      "1": {"usage": "required", "codes": ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14"]},
+      "2": {"usage": "required"},
+      "9": {"codes": ["HC", "IV", "ZZ"]},
+      "11": {"codes": ["DA", "UN"]},
+      "13": {"codes": ["T1", "T2", "T3", "T4", "T5", "T6"]},
+      "14": {"codes": ["1", "2", "3", "4", "5"]},
+      "15": {"codes": ["1", "2", "3", "4", "5", "6"]}
+    } },
+    "CR7": { "elements": {
+      "1": {"usage": "required", "codes": ["AI", "MS", "OT", "PT", "SN", "ST"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"}
+    } },
+    "HSD": { "elements": {
+      "1": {"codes": ["VS"]},
+      "3": {"codes": ["DA", "MO", "Q1", "WK"]},
+      "5": {"codes": ["34", "35", "7"]},
+      "7": {"codes": ["1", "2", "3", "4", "5", "6", "7", "A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "N", "O", "S", "SA", "SB", "SC", "SD", "SG", "SL", "SP", "SX", "SY", "SZ", "W"]},
+      "8": {"codes": ["D", "E", "F"]}
+    } },
+    "CAS": { "elements": {
+      "1": {"usage": "required", "codes": ["CO", "CR", "OA", "PI", "PR"]},
+      "2": {"usage": "required"},
+      "3": {"usage": "required"}
+    } },
+    "OI": { "elements": {
+      "3": {"usage": "required", "codes": ["N", "Y"]},
+      "4": {"codes": ["B", "C", "M", "P", "S"]},
+      "6": {"usage": "required", "codes": ["A", "I", "M", "N", "O", "Y"]}
+    } },
+    "LX": { "elements": {
+      "1": {"usage": "required"}
+    } },
+    "SV1": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["HC", "IV", "N4", "ZZ"]},
+        "2": {"usage": "required"}
+      }},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "codes": ["F2", "MJ", "UN"]},
+      "4": {"usage": "required"},
+      "7": {"composite": {
+        "1": {"usage": "required"}
+      }},
+      "9": {"codes": ["Y"]},
+      "11": {"codes": ["Y"]},
+      "12": {"codes": ["Y"]},
+      "15": {"codes": ["0"]}
+    } },
+    "SV5": { "elements": {
+      "1": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["HC"]},
+        "2": {"usage": "required"}
+      }},
+      "2": {"usage": "required", "codes": ["DA"]},
+      "3": {"usage": "required"},
+      "6": {"codes": ["1", "4", "6"]}
+    } },
+    "CR3": { "elements": {
+      "1": {"usage": "required", "codes": ["I", "R", "S"]},
+      "2": {"usage": "required", "codes": ["MO"]},
+      "3": {"usage": "required"}
+    } },
+    "CR5": { "elements": {
+      "1": {"usage": "required", "codes": ["I", "R", "S"]},
+      "2": {"usage": "required"},
+      "12": {"usage": "required", "codes": ["E", "R", "S"]},
+      "13": {"codes": ["1"]},
+      "14": {"codes": ["2"]},
+      "15": {"codes": ["3"]}
+    } },
+    "MEA": { "elements": {
+      "1": {"usage": "required", "codes": ["OG", "TR"]},
+      "2": {"usage": "required", "codes": ["GRA", "HT", "R1", "R2", "R3", "R4", "ZO"]},
+      "3": {"usage": "required"}
+    } },
+    "PS1": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"}
+    } },
+    "LIN": { "elements": {
+      "2": {"usage": "required", "codes": ["N4"]},
+      "3": {"usage": "required"}
+    } },
+    "CTP": { "elements": {
+      "3": {"usage": "required"},
+      "4": {"usage": "required"},
+      "5": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["F2", "GR", "ML", "UN"]}
+      }}
+    } },
+    "SVD": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"usage": "required"},
+      "3": {"usage": "required", "composite": {
+        "1": {"usage": "required", "codes": ["HC", "IV", "ZZ"]},
+        "2": {"usage": "required"}
+      }},
+      "5": {"usage": "required"}
+    } },
+    "LQ": { "elements": {
+      "1": {"usage": "required", "codes": ["AS", "UT"]},
+      "2": {"usage": "required"}
+    } },
+    "FRM": { "elements": {
+      "1": {"usage": "required"},
+      "2": {"codes": ["N", "W", "Y"]}
+    } }
+  }
+}
+}

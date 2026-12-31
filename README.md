@@ -1,7 +1,7 @@
 # oxedi
 
 A fast, lossless parser for X12 EDI health care files. It reads and writes the 835 (electronic
-remittance advice) and the 837P (professional claims), and reads the 837I (institutional claims) and
+remittance advice) and the 837P (professional claims), and reads the 837I (institutional claims), the 4010 837s and
 the 270, 271, 276, 277, 820, 834 and 999. The core is written in Rust and is
 available from Python and from DuckDB.
 

@@ -102,3 +102,21 @@ query I
 SELECT count(*) FROM oxedi_schema(transaction := '837') WHERE column_name LIKE '%sv2%';
 ----
 0
+
+# The 837 at 4010 with no guide is the professional one.
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(transaction := '837', version := '4010')
+                      EXCEPT SELECT * FROM oxedi_schema(transaction := '837', guide := 'X098A1'));
+----
+0
+
+query I
+SELECT count(DISTINCT table_name) > 0 FROM oxedi_schema(transaction := '837', guide := 'X096A1') WHERE column_name LIKE '%sv2%';
+----
+true
+
+query I
+SELECT count(*) > 0 FROM oxedi_schema(transaction := '837', guide := 'X097A1') WHERE column_name LIKE '%sv3%';
+----
+true

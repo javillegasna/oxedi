@@ -92,7 +92,7 @@ package `edi-835-parser/patch/005010/835/X221A1`, built on the 5010 views.
 
 ### Guides with automatic tables only
 
-Twelve more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
+Fifteen more guides are built in, each generated from its pyx12 map as a transaction set and a guide. The
 5010 ones build on the same 5010 packages as the 835; the 4010 ones on `oxedi/envelope/004010` and
 `oxedi-full/dictionary/004010`, a dictionary generated from their maps. It has another author because
 `oxedi/dictionary/004010` is the 4010 835's own: a delta over the 5010 dictionary, which stays as it is
@@ -111,6 +111,9 @@ for the stacks built on it. They declare no table, so their tables are the
 | 820 | `X061A1` | 4010 | the same, at 4010; not balanced either |
 | 834 | `X095A1` | 4010 | an enrollment in a benefit plan |
 | 837 | `X223A2` | 5010 | institutional claims (837I) |
+| 837 | `X098A1` | 4010 | professional claims (837P) |
+| 837 | `X097A1` | 4010 | dental claims (837D) |
+| 837 | `X096A1` | 4010 | institutional claims (837I) |
 | 999 | `X231A1` | 5010 | the acknowledgment of the transactions received |
 | 999 | `X231` | 5010 | the same, before its addendum |
 
@@ -118,7 +121,12 @@ A set with several guides gives the first of the table when no guide or version 
 gives the 837P, `X222A1`, so the 837I is read by its `GS08` or asked for by its guide. The 837I's loops
 differ from the 837P's, so it has a transaction set of its own, `oxedi/transaction-set/005010/837/X223A2`:
 guides share a transaction-set package only while their maps give the same one. pyx12's map of it
-is named `X223.A1` and holds the guide's later id, `005010X223A2`, which is the one files declare. The 270 and
+is named `X223.A1` and holds the guide's later id, `005010X223A2`, which is the one files declare.
+The three 4010 837s differ too: the first in the generator's list, `X096A1`, has
+`oxedi/transaction-set/004010/837` and the other two their own. With `version` 4010 and no guide the
+837 gives `X098A1`. In their billing provider loop (2010AA) the maps list `REF01` `LU` both for the
+provider's secondary identification and for the card information; such a `REF` is read as the first,
+as pyx12 reads it. The 270 and
 the 271 share their `GS08` code, and so do the 276 and the 277 `X093A1`: such a file is told apart by its
 `ST01`. The 4010 guides build on no blocks package, so they have no `parties` table.
 `oxedi.Spec.builtin_packages()` returns every text once: the 835's six 5010 packages first, then the three 4010

@@ -27,9 +27,15 @@ test.each([
 
 test('columns are headed by their type, numbers keep to the end, and a column not shown says so with its reason', () => {
   expect(ROWS.columns.map(gridColumnOf)).toEqual([
-    { name: 'claim_id', detail: 'VARCHAR', align: 'start' },
-    { name: 'paid', detail: 'DECIMAL(38,2)', align: 'end' },
-    { name: 'span', detail: 'Interval · not shown', align: 'start' },
+    { name: 'claim_id', detail: 'VARCHAR', align: 'start', fit: 'text' },
+    { name: 'paid', detail: 'DECIMAL(38,2)', align: 'end', fit: 'text' },
+    { name: 'span', detail: 'Interval · not shown', align: 'start', fit: 'text' },
+  ]);
+  const nested = (type: string) => gridColumnOf({ name: 'held', type, cells: { kind: 'read', value: [] } });
+  expect(['STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]', 'DATE[]', 'STRUCT(id BIGINT)'].map(nested)).toEqual([
+    { name: 'held', detail: 'STRUCT[]', align: 'start', fit: 'wide' },
+    { name: 'held', detail: 'DATE[]', align: 'start', fit: 'wide' },
+    { name: 'held', detail: 'STRUCT', align: 'start', fit: 'wide' },
   ]);
   expect([textAt(ROWS, 1, 1), textAt(ROWS, 0, 2), refusalsOf(ROWS)]).toEqual(['NULL', '', ['column "span" has no cell type']]);
 });

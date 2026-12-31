@@ -89,7 +89,7 @@ pair of packages, not new code. Open an issue to say which one you need.
 - **Write your own vocabulary as packages**, in a stable format, on the built-in layers, check it with
   `oxedi.validate_stack` (what it can read, write and mask, and what it changes) and run its
   conformance kit with `oxedi.run_kit`. See [Packages and layers](customize/packages.md).
-- **Try it in your browser.** Drop an 835 or an 837P on the viewer of
+- **Try it in your browser.** Drop a file of any built-in guide on the viewer of
   [Try it in your browser](start/viewer.md); the file is read in the browser.
 - **Hide patient data** with keyed tokens and coarser dates, in Python, in the viewer and in
   DuckDB (extension 0.3.0 or later). See

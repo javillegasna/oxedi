@@ -41,6 +41,14 @@ This file covers the Python package; the DuckDB extension has its own changelog 
   read with, such as `X221A1`.
 - The viewer names the file's guide to the engine, so a 4010 file of a set that also has a 5010
   guide shows its tables.
+- The viewer's SQL view offers examples for a file of any built-in guide, made from the tables that
+  hold rows in it: the rows of the largest, a table joined to the one above it through its reference
+  column, and an element that repeats, one row per repetition. The examples of the 835 and the 837P
+  stay, each offered when the file has the columns it reads.
+- The viewer's SQL view lists each table of the file with its rows, and those with none under one
+  line. A list or struct cell of a result is as wide as its text, up to 160 characters, a text its
+  column cuts is whole in the cell's title, and a struct type shows as `STRUCT`. A column of times
+  of day, such as `GS05`, is read, where it was not shown.
 - A transaction-set package's id may end in a guide, as `oxedi/transaction-set/005010/837/X223A2`: the
   set of one guide whose loops differ from the set its other guides share.
 - A spec's element takes `max_repetitions`, the most times it may repeat in one segment. Package

@@ -2,6 +2,9 @@ import { afterEach, expect, test, vi } from 'vitest';
 import balancedUrl from '../../../crates/oxedi_core/tests/fixtures/balanced_5010_sample.txt?url';
 import unitedUrl from '../../../crates/oxedi_core/tests/samples/edi835_test_united.rmt?url';
 import eyemedUrl from '../../../crates/oxedi_core/tests/samples/edi835_test_eyemed.RMT?url';
+import eligibilityUrl from '../../../crates/oxedi_core/tests/fixtures/guides/eligibility_4010.271?url';
+import contextsUrl from '../../../crates/oxedi_core/tests/repetitions/context_5010.999?url';
+import enrollmentUrl from '../../tests/files/enrollment_5010.834?url';
 import { CORE_FILES, NOT_AN_INTERCHANGE } from '../../tests/core-files.ts';
 import { LARGE_FILE_BYTES } from '../engine/host.ts';
 import './oxedi-viewer.ts';
@@ -90,18 +93,32 @@ test('a file over the size threshold asks first: Cancel leaves the intake, Read 
   expect(loaded.map(({ name, size }) => [name, size])).toEqual([['large.835', LARGE_FILE_BYTES + 1]]);
 });
 
-// The SQL tab end to end on the real engine, as the try page embeds the element: an example, its CSV,
-// a capped statement, the mask switched, then Close.
-test('the SQL view runs an example, exports it, cuts a long result, keeps its text across a mask change, and closes', async () => {
-  const { viewer } = mounted('/engine/');
-  await viewer.open(await (await fetch(unitedUrl)).blob(), 'united.835');
+// The SQL tab of `viewer` once its file is open, with its tables listed: its parts, and a statement written and run.
+async function sqlTab(viewer: HTMLElement) {
   const root = () => viewer.shadowRoot ?? expect.unreachable('no shadow root');
   await expect.poll(() => [...root().querySelectorAll('ox-tab')].map((tab) => tab.textContent?.trim()), { timeout: 30_000 }).toContain('SQL');
   [...root().querySelectorAll('ox-tab')].find((tab) => tab.textContent?.trim() === 'SQL')?.click();
   const sql = () => root().querySelector('oxedi-sql-view')?.shadowRoot ?? expect.unreachable('no SQL view');
   const button = (label: RegExp) => [...sql().querySelectorAll('ox-button')].find((each) => label.test(each.textContent ?? '')) ?? expect.unreachable(`no button ${label}`);
   const note = () => sql().querySelector('.result .note')?.textContent?.trim() ?? '';
-  await expect.poll(() => [...sql().querySelectorAll('.tables summary .table')].map((each) => each.textContent), { timeout: 30_000 }).toContain('claims');
+  const tables = () => [...sql().querySelectorAll('.tables summary .table')].map((each) => each.textContent);
+  await expect.poll(tables, { timeout: 30_000 }).toContain('segments');
+  const run = async (statement: string): Promise<void> => {
+    const input = sql().querySelector('ox-sql-editor')?.shadowRoot?.querySelector('textarea') ?? expect.unreachable('no text area');
+    input.value = statement;
+    input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    button(/^Run/).click();
+  };
+  return { root, sql, button, note, tables, run };
+}
+
+// The SQL tab end to end on the real engine, as the try page embeds the element: an example, its CSV,
+// a capped statement, the mask switched, then Close.
+test('the SQL view runs an example, exports it, cuts a long result, keeps its text across a mask change, and closes', async () => {
+  const { viewer } = mounted('/engine/');
+  await viewer.open(await (await fetch(unitedUrl)).blob(), 'united.835');
+  const { root, sql, button, note, tables, run } = await sqlTab(viewer);
+  expect(tables()).toContain('claims');
 
   button(/Claims and their payment/).click();
   await viewer.updateComplete;
@@ -115,22 +132,57 @@ test('the SQL view runs an example, exports it, cuts a long result, keeps its te
   clicked.mockRestore();
   expect((await (saved[0] ?? expect.unreachable('nothing saved')).text()).split('\r\n')[0]).toBe('claim_id,claim_status,charge_amount,payment_amount,unpaid');
 
-  const input = sql().querySelector('ox-sql-editor')?.shadowRoot?.querySelector('textarea') ?? expect.unreachable('no text area');
-  input.value = 'SELECT * FROM elements';
-  input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
-  button(/^Run/).click();
+  await run('SELECT * FROM elements');
   await expect.poll(note, { timeout: 30_000 }).toMatch(/^The first 10,000 rows in \d+ ms; the result has more and was cut there$/);
   await expect.poll(() => sql().querySelector('.read-failed')).toBeNull();
 
   root().querySelector('ox-switch')?.click();
   await expect.poll(() => viewer.getAttribute('mask'), { timeout: 30_000 }).toBe('shown');
   await expect.poll(() => sql().querySelector('ox-sql-editor')?.value, { timeout: 30_000 }).toBe('SELECT * FROM elements');
-  await expect.poll(() => [...sql().querySelectorAll('.tables summary .table')].map((each) => each.textContent), { timeout: 30_000 }).toContain('elements');
+  await expect.poll(tables, { timeout: 30_000 }).toContain('elements');
   button(/^Run/).click();
   await expect.poll(note, { timeout: 30_000 }).toMatch(/^The first 10,000 rows/);
 
   [...root().querySelectorAll('ox-button')].find((each) => each.getAttribute('label')?.startsWith('Close'))?.click();
   await expect.poll(() => root().textContent?.includes('Choose a file'), { timeout: 30_000 }).toBe(true);
+});
+
+// A file of each release, of sets read into automatic tables only (the 834 made by the Python tests'
+// synthetic.py from the built-in guide): what the side panel says of it, a table of
+// its own with rows, how many tables with none go under one line, and the example the editor starts with.
+const OTHER_SETS = [
+  { name: 'contexts.999', url: contextsUrl, facts: ['999', '5010'], held: '"2100"', empty: 1, first: 'Rows of 2000' },
+  { name: 'eligibility.271', url: eligibilityUrl, facts: ['271', '4010'], held: '"2110C"', empty: 31, first: 'Rows of 2110C' },
+  { name: 'enrollment.834', url: enrollmentUrl, facts: ['834', '5010'], held: '"2300"', empty: 15, first: 'Rows of 1000C' },
+];
+
+test.each(OTHER_SETS)('$name opens with its own tables listed, those with no rows apart, and its first example gives rows', async ({ name, url, facts, held, empty, first }) => {
+  const { viewer, texts } = mounted('/engine/');
+  await viewer.open(await blobOf(url), name);
+  await expect.poll(() => texts('dd').slice(0, 2), { timeout: 30_000 }).toEqual(facts);
+  const { sql, button, note, tables } = await sqlTab(viewer);
+  const emptied = [...sql().querySelectorAll('.empty .table')].map((each) => each.textContent);
+  expect([tables().includes(held), emptied.includes(held), emptied.length]).toEqual([true, false, empty]);
+  expect([...sql().querySelectorAll('.examples ox-button')].map((each) => each.textContent)[0]).toBe(first);
+  await expect.poll(() => sql().querySelector('ox-sql-editor')?.value).toMatch(/^SELECT "row", /);
+  button(/^Run/).click();
+  await expect.poll(note, { timeout: 30_000 }).toMatch(/^[1-9]\d* rows? in [\d,]+ ms$/);
+  expect(sql().querySelectorAll('.result .note')).toHaveLength(1);
+});
+
+// Shown, a repeated CTX01 is one cell holding every repetition, wide enough to read whole, under its type in short.
+test("a 999's repeated element shows as a list cell that is not cut, and a time of day as text", async () => {
+  const { viewer } = mounted('/engine/');
+  viewer.setAttribute('mask', 'shown');
+  await viewer.open(await blobOf(contextsUrl), 'contexts.999');
+  const { sql, note, run } = await sqlTab(viewer);
+  await run('SELECT business_unit_identifier_ctx01 AS contexts, functional_group_header_gs05 AS sent FROM "2100" JOIN "group" ON "2100"."group" = "group"."row"');
+  await expect.poll(note, { timeout: 30_000 }).toMatch(/^1 row in/);
+  const grid = () => sql().querySelector('ox-data-grid')?.shadowRoot ?? expect.unreachable('no grid');
+  const shown = (role: string) => [...grid().querySelectorAll(`[role="${role}"]`)].map((each) => [each.textContent?.replace(/\s+/g, ' ').trim(), each.getAttribute('title')]);
+  await expect.poll(() => shown('gridcell')).toEqual([["[{'ctx01_01': CLM01, 'ctx01_02': TESTCLAIM01}, {'ctx01_01': SVC02, 'ctx01_02': TESTLINE02}]", null], ['12:00:00', null]]);
+  expect(shown('columnheader').map(([text]) => text)).toEqual(['contexts STRUCT[]', 'sent TIME']);
+  expect(sql().querySelectorAll('.result .note')).toHaveLength(1);
 });
 
 const viewOf = (viewer: HTMLElement, tag: 'oxedi-loops-view' | 'oxedi-text-view' | 'oxedi-diagnostics-view') => viewer.shadowRoot?.querySelector(tag)?.shadowRoot;

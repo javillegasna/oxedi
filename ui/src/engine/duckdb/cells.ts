@@ -11,6 +11,8 @@ export interface ArrowType {
   readonly precision?: number;
   readonly bitWidth?: number;
   readonly isSigned?: boolean;
+  /** Arrow's TimeUnit of a time: 0 seconds, 1 milliseconds, 2 microseconds, 3 nanoseconds. */
+  readonly unit?: number;
   readonly dictionary?: ArrowType;
 }
 export interface ArrowField {
@@ -53,6 +55,7 @@ const ARROW_BIG_NUM = Symbol.for('isArrowBigNum');
 const isBigNum = (value: unknown): value is object => isObject(value) && ARROW_BIG_NUM in value;
 
 const asNumber = checked(isNumber, 'a number');
+const asInteger = checked(isInteger, 'a number or a bigint');
 const asBigNum = checked(isBigNum, "Arrow's decimal");
 const asList = checked(isIterable, 'an iterable list');
 const asStruct = checked(isObject, 'an object of fields');
@@ -69,6 +72,30 @@ function decimalText(value: unknown, field: ArrowField): string {
 
 const dateText = (value: unknown, field: ArrowField): string =>
   new Date(asNumber(value, field)).toISOString().slice(0, 10);
+
+// How many of a time's unit one second holds, by Arrow's TimeUnit.
+const PER_SECOND = [1n, 1_000n, 1_000_000n, 1_000_000_000n];
+const two = (part: bigint): string => String(part).padStart(2, '0');
+
+// A time's count of its unit since midnight, within one day.
+function sinceMidnight(value: unknown, field: ArrowField, perSecond: bigint): bigint {
+  const count = asInteger(value, field);
+  if (typeof count === 'number' && !Number.isInteger(count)) throw new CellError(field.name, field.type, 'holds a time that is not a whole count of its unit');
+  const since = BigInt(count);
+  if (since < 0n || since >= 86_400n * perSecond) throw new CellError(field.name, field.type, 'holds a time outside one day');
+  return since;
+}
+
+// A time of day as DuckDB writes it: HH:MM:SS, with the fraction of a second when it has one.
+function timeText(value: unknown, field: ArrowField): string {
+  const perSecond = PER_SECOND[field.type.unit ?? -1];
+  if (perSecond === undefined) throw new CellError(field.name, field.type, 'holds a time in a unit the engine does not read');
+  const since = sinceMidnight(value, field, perSecond);
+  const seconds = since / perSecond;
+  const clock = [seconds / 3600n, (seconds / 60n) % 60n, seconds % 60n].map(two).join(':');
+  const fraction = String(since % perSecond).padStart(String(perSecond).length - 1, '0').replace(/0+$/, '');
+  return fraction === '' ? clock : [clock, fraction].join('.');
+}
 
 function listCells(value: unknown, field: ArrowField): readonly Cell[] {
   const [item] = field.type.children ?? [];
@@ -90,12 +117,13 @@ function dictionaryCell(value: unknown, field: ArrowField): Cell {
 const READERS = new Map<number, (value: unknown, field: ArrowField) => Cell>([
   [Type.Null, () => null],
   [Type.Bool, checked(isBoolean, 'a boolean')],
-  [Type.Int, checked(isInteger, 'a number or a bigint')],
+  [Type.Int, asInteger],
   [Type.Float, asNumber],
   [Type.Utf8, checked(isText, 'a string')],
   [Type.Binary, checked(isBytes, 'a Uint8Array')],
   [Type.Decimal, decimalText],
   [Type.Date, dateText],
+  [Type.Time, timeText],
   [Type.List, listCells],
   [Type.FixedSizeList, listCells],
   [Type.Struct, structCells],

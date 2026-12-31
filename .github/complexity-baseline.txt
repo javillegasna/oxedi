@@ -70,4 +70,3 @@ ui/src/oxedi-viewer/views/loops/tree.ts	holderOf	13	2
 ui/src/oxedi-viewer/views/loops/tree.ts	move	9	1
 ui/src/oxedi-viewer/views/loops/tree.ts	sideways	10	1
 ui/src/oxedi-viewer/views/loops/tree.ts	walk	9	3
-ui/src/oxedi-viewer/views/sql/result.ts	cellText	10	1

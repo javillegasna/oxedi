@@ -421,8 +421,8 @@ FROM read_x12('contexts.999', transaction := '999', table_name := '2100'),
 ```
 
 An element that is absent or empty is NULL, never an empty list. `oxedi_schema` gives these types
-too, such as `STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]`. Of the built-in specs, only the 999s
-have such columns, one for each `CTX01`; in a spec of your own,
+too, such as `STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]`. Of the built-in specs, the 999s have
+one for each `CTX01`, and other guides have theirs, such as the 837P's `DMG05`; in a spec of your own,
 [`max_repetitions`](../customize/spec.md#segmentsidelementsposition) says which elements repeat.
 
 ## Read chosen segments

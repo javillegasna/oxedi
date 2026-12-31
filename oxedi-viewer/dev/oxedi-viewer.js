@@ -7863,48 +7863,70 @@ var w1 = class extends Error {
 }, T1 = (e, t) => (n, r) => {
 	if (e(n)) return n;
 	throw new w1(r.name, r.type, `holds a ${typeof n} where ${t} was expected`);
-}, E1 = (e) => typeof e == "number", e0 = (e) => E1(e) || typeof e == "bigint", t0 = (e) => typeof e == "string", n0 = (e) => typeof e == "boolean", r0 = (e) => e instanceof Uint8Array, i0 = (e) => typeof e == "object" && !!e, a0 = (e) => i0(e) && Symbol.iterator in e, o0 = Symbol.for("isArrowBigNum"), s0 = (e) => i0(e) && o0 in e, c0 = T1(E1, "a number"), l0 = T1(s0, "Arrow's decimal"), u0 = T1(a0, "an iterable list"), d0 = T1(i0, "an object of fields");
-function f0(e, t) {
+}, E1 = (e) => typeof e == "number", e0 = (e) => E1(e) || typeof e == "bigint", t0 = (e) => typeof e == "string", n0 = (e) => typeof e == "boolean", r0 = (e) => e instanceof Uint8Array, i0 = (e) => typeof e == "object" && !!e, a0 = (e) => i0(e) && Symbol.iterator in e, o0 = Symbol.for("isArrowBigNum"), s0 = (e) => i0(e) && o0 in e, c0 = T1(E1, "a number"), l0 = T1(e0, "a number or a bigint"), u0 = T1(s0, "Arrow's decimal"), d0 = T1(a0, "an iterable list"), f0 = T1(i0, "an object of fields"), p0 = (e, t) => new Date(c0(e, t)).toISOString().slice(0, 10), m0 = [
+	1n,
+	1000n,
+	1000000n,
+	1000000000n
+], h0 = (e) => String(e).padStart(2, "0");
+function g0(e, t, n) {
+	let r = l0(e, t);
+	if (typeof r == "number" && !Number.isInteger(r)) throw new w1(t.name, t.type, "holds a time that is not a whole count of its unit");
+	let i = BigInt(r);
+	if (i < 0n || i >= 86400n * n) throw new w1(t.name, t.type, "holds a time outside one day");
+	return i;
+}
+function _0(e, t) {
 	let [n] = t.type.children ?? [];
 	if (n === void 0) throw new w1(t.name, t.type, "is not a list of one item type");
-	return Array.from(u0(e, t), (e) => m0(e, n));
+	return Array.from(d0(e, t), (e) => y0(e, n));
 }
-var p0 = /* @__PURE__ */ new Map([
+var v0 = /* @__PURE__ */ new Map([
 	[Q.Null, () => null],
 	[Q.Bool, T1(n0, "a boolean")],
-	[Q.Int, T1(e0, "a number or a bigint")],
+	[Q.Int, l0],
 	[Q.Float, c0],
 	[Q.Utf8, T1(t0, "a string")],
 	[Q.Binary, T1(r0, "a Uint8Array")],
 	[Q.Decimal, function(e, t) {
-		let n = t.type.scale ?? 0, r = String(l0(e, t));
+		let n = t.type.scale ?? 0, r = String(u0(e, t));
 		if (!/^-?\d+$/.test(r)) throw new w1(t.name, t.type, "holds a decimal whose text is not Arrow's unscaled integer");
 		let i = r.startsWith("-") ? "-" : "", a = r.slice(i.length).padStart(n + 1, "0");
 		return n === 0 ? `${i}${a}` : `${i}${a.slice(0, -n)}.${a.slice(-n)}`;
 	}],
-	[Q.Date, (e, t) => new Date(c0(e, t)).toISOString().slice(0, 10)],
-	[Q.List, f0],
-	[Q.FixedSizeList, f0],
+	[Q.Date, p0],
+	[Q.Time, function(e, t) {
+		let n = m0[t.type.unit ?? -1];
+		if (n === void 0) throw new w1(t.name, t.type, "holds a time in a unit the engine does not read");
+		let r = g0(e, t, n), i = r / n, a = [
+			i / 3600n,
+			i / 60n % 60n,
+			i % 60n
+		].map(h0).join(":"), o = String(r % n).padStart(String(n).length - 1, "0").replace(/0+$/, "");
+		return o === "" ? a : [a, o].join(".");
+	}],
+	[Q.List, _0],
+	[Q.FixedSizeList, _0],
 	[Q.Struct, function(e, t) {
-		let n = d0(e, t);
-		return Object.fromEntries((t.type.children ?? []).map((e) => [e.name, m0(n[e.name], e)]));
+		let n = f0(e, t);
+		return Object.fromEntries((t.type.children ?? []).map((e) => [e.name, y0(n[e.name], e)]));
 	}],
 	[Q.Dictionary, function(e, t) {
 		let { dictionary: n } = t.type;
 		if (n === void 0) throw new w1(t.name, t.type, "has no value type");
-		return m0(e, {
+		return y0(e, {
 			name: t.name,
 			type: n
 		});
 	}]
 ]);
-function m0(e, t) {
+function y0(e, t) {
 	if (e == null) return null;
-	let n = p0.get(t.type.typeId);
+	let n = v0.get(t.type.typeId);
 	if (n === void 0) throw new w1(t.name, t.type, "has no cell type in the engine");
 	return n(e, t);
 }
-function h0(e) {
+function b0(e) {
 	let t = e.schema.fields.map((t, n) => {
 		let r = e.getChildAt(n);
 		if (r === null) throw new w1(t.name, t.type, "has no values in the result");
@@ -7912,22 +7934,22 @@ function h0(e) {
 			field: t,
 			vector: r
 		};
-	}), n = Array.from({ length: e.numRows }, (e, n) => t.map(({ field: e, vector: t }) => m0(t.get(n), e)));
+	}), n = Array.from({ length: e.numRows }, (e, n) => t.map(({ field: e, vector: t }) => y0(t.get(n), e)));
 	return {
 		columns: t.map(({ field: e }) => e.name),
 		rows: n
 	};
 }
 // src/engine/duckdb/columns.ts
-var g0 = {
+var x0 = {
 	8: "TINYINT",
 	16: "SMALLINT",
 	32: "INTEGER",
 	64: "BIGINT"
-}, _0 = /* @__PURE__ */ new Map([
+}, S0 = /* @__PURE__ */ new Map([
 	[Q.Null, () => "NULL"],
 	[Q.Bool, () => "BOOLEAN"],
-	[Q.Int, ({ bitWidth: e = 64, isSigned: t = !0 }) => `${t ? "" : "U"}${g0[e] ?? `INT${e}`}`],
+	[Q.Int, ({ bitWidth: e = 64, isSigned: t = !0 }) => `${t ? "" : "U"}${x0[e] ?? `INT${e}`}`],
 	[Q.Float, ({ precision: e }) => e === 2 ? "DOUBLE" : "FLOAT"],
 	[Q.Utf8, () => "VARCHAR"],
 	[Q.LargeUtf8, () => "VARCHAR"],
@@ -7936,14 +7958,14 @@ var g0 = {
 	[Q.Date, () => "DATE"],
 	[Q.Timestamp, () => "TIMESTAMP"],
 	[Q.Time, () => "TIME"],
-	[Q.List, ({ children: e }) => `${v0(e?.[0]?.type)}[]`],
-	[Q.Struct, ({ children: e }) => `STRUCT(${(e ?? []).map((e) => `${e.name} ${v0(e.type)}`).join(", ")})`],
-	[Q.Dictionary, ({ dictionary: e }) => v0(e)]
+	[Q.List, ({ children: e }) => `${C0(e?.[0]?.type)}[]`],
+	[Q.Struct, ({ children: e }) => `STRUCT(${(e ?? []).map((e) => `${e.name} ${C0(e.type)}`).join(", ")})`],
+	[Q.Dictionary, ({ dictionary: e }) => C0(e)]
 ]);
-function v0(e) {
-	return e === void 0 ? "UNKNOWN" : _0.get(e.typeId)?.(e) ?? Q[e.typeId] ?? `type id ${e.typeId}`;
+function C0(e) {
+	return e === void 0 ? "UNKNOWN" : S0.get(e.typeId)?.(e) ?? Q[e.typeId] ?? `type id ${e.typeId}`;
 }
-var y0 = class {
+var w0 = class {
 	#e;
 	#t;
 	#n = 0;
@@ -7959,12 +7981,12 @@ var y0 = class {
 	}
 	add(e) {
 		let t = Math.min(e.numRows, this.#e - this.#n);
-		return this.#t.forEach((n, r) => b0(n, e, r, t)), this.#n += t, t === e.numRows;
+		return this.#t.forEach((n, r) => T0(n, e, r, t)), this.#n += t, t === e.numRows;
 	}
 	answer(e) {
 		let t = this.#t.map(({ field: e, cells: t, refusal: n }) => ({
 			name: e.name,
-			type: v0(e.type),
+			type: C0(e.type),
 			cells: n.kind === "none" ? {
 				kind: "read",
 				value: t
@@ -7981,12 +8003,12 @@ var y0 = class {
 		};
 	}
 };
-function b0(e, t, n, r) {
+function T0(e, t, n, r) {
 	if (e.refusal.kind === "refused") return;
 	let i = t.getChildAt(n);
 	try {
 		if (i === null) throw new w1(e.field.name, e.field.type, "has no values in the result");
-		for (let t = 0; t < r; t += 1) e.cells.push(m0(i.get(t), e.field));
+		for (let t = 0; t < r; t += 1) e.cells.push(y0(i.get(t), e.field));
 	} catch (t) {
 		if (!(t instanceof w1)) throw t;
 		e.refusal = {
@@ -7996,47 +8018,47 @@ function b0(e, t, n, r) {
 	}
 }
 // src/engine/ports/queries.ts
-var x0 = "call start() and wait for it first", S0 = {
-	"not-running": x0,
+var E0 = "call start() and wait for it first", ev = {
+	"not-running": E0,
 	"data-refused": "give the query data the engine reads; the reason is the engine's",
 	"query-failed": "correct the query"
-}, C0 = class extends Error {
+}, tv = class extends Error {
 	sql;
 	failure;
 	reason;
 	name = "QueryError";
 	constructor(e, t, n) {
-		super(`${n} · query ${JSON.stringify(e)} · ${S0[t]}`), this.sql = e, this.failure = t, this.reason = n;
+		super(`${n} · query ${JSON.stringify(e)} · ${ev[t]}`), this.sql = e, this.failure = t, this.reason = n;
 	}
-}, w0 = (e) => e instanceof Error ? e.message : String(e), T0 = { kind: "cancelled" };
-function E0(e) {
+}, nv = (e) => e instanceof Error ? e.message : String(e), rv = { kind: "cancelled" };
+function iv(e) {
 	let t = typeof e == "object" && e && "fields" in e ? e.fields : [];
 	return Array.isArray(t) ? t : [];
 }
-async function ev(e) {
+async function av(e) {
 	await (await e.send("SELECT 1 AS released", !0)).readAll();
 }
-async function tv(e, t, n, r) {
+async function ov(e, t, n, r) {
 	let i = await e.send(t, !0), a = "none", o = !1;
 	try {
 		for await (let e of i) {
-			if (r()) return T0;
-			if (!(a = a === "none" ? new y0(E0(e.schema), n) : a).add(e)) return a.answer({
+			if (r()) return rv;
+			if (!(a = a === "none" ? new w0(iv(e.schema), n) : a).add(e)) return a.answer({
 				kind: "cut",
 				cap: n
 			});
 		}
-		return o = !0, r() ? T0 : (a === "none" ? new y0(E0(i.schema), n) : a).answer({ kind: "whole" });
+		return o = !0, r() ? rv : (a === "none" ? new w0(iv(i.schema), n) : a).answer({ kind: "whole" });
 	} finally {
-		o || await ev(e);
+		o || await av(e);
 	}
 }
-function nv(e, t, n) {
+function sv(e, t, n) {
 	let r = !1, i = () => r;
 	return {
-		answer: e.then((e) => tv(e, t, n, i)).catch((e) => r ? T0 : {
+		answer: e.then((e) => ov(e, t, n, i)).catch((e) => r ? rv : {
 			kind: "refused",
-			message: w0(e)
+			message: nv(e)
 		}),
 		cancel: () => {
 			r = !0, e.then((e) => e.cancelSent()).catch(() => !1);
@@ -8044,21 +8066,21 @@ function nv(e, t, n) {
 	};
 }
 // src/engine/ports/files.ts
-var rv = (e) => e, iv = class extends Error {
+var cv = (e) => e, lv = class extends Error {
 	reason;
 	name = "FileError";
 	constructor(e, t, n) {
 		super(`${e}: ${t} · ${n}`), this.reason = t;
 	}
-}, av = (e) => ({
+}, uv = (e) => ({
 	phase: e,
 	release: []
-}), ov = (e, t) => "work" in e && e.work === t, sv = class extends Error {
+}), dv = (e, t) => "work" in e && e.work === t, fv = class extends Error {
 	name = "ReleaseError";
 	constructor(e, t) {
 		super(`${e} was not released: ${t} · reload the page, and report it when it persists`);
 	}
-}, cv = (e, t) => t instanceof Error ? t : new sv(e, String(t)), lv = class {
+}, pv = (e, t) => t instanceof Error ? t : new fv(e, String(t)), mv = class {
 	#e;
 	#t;
 	#n = /* @__PURE__ */ new Set();
@@ -8074,7 +8096,7 @@ var rv = (e) => e, iv = class extends Error {
 	async send(e) {
 		let t = this.#e, { phase: n, release: r } = this.#t.transition(t, e);
 		if (this.#e = n, n !== t) for (let e of this.#n) e(this.#t.project(n));
-		let i = (e) => this.#t.releaseFailed(cv(this.#t.releases, e));
+		let i = (e) => this.#t.releaseFailed(pv(this.#t.releases, e));
 		await Promise.all(r.map((e) => this.#t.release(e).catch(i)));
 	}
 	track(e, t, n) {
@@ -8084,49 +8106,49 @@ var rv = (e) => e, iv = class extends Error {
 		let e = this.#e;
 		return "work" in e ? (await Promise.resolve(e.work).catch(() => void 0), this.settled()) : e;
 	}
-}, uv = {
+}, hv = {
 	worker: "serve duckdb-browser-base.worker.js of @duckdb/duckdb-wasm there, as JavaScript",
 	wasm: "serve duckdb-base.wasm of the same @duckdb/duckdb-wasm as the worker there, as application/wasm",
 	open: "reload the page, and report it when it persists",
 	extension: "serve the oxedi extension built for DuckDB-WASM under that repository"
-}, dv = class extends Error {
+}, gv = class extends Error {
 	stage;
 	url;
 	name = "EngineBootError";
 	constructor(e, t, n) {
-		super(`${n} · ${t} · ${uv[e]}`), this.stage = e, this.url = t;
+		super(`${n} · ${t} · ${hv[e]}`), this.stage = e, this.url = t;
 	}
 };
-function fv(e, t, n, r) {
-	return e instanceof dv ? e : new dv(t, n, `${r}: ${w0(e)}`);
+function _v(e, t, n, r) {
+	return e instanceof gv ? e : new gv(t, n, `${r}: ${nv(e)}`);
 }
-async function pv(e, t, n) {
+async function vv(e, t, n) {
 	try {
 		return await Promise.race([e.run(t), n]);
 	} catch (n) {
-		throw fv(n, e.stage, t.urls[e.url], e.failure);
+		throw _v(n, e.stage, t.urls[e.url], e.failure);
 	}
 }
-async function mv(e, t, n, r) {
-	for (let n of t) await pv(n, e, r);
-	return pv(n, e, r);
+async function yv(e, t, n, r) {
+	for (let n of t) await vv(n, e, r);
+	return vv(n, e, r);
 }
 // src/engine/duckdb/lifecycle.ts
-var hv = (e) => e.kind === "starting" || e.kind === "ready";
-function gv(e, t) {
+var bv = (e) => e.kind === "starting" || e.kind === "ready";
+function xv(e, t) {
 	switch (t.kind) {
-		case "start": return av(hv(e) ? e : {
+		case "start": return uv(bv(e) ? e : {
 			kind: "starting",
 			work: t.begin()
 		});
-		case "booted": return ov(e, t.work) ? av({
+		case "booted": return dv(e, t.work) ? uv({
 			kind: "ready",
 			running: t.running
 		}) : {
 			phase: e,
 			release: [t.running]
 		};
-		case "boot-failed": return av(ov(e, t.work) ? {
+		case "boot-failed": return uv(dv(e, t.work) ? {
 			kind: "failed",
 			error: t.error
 		} : e);
@@ -8136,7 +8158,7 @@ function gv(e, t) {
 		};
 	}
 }
-function _v(e) {
+function Sv(e) {
 	return e.kind === "ready" ? {
 		kind: "ready",
 		version: e.running.version
@@ -8146,19 +8168,19 @@ function _v(e) {
 		message: e.error.message
 	} : { kind: e.kind };
 }
-var vv = class {
+var Cv = class {
 	#e;
 	#t;
 	constructor(e, t, n) {
 		this.#e = e;
 		let r = {
-			transition: gv,
-			project: _v,
+			transition: xv,
+			project: Sv,
 			release: t,
 			releases: "the running engine",
 			releaseFailed: n
 		};
-		this.#t = new lv({ kind: "idle" }, r);
+		this.#t = new mv({ kind: "idle" }, r);
 	}
 	subscribe(e) {
 		return this.#t.subscribe(e);
@@ -8188,10 +8210,10 @@ var vv = class {
 		}), (t) => ({
 			kind: "boot-failed",
 			work: e,
-			error: fv(t, "worker", "the worker", "the engine did not boot")
+			error: _v(t, "worker", "the worker", "the engine did not boot")
 		}));
 	}
-}, yv = [
+}, wv = [
 	{
 		stage: "wasm",
 		url: "wasm",
@@ -8224,7 +8246,7 @@ var vv = class {
 			}
 		}
 	}
-], bv = {
+], Tv = {
 	stage: "open",
 	url: "extensions",
 	failure: "no connection opened",
@@ -8235,21 +8257,21 @@ var vv = class {
 		version: await e.getVersion()
 	})
 };
-async function xv(e) {
+async function Ev(e) {
 	let t = new Worker(e.worker);
-	return mv({
+	return yv({
 		urls: e,
 		db: new y1(new s1(), t)
-	}, yv, bv, function(e, t) {
+	}, wv, Tv, function(e, t) {
 		return new Promise((n, r) => {
-			e.addEventListener("error", () => r(new dv("worker", t, "the engine's worker did not load")), { once: !0 });
+			e.addEventListener("error", () => r(new gv("worker", t, "the engine's worker did not load")), { once: !0 });
 		});
 	}(t, e.worker)).catch((e) => {
 		throw t.terminate(), e;
 	});
 }
-var Sv = (e) => w0(e).startsWith("Invalid Input Error:") ? "data-refused" : "query-failed";
-async function Cv(e, t, n) {
+var ey = (e) => nv(e).startsWith("Invalid Input Error:") ? "data-refused" : "query-failed";
+async function ty(e, t, n) {
 	if (n.length === 0) return e.query(t);
 	let r = await e.prepare(t);
 	try {
@@ -8258,10 +8280,10 @@ async function Cv(e, t, n) {
 		await r.close();
 	}
 }
-var wv = ".x12", Tv = "reload the page, and report it when it persists", Ev = class extends vv {
+var ny = ".x12", ry = "reload the page, and report it when it persists", iy = class extends Cv {
 	urls;
 	constructor(e, t) {
-		super(() => xv(e), ({ db: e }) => e.terminate(), t), this.urls = e;
+		super(() => Ev(e), ({ db: e }) => e.terminate(), t), this.urls = e;
 	}
 	run(e, t) {
 		return this.#e(e, t, ({ connection: e }) => e);
@@ -8270,30 +8292,30 @@ var wv = ".x12", Tv = "reload the page, and report it when it persists", Ev = cl
 		return this.#e(e, t, ({ free: e }) => e);
 	}
 	send(e, t) {
-		return nv(this.running((t) => new C0(e, "not-running", `the engine is ${t}`)).then(({ free: e }) => e), e, t);
+		return sv(this.running((t) => new tv(e, "not-running", `the engine is ${t}`)).then(({ free: e }) => e), e, t);
 	}
 	async #e(e, t, n) {
-		let r = await this.running((t) => new C0(e, "not-running", `the engine is ${t}`));
+		let r = await this.running((t) => new tv(e, "not-running", `the engine is ${t}`));
 		try {
-			return h0(await Cv(n(r), e, t));
+			return b0(await ty(n(r), e, t));
 		} catch (t) {
-			throw new C0(e, Sv(t), w0(t));
+			throw new tv(e, ey(t), nv(t));
 		}
 	}
 	async register(e) {
-		let t = rv(`${crypto.randomUUID()}${wv}`);
+		let t = cv(`${crypto.randomUUID()}${ny}`);
 		return await this.#t("the file was not registered with the engine", (n) => n.registerFileBuffer(t, e)), t;
 	}
 	async release(e) {
 		await this.#t("the file was not released from the engine", (t) => t.dropFile(e));
 	}
 	async #t(e, t) {
-		let { db: n } = await this.running((t) => new iv(e, `the engine is ${t}`, x0));
+		let { db: n } = await this.running((t) => new lv(e, `the engine is ${t}`, E0));
 		await t(n).catch((t) => {
-			throw new iv(e, w0(t), Tv);
+			throw new lv(e, nv(t), ry);
 		});
 	}
-}, ey = "write the same-origin path that serves the engine, such as /engine/", ty = class extends Error {
+}, ay = "write the same-origin path that serves the engine, such as /engine/", oy = class extends Error {
 	problem;
 	value;
 	name = "EngineBaseError";
@@ -8301,21 +8323,21 @@ var wv = ".x12", Tv = "reload the page, and report it when it persists", Ev = cl
 		super(`engine-base ${JSON.stringify(t)} ${n} · ${r}`), this.problem = e, this.value = t;
 	}
 };
-function ny(e, t) {
-	if (e.trim() === "") throw new ty("empty", e, "is empty", "give it a value: the same-origin path that serves the engine, such as /engine/");
+function sy(e, t) {
+	if (e.trim() === "") throw new oy("empty", e, "is empty", "give it a value: the same-origin path that serves the engine, such as /engine/");
 	let n = function(e, t) {
 		try {
 			return new URL(e, t);
 		} catch {
-			throw new ty("malformed", e, "is not a URL", ey);
+			throw new oy("malformed", e, "is not a URL", ay);
 		}
 	}(e, t), r = new URL(t).origin;
-	if (n.origin !== r) throw new ty("cross-origin", e, `is on ${n.origin}, not on this page's ${r}`, ey);
-	if (!n.pathname.endsWith("/") || n.search !== "" || n.hash !== "") throw new ty("not-a-folder", e, "is not a folder: it must end with / and hold no query or fragment", `write ${n.pathname.replace(/\/?$/, "/")}`);
+	if (n.origin !== r) throw new oy("cross-origin", e, `is on ${n.origin}, not on this page's ${r}`, ay);
+	if (!n.pathname.endsWith("/") || n.search !== "" || n.hash !== "") throw new oy("not-a-folder", e, "is not a folder: it must end with / and hold no query or fragment", `write ${n.pathname.replace(/\/?$/, "/")}`);
 	return n;
 }
-function ry(e, t) {
-	let n = ny(e, t), r = (e) => new URL(e, n).href;
+function cy(e, t) {
+	let n = sy(e, t), r = (e) => new URL(e, n).href;
 	return {
 		worker: r("duckdb/duckdb-browser-base.worker.js"),
 		wasm: r("duckdb/duckdb-base.wasm"),
@@ -8323,30 +8345,30 @@ function ry(e, t) {
 	};
 }
 // src/engine/file/mask.ts
-var iy = 32, ay = "[mask key]", oy = class e {
+var ly = 32, uy = "[mask key]", dy = class e {
 	#e;
 	constructor(e) {
 		this.#e = e;
 	}
 	static random() {
-		return new e(crypto.getRandomValues(new Uint8Array(iy)));
+		return new e(crypto.getRandomValues(new Uint8Array(ly)));
 	}
 	sqlValue() {
 		return Array.from(this.#e, (e) => e.toString(16).padStart(2, "0")).join("");
 	}
 	toString() {
-		return ay;
+		return uy;
 	}
 	toJSON() {
-		return ay;
+		return uy;
 	}
-}, sy = class extends Error {
+}, fy = class extends Error {
 	query;
 	name = "ShapeError";
 	constructor(e, t, n, r) {
 		super(`${e}: ${t} is ${n}, expected ${r} · serve the oxedi extension built for this viewer`), this.query = e;
 	}
-}, cy = "a whole number from 0 to 2^53 - 1", ly = (e) => typeof e == "string", uy = (e) => e instanceof Uint8Array, dy = (e) => (typeof e == "number" || typeof e == "bigint") && e >= 0 && Number.isSafeInteger(Number(e)), fy = (e) => e === null ? "NULL" : e instanceof Uint8Array ? "bytes" : Array.isArray(e) ? "a list" : `a ${typeof e}`, py = class {
+}, py = "a whole number from 0 to 2^53 - 1", my = (e) => typeof e == "string", hy = (e) => e instanceof Uint8Array, gy = (e) => (typeof e == "number" || typeof e == "bigint") && e >= 0 && Number.isSafeInteger(Number(e)), _y = (e) => e === null ? "NULL" : e instanceof Uint8Array ? "bytes" : Array.isArray(e) ? "a list" : `a ${typeof e}`, vy = class {
 	#e;
 	#t;
 	#n;
@@ -8355,74 +8377,74 @@ var iy = 32, ay = "[mask key]", oy = class e {
 	}
 	text(e) {
 		let t = this.#r(e, "text");
-		return ly(t) ? t : this.#i(e, t, "text");
+		return my(t) ? t : this.#i(e, t, "text");
 	}
 	textOrNull(e) {
 		let t = this.#r(e, "text or NULL");
-		return t === null || ly(t) ? t : this.#i(e, t, "text or NULL");
+		return t === null || my(t) ? t : this.#i(e, t, "text or NULL");
 	}
 	bytes(e) {
 		let t = this.#r(e, "bytes");
-		return uy(t) ? t : this.#i(e, t, "bytes");
+		return hy(t) ? t : this.#i(e, t, "bytes");
 	}
 	countOrNull(e) {
-		let t = this.#r(e, `${cy} or NULL`);
-		return t === null ? null : dy(t) ? Number(t) : this.#i(e, t, `${cy} or NULL`);
+		let t = this.#r(e, `${py} or NULL`);
+		return t === null ? null : gy(t) ? Number(t) : this.#i(e, t, `${py} or NULL`);
 	}
 	count(e) {
-		let t = this.#r(e, cy);
-		return dy(t) ? Number(t) : this.#i(e, t, cy);
+		let t = this.#r(e, py);
+		return gy(t) ? Number(t) : this.#i(e, t, py);
 	}
 	#r(e, t) {
 		let n = this.#n[this.#t.indexOf(e)];
 		if (n !== void 0) return n;
-		throw new sy(this.#e, `column ${JSON.stringify(e)}`, `not among the result's columns ${this.#t.join(", ")}`, t);
+		throw new fy(this.#e, `column ${JSON.stringify(e)}`, `not among the result's columns ${this.#t.join(", ")}`, t);
 	}
 	#i(e, t, n) {
-		throw new sy(this.#e, `column ${JSON.stringify(e)}`, fy(t), n);
+		throw new fy(this.#e, `column ${JSON.stringify(e)}`, _y(t), n);
 	}
 };
-function my(e, t, n) {
+function yy(e, t, n) {
 	return {
 		name: e,
 		sql: t,
 		decode: ({ columns: t, rows: r }) => {
 			let [i, ...a] = r;
-			if (i === void 0 || a.length > 0) throw new sy(e, "the result", `${r.length} rows`, "exactly 1 row");
-			return n(new py(e, t, i));
+			if (i === void 0 || a.length > 0) throw new fy(e, "the result", `${r.length} rows`, "exactly 1 row");
+			return n(new vy(e, t, i));
 		}
 	};
 }
-async function hy(e, t, n = []) {
+async function by(e, t, n = []) {
 	return t.decode(await e.run(t.sql, n));
 }
 // src/engine/ports/repository.ts
-var gy = class extends Error {
+var xy = class extends Error {
 	name = "StaleError";
 	constructor(e) {
 		super(`${e}: the file was closed or its mask changed since this repository was handed out · read from the loaded file the viewer holds now`);
 	}
-}, _y = (e) => (t) => {
-	if (!e()) throw new gy(t);
-}, vy = 1e4, yy = /^[a-z0-9-]+\.x12$/, by = /^[0-9a-f]{32,}$/, xy = /^[0-9]{3}$/, Sy = /^[A-Z][A-Z0-9]{0,15}$/, Cy = class e {
+}, Sy = (e) => (t) => {
+	if (!e()) throw new xy(t);
+}, Cy = 1e4, wy = /^[a-z0-9-]+\.x12$/, Ty = /^[0-9a-f]{32,}$/, Ey = /^[0-9]{3}$/, e2 = /^[A-Z][A-Z0-9]{0,15}$/, t2 = class e {
 	#e;
 	constructor(e) {
 		this.#e = e;
 	}
 	static handle(t) {
-		if (!yy.test(t)) throw RangeError(`the file's handle ${JSON.stringify(t)} is not one a registry makes (letters, digits and dashes, then .x12) · register the file and use the handle it gives`);
+		if (!wy.test(t)) throw RangeError(`the file's handle ${JSON.stringify(t)} is not one a registry makes (letters, digits and dashes, then .x12) · register the file and use the handle it gives`);
 		return new e(t);
 	}
 	static key(t) {
-		if (!by.test(t.sqlValue())) throw RangeError("the mask key is not 16 or more bytes of lowercase hex · make the key with MaskKey.random()");
+		if (!Ty.test(t.sqlValue())) throw RangeError("the mask key is not 16 or more bytes of lowercase hex · make the key with MaskKey.random()");
 		return new e(t.sqlValue());
 	}
 	static transactionSet(t) {
-		if (!xy.test(t)) throw RangeError(`the transaction set ${JSON.stringify(t)} is not three digits · give the set the file table names`);
+		if (!Ey.test(t)) throw RangeError(`the transaction set ${JSON.stringify(t)} is not three digits · give the set the file table names`);
 		return new e(t);
 	}
 	static guide(t) {
-		if (!Sy.test(t)) throw RangeError(`the guide ${JSON.stringify(t)} is not a letter and up to 15 letters and digits, uppercase · give the guide the file table names`);
+		if (!e2.test(t)) throw RangeError(`the guide ${JSON.stringify(t)} is not a letter and up to 15 letters and digits, uppercase · give the guide the file table names`);
 		return new e(t);
 	}
 	sql() {
@@ -8431,45 +8453,75 @@ var gy = class extends Error {
 	toString() {
 		return "[SQL literal]";
 	}
-}, wy = (e) => `temp.${e}`, Ty = { kind: "none" }, Ey = (e, t) => ({
+}, n2 = (e) => `temp.${e}`, r2 = { kind: "none" }, i2 = (e, t) => ({
 	kind: "set",
-	set: Cy.transactionSet(e),
-	guide: Cy.guide(t)
-}), e2 = (e) => e.kind === "none" ? "" : `, transaction := ${e.set.sql()}, guide := ${e.guide.sql()}`;
-function t2({ name: e, from: t }, n, r) {
+	set: t2.transactionSet(e),
+	guide: t2.guide(t)
+}), a2 = (e) => e.kind === "none" ? "" : `, transaction := ${e.set.sql()}, guide := ${e.guide.sql()}`;
+function o2({ name: e, from: t }, n, r) {
 	let i = n === "masked" ? ", mask_key := ?" : "";
-	return `CREATE OR REPLACE TEMP TABLE ${e} AS SELECT * FROM read_x12(?, table_name := '${t}'${e2(r)}${i})`;
+	return `CREATE OR REPLACE TEMP TABLE ${e} AS SELECT * FROM read_x12(?, table_name := '${t}'${a2(r)}${i})`;
 }
-var n2 = (e) => `DROP TABLE IF EXISTS ${wy(e)}`, r2 = (e) => `SELECT table_name FROM (SELECT table_name, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?${e2(e)})) AS listed GROUP BY table_name ORDER BY min(ordinal)`, i2 = "SELECT c.table_name, c.column_name, c.data_type, t.estimated_size FROM duckdb_columns() AS c LEFT JOIN duckdb_tables() AS t USING (database_name, schema_name, table_name) WHERE c.database_name = 'temp' ORDER BY c.table_name, c.column_index", a2 = /^[A-Za-z0-9][A-Za-z0-9_]*$/, o2 = "*";
-function s2(e, { handle: t, mask: n, named: r }) {
-	let i = n.kind === "masked" ? `, mask_key := ${Cy.key(n.key).sql()}` : "";
-	return `read_x12(${Cy.handle(t).sql()}, table_name := '${e}'${e2(r)}${i})`;
+var s2 = (e) => `DROP TABLE IF EXISTS ${n2(e)}`, c2 = (e) => `SELECT table_name, column_name, parent FROM (SELECT *, row_number() OVER () AS ordinal FROM oxedi_schema(version := ?${a2(e)})) AS listed ORDER BY ordinal`, l2 = "SELECT c.table_name, c.column_name, c.data_type, t.estimated_size FROM duckdb_columns() AS c LEFT JOIN duckdb_tables() AS t USING (database_name, schema_name, table_name) WHERE c.database_name = 'temp' ORDER BY c.table_name, c.column_index", u2 = /^[A-Za-z0-9][A-Za-z0-9_]*$/, d2 = "*";
+function f2(e, { handle: t, mask: n, named: r }) {
+	let i = n.kind === "masked" ? `, mask_key := ${t2.key(n.key).sql()}` : "";
+	return `read_x12(${t2.handle(t).sql()}, table_name := '${e}'${a2(r)}${i})`;
 }
-var c2 = (e, t) => `CREATE OR REPLACE TEMP VIEW "${e}" AS SELECT * FROM ${s2(e, t)}`, l2 = (e) => e === null ? { kind: "none" } : {
+var p2 = (e, t) => `CREATE OR REPLACE TEMP VIEW "${e}" AS SELECT * FROM ${f2(e, t)}`, m2 = {
+	references: /* @__PURE__ */ new Map(),
+	counts: /* @__PURE__ */ new Map(),
+	unavailable: []
+};
+async function h2(e) {
+	try {
+		return await e();
+	} catch (e) {
+		if (e instanceof tv && e.failure === "data-refused") return {
+			kind: "refused",
+			reason: e.reason
+		};
+		throw e;
+	}
+}
+var g2 = (e) => e == null ? { kind: "none" } : {
 	kind: "count",
 	rows: e
 };
-function u2({ columns: e, rows: t }, n) {
-	let r = /* @__PURE__ */ new Map();
+function _2({ columns: e, rows: t }, { references: n, counts: r, unavailable: i }) {
+	let a = /* @__PURE__ */ new Map();
 	for (let n of t) {
-		let t = new py("the schema", e, n), i = t.text("table_name"), a = r.get(i) ?? {
-			rows: l2(t.countOrNull("estimated_size")),
+		let t = new vy("the schema", e, n), i = t.text("table_name"), o = a.get(i) ?? {
+			rows: g2(r.get(i) ?? t.countOrNull("estimated_size")),
 			columns: []
 		};
-		a.columns.push({
+		o.columns.push({
 			name: t.text("column_name"),
 			type: t.text("data_type")
-		}), r.set(i, a);
+		}), a.set(i, o);
 	}
 	return {
-		tables: [...r].map(([e, t]) => ({
+		tables: [...a].map(([e, t]) => ({
 			name: e,
-			...t
+			...t,
+			references: n.get(e) ?? []
 		})),
-		unavailable: n
+		unavailable: i
 	};
 }
-var d2 = class {
+function v2({ columns: e, rows: t }) {
+	let n = /* @__PURE__ */ new Map();
+	for (let r of t) {
+		let t = new vy("the tables of read_x12", e, r), [i, a] = [t.text("table_name"), t.textOrNull("parent")];
+		if (!u2.test(i)) continue;
+		let o = n.get(i) ?? [];
+		a !== null && o.push({
+			column: t.text("column_name"),
+			table: a
+		}), n.set(i, o);
+	}
+	return n;
+}
+var y2 = class {
 	#e;
 	#t;
 	#n;
@@ -8482,7 +8534,7 @@ var d2 = class {
 	}
 	async schema() {
 		this.#i("the tables were not listed");
-		let e = await this.#s(), t = u2(await this.#t.run(i2, []), e);
+		let e = await this.#s(), t = _2(await this.#t.run(l2, []), e);
 		return this.#i("the tables were not listed"), t;
 	}
 	freeQuery(e) {
@@ -8492,14 +8544,14 @@ var d2 = class {
 			cancel: () => void 0
 		};
 		return {
-			answer: this.#s().then(async () => t ? { kind: "cancelled" } : (n = this.#e.send(e, vy), n.answer)),
+			answer: this.#s().then(async () => t ? { kind: "cancelled" } : (n = this.#e.send(e, Cy), n.answer)),
 			cancel: () => {
 				t = !0, n.cancel();
 			}
 		};
 	}
 	async drop() {
-		this.#o !== "not yet" && await this.#o.catch(() => []);
+		this.#o !== "not yet" && await this.#o.catch(() => m2);
 		for (let e of this.#a) await this.#t.run(`DROP VIEW IF EXISTS temp."${e}"`, []);
 		this.#a.clear();
 	}
@@ -8507,52 +8559,62 @@ var d2 = class {
 		return this.#o === "not yet" && (this.#o = this.#c()), this.#o;
 	}
 	async #c() {
-		let e = await this.#t.run(r2(this.#n.named), [this.#r]), t = e.rows.map((t) => new py("the tables of read_x12", e.columns, t).text("table_name")).filter((e) => a2.test(e));
-		for (let e of t) this.#i("the views were not made"), await this.#t.run(c2(e, this.#n), []), this.#a.add(e);
-		let n = await this.#l(), r = await this.#u(o2), i = [];
-		for (let e of t) {
+		let e = v2(await this.#t.run(c2(this.#n.named), [this.#r]));
+		for (let t of e.keys()) this.#i("the views were not made"), await this.#t.run(p2(t, this.#n), []), this.#a.add(t);
+		let t = (await this.#l()).filter((t) => e.has(t)), n = await this.#u(t), r = [];
+		for (let i of e.keys()) {
 			this.#i("the views were not made");
-			let t = n.has(e) ? r : await this.#u(e);
-			t.kind === "refused" && i.push({
-				name: e,
-				reason: t.reason
+			let e = t.includes(i) ? n : await this.#d(i);
+			e.kind === "refused" && r.push({
+				name: i,
+				reason: e.reason
 			});
 		}
-		return i;
+		return {
+			references: e,
+			counts: n.kind === "counted" ? n.counts : /* @__PURE__ */ new Map(),
+			unavailable: r
+		};
 	}
 	async #l() {
-		let { columns: e, rows: t } = await this.#t.run(`DESCRIBE SELECT unnest(tables) FROM ${s2(o2, this.#n)}`, []);
-		return new Set(t.map((t) => new py("the tables in *", e, t).text("column_name")));
+		let { columns: e, rows: t } = await this.#t.run(`DESCRIBE SELECT unnest(tables) FROM ${f2(d2, this.#n)}`, []);
+		return t.map((t) => new vy("the tables in *", e, t).text("column_name"));
 	}
 	async #u(e) {
-		try {
-			return await this.#t.run(`SELECT 1 FROM ${s2(e, this.#n)} LIMIT 1`, []), { kind: "readable" };
-		} catch (e) {
-			if (e instanceof C0 && e.failure === "data-refused") return {
-				kind: "refused",
-				reason: e.reason
+		if (e.length === 0) return {
+			kind: "counted",
+			counts: /* @__PURE__ */ new Map()
+		};
+		let t = e.map((e) => `len(tables."${e}") AS "${e}"`).join(", ");
+		return h2(async () => {
+			let { columns: n, rows: r } = await this.#t.run(`SELECT ${t} FROM ${f2(d2, this.#n)}`, []), i = new vy("the rows of each table", n, r[0] ?? []);
+			return {
+				kind: "counted",
+				counts: new Map(r.length === 0 ? [] : e.map((e) => [e, i.count(e)]))
 			};
-			throw e;
-		}
+		});
 	}
-}, f2 = "oxedi_diagnostics", p2 = "diagnostics", m2 = [
+	#d(e) {
+		return h2(async () => (await this.#t.run(`SELECT 1 FROM ${f2(e, this.#n)} LIMIT 1`, []), { kind: "readable" }));
+	}
+}, b2 = "oxedi_diagnostics", x2 = "diagnostics", S2 = [
 	1,
 	2,
 	3
-], h2 = `SELECT level, kind, rule, segment, element, component, path, datum, origin, code FROM ${wy(f2)} ORDER BY rowid`;
-function g2(e) {
-	let t = e.count("level"), n = m2.find((e) => e === t);
-	if (n === void 0) throw new sy(p2, "column \"level\"", String(t), "a SNIP level 1, 2 or 3");
+], C2 = `SELECT level, kind, rule, segment, element, component, path, datum, origin, code FROM ${n2(b2)} ORDER BY rowid`;
+function w2(e) {
+	let t = e.count("level"), n = S2.find((e) => e === t);
+	if (n === void 0) throw new fy(x2, "column \"level\"", String(t), "a SNIP level 1, 2 or 3");
 	return n;
 }
-function _2(e) {
+function T2(e) {
 	let [t, n, r] = [
 		e.countOrNull("segment"),
 		e.countOrNull("element"),
 		e.countOrNull("component")
 	];
 	if (t === null) return { kind: "file" };
-	if (n === null && r !== null) throw new sy(p2, "column \"component\"", "a position without an element", "NULL when the element is");
+	if (n === null && r !== null) throw new fy(x2, "column \"component\"", "a position without an element", "NULL when the element is");
 	return n === null ? {
 		kind: "segment",
 		segment: t
@@ -8567,25 +8629,25 @@ function _2(e) {
 		component: r
 	};
 }
-function v2(e) {
+function E2(e) {
 	return e === "" ? [] : e.split("/").map((t) => {
 		let n = t.lastIndexOf("#"), r = Number(t.slice(n + 1));
-		if (n <= 0 || !Number.isSafeInteger(r) || r < 1) throw new sy(p2, "column \"path\"", JSON.stringify(e), "loops written name#ordinal joined by /");
+		if (n <= 0 || !Number.isSafeInteger(r) || r < 1) throw new fy(x2, "column \"path\"", JSON.stringify(e), "loops written name#ordinal joined by /");
 		return {
 			name: t.slice(0, n),
 			ordinal: r
 		};
 	});
 }
-function y2({ columns: e, rows: t }) {
+function e4({ columns: e, rows: t }) {
 	return t.map((t) => {
-		let n = new py(p2, e, t), r = n.textOrNull("code");
+		let n = new vy(x2, e, t), r = n.textOrNull("code");
 		return {
-			level: g2(n),
+			level: w2(n),
 			kind: n.text("kind"),
 			rule: n.text("rule"),
-			place: _2(n),
-			path: v2(n.text("path")),
+			place: T2(n),
+			path: E2(n.text("path")),
 			datum: n.text("datum"),
 			origin: n.text("origin"),
 			code: r === null ? { kind: "none" } : {
@@ -8595,8 +8657,8 @@ function y2({ columns: e, rows: t }) {
 		};
 	});
 }
-var b2 = {
-	name: f2,
+var t4 = {
+	name: b2,
 	from: "diagnostics",
 	refused: "unavailable",
 	open: async ({ count: e, queries: t, guard: n }) => ({
@@ -8604,36 +8666,36 @@ var b2 = {
 		rows: async () => {
 			if (e.kind === "unavailable") return e;
 			n("the diagnostics were not read");
-			let r = await t.run(h2, []);
+			let r = await t.run(C2, []);
 			return n("the diagnostics were not read"), {
 				kind: "read",
-				value: y2(r)
+				value: e4(r)
 			};
 		}
 	})
-}, x2 = "segment rows", S2 = "oxedi_segments", C2 = `SELECT * FROM ${wy(S2)} WHERE segment >= ? ORDER BY segment LIMIT ?`, w2 = new TextDecoder("utf-8", { fatal: !0 }), T2 = (e) => `\\x${e.toString(16).padStart(2, "0")}`, E2 = (e) => e.replace(/[\x00-\x08\x0a-\x1f\x7f]/g, (e) => T2(e.charCodeAt(0)));
-function e4(e) {
+}, n4 = "segment rows", r4 = "oxedi_segments", i4 = `SELECT * FROM ${n2(r4)} WHERE segment >= ? ORDER BY segment LIMIT ?`, a4 = new TextDecoder("utf-8", { fatal: !0 }), o4 = (e) => `\\x${e.toString(16).padStart(2, "0")}`, s4 = (e) => e.replace(/[\x00-\x08\x0a-\x1f\x7f]/g, (e) => o4(e.charCodeAt(0)));
+function c4(e) {
 	try {
-		return E2(w2.decode(e));
+		return s4(a4.decode(e));
 	} catch {
-		return Array.from(e, (e) => e >= 32 && e < 127 ? String.fromCharCode(e) : T2(e)).join("");
+		return Array.from(e, (e) => e >= 32 && e < 127 ? String.fromCharCode(e) : o4(e)).join("");
 	}
 }
-function t4(e) {
+function l4(e) {
 	let t = 0;
 	for (; t < e.length && (e[t] === 10 || e[t] === 13);) t += 1;
-	return e4(e.subarray(t));
+	return c4(e.subarray(t));
 }
-var n4 = {
+var u4 = {
 	shown: (e) => ({
 		kind: "shown",
-		text: t4(e.bytes("raw"))
+		text: l4(e.bytes("raw"))
 	}),
 	masked: () => ({ kind: "hidden" })
 };
-function r4({ columns: e, rows: t }, n) {
+function d4({ columns: e, rows: t }, n) {
 	return t.map((t) => {
-		let r = new py(x2, e, t);
+		let r = new vy(n4, e, t);
 		return {
 			segment: r.count("segment"),
 			id: function(e) {
@@ -8643,47 +8705,47 @@ function r4({ columns: e, rows: t }, n) {
 					id: t
 				};
 			}(r),
-			text: n4[n](r)
+			text: u4[n](r)
 		};
 	});
 }
-async function i4(e, t, { first: n, limit: r }) {
-	if (![n, r].every((e) => Number.isSafeInteger(e) && e >= 0)) throw RangeError(`${x2}: the range from ${n}, ${r} long, is not two whole numbers from 0 · ask for a range of whole numbers`);
-	return r4(await e.run(C2, [n, r]), t);
+async function f4(e, t, { first: n, limit: r }) {
+	if (![n, r].every((e) => Number.isSafeInteger(e) && e >= 0)) throw RangeError(`${n4}: the range from ${n}, ${r} long, is not two whole numbers from 0 · ask for a range of whole numbers`);
+	return d4(await e.run(i4, [n, r]), t);
 }
-var a4 = {
-	name: S2,
+var p4 = {
+	name: r4,
 	from: "segments",
 	refused: "unavailable",
 	open: async ({ count: e, queries: t, mask: n, guard: r }) => ({
 		count: e,
 		rows: async (e) => {
 			r("the segments were not read");
-			let i = await i4(t, n, e);
+			let i = await f4(t, n, e);
 			return r("the segments were not read"), i;
 		}
 	})
-}, o4 = "oxedi_edges", s4 = "loops", c4 = `SELECT s.loop AS name, s.loop_ordinal AS ordinal, min(s.segment) AS first, max(s.segment) AS last,
+}, m4 = "oxedi_edges", h4 = "loops", g4 = `SELECT s.loop AS name, s.loop_ordinal AS ordinal, min(s.segment) AS first, max(s.segment) AS last,
   e.parent_loop, e.parent_ordinal
-FROM ${wy(a4.name)} s LEFT JOIN ${wy(o4)} e ON e.child_loop = s.loop AND e.child_ordinal = s.loop_ordinal
+FROM ${n2(p4.name)} s LEFT JOIN ${n2(m4)} e ON e.child_loop = s.loop AND e.child_ordinal = s.loop_ordinal
 WHERE s.loop IS NOT NULL
 GROUP BY s.loop, s.loop_ordinal, e.parent_loop, e.parent_ordinal
-ORDER BY first, last DESC`, l4 = (e, t) => `${e}#${t}`;
-function u4({ columns: e, rows: t }) {
+ORDER BY first, last DESC`, _4 = (e, t) => `${e}#${t}`;
+function v4({ columns: e, rows: t }) {
 	let n = /* @__PURE__ */ new Map(), r = [];
 	for (let i of t) {
-		let t = new py(s4, e, i), [a, o, s, c] = [
+		let t = new vy(h4, e, i), [a, o, s, c] = [
 			t.text("name"),
 			t.count("ordinal"),
 			t.textOrNull("parent_loop"),
 			t.countOrNull("parent_ordinal")
-		], l = s === null || c === null ? void 0 : n.get(l4(s, c));
-		if (s !== null && l === void 0) throw new sy(s4, `loop ${l4(a, o)}`, `before its parent ${s}`, "after it");
+		], l = s === null || c === null ? void 0 : n.get(_4(s, c));
+		if (s !== null && l === void 0) throw new fy(h4, `loop ${_4(a, o)}`, `before its parent ${s}`, "after it");
 		let u = l === void 0 ? { kind: "root" } : {
 			kind: "loop",
 			index: l
 		}, d = l === void 0 ? 0 : (r[l]?.depth ?? 0) + 1;
-		n.set(l4(a, o), r.length), r.push({
+		n.set(_4(a, o), r.length), r.push({
 			name: a,
 			ordinal: o,
 			depth: d,
@@ -8702,30 +8764,30 @@ function u4({ columns: e, rows: t }) {
 		last: i[t] ?? e.last
 	}));
 }
-var d4 = {
-	name: o4,
+var y4 = {
+	name: m4,
 	from: "edges",
 	refused: "unavailable",
 	open: async ({ count: e, queries: t, guard: n }) => ({ loops: async () => {
 		if (e.kind === "unavailable") return e;
 		n("the loops were not read");
-		let r = await t.run(c4, []);
+		let r = await t.run(g4, []);
 		return n("the loops were not read"), {
 			kind: "read",
-			value: u4(r)
+			value: v4(r)
 		};
 	} })
-}, f4 = "segment detail", p4 = [
+}, b4 = "segment detail", x4 = [
 	"id",
 	"simple",
 	"composite",
 	"component"
-], m4 = (e) => `FROM read_x12(?, table_name := 'elements'${e}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
-JOIN ${wy(a4.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
-ORDER BY e.segment, e.element NULLS FIRST, e.repetition NULLS FIRST, e.component NULLS FIRST`, h4 = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${m4("")}`, g4 = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${m4(", mask_key := ?")}`;
-function _4(e) {
-	let t = e.text("kind"), n = p4.find((e) => e === t);
-	if (n === void 0) throw new sy(f4, "column \"kind\"", JSON.stringify(t), "id, simple, composite or component");
+], S4 = (e) => `FROM read_x12(?, table_name := 'elements'${e}, segment_range := {'first': ?::BIGINT, 'count': ?::BIGINT}) e
+JOIN ${n2(p4.name)} s USING (segment) WHERE list_contains(CAST(string_split(?, ',') AS BIGINT[]), e.segment)
+ORDER BY e.segment, e.element NULLS FIRST, e.repetition NULLS FIRST, e.component NULLS FIRST`, C4 = `SELECT e.segment, e.kind, e.element, e.component, e.start, e."end", e.name, s.start AS segment_start, s.raw ${S4("")}`, w4 = `SELECT e.segment, e.kind, e.element, e.component, e.name, s.id ${S4(", mask_key := ?")}`;
+function T4(e) {
+	let t = e.text("kind"), n = x4.find((e) => e === t);
+	if (n === void 0) throw new fy(b4, "column \"kind\"", JSON.stringify(t), "id, simple, composite or component");
 	let r = e.textOrNull("name");
 	return {
 		kind: n,
@@ -8738,9 +8800,9 @@ function _4(e) {
 		row: e
 	};
 }
-function v4(e) {
+function E4(e) {
 	let [t, ...n] = e;
-	if (t?.kind !== "id") throw new sy(f4, "the first row", t === void 0 ? "missing" : t.kind, "the id row");
+	if (t?.kind !== "id") throw new fy(b4, "the first row", t === void 0 ? "missing" : t.kind, "the id row");
 	let r = [];
 	for (let e of n) {
 		let t = r.at(-1);
@@ -8750,14 +8812,14 @@ function v4(e) {
 			position: e.element,
 			components: []
 		});
-		else throw new sy(f4, `a ${e.kind} row at element ${String(e.element)}`, "out of place", "an element, or a component after its composite");
+		else throw new fy(b4, `a ${e.kind} row at element ${String(e.element)}`, "out of place", "an element, or a component after its composite");
 	}
 	return {
 		id: t,
 		elements: r
 	};
 }
-var y4 = class {
+var e3 = class {
 	text = "";
 	#e;
 	#t;
@@ -8765,16 +8827,16 @@ var y4 = class {
 		this.#e = e, this.#t = t;
 	}
 	take(e, t) {
-		if (e < this.#t || t < e || t - this.#t > this.#e.length) throw new sy(f4, `bytes ${e} to ${t}`, "outside the segment", "offsets inside its raw bytes");
+		if (e < this.#t || t < e || t - this.#t > this.#e.length) throw new fy(b4, `bytes ${e} to ${t}`, "outside the segment", "offsets inside its raw bytes");
 		let n = this.text.length;
-		return this.text += e4(this.#e.subarray(e - this.#t, t - this.#t)), {
+		return this.text += c4(this.#e.subarray(e - this.#t, t - this.#t)), {
 			start: n,
 			end: this.text.length
 		};
 	}
 };
-function b4(e, t, n) {
-	let { id: r, elements: i } = v4(t), a = new y4(r.row.bytes("raw"), r.row.count("segment_start")), o = a.take(r.row.count("start"), r.row.count("end")), s = r.row.count("end"), c = i.map(({ part: e, position: t, components: n }) => {
+function t3(e, t, n) {
+	let { id: r, elements: i } = E4(t), a = new e3(r.row.bytes("raw"), r.row.count("segment_start")), o = a.take(r.row.count("start"), r.row.count("end")), s = r.row.count("end"), c = i.map(({ part: e, position: t, components: n }) => {
 		a.take(s, e.row.count("start"));
 		let r = a.text.length, i = e.kind === "simple" ? [e] : n, o = e.row.count("start"), c = i.map((e, t) => {
 			a.take(o, e.row.count("start"));
@@ -8806,8 +8868,8 @@ function b4(e, t, n) {
 		elements: c
 	};
 }
-function x4(e, t) {
-	let { id: n, elements: r } = v4(t), i = n.row.textOrNull("id"), a = r.map(({ part: e, position: t, components: n }) => ({
+function n3(e, t) {
+	let { id: n, elements: r } = E4(t), i = n.row.textOrNull("id"), a = r.map(({ part: e, position: t, components: n }) => ({
 		position: t,
 		name: e.name,
 		components: (e.kind === "simple" ? [e] : n).map((e, t) => ({
@@ -8825,19 +8887,19 @@ function x4(e, t) {
 		elements: a
 	};
 }
-function S4(e, { columns: t, rows: n }, r, i) {
+function r3(e, { columns: t, rows: n }, r, i) {
 	if (n.length === 0) return {
 		kind: "unavailable",
 		segment: e,
 		reason: `segment ${e} has no text, so the engine gives it no element`
 	};
-	let a = n.map((e) => _4(new py(f4, t, e)));
-	return r === "masked" ? x4(e, a) : b4(e, a, i);
+	let a = n.map((e) => T4(new vy(b4, t, e)));
+	return r === "masked" ? n3(e, a) : t3(e, a, i);
 }
-function C4({ columns: e, rows: t }) {
+function i3({ columns: e, rows: t }) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of t) {
-		let t = new py(f4, e, r).count("segment"), i = n.get(t);
+		let t = new vy(b4, e, r).count("segment"), i = n.get(t);
 		i === void 0 ? n.set(t, [r]) : i.push(r);
 	}
 	return new Map([...n].map(([t, n]) => [t, {
@@ -8845,7 +8907,7 @@ function C4({ columns: e, rows: t }) {
 		rows: n
 	}]));
 }
-var w4 = {
+var a3 = {
 	from: "elements",
 	open: ({ handle: e, mask: t, queries: n, guard: r, delimiters: i }) => {
 		let a = async (a) => {
@@ -8858,25 +8920,25 @@ var w4 = {
 					n.join(",")
 				];
 				return t.kind === "masked" ? {
-					sql: g4,
+					sql: w4,
 					params: [
 						e,
 						t.key.sqlValue(),
 						...a
 					]
 				} : {
-					sql: h4,
+					sql: C4,
 					params: [e, ...a]
 				};
 			}(e, t, a);
 			try {
-				let e = C4(await n.run(o, s));
-				return r("the segments were not read"), a.map((n) => S4(n, e.get(n) ?? {
+				let e = i3(await n.run(o, s));
+				return r("the segments were not read"), a.map((n) => r3(n, e.get(n) ?? {
 					columns: [],
 					rows: []
 				}, t.kind, i));
 			} catch (e) {
-				if (!(e instanceof C0 && e.failure === "data-refused")) throw e;
+				if (!(e instanceof tv && e.failure === "data-refused")) throw e;
 				return a.map((t) => ({
 					kind: "unavailable",
 					segment: t,
@@ -8893,7 +8955,7 @@ var w4 = {
 			}
 		};
 	}
-}, T4 = "oxedi_file", E4 = my("file summary", `SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition, guide FROM ${wy(T4)}`, (e) => ({
+}, o3 = "oxedi_file", s3 = yy("file summary", `SELECT spec_version, transaction_set, segments, bytes, element, component, segment, repetition, guide FROM ${n2(o3)}`, (e) => ({
 	specVersion: e.text("spec_version"),
 	transactionSet: e.text("transaction_set"),
 	segments: e.count("segments"),
@@ -8903,12 +8965,12 @@ var w4 = {
 	segmentTerminator: e.text("segment"),
 	repetitionDelimiter: e.textOrNull("repetition"),
 	guide: e.text("guide")
-})), e3 = {
-	name: T4,
+})), c3 = {
+	name: o3,
 	from: "file",
 	refused: "fails-the-load",
-	open: ({ queries: e }) => hy(e, E4)
-}, t3 = class {
+	open: ({ queries: e }) => by(e, s3)
+}, l3 = class {
 	#e;
 	#t;
 	#n = /* @__PURE__ */ new Set();
@@ -8917,19 +8979,19 @@ var w4 = {
 		this.#e = e, this.#t = t;
 	}
 	async build(e, t, n) {
-		let r = _y(n), i = await this.#a(e3, {
+		let r = Sy(n), i = await this.#a(c3, {
 			handle: e,
 			mask: t,
-			named: Ty
+			named: r2
 		}, r), a = {
 			handle: e,
 			mask: t,
-			named: Ey(i.transactionSet, i.guide)
-		}, o = await this.#a(a4, a, r), s = await this.#a(b2, a, r), c = await this.#a(d4, a, r), l = {
+			named: i2(i.transactionSet, i.guide)
+		}, o = await this.#a(p4, a, r), s = await this.#a(t4, a, r), c = await this.#a(y4, a, r), l = {
 			element: i.elementDelimiter,
 			component: i.componentDelimiter,
 			terminator: i.segmentTerminator
-		}, u = w4.open({
+		}, u = a3.open({
 			handle: e,
 			mask: t,
 			queries: this.#e,
@@ -8937,7 +8999,7 @@ var w4 = {
 			delimiters: l
 		});
 		await this.#i();
-		let d = new d2(this.#t, a, i.specVersion, r);
+		let d = new y2(this.#t, a, i.specVersion, r);
 		return this.#r = [d], {
 			facts: {
 				summary: i,
@@ -8973,15 +9035,15 @@ var w4 = {
 		});
 	}
 	async #o(e, { handle: t, mask: n, named: r }) {
-		let i = my(`${e.name} build`, t2(e, n.kind, r), (e) => e.count("Count"));
+		let i = yy(`${e.name} build`, o2(e, n.kind, r), (e) => e.count("Count"));
 		try {
-			let r = await hy(this.#e, i, n.kind === "masked" ? [t, n.key.sqlValue()] : [t]);
+			let r = await by(this.#e, i, n.kind === "masked" ? [t, n.key.sqlValue()] : [t]);
 			return this.#n.add(e.name), {
 				kind: "read",
 				value: r
 			};
 		} catch (t) {
-			if (!(t instanceof C0 && t.failure === "data-refused" && e.refused === "unavailable")) throw t;
+			if (!(t instanceof tv && t.failure === "data-refused" && e.refused === "unavailable")) throw t;
 			return this.#n.has(e.name) && await this.#s(e.name), {
 				kind: "unavailable",
 				reason: t.reason
@@ -8989,16 +9051,16 @@ var w4 = {
 		}
 	}
 	async #s(e) {
-		await this.#e.run(n2(e), []), this.#n.delete(e);
+		await this.#e.run(s2(e), []), this.#n.delete(e);
 	}
-}, n3 = (e) => e.kind === "loaded" ? [e.handle] : [], r3 = ({ name: e, size: t, mask: n }, r, i) => ({
+}, u3 = (e) => e.kind === "loaded" ? [e.handle] : [], d3 = ({ name: e, size: t, mask: n }, r, i) => ({
 	kind: "loading",
 	name: e,
 	size: t,
 	mask: n,
 	work: i(r, n)
 });
-function i3(e, t, n, r) {
+function f3(e, t, n, r) {
 	let i = {
 		name: e,
 		size: t.size,
@@ -9008,13 +9070,13 @@ function i3(e, t, n, r) {
 		...i,
 		kind: "too-large",
 		file: t
-	} : r3(i, {
+	} : d3(i, {
 		kind: "file",
 		file: t
 	}, r);
 }
-function a3(e, t, n) {
-	return e.mask.kind === t.kind ? e : e.kind === "loaded" ? r3({
+function p3(e, t, n) {
+	return e.mask.kind === t.kind ? e : e.kind === "loaded" ? d3({
 		...e,
 		mask: t
 	}, {
@@ -9025,17 +9087,17 @@ function a3(e, t, n) {
 		mask: t
 	};
 }
-function o3(e, { work: t, reading: n }, r) {
-	if (!ov(e, t)) return {
+function m3(e, { work: t, reading: n }, r) {
+	if (!dv(e, t)) return {
 		phase: e,
 		release: [n.handle]
 	};
-	if (n.file.mask !== e.mask.kind) return av(r3(e, {
+	if (n.file.mask !== e.mask.kind) return uv(d3(e, {
 		kind: "registered",
 		handle: n.handle
 	}, r));
 	let { handle: i, lease: a, file: o } = n;
-	return av({
+	return uv({
 		kind: "loaded",
 		name: e.name,
 		size: e.size,
@@ -9045,27 +9107,27 @@ function o3(e, { work: t, reading: n }, r) {
 		file: o
 	});
 }
-function s3(e, t, n) {
+function h3(e, t, n) {
 	switch (t.kind) {
 		case "open": return {
-			phase: i3(t.name, t.file, e.mask, n),
-			release: n3(e)
+			phase: f3(t.name, t.file, e.mask, n),
+			release: u3(e)
 		};
-		case "confirm": return av(e.kind === "too-large" ? r3(e, {
+		case "confirm": return uv(e.kind === "too-large" ? d3(e, {
 			kind: "file",
 			file: e.file
 		}, n) : e);
-		case "cancel": return av(e.kind === "too-large" ? {
+		case "cancel": return uv(e.kind === "too-large" ? {
 			kind: "empty",
 			mask: e.mask
 		} : e);
-		case "mask-on": return av(a3(e, {
+		case "mask-on": return uv(p3(e, {
 			kind: "masked",
 			key: t.key
 		}, n));
-		case "mask-off": return av(a3(e, { kind: "shown" }, n));
-		case "loaded": return o3(e, t, n);
-		case "failed": return av(ov(e, t.work) ? {
+		case "mask-off": return uv(p3(e, { kind: "shown" }, n));
+		case "loaded": return m3(e, t, n);
+		case "failed": return uv(dv(e, t.work) ? {
 			kind: "failed",
 			mask: e.mask,
 			error: t.error
@@ -9075,11 +9137,11 @@ function s3(e, t, n) {
 				kind: "empty",
 				mask: e.mask
 			},
-			release: n3(e)
+			release: u3(e)
 		};
 	}
 }
-function c3(e) {
+function g3(e) {
 	let t = e.mask.kind;
 	switch (e.kind) {
 		case "empty": return {
@@ -9108,10 +9170,10 @@ function c3(e) {
 	}
 }
 // src/engine/file/session.ts
-var l3 = (e) => e instanceof Error ? e : new iv("the file was not loaded", w0(e), "reload the page, and report it when it persists"), u3 = "a file registered with the engine", d3 = "the viewer's tables of a file", f3 = (e) => e.arrayBuffer().then((e) => new Uint8Array(e), (e) => {
-	throw new iv("the file was not read", w0(e), "choose it again: it may have moved or changed since");
-}), p3 = class {
-	#e = oy.random();
+var _3 = (e) => e instanceof Error ? e : new lv("the file was not loaded", nv(e), "reload the page, and report it when it persists"), v3 = "a file registered with the engine", y3 = "the viewer's tables of a file", b3 = (e) => e.arrayBuffer().then((e) => new Uint8Array(e), (e) => {
+	throw new lv("the file was not read", nv(e), "choose it again: it may have moved or changed since");
+}), x3 = class {
+	#e = dy.random();
 	#t;
 	#n;
 	#r;
@@ -9123,14 +9185,14 @@ var l3 = (e) => e instanceof Error ? e : new iv("the file was not loaded", w0(e)
 			kind: "masked",
 			key: this.#e
 		} : { kind: "shown" };
-		this.#i = new lv({
+		this.#i = new mv({
 			kind: "empty",
 			mask: i
 		}, {
-			transition: (e, t) => s3(e, t, this.#d),
-			project: c3,
+			transition: (e, t) => h3(e, t, this.#d),
+			project: g3,
 			release: (t) => e.release(t),
-			releases: u3,
+			releases: v3,
 			releaseFailed: n
 		});
 	}
@@ -9175,7 +9237,7 @@ var l3 = (e) => e instanceof Error ? e : new iv("the file was not loaded", w0(e)
 		let t = this.#i.phase;
 		return t.kind === "loaded" && t.lease === e;
 	}
-	#l = (e) => this.#r(cv(d3, e));
+	#l = (e) => this.#r(pv(y3, e));
 	async #u(e) {
 		await this.#i.send(e), await this.#i.settled();
 	}
@@ -9188,11 +9250,11 @@ var l3 = (e) => e instanceof Error ? e : new iv("the file was not loaded", w0(e)
 		}), (e) => ({
 			kind: "failed",
 			work: n,
-			error: l3(e)
+			error: _3(e)
 		}));
 	};
 	async #f(e, t) {
-		let n = e.kind === "file" ? await this.#t.register(await f3(e.file)) : e.handle;
+		let n = e.kind === "file" ? await this.#t.register(await b3(e.file)) : e.handle;
 		try {
 			let e = Symbol("load"), { facts: r, repository: i } = await this.#n.build(n, t, () => this.#c(e));
 			return {
@@ -9205,20 +9267,20 @@ var l3 = (e) => e instanceof Error ? e : new iv("the file was not loaded", w0(e)
 				})
 			};
 		} catch (e) {
-			throw await this.#n.drop().catch(this.#l), await this.#t.release(n).catch((e) => this.#r(cv(u3, e))), e;
+			throw await this.#n.drop().catch(this.#l), await this.#t.release(n).catch((e) => this.#r(pv(v3, e))), e;
 		}
 	}
 };
 // src/oxedi-viewer/base.ts
-function m3(e, t) {
+function S3(e, t) {
 	if (e === null) return { kind: "absent" };
 	try {
 		return {
 			kind: "urls",
-			urls: ry(e, t)
+			urls: cy(e, t)
 		};
 	} catch (e) {
-		if (e instanceof ty) return {
+		if (e instanceof oy) return {
 			kind: "refused",
 			message: e.message
 		};
@@ -9226,14 +9288,14 @@ function m3(e, t) {
 	}
 }
 // src/oxedi-viewer/duckdb-ports.ts
-var h3 = (e, t) => {
-	let n = new Ev(e, t);
+var C3 = (e, t) => {
+	let n = new iy(e, t);
 	return {
-		tables: new t3(n, n),
+		tables: new l3(n, n),
 		files: n,
 		lifecycle: n
 	};
-}, g3 = class {
+}, w3 = class {
 	#e;
 	#t = /* @__PURE__ */ new Set();
 	#n = { kind: "none" };
@@ -9284,24 +9346,24 @@ var h3 = (e, t) => {
 		this.#r = e;
 		for (let t of this.#t) t(e);
 	}
-}, _3 = [
+}, T3 = [
 	"primary",
 	"secondary",
 	"quiet",
 	"inline"
-], v3 = [
+], E3 = [
 	"md",
 	"sm",
 	"xs"
-], y3 = [
+], e6 = [
 	"button",
 	"submit",
 	"reset"
 ];
-function b3(e) {
+function t6(e) {
 	return [...e.childNodes].some((e) => e instanceof Element ? !e.hasAttribute("slot") : e instanceof Text && e.data.trim() !== "");
 }
-var x3 = class extends _ {
+var n6 = class extends _ {
 	static properties = {
 		variant: { reflect: !0 },
 		size: { reflect: !0 },
@@ -9340,7 +9402,7 @@ var x3 = class extends _ {
 		t === null || e.defaultPrevented || (this.type === "submit" ? t.requestSubmit() : this.type === "reset" && t.reset());
 	}
 	willUpdate() {
-		this.variant = xt(this.variant, _3, "secondary"), this.size = xt(this.size, v3, "md"), this.type = xt(this.type, y3, "button"), this.iconOnly = !b3(this);
+		this.variant = xt(this.variant, T3, "secondary"), this.size = xt(this.size, E3, "md"), this.type = xt(this.type, e6, "button"), this.iconOnly = !t6(this);
 	}
 	updated() {
 		this.unnamed.check(this.iconOnly && this.label === "");
@@ -9362,9 +9424,9 @@ var x3 = class extends _ {
     </button>`;
 	}
 };
-customElements.get("ox-button") || customElements.define("ox-button", x3);
+customElements.get("ox-button") || customElements.define("ox-button", n6);
 // src/components/ox-choice-group/ox-choice-group.ts
-var S3 = class extends _ {
+var r6 = class extends _ {
 	static properties = {
 		choices: { attribute: !1 },
 		value: { reflect: !0 },
@@ -9413,26 +9475,26 @@ var S3 = class extends _ {
 		})));
 	}
 };
-customElements.get("ox-choice-group") || customElements.define("ox-choice-group", S3);
+customElements.get("ox-choice-group") || customElements.define("ox-choice-group", r6);
 // src/oxedi-viewer/selection.ts
-var C3 = { kind: "none" }, w3 = (e, t) => Number.isSafeInteger(e) && e >= t;
-function T3(e) {
+var i6 = { kind: "none" }, a6 = (e, t) => Number.isSafeInteger(e) && e >= t;
+function o6(e) {
 	switch (e.kind) {
 		case "none": return !0;
-		case "segment": return w3(e.segment, 0);
-		case "element": return w3(e.segment, 0) && w3(e.element, 1);
-		case "component": return w3(e.segment, 0) && w3(e.element, 1) && w3(e.component, 1);
+		case "segment": return a6(e.segment, 0);
+		case "element": return a6(e.segment, 0) && a6(e.element, 1);
+		case "component": return a6(e.segment, 0) && a6(e.element, 1) && a6(e.component, 1);
 	}
 }
-function E3(e, t) {
+function s6(e, t) {
 	switch (t.kind) {
-		case "select": return T3(t.selection) ? t.selection : e;
-		case "file-closed": return C3;
+		case "select": return o6(t.selection) ? t.selection : e;
+		case "file-closed": return i6;
 		case "mask-changed":
 		case "tab-changed": return e;
 	}
 }
-function e6(e) {
+function c6(e) {
 	switch (e.kind) {
 		case "none": return "no segment selected";
 		case "segment": return `segment ${e.segment}`;
@@ -9440,20 +9502,20 @@ function e6(e) {
 		case "component": return `segment ${e.segment}, element ${e.element}, component ${e.component}`;
 	}
 }
-var t6 = (e) => new CustomEvent("oxedi-select", {
+var l6 = (e) => new CustomEvent("oxedi-select", {
 	detail: { selection: e },
 	bubbles: !0
-}), n6 = { kind: "none" }, r6 = (e) => "repository" in e, i6 = (e) => ({
+}), u6 = { kind: "none" }, d6 = (e) => "repository" in e, f6 = (e) => ({
 	kind: "read",
 	text: e
-}), a6 = (e, t, n) => e.kind === "read" ? t(e.value) : n(e.reason), o6 = (e) => a6(e, (e) => i6(String(e)), (e) => ({
+}), p6 = (e, t, n) => e.kind === "read" ? t(e.value) : n(e.reason), m6 = (e) => p6(e, (e) => f6(String(e)), (e) => ({
 	kind: "unavailable",
 	reason: e
-})), s6 = { kind: "none" }, c6 = (e, t) => a6(e, (e) => ({
+})), h6 = { kind: "none" }, g6 = (e, t) => p6(e, (e) => ({
 	kind: "count",
 	count: e,
 	unit: t
-}), () => s6), l6 = class {
+}), () => h6), _6 = class {
 	#e = /* @__PURE__ */ new Map();
 	text(e) {
 		let t = this.#e.get(e);
@@ -9465,40 +9527,40 @@ var t6 = (e) => new CustomEvent("oxedi-select", {
 	keep(e, t) {
 		this.#e.set(e, t);
 	}
-}, u6 = (e) => `${e.elementDelimiter} ${e.componentDelimiter} ${e.segmentTerminator} ${e.repetitionDelimiter ?? "none"}`;
-function d6({ summary: e, segments: t, diagnostics: n }) {
+}, v6 = (e) => `${e.elementDelimiter} ${e.componentDelimiter} ${e.segmentTerminator} ${e.repetitionDelimiter ?? "none"}`;
+function y6({ summary: e, segments: t, diagnostics: n }) {
 	return [
 		{
 			label: "Transaction set",
-			shown: i6(e.transactionSet)
+			shown: f6(e.transactionSet)
 		},
 		{
 			label: "Version",
-			shown: i6(e.specVersion)
+			shown: f6(e.specVersion)
 		},
 		{
 			label: "Segments",
-			shown: i6(String(e.segments))
+			shown: f6(String(e.segments))
 		},
 		{
 			label: "Bytes",
-			shown: i6(String(e.bytes))
+			shown: f6(String(e.bytes))
 		},
 		{
 			label: "Delimiters",
-			shown: i6(u6(e))
+			shown: f6(v6(e))
 		},
 		{
 			label: "Pieces",
-			shown: o6(t)
+			shown: m6(t)
 		},
 		{
 			label: "Diagnostics",
-			shown: o6(n)
+			shown: m6(n)
 		}
 	];
 }
-var f6 = {
+var b6 = {
 	masked: {
 		text: "masked",
 		title: "Patient data is masked"
@@ -9507,14 +9569,14 @@ var f6 = {
 		text: "unmasked",
 		title: "Patient data is shown"
 	}
-}, p6 = (e) => a6(e, (e) => ({
+}, x6 = (e) => p6(e, (e) => ({
 	text: `${e} diagnostics`,
 	title: "Diagnostics the engine reported"
 }), (e) => ({
 	text: "diagnostics unavailable",
 	title: e
 }));
-function m6({ summary: e, diagnostics: t }, n, r) {
+function S6({ summary: e, diagnostics: t }, n, r) {
 	return [
 		{
 			text: `${e.transactionSet} ${e.specVersion}`,
@@ -9524,42 +9586,42 @@ function m6({ summary: e, diagnostics: t }, n, r) {
 			text: `${e.segments} segments`,
 			title: "Segments in the file"
 		},
-		p6(t),
-		f6[n],
+		x6(t),
+		b6[n],
 		{
-			text: e6(r),
+			text: c6(r),
 			title: "The selected place in the file"
 		}
 	];
 }
-var h6 = () => new Event("oxedi-close-file", {
+var C6 = () => new Event("oxedi-close-file", {
 	bubbles: !0,
 	composed: !0
-}), g6 = (e) => h`<div class="read-failed" role="alert">
+}), w6 = (e) => h`<div class="read-failed" role="alert">
     <p class="note">${e}</p>
-    <ox-button size="sm" @click=${(e) => e.target?.dispatchEvent(h6())}>Close the file</ox-button>
-  </div>`, _6 = "loops", v6 = "text", y6 = (e, t) => new CustomEvent("oxedi-show", {
+    <ox-button size="sm" @click=${(e) => e.target?.dispatchEvent(C6())}>Close the file</ox-button>
+  </div>`, T6 = "loops", E6 = "text", eb = (e, t) => new CustomEvent("oxedi-show", {
 	detail: {
 		view: e,
 		selection: t
 	},
 	bubbles: !0
-}), b6 = { kind: "none" }, x6 = { kind: "none" }, S6 = (e) => new CustomEvent("oxedi-shown-range", {
+}), tb = { kind: "none" }, nb = { kind: "none" }, rb = (e) => new CustomEvent("oxedi-shown-range", {
 	detail: { range: e },
 	bubbles: !0
-}), C6 = {
+}), ib = {
 	generation: 0,
 	ready: !1,
 	shown: { kind: "none" },
 	pages: /* @__PURE__ */ new Map()
-}, w6 = { kind: "absent" }, T6 = (e, t) => e.pages.get(t) ?? w6, E6 = (e) => Math.floor(e / 200), eb = (e) => ({
+}, ab = { kind: "absent" }, ob = (e, t) => e.pages.get(t) ?? ab, sb = (e) => Math.floor(e / 200), cb = (e) => ({
 	cache: e,
 	load: []
 });
-function tb(e) {
-	if (!e.ready || e.shown.kind === "none") return eb(e);
-	let { first: t, last: n } = e.shown, r = Array.from({ length: E6(n) - E6(t) + 1 }, (e, n) => E6(t) + n).filter((t) => !e.pages.has(t));
-	if (r.length === 0) return eb(e);
+function lb(e) {
+	if (!e.ready || e.shown.kind === "none") return cb(e);
+	let { first: t, last: n } = e.shown, r = Array.from({ length: sb(n) - sb(t) + 1 }, (e, n) => sb(t) + n).filter((t) => !e.pages.has(t));
+	if (r.length === 0) return cb(e);
 	let i = new Map(e.pages);
 	for (let e of r) i.set(e, { kind: "loading" });
 	return {
@@ -9576,8 +9638,8 @@ function tb(e) {
 		}))
 	};
 }
-function nb(e, t, n) {
-	return !Number.isSafeInteger(t) || !Number.isSafeInteger(n) || t < 0 || n < t ? eb(e) : tb({
+function ub(e, t, n) {
+	return !Number.isSafeInteger(t) || !Number.isSafeInteger(n) || t < 0 || n < t ? cb(e) : lb({
 		...e,
 		shown: {
 			kind: "rows",
@@ -9586,24 +9648,24 @@ function nb(e, t, n) {
 		}
 	});
 }
-function rb(e, t, n, r) {
-	return t !== e.generation || T6(e, n).kind !== "loading" ? eb(e) : eb({
+function db(e, t, n, r) {
+	return t !== e.generation || ob(e, n).kind !== "loading" ? cb(e) : cb({
 		...e,
 		pages: new Map(e.pages).set(n, r)
 	});
 }
-function ib(e, t) {
+function fb(e, t) {
 	switch (t.kind) {
-		case "range-shown": return nb(e, t.first, t.last);
-		case "page-arrived": return rb(e, t.generation, t.page, {
+		case "range-shown": return ub(e, t.first, t.last);
+		case "page-arrived": return db(e, t.generation, t.page, {
 			kind: "loaded",
 			rows: t.rows
 		});
-		case "page-failed": return rb(e, t.generation, t.page, {
+		case "page-failed": return db(e, t.generation, t.page, {
 			kind: "failed",
 			reason: t.reason
 		});
-		case "file-changed": return tb({
+		case "file-changed": return lb({
 			...e,
 			generation: e.generation + 1,
 			ready: t.ready,
@@ -9611,19 +9673,19 @@ function ib(e, t) {
 		});
 	}
 }
-var ab = { kind: "pending" };
-function ob(e, t) {
-	let n = T6(e, E6(t));
+var pb = { kind: "pending" };
+function mb(e, t) {
+	let n = ob(e, sb(t));
 	switch (n.kind) {
 		case "absent":
-		case "loading": return ab;
+		case "loading": return pb;
 		case "failed": return {
 			kind: "failed",
 			reason: n.reason
 		};
 		case "loaded": {
-			let e = n.rows[t - E6(t) * 200];
-			return e === void 0 ? ab : {
+			let e = n.rows[t - sb(t) * 200];
+			return e === void 0 ? pb : {
 				kind: "row",
 				row: e
 			};
@@ -9631,10 +9693,10 @@ function ob(e, t) {
 	}
 }
 // src/oxedi-viewer/segment-pages/page-cache-controller.ts
-var sb = (e) => e instanceof Error ? e.message : String(e), cb = { kind: "none" }, lb = (e) => "repository" in e, ub = class {
+var hb = (e) => e instanceof Error ? e.message : String(e), gb = { kind: "none" }, _b = (e) => "repository" in e, vb = class {
 	#e;
-	#t = cb;
-	#n = C6;
+	#t = gb;
+	#n = ib;
 	constructor(e) {
 		this.#e = e;
 	}
@@ -9651,14 +9713,14 @@ var sb = (e) => e instanceof Error ? e.message : String(e), cb = { kind: "none" 
 	fileChanged(e) {
 		this.#t = e, this.#r({
 			kind: "file-changed",
-			ready: lb(e)
+			ready: _b(e)
 		});
 	}
 	#r(e) {
-		let t = this.#n, { cache: n, load: r } = ib(t, e);
+		let t = this.#n, { cache: n, load: r } = fb(t, e);
 		this.#n = n, n.pages !== t.pages && this.#e.requestUpdate();
 		let i = this.#t;
-		if (lb(i)) for (let { page: e, range: t } of r) {
+		if (_b(i)) for (let { page: e, range: t } of r) {
 			let r = n.generation;
 			i.repository.segments(t).then((t) => this.#r({
 				kind: "page-arrived",
@@ -9669,26 +9731,26 @@ var sb = (e) => e instanceof Error ? e.message : String(e), cb = { kind: "none" 
 				kind: "page-failed",
 				generation: r,
 				page: e,
-				reason: sb(t)
+				reason: hb(t)
 			}));
 		}
 	}
-}, db = [
+}, yb = [
 	"neutral",
 	"ok",
 	"info",
 	"warn",
 	"error",
 	"adjusted"
-], fb = a(":host{--ox-tone-fg:var(--ox-neutral);--ox-tone-bg:var(--ox-neutral-bg);--ox-tone-edge:var(--ox-line-strong)}:host([tone=ok]){--ox-tone-fg:var(--ox-ok);--ox-tone-bg:var(--ox-ok-bg);--ox-tone-edge:var(--ox-ok)}:host([tone=info]){--ox-tone-fg:var(--ox-info);--ox-tone-bg:var(--ox-info-bg);--ox-tone-edge:var(--ox-info)}:host([tone=warn]){--ox-tone-fg:var(--ox-warn);--ox-tone-bg:var(--ox-warn-bg);--ox-tone-edge:var(--ox-warn)}:host([tone=error]){--ox-tone-fg:var(--ox-error);--ox-tone-bg:var(--ox-error-bg);--ox-tone-edge:var(--ox-error)}:host([tone=adjusted]){--ox-tone-fg:var(--ox-adjusted);--ox-tone-bg:var(--ox-adjusted-bg);--ox-tone-edge:var(--ox-adjusted)}"), pb = class extends _ {
+], bb = a(":host{--ox-tone-fg:var(--ox-neutral);--ox-tone-bg:var(--ox-neutral-bg);--ox-tone-edge:var(--ox-line-strong)}:host([tone=ok]){--ox-tone-fg:var(--ox-ok);--ox-tone-bg:var(--ox-ok-bg);--ox-tone-edge:var(--ox-ok)}:host([tone=info]){--ox-tone-fg:var(--ox-info);--ox-tone-bg:var(--ox-info-bg);--ox-tone-edge:var(--ox-info)}:host([tone=warn]){--ox-tone-fg:var(--ox-warn);--ox-tone-bg:var(--ox-warn-bg);--ox-tone-edge:var(--ox-warn)}:host([tone=error]){--ox-tone-fg:var(--ox-error);--ox-tone-bg:var(--ox-error-bg);--ox-tone-edge:var(--ox-error)}:host([tone=adjusted]){--ox-tone-fg:var(--ox-adjusted);--ox-tone-bg:var(--ox-adjusted-bg);--ox-tone-edge:var(--ox-adjusted)}"), xb = class extends _ {
 	static properties = { tone: { reflect: !0 } };
-	static styles = [fb, a(":host{--ox-status-pill-fg:var(--ox-tone-fg);--ox-status-pill-bg:var(--ox-tone-bg);vertical-align:middle;max-width:100%;display:inline-block}:host([hidden]){display:none}[part=pill]{box-sizing:border-box;height:var(--ox-pill-h);padding:0 var(--ox-space-2);border-radius:var(--ox-radius-full);background:var(--ox-status-pill-bg);color:var(--ox-status-pill-fg);font-family:var(--ox-font-sans);font-size:var(--ox-text-pill);font-weight:var(--ox-weight-strong);line-height:var(--ox-pill-h);white-space:nowrap;text-overflow:ellipsis;display:block;overflow:hidden}@media (forced-colors:active){[part=pill]{outline-offset:-1px;outline:1px solid #0000}}")];
+	static styles = [bb, a(":host{--ox-status-pill-fg:var(--ox-tone-fg);--ox-status-pill-bg:var(--ox-tone-bg);vertical-align:middle;max-width:100%;display:inline-block}:host([hidden]){display:none}[part=pill]{box-sizing:border-box;height:var(--ox-pill-h);padding:0 var(--ox-space-2);border-radius:var(--ox-radius-full);background:var(--ox-status-pill-bg);color:var(--ox-status-pill-fg);font-family:var(--ox-font-sans);font-size:var(--ox-text-pill);font-weight:var(--ox-weight-strong);line-height:var(--ox-pill-h);white-space:nowrap;text-overflow:ellipsis;display:block;overflow:hidden}@media (forced-colors:active){[part=pill]{outline-offset:-1px;outline:1px solid #0000}}")];
 	empty = new St("<ox-status-pill> has no text: put the state in it, as <ox-status-pill tone=\"error\">Error</ox-status-pill>");
 	constructor() {
 		super(), this.tone = "neutral";
 	}
 	willUpdate() {
-		this.tone = xt(this.tone, db, "neutral");
+		this.tone = xt(this.tone, yb, "neutral");
 	}
 	updated() {
 		this.empty.check((this.textContent ?? "").trim() === "");
@@ -9697,13 +9759,13 @@ var sb = (e) => e instanceof Error ? e.message : String(e), cb = { kind: "none" 
 		return h`<span part="pill"><slot @slotchange=${() => this.requestUpdate()}></slot></span>`;
 	}
 };
-customElements.get("ox-status-pill") || customElements.define("ox-status-pill", pb);
+customElements.get("ox-status-pill") || customElements.define("ox-status-pill", xb);
 // src/components/ox-alert/ox-alert.ts
-var mb = [
+var Sb = [
 	"error",
 	"warn",
 	"neutral"
-], hb = ["card", "tinted"], gb = {
+], Cb = ["card", "tinted"], wb = {
 	error: {
 		word: "Error",
 		shape: rt`<path d="M5.3 1.3h5.4l4 4v5.4l-4 4H5.3l-4-4V5.3z" /><path d="M8 4.6v4.1M8 11v.3" />`
@@ -9716,13 +9778,13 @@ var mb = [
 		word: "Note",
 		shape: rt`<circle cx="8" cy="8" r="6.5" /><path d="M8 8v.3" />`
 	}
-}, _b = class extends _ {
+}, Tb = class extends _ {
 	static properties = {
 		tone: { reflect: !0 },
 		variant: { reflect: !0 }
 	};
 	static styles = [
-		fb,
+		bb,
 		Ct,
 		a(":host{--ox-alert-severity:var(--ox-tone-fg);--ox-alert-bg:var(--ox-surface-1);--ox-alert-edge:var(--ox-line);display:block}:host([hidden]){display:none}:host([variant=tinted]){--ox-alert-bg:color-mix(in srgb, var(--ox-tone-bg) 55%, var(--ox-surface-1));--ox-alert-edge:color-mix(in srgb, var(--ox-tone-fg) 35%, var(--ox-line))}[part=alert]{grid-template-columns:var(--ox-space-4) minmax(0, 1fr) auto;gap:var(--ox-space-1) var(--ox-space-3);box-sizing:border-box;padding:var(--ox-space-3) var(--ox-space-4);border:1px solid var(--ox-alert-edge);border-radius:var(--ox-radius-lg);background:var(--ox-alert-bg);color:var(--ox-text);font-family:var(--ox-font-sans);font-size:var(--ox-text-md);overflow-wrap:anywhere;align-items:start;line-height:1.45;display:grid;position:relative}[part=alert]:before{content:\"\";border-radius:var(--ox-radius-lg) 0 0 var(--ox-radius-lg);background:var(--ox-alert-severity);width:3px;position:absolute;inset:-1px auto -1px -1px}[part=mark]{width:var(--ox-space-4);height:var(--ox-space-4);padding-top:var(--ox-space-1);fill:none;stroke:var(--ox-alert-severity);stroke-width:1.5px;stroke-linecap:round;stroke-linejoin:round}[part=heading]{align-items:center;gap:var(--ox-space-2);min-height:var(--ox-control-h-sm);min-width:0;font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong);flex-wrap:wrap;display:flex}[part=severity]{--ox-status-pill-fg:var(--ox-alert-severity)}::slotted([slot=action]){grid-area:1/3}[part=message],::slotted([slot=where]),::slotted([slot=raw]){grid-column:2/-1;min-width:0}::slotted([slot=where]){color:var(--ox-text-muted);font-size:var(--ox-text-sm)}::slotted([slot=raw]){margin-top:var(--ox-space-1);padding:var(--ox-space-1-5) var(--ox-space-2) var(--ox-space-2);border:1px solid var(--ox-line);border-radius:var(--ox-radius-md);background:var(--ox-surface);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}@media (forced-colors:active){[part=alert]:before{background:canvastext}}")
 	];
@@ -9734,13 +9796,13 @@ var mb = [
 		super.connectedCallback(), this.hasAttribute("role") || this.setAttribute("role", "alert");
 	}
 	willUpdate() {
-		this.tone = xt(this.tone, mb, "error"), this.variant = xt(this.variant, hb, "card");
+		this.tone = xt(this.tone, Sb, "error"), this.variant = xt(this.variant, Cb, "card");
 	}
 	updated() {
 		this.untitled.check(this.querySelector(":scope > [slot=\"title\"]") === null);
 	}
 	render() {
-		let { word: e, shape: t } = gb[this.tone];
+		let { word: e, shape: t } = wb[this.tone];
 		return h`<div part="alert">
       <svg part="mark" viewBox="0 0 16 16" aria-hidden="true">${t}</svg>
       <div part="heading">
@@ -9754,9 +9816,9 @@ var mb = [
     </div>`;
 	}
 };
-customElements.get("ox-alert") || customElements.define("ox-alert", _b);
+customElements.get("ox-alert") || customElements.define("ox-alert", Tb);
 // src/components/ox-level-mark/ox-level-mark.ts
-var vb = [
+var Eb = [
 	"interchange",
 	"group",
 	"transaction",
@@ -9764,7 +9826,7 @@ var vb = [
 	"loop-2",
 	"loop-3",
 	"deeper"
-], yb = (e) => vb[Math.min(Math.max(Math.trunc(e), 0), vb.length - 1)] ?? "deeper", bb = {
+], e8 = (e) => Eb[Math.min(Math.max(Math.trunc(e), 0), Eb.length - 1)] ?? "deeper", t8 = {
 	interchange: "Interchange",
 	group: "Functional group",
 	transaction: "Transaction",
@@ -9772,7 +9834,7 @@ var vb = [
 	"loop-2": "Loop, depth 2",
 	"loop-3": "Loop, depth 3",
 	deeper: "Loop, depth 4 or deeper"
-}, xb = {
+}, n8 = {
 	interchange: rt`<path d="M2 2h12v12H2z" />`,
 	group: rt`<path d="M8 .8 15.2 8 8 15.2 .8 8z" />`,
 	transaction: rt`<circle cx="8" cy="8" r="6.5" />`,
@@ -9780,22 +9842,22 @@ var vb = [
 	"loop-2": rt`<path d="M5.5 3h5a5 5 0 0 1 0 10h-5a5 5 0 0 1 0-10z" />`,
 	"loop-3": rt`<circle class="hollow" cx="8" cy="8" r="5.4" />`,
 	deeper: rt`<path d="M4.2 1.5h7.6L15.5 8l-3.7 6.5H4.2L.5 8z" />`
-}, Sb = (e) => bb[e], Cb = class extends _ {
+}, r8 = (e) => t8[e], i8 = class extends _ {
 	static properties = { level: { reflect: !0 } };
 	static styles = a(":host{width:11px;height:11px;color:var(--ox-lv-interchange);vertical-align:middle;flex:none;display:inline-block}:host([level=group]){color:var(--ox-lv-group)}:host([level=transaction]){color:var(--ox-lv-transaction)}:host([level=loop-1]){color:var(--ox-lv-1)}:host([level=loop-2]){color:var(--ox-lv-2)}:host([level=loop-3]){color:var(--ox-lv-3)}:host([level=deeper]){color:var(--ox-lv-deep)}[part=mark]{fill:currentColor;width:100%;height:100%;display:block}.hollow{fill:none;stroke:currentColor;stroke-width:2.4px}");
 	constructor() {
 		super(), this.level = "interchange";
 	}
 	willUpdate() {
-		this.level = xt(this.level, vb, "deeper");
+		this.level = xt(this.level, Eb, "deeper");
 	}
 	render() {
-		return h`<svg part="mark" viewBox="0 0 16 16" role="img" aria-label=${bb[this.level]}>${xb[this.level]}</svg>`;
+		return h`<svg part="mark" viewBox="0 0 16 16" role="img" aria-label=${t8[this.level]}>${n8[this.level]}</svg>`;
 	}
 };
-customElements.get("ox-level-mark") || customElements.define("ox-level-mark", Cb);
+customElements.get("ox-level-mark") || customElements.define("ox-level-mark", i8);
 // src/components/ox-path-bar/ox-path-bar.ts
-var wb = ["navigate", "static"], Tb = (e) => e instanceof Error ? e.message : String(e), Eb = class extends _ {
+var a8 = ["navigate", "static"], o8 = (e) => e instanceof Error ? e.message : String(e), s8 = class extends _ {
 	static properties = {
 		steps: { attribute: !1 },
 		label: {},
@@ -9810,7 +9872,7 @@ var wb = ["navigate", "static"], Tb = (e) => e instanceof Error ? e.message : St
 		return this.steps.map((e) => e.label).join(" / ");
 	}
 	willUpdate(e) {
-		this.mode = xt(this.mode, wb, "navigate"), e.has("steps") && (this.copied = { kind: "idle" });
+		this.mode = xt(this.mode, a8, "navigate"), e.has("steps") && (this.copied = { kind: "idle" });
 	}
 	render() {
 		return this.steps.length === 0 ? h`<div class="bar" role="group" aria-label=${this.label}><span class="none">No place selected</span></div>` : h`<div class="bar" role="group" aria-label=${this.label}>
@@ -9842,15 +9904,15 @@ var wb = ["navigate", "static"], Tb = (e) => e instanceof Error ? e.message : St
 		} catch (e) {
 			this.copied = {
 				kind: "failed",
-				reason: Tb(e)
+				reason: o8(e)
 			};
 		}
 	};
 };
-customElements.get("ox-path-bar") || customElements.define("ox-path-bar", Eb);
+customElements.get("ox-path-bar") || customElements.define("ox-path-bar", s8);
 // src/oxedi-viewer/views/diagnostics/diagnostic-card.ts
-var e8 = a(".where{align-items:center;gap:2px var(--ox-space-3);flex-wrap:wrap;display:flex}.fault{color:inherit;-webkit-text-decoration:underline wavy var(--ox-alert-severity);text-decoration:underline wavy var(--ox-alert-severity);text-underline-offset:4px;background:0 0;text-decoration-thickness:1.5px}.fault:empty{vertical-align:text-bottom;border-bottom:2px solid var(--ox-alert-severity);width:.6ch;height:1em;display:inline-block}ox-alert[aria-current=true]::part(alert){outline:2px solid var(--ox-accent);outline-offset:-1px}");
-function t8(e) {
+var c8 = a(".where{align-items:center;gap:2px var(--ox-space-3);flex-wrap:wrap;display:flex}.fault{color:inherit;-webkit-text-decoration:underline wavy var(--ox-alert-severity);text-decoration:underline wavy var(--ox-alert-severity);text-underline-offset:4px;background:0 0;text-decoration-thickness:1.5px}.fault:empty{vertical-align:text-bottom;border-bottom:2px solid var(--ox-alert-severity);width:.6ch;height:1em;display:inline-block}ox-alert[aria-current=true]::part(alert){outline:2px solid var(--ox-accent);outline-offset:-1px}");
+function l8(e) {
 	switch (e.kind) {
 		case "file": return "no segment";
 		case "segment": return `segment ${e.segment}`;
@@ -9858,40 +9920,40 @@ function t8(e) {
 		case "component": return `element ${e.element}, component ${e.component}, segment ${e.segment}`;
 	}
 }
-var n8 = { kind: "none" }, r8 = (e) => e === void 0 ? n8 : {
+var u8 = { kind: "none" }, d8 = (e) => e === void 0 ? u8 : {
 	kind: "span",
 	start: e.start,
 	end: e.end
 };
-function i8(e, t) {
-	if (t.kind !== "element" && t.kind !== "component") return n8;
+function f8(e, t) {
+	if (t.kind !== "element" && t.kind !== "component") return u8;
 	let n = e.elements.filter((e) => e.position === t.element);
 	return t.kind === "element" || n.length > 1 ? function(e) {
 		let [t, n] = [e[0], e.at(-1)];
-		return t === void 0 || n === void 0 ? n8 : {
+		return t === void 0 || n === void 0 ? u8 : {
 			kind: "span",
 			start: t.start,
 			end: n.end
 		};
-	}(n) : r8(n[0]?.components.find((e) => e.position === t.component));
+	}(n) : d8(n[0]?.components.find((e) => e.position === t.component));
 }
-function a8(e, t) {
-	let n = i8(e, t);
+function p8(e, t) {
+	let n = f8(e, t);
 	if (n.kind === "none") return h`<div slot="raw">${e.line}</div>`;
 	let { line: r } = e;
 	return h`<div slot="raw">${r.slice(0, n.start)}<mark class="fault">${r.slice(n.start, n.end)}</mark>${r.slice(n.end)}</div>`;
 }
-function o8(e, t) {
+function m8(e, t) {
 	if (e.kind === "none") return g;
-	if (e.kind === "decoded") return a8(e.detail, t);
+	if (e.kind === "decoded") return p8(e.detail, t);
 	let { cached: n } = e;
 	return h`<div slot="raw">${n.kind === "row" ? n.row.text.kind === "shown" ? n.row.text.text : "text hidden while masked" : n.kind === "failed" ? `not read: ${n.reason}` : "Reading…"}</div>`;
 }
-var s8 = (e) => e.path.map(({ name: e, ordinal: t }, n) => ({
-	level: yb(n),
+var h8 = (e) => e.path.map(({ name: e, ordinal: t }, n) => ({
+	level: e8(n),
 	label: `${e}#${t}`
 }));
-function c8({ row: e, line: t, selected: n, onShow: r }) {
+function g8({ row: e, line: t, selected: n, onShow: r }) {
 	let { place: i } = e;
 	return h`<ox-alert role="article" tone="neutral" aria-current=${n ? "true" : g}>
     <span slot="word">SNIP ${e.level}</span>
@@ -9899,14 +9961,14 @@ function c8({ row: e, line: t, selected: n, onShow: r }) {
     ${i.kind === "file" ? g : h`<ox-button slot="action" size="sm" label="Show in Loops, segment ${i.segment}" @click=${() => r(i)}>Show in Loops</ox-button>`}
     ${e.rule}
     <div slot="where" class="where">
-      <span>${t8(i)}</span>
-      ${e.path.length === 0 ? g : h`<ox-path-bar mode="static" label="Loops open there" .steps=${s8(e)}></ox-path-bar>`}
+      <span>${l8(i)}</span>
+      ${e.path.length === 0 ? g : h`<ox-path-bar mode="static" label="Loops open there" .steps=${h8(e)}></ox-path-bar>`}
     </div>
-    ${o8(t, i)}
+    ${m8(t, i)}
   </ox-alert>`;
 }
 // src/oxedi-viewer/views/diagnostics/filter.ts
-var l8 = { kind: "all" }, u8 = [
+var _8 = { kind: "all" }, v8 = [
 	{
 		level: 1,
 		label: "Level 1 integrity"
@@ -9920,7 +9982,7 @@ var l8 = { kind: "all" }, u8 = [
 		label: "Level 3 balancing"
 	}
 ];
-function d8(e) {
+function y8(e) {
 	let t = {
 		1: 0,
 		2: 0,
@@ -9932,51 +9994,51 @@ function d8(e) {
 		levels: t
 	};
 }
-var f8 = (e) => e.kind === "all" ? "all" : String(e.level), p8 = (e) => {
-	let t = u8.find((t) => String(t.level) === e)?.level;
-	return t === void 0 ? l8 : {
+var b8 = (e) => e.kind === "all" ? "all" : String(e.level), x8 = (e) => {
+	let t = v8.find((t) => String(t.level) === e)?.level;
+	return t === void 0 ? _8 : {
 		kind: "level",
 		level: t
 	};
-}, m8 = ({ all: e, levels: t }) => [{
+}, S8 = ({ all: e, levels: t }) => [{
 	value: "all",
 	label: `All ${e}`
-}, ...u8.map(({ level: e, label: n }) => ({
+}, ...v8.map(({ level: e, label: n }) => ({
 	value: String(e),
 	label: `${n} ${t[e]}`
-}))], h8 = (e, t) => e.kind === "all" || t.level === e.level, g8 = [
+}))], C8 = (e, t) => e.kind === "all" || t.level === e.level, w8 = [
 	"wheel",
 	"keydown",
 	"pointerdown",
 	"touchstart"
-], _8 = (e) => e instanceof Error ? e.message : String(e);
-function v8(e, { place: t }) {
+], T8 = (e) => e instanceof Error ? e.message : String(e);
+function E8(e, { place: t }) {
 	return e.kind === "none" || t.kind === "file" || t.segment !== e.segment ? !1 : e.kind === "segment" || t.kind !== "segment" && t.element === e.element;
 }
-var y8 = class extends _ {
+var ex = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		selection: { attribute: !1 },
 		diagnostics: { state: !0 },
 		decoded: { state: !0 }
 	};
-	static styles = [e8, a(":host{box-sizing:border-box;height:100%;min-height:0;padding:var(--ox-space-4) var(--ox-space-6) var(--ox-space-6);background:var(--ox-surface);display:block;overflow:auto}.head{align-items:baseline;gap:var(--ox-space-2) var(--ox-space-3);margin-bottom:var(--ox-space-4);flex-wrap:wrap;display:flex}h2{font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong);margin:0}.head p{color:var(--ox-text-muted);margin:0}.head ox-choice-group{margin-left:auto}.cards{gap:var(--ox-space-3);max-width:1040px;margin:0;padding:0;list-style:none;display:grid}.note{margin:var(--ox-space-3) 0 0;color:var(--ox-text-muted)}")];
-	#e = new ub(this);
+	static styles = [c8, a(":host{box-sizing:border-box;height:100%;min-height:0;padding:var(--ox-space-4) var(--ox-space-6) var(--ox-space-6);background:var(--ox-surface);display:block;overflow:auto}.head{align-items:baseline;gap:var(--ox-space-2) var(--ox-space-3);margin-bottom:var(--ox-space-4);flex-wrap:wrap;display:flex}h2{font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong);margin:0}.head p{color:var(--ox-text-muted);margin:0}.head ox-choice-group{margin-left:auto}.cards{gap:var(--ox-space-3);max-width:1040px;margin:0;padding:0;list-style:none;display:grid}.note{margin:var(--ox-space-3) 0 0;color:var(--ox-text-muted)}")];
+	#e = new vb(this);
 	#t = !1;
 	#n = new ResizeObserver(() => this.#i());
 	#r = () => {
 		this.#t = !1;
 	};
 	constructor() {
-		super(), this.file = n6, this.selection = C3, this.diagnostics = { kind: "loading" }, this.decoded = /* @__PURE__ */ new Map();
+		super(), this.file = u6, this.selection = i6, this.diagnostics = { kind: "loading" }, this.decoded = /* @__PURE__ */ new Map();
 	}
 	connectedCallback() {
 		super.connectedCallback();
-		for (let e of g8) this.addEventListener(e, this.#r, { passive: !0 });
+		for (let e of w8) this.addEventListener(e, this.#r, { passive: !0 });
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.#n.disconnect();
-		for (let e of g8) this.removeEventListener(e, this.#r);
+		for (let e of w8) this.removeEventListener(e, this.#r);
 	}
 	updated(e) {
 		let t = this.shadowRoot?.querySelector(".cards");
@@ -9993,35 +10055,35 @@ var y8 = class extends _ {
 		switch (e.kind) {
 			case "loading": return h`<p class="note" role="status">Reading the diagnostics of the file…</p>`;
 			case "unavailable": return h`<p class="note">The engine does not give the diagnostics of this file: ${e.reason}</p>`;
-			case "failed": return g6(`The diagnostics of the file were not read: ${e.reason}`);
+			case "failed": return w6(`The diagnostics of the file were not read: ${e.reason}`);
 			case "loaded": return this.#c(e.rows, e.counts, e.filter);
 		}
 	}
 	#a(e) {
-		if (this.diagnostics = { kind: "loading" }, this.#e.fileChanged(e), !r6(e)) return;
+		if (this.diagnostics = { kind: "loading" }, this.#e.fileChanged(e), !d6(e)) return;
 		let t = (t) => {
 			this.file === e && (this.diagnostics = t);
 		};
 		e.repository.diagnostics().then((e) => t(e.kind === "read" ? {
 			kind: "loaded",
 			rows: e.value,
-			counts: d8(e.value),
-			filter: l8
+			counts: y8(e.value),
+			filter: _8
 		} : e), (e) => t({
 			kind: "failed",
-			reason: _8(e)
+			reason: T8(e)
 		}));
 	}
 	#o() {
 		let { diagnostics: e } = this;
-		return e.kind === "loaded" ? e.rows.filter((t) => h8(e.filter, t)) : [];
+		return e.kind === "loaded" ? e.rows.filter((t) => C8(e.filter, t)) : [];
 	}
 	#s() {
 		this.decoded = /* @__PURE__ */ new Map();
 		let e = [...new Set(this.#o().slice(0, 200).flatMap(({ place: e }) => e.kind === "file" ? [] : [e.segment]))];
 		for (let t of e) this.#e.shown(t, t);
 		let { file: t, diagnostics: n } = this;
-		r6(t) && t.mask !== "masked" && e.length !== 0 && t.repository.segmentDetails(e).then((e) => {
+		d6(t) && t.mask !== "masked" && e.length !== 0 && t.repository.segmentDetails(e).then((e) => {
 			this.file === t && this.diagnostics === n && (this.decoded = new Map(e.flatMap((e) => e.kind === "shown" ? [[e.segment, e]] : [])));
 		}, () => void 0);
 	}
@@ -10031,7 +10093,7 @@ var y8 = class extends _ {
 			let t = this.decoded.get(e.segment);
 			return t === void 0 ? {
 				kind: "segment",
-				cached: ob(this.#e.cache, e.segment)
+				cached: mb(this.#e.cache, e.segment)
 			} : {
 				kind: "decoded",
 				detail: t
@@ -10040,14 +10102,14 @@ var y8 = class extends _ {
 		return h`<div class="head">
         <h2>Diagnostics</h2>
         <p>${e.length === 0 ? "The engine reported no diagnostic for this file." : `${e.length} diagnostics, by the SNIP level of their rule.`}</p>
-        ${e.length === 0 ? g : h`<ox-choice-group label="Show" value=${f8(n)} .choices=${m8(t)} @oxedi-choice=${this.#l}></ox-choice-group>`}
+        ${e.length === 0 ? g : h`<ox-choice-group label="Show" value=${b8(n)} .choices=${S8(t)} @oxedi-choice=${this.#l}></ox-choice-group>`}
       </div>
       <ul class="cards">
-        ${r.slice(0, 200).map((e) => h`<li>${c8({
+        ${r.slice(0, 200).map((e) => h`<li>${g8({
 			row: e,
 			line: a(e),
-			selected: v8(this.selection, e),
-			onShow: (e) => this.dispatchEvent(y6(_6, e))
+			selected: E8(this.selection, e),
+			onShow: (e) => this.dispatchEvent(eb(T6, e))
 		})}</li>`)}
       </ul>
       ${i > 0 ? h`<p class="note">${i} more diagnostics are not drawn: the view draws the first ${200}.</p>` : g}`;
@@ -10055,27 +10117,27 @@ var y8 = class extends _ {
 	#l = (e) => {
 		this.diagnostics.kind === "loaded" && (this.diagnostics = {
 			...this.diagnostics,
-			filter: p8(e.detail.value)
+			filter: x8(e.detail.value)
 		});
 	};
 };
-customElements.get("oxedi-diagnostics-view") || customElements.define("oxedi-diagnostics-view", y8);
-var b8 = {
+customElements.get("oxedi-diagnostics-view") || customElements.define("oxedi-diagnostics-view", ex);
+var tx = {
 	id: "diagnostics",
 	label: "Diagnostics",
-	count: (e) => c6(e.diagnostics, "diagnostics"),
+	count: (e) => g6(e.diagnostics, "diagnostics"),
 	render: ({ file: e, selection: t }) => h`<oxedi-diagnostics-view .file=${e} .selection=${t}></oxedi-diagnostics-view>`
-}, x8 = {
+}, nx = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, S8 = (e) => (...t) => ({
+}, rx = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), C8 = class {
+}), ix = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -10089,9 +10151,9 @@ var b8 = {
 	update(e, t) {
 		return this.render(...t);
 	}
-}, { I: w8 } = vt, T8 = (e) => e, E8 = () => document.createComment(""), ex = (e, t, n) => {
+}, { I: ax } = vt, ox = (e) => e, sx = () => document.createComment(""), cx = (e, t, n) => {
 	let r = e._$AA.parentNode, i = t === void 0 ? e._$AB : t._$AA;
-	if (n === void 0) n = new w8(r.insertBefore(E8(), i), r.insertBefore(E8(), i), e, e.options);
+	if (n === void 0) n = new ax(r.insertBefore(sx(), i), r.insertBefore(sx(), i), e, e.options);
 	else {
 		let t = n._$AB.nextSibling, a = n._$AM, o = a !== e;
 		if (o) {
@@ -10101,21 +10163,21 @@ var b8 = {
 		if (t !== i || o) {
 			let e = n._$AA;
 			for (; e !== t;) {
-				let t = T8(e).nextSibling;
-				T8(r).insertBefore(e, i), e = t;
+				let t = ox(e).nextSibling;
+				ox(r).insertBefore(e, i), e = t;
 			}
 		}
 	}
 	return n;
-}, tx = (e, t, n = e) => (e._$AI(t, n), e), nx = {}, rx = (e, t = nx) => e._$AH = t, ix = (e) => e._$AH, ax = (e) => {
+}, lx = (e, t, n = e) => (e._$AI(t, n), e), ux = {}, dx = (e, t = ux) => e._$AH = t, fx = (e) => e._$AH, px = (e) => {
 	e._$AR(), e._$AA.remove();
-}, ox = (e, t, n) => {
+}, mx = (e, t, n) => {
 	let r = /* @__PURE__ */ new Map();
 	for (let i = t; i <= n; i++) r.set(e[i], i);
 	return r;
-}, sx = S8(class extends C8 {
+}, hx = rx(class extends ix {
 	constructor(e) {
-		if (super(e), e.type !== x8.CHILD) throw Error("repeat() can only be used in text expressions");
+		if (super(e), e.type !== nx.CHILD) throw Error("repeat() can only be used in text expressions");
 	}
 	dt(e, t, n) {
 		let r;
@@ -10131,38 +10193,38 @@ var b8 = {
 		return this.dt(e, t, n).values;
 	}
 	update(e, [t, n, r]) {
-		let i = ix(e), { values: a, keys: o } = this.dt(t, n, r);
+		let i = fx(e), { values: a, keys: o } = this.dt(t, n, r);
 		if (!Array.isArray(i)) return this.ut = o, a;
 		let s = this.ut ??= [], c = [], l, u, d = 0, f = i.length - 1, p = 0, m = a.length - 1;
 		for (; d <= f && p <= m;) if (i[d] === null) d++;
 		else if (i[f] === null) f--;
-		else if (s[d] === o[p]) c[p] = tx(i[d], a[p]), d++, p++;
-		else if (s[f] === o[m]) c[m] = tx(i[f], a[m]), f--, m--;
-		else if (s[d] === o[m]) c[m] = tx(i[d], a[m]), ex(e, c[m + 1], i[d]), d++, m--;
-		else if (s[f] === o[p]) c[p] = tx(i[f], a[p]), ex(e, i[d], i[f]), f--, p++;
-		else if (l === void 0 && (l = ox(o, p, m), u = ox(s, d, f)), l.has(s[d])) {
+		else if (s[d] === o[p]) c[p] = lx(i[d], a[p]), d++, p++;
+		else if (s[f] === o[m]) c[m] = lx(i[f], a[m]), f--, m--;
+		else if (s[d] === o[m]) c[m] = lx(i[d], a[m]), cx(e, c[m + 1], i[d]), d++, m--;
+		else if (s[f] === o[p]) c[p] = lx(i[f], a[p]), cx(e, i[d], i[f]), f--, p++;
+		else if (l === void 0 && (l = mx(o, p, m), u = mx(s, d, f)), l.has(s[d])) {
 			if (l.has(s[f])) {
 				let t = u.get(o[p]), n = t === void 0 ? null : i[t];
 				if (n === null) {
-					let t = ex(e, i[d]);
-					tx(t, a[p]), c[p] = t;
-				} else c[p] = tx(n, a[p]), ex(e, i[d], n), i[t] = null;
+					let t = cx(e, i[d]);
+					lx(t, a[p]), c[p] = t;
+				} else c[p] = lx(n, a[p]), cx(e, i[d], n), i[t] = null;
 				p++;
-			} else ax(i[f]), f--;
-		} else ax(i[d]), d++;
+			} else px(i[f]), f--;
+		} else px(i[d]), d++;
 		for (; p <= m;) {
-			let t = ex(e, c[m + 1]);
-			tx(t, a[p]), c[p++] = t;
+			let t = cx(e, c[m + 1]);
+			lx(t, a[p]), c[p++] = t;
 		}
 		for (; d <= f;) {
 			let e = i[d++];
-			e !== null && ax(e);
+			e !== null && px(e);
 		}
-		return this.ut = o, rx(e, c), it;
+		return this.ut = o, dx(e, c), it;
 	}
-}), cx = "important", lx = " !" + cx, ux = S8(class extends C8 {
+}), gx = "important", _x = " !" + gx, vx = rx(class extends ix {
 	constructor(e) {
-		if (super(e), e.type !== x8.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
+		if (super(e), e.type !== nx.ATTRIBUTE || e.name !== "style" || e.strings?.length > 2) throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.");
 	}
 	render(e) {
 		return Object.keys(e).reduce((t, n) => {
@@ -10178,38 +10240,38 @@ var b8 = {
 			let r = t[e];
 			if (r != null) {
 				this.ft.add(e);
-				let t = typeof r == "string" && r.endsWith(lx);
-				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? cx : "") : n[e] = r;
+				let t = typeof r == "string" && r.endsWith(_x);
+				e.includes("-") || t ? n.setProperty(e, t ? r.slice(0, -11) : r, t ? gx : "") : n[e] = r;
 			}
 		}
 		return it;
 	}
-}), dx = (e, t, n) => Math.min(Math.max(e, t), n);
-function fx({ count: e, rowHeight: t, offset: n, viewport: r, overscan: i }) {
+}), yx = (e, t, n) => Math.min(Math.max(e, t), n);
+function bx({ count: e, rowHeight: t, offset: n, viewport: r, overscan: i }) {
 	if (e <= 0 || t <= 0 || r <= 0) return { kind: "empty" };
-	let a = Math.floor(Math.max(n, 0) / t), o = Math.ceil((Math.max(n, 0) + r) / t) - 1, s = dx(a - i, 0, e - 1);
+	let a = Math.floor(Math.max(n, 0) / t), o = Math.ceil((Math.max(n, 0) + r) / t) - 1, s = yx(a - i, 0, e - 1);
 	return {
 		kind: "rows",
 		first: s,
-		last: dx(o + i, s, e - 1)
+		last: yx(o + i, s, e - 1)
 	};
 }
-function px(e, t, n) {
+function xx(e, t, n) {
 	if (e.kind === "empty") return t >= 0 && t < n ? [t] : [];
 	let r = Array.from({ length: e.last - e.first + 1 }, (t, n) => e.first + n);
 	return t < 0 || t >= n || t >= e.first && t <= e.last ? r : t < e.first ? [t, ...r] : [...r, t];
 }
-function mx(e, t, n, r) {
+function Sx(e, t, n, r) {
 	let i = e * t;
 	return i < n ? i : i + t > n + r ? i + t - r : n;
 }
 // src/components/ox-virtual-list/ox-virtual-list.ts
-var hx = ["listbox", "tree"], gx = {
+var Cx = ["listbox", "tree"], wx = {
 	level: 1,
 	position: 1,
 	siblings: 1,
 	expanded: "leaf"
-}, _x = 6, vx = class extends _ {
+}, Tx = 6, Ex = class extends _ {
 	static properties = {
 		count: { type: Number },
 		rowHeight: {
@@ -10237,7 +10299,7 @@ var hx = ["listbox", "tree"], gx = {
 	});
 	unnamed = new St("<ox-virtual-list> has no label: name the list, as label=\"Segments\"");
 	constructor() {
-		super(), this.count = 0, this.rowHeight = 24, this.label = "", this.selected = { kind: "none" }, this.renderRow = () => h``, this.semantics = "listbox", this.treeItem = () => gx, this.offset = 0, this.viewport = 0, this.focused = 0;
+		super(), this.count = 0, this.rowHeight = 24, this.label = "", this.selected = { kind: "none" }, this.renderRow = () => h``, this.semantics = "listbox", this.treeItem = () => wx, this.offset = 0, this.viewport = 0, this.focused = 0;
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.resizes.disconnect();
@@ -10247,7 +10309,7 @@ var hx = ["listbox", "tree"], gx = {
 		e !== void 0 && this.resizes.observe(e), this.selected.kind === "row" && this.reveal(this.selected.index, !1);
 	}
 	willUpdate(e) {
-		Number.isSafeInteger(this.count) && this.count >= 0 || (this.count = 0), this.semantics = xt(this.semantics, hx, "listbox"), this.focused = Math.min(this.focused, Math.max(this.count - 1, 0)), e.has("selected") && this.selected.kind === "row" && this.reveal(this.selected.index, !1), e.has("viewport") && this.viewport > 0 && this.resume();
+		Number.isSafeInteger(this.count) && this.count >= 0 || (this.count = 0), this.semantics = xt(this.semantics, Cx, "listbox"), this.focused = Math.min(this.focused, Math.max(this.count - 1, 0)), e.has("selected") && this.selected.kind === "row" && this.reveal(this.selected.index, !1), e.has("viewport") && this.viewport > 0 && this.resume();
 	}
 	resume() {
 		let { reveal: e, focus: t } = this.waiting;
@@ -10258,22 +10320,22 @@ var hx = ["listbox", "tree"], gx = {
 	}
 	updated() {
 		this.unnamed.check(this.label === "");
-		let e = fx({
+		let e = bx({
 			count: this.count,
 			rowHeight: this.rowHeight,
 			offset: this.offset,
 			viewport: this.viewport,
-			overscan: _x
+			overscan: Tx
 		});
-		yt(sx(px(e, this.focused, this.count), (e) => e, (e) => this.row(e)), this);
-		let t = fx({
+		yt(hx(xx(e, this.focused, this.count), (e) => e, (e) => this.row(e)), this);
+		let t = bx({
 			count: this.count,
 			rowHeight: this.rowHeight,
 			offset: this.offset,
 			viewport: this.viewport,
 			overscan: 0
 		});
-		yx(e, this.shown) && yx(t, this.visible) || (this.shown = e, this.visible = t, e.kind === "rows" && this.announce("oxedi-range-change", {
+		e5(e, this.shown) && e5(t, this.visible) || (this.shown = e, this.visible = t, e.kind === "rows" && this.announce("oxedi-range-change", {
 			first: e.first,
 			last: e.last,
 			shown: t
@@ -10281,15 +10343,15 @@ var hx = ["listbox", "tree"], gx = {
 	}
 	render() {
 		return h`<div part="viewport" role=${this.semantics} aria-label=${this.label || g} @scroll=${this.scrolled} @keydown=${this.keyed} @click=${this.clicked}>
-      <div class="rows" style=${ux({ height: `${this.count * this.rowHeight}px` })}><slot></slot></div>
+      <div class="rows" style=${vx({ height: `${this.count * this.rowHeight}px` })}><slot></slot></div>
     </div>`;
 	}
 	row(e) {
-		let t = this.selected.kind === "row" && this.selected.index === e, n = ux({
+		let t = this.selected.kind === "row" && this.selected.index === e, n = vx({
 			top: `${e * this.rowHeight}px`,
 			height: `${this.rowHeight}px`
 		}), r = this.semantics === "tree" ? this.treeItem(e) : {
-			...gx,
+			...wx,
 			level: NaN,
 			position: e + 1,
 			siblings: this.count
@@ -10320,7 +10382,7 @@ var hx = ["listbox", "tree"], gx = {
 		t !== null && Number.isSafeInteger(n) && this.choose(n);
 	};
 	keyed = (e) => {
-		let t = Math.max(Math.floor(this.viewport / this.rowHeight) - 1, 1), n = bx.get(e.key);
+		let t = Math.max(Math.floor(this.viewport / this.rowHeight) - 1, 1), n = t5.get(e.key);
 		n !== void 0 && this.count !== 0 && (e.preventDefault(), this.choose(Math.min(Math.max(n(this.focused, t, this.count), 0), this.count - 1)), this.focusLater());
 	};
 	choose(e) {
@@ -10331,7 +10393,7 @@ var hx = ["listbox", "tree"], gx = {
 		t || (this.focused = e), this.viewport === 0 && (this.waiting = {
 			...this.waiting,
 			reveal: e
-		}), n !== void 0 && this.viewport !== 0 && (n.scrollTop = mx(e, this.rowHeight, n.scrollTop, this.viewport), this.offset = n.scrollTop);
+		}), n !== void 0 && this.viewport !== 0 && (n.scrollTop = Sx(e, this.rowHeight, n.scrollTop, this.viewport), this.offset = n.scrollTop);
 	}
 	announce(e, t) {
 		this.dispatchEvent(new CustomEvent(e, {
@@ -10340,7 +10402,7 @@ var hx = ["listbox", "tree"], gx = {
 			composed: !0
 		}));
 	}
-}, yx = (e, t) => e.kind === t.kind && (e.kind === "empty" || t.kind === "rows" && e.first === t.first && e.last === t.last), bx = /* @__PURE__ */ new Map([
+}, e5 = (e, t) => e.kind === t.kind && (e.kind === "empty" || t.kind === "rows" && e.first === t.first && e.last === t.last), t5 = /* @__PURE__ */ new Map([
 	["ArrowDown", (e) => e + 1],
 	["ArrowUp", (e) => e - 1],
 	["PageDown", (e, t) => e + t],
@@ -10348,10 +10410,10 @@ var hx = ["listbox", "tree"], gx = {
 	["Home", () => 0],
 	["End", (e, t, n) => n - 1]
 ]);
-customElements.get("ox-virtual-list") || customElements.define("ox-virtual-list", vx);
+customElements.get("ox-virtual-list") || customElements.define("ox-virtual-list", Ex);
 // src/oxedi-viewer/views/loops/tree.ts
-var xx = (e) => e.kind === "loop" ? 1 : e.last - e.first + 1;
-function Sx(e, t, n, r) {
+var n5 = (e) => e.kind === "loop" ? 1 : e.last - e.first + 1;
+function r5(e, t, n, r) {
 	let i = [], a = n;
 	for (let n of t) {
 		let t = e[n];
@@ -10370,29 +10432,29 @@ function Sx(e, t, n, r) {
 		last: r
 	}), i;
 }
-function Cx(e, t) {
+function i5(e, t) {
 	let n = e.map(() => []), r = [];
 	e.forEach((e, t) => (e.parent.kind === "root" ? r : n[e.parent.index] ?? []).push(t));
-	let i = e.map((t, r) => Sx(e, n[r] ?? [], t.first, t.last)), a = i.map((e) => e.reduce((e, t) => e + xx(t), 0));
+	let i = e.map((t, r) => r5(e, n[r] ?? [], t.first, t.last)), a = i.map((e) => e.reduce((e, t) => e + n5(t), 0));
 	return {
 		loops: e,
-		roots: Sx(e, r, 0, t - 1),
+		roots: r5(e, r, 0, t - 1),
 		children: i,
 		counts: a
 	};
 }
-var wx = (e, t) => t.kind === "segment" ? t.segment : e.loops[t.loop]?.first ?? 0;
-function Tx(e, t, n, r) {
+var a5 = (e, t) => t.kind === "segment" ? t.segment : e.loops[t.loop]?.first ?? 0;
+function o5(e, t, n, r) {
 	let [i, a] = [t[n], t[r]];
 	return {
-		first: i === void 0 ? 0 : wx(e, i),
-		last: a === void 0 ? 0 : Ex(e, a)
+		first: i === void 0 ? 0 : a5(e, i),
+		last: a === void 0 ? 0 : s5(e, a)
 	};
 }
-var Ex = (e, t) => t.kind === "loop" && !t.open ? e.loops[t.loop]?.last ?? 0 : wx(e, t);
-function e5(e, t) {
+var s5 = (e, t) => t.kind === "loop" && !t.open ? e.loops[t.loop]?.last ?? 0 : a5(e, t);
+function c5(e, t) {
 	let n = [], r = (i, a, o) => {
-		let s = i.reduce((e, t) => e + xx(t), 0), c = 0;
+		let s = i.reduce((e, t) => e + n5(t), 0), c = 0;
 		for (let l of i) {
 			if (l.kind === "segments") {
 				for (let e = l.first; e <= l.last; e += 1) c += 1, n.push({
@@ -10428,16 +10490,16 @@ function e5(e, t) {
 	};
 	return r(e.roots, 0, { kind: "root" }), n;
 }
-var t5 = (e) => new Set(e.loops.flatMap((t, n) => t.depth >= 3 && (e.counts[n] ?? 0) > 0 ? [n] : []));
-function n5(e, t, n) {
+var l5 = (e) => new Set(e.loops.flatMap((t, n) => t.depth >= 3 && (e.counts[n] ?? 0) > 0 ? [n] : []));
+function u5(e, t, n) {
 	let r = new Set(t), i = e.roots;
 	for (;;) {
-		let t = r5(e, i, n);
+		let t = d5(e, i, n);
 		if (t === void 0) return r;
 		r.delete(t), i = e.children[t] ?? [];
 	}
 }
-function r5(e, t, n) {
+function d5(e, t, n) {
 	let [r, i] = [0, t.length];
 	for (; r < i;) {
 		let a = r + i >> 1, o = t[a];
@@ -10446,42 +10508,42 @@ function r5(e, t, n) {
 	let a = t[r - 1];
 	return a?.kind === "loop" && (e.loops[a.loop]?.last ?? -1) >= n ? a.loop : void 0;
 }
-function i5(e, t, n) {
+function f5(e, t, n) {
 	let [r, i] = [0, t.length];
 	for (; r < i;) {
 		let a = r + i >> 1, o = t[a];
-		o !== void 0 && wx(e, o) <= n ? r = a + 1 : i = a;
+		o !== void 0 && a5(e, o) <= n ? r = a + 1 : i = a;
 	}
 	return Math.max(r - 1, 0);
 }
-var a5 = { kind: "none" }, o5 = (e, t) => ({
+var p5 = { kind: "none" }, m5 = (e, t) => ({
 	kind: "focus",
 	index: Math.min(Math.max(t, 0), e.length - 1)
 });
-function s5(e, t, n) {
+function h5(e, t, n) {
 	let r = e[t];
-	return r === void 0 ? a5 : n === "ArrowRight" ? r.kind !== "loop" || r.count === 0 ? a5 : r.open ? o5(e, t + 1) : {
+	return r === void 0 ? p5 : n === "ArrowRight" ? r.kind !== "loop" || r.count === 0 ? p5 : r.open ? m5(e, t + 1) : {
 		kind: "open",
 		loop: r.loop
 	} : r.kind === "loop" && r.open && r.count > 0 ? {
 		kind: "close",
 		loop: r.loop
-	} : r.place.parent.kind === "row" ? o5(e, r.place.parent.index) : a5;
+	} : r.place.parent.kind === "row" ? m5(e, r.place.parent.index) : p5;
 }
-function c5(e, t, n, r) {
+function g5(e, t, n, r) {
 	switch (n) {
-		case "ArrowDown": return o5(e, t + 1);
-		case "ArrowUp": return o5(e, t - 1);
-		case "PageDown": return o5(e, t + r);
-		case "PageUp": return o5(e, t - r);
-		case "Home": return o5(e, 0);
-		case "End": return o5(e, e.length - 1);
+		case "ArrowDown": return m5(e, t + 1);
+		case "ArrowUp": return m5(e, t - 1);
+		case "PageDown": return m5(e, t + r);
+		case "PageUp": return m5(e, t - r);
+		case "Home": return m5(e, 0);
+		case "End": return m5(e, e.length - 1);
 		case "ArrowRight":
-		case "ArrowLeft": return s5(e, t, n);
-		default: return a5;
+		case "ArrowLeft": return h5(e, t, n);
+		default: return p5;
 	}
 }
-function l5(e, t, n, r) {
+function _5(e, t, n, r) {
 	let i = r.toLowerCase();
 	for (let r = 1; r <= t.length; r += 1) {
 		let a = (n + r) % t.length, o = t[a];
@@ -10490,11 +10552,11 @@ function l5(e, t, n, r) {
 			index: a
 		};
 	}
-	return a5;
+	return p5;
 }
 // src/oxedi-viewer/views/loops/rows.ts
-var u5 = a("[role=treeitem]{gap:var(--ox-space-1);white-space:nowrap;overflow:hidden}.rail{opacity:.75;background:linear-gradient(currentColor,currentColor) 5.5px 0/2px 100% no-repeat;flex:none;align-self:stretch;width:13px}.twisty{width:14px;color:var(--ox-text-faint);text-align:center;flex:none}.loop{color:var(--ox-text);font-weight:var(--ox-weight-strong)}.count{padding-left:var(--ox-space-2);color:var(--ox-text-faint);font-size:var(--ox-text-xs);margin-left:auto}.stop{box-sizing:border-box;border:1.5px solid;border-radius:50%;flex:none;width:9px;height:9px;margin:0 3px}[aria-selected=true] .stop{background:currentColor}.num{color:var(--ox-text-faint);flex:none}.id{color:var(--ox-syn-seg);font-weight:var(--ox-weight-strong);flex:none}.preview{min-width:0;color:var(--ox-text-muted);text-overflow:ellipsis;overflow:hidden}.lv-interchange{color:var(--ox-lv-interchange)}.lv-group{color:var(--ox-lv-group)}.lv-transaction{color:var(--ox-lv-transaction)}.lv-loop-1{color:var(--ox-lv-1)}.lv-loop-2{color:var(--ox-lv-2)}.lv-loop-3{color:var(--ox-lv-3)}.lv-deeper{color:var(--ox-lv-deep)}"), d5 = 7, f5 = (e) => e === void 0 ? "" : `${e.name}#${e.ordinal}`;
-function p5(e) {
+var v5 = a("[role=treeitem]{gap:var(--ox-space-1);white-space:nowrap;overflow:hidden}.rail{opacity:.75;background:linear-gradient(currentColor,currentColor) 5.5px 0/2px 100% no-repeat;flex:none;align-self:stretch;width:13px}.twisty{width:14px;color:var(--ox-text-faint);text-align:center;flex:none}.loop{color:var(--ox-text);font-weight:var(--ox-weight-strong)}.count{padding-left:var(--ox-space-2);color:var(--ox-text-faint);font-size:var(--ox-text-xs);margin-left:auto}.stop{box-sizing:border-box;border:1.5px solid;border-radius:50%;flex:none;width:9px;height:9px;margin:0 3px}[aria-selected=true] .stop{background:currentColor}.num{color:var(--ox-text-faint);flex:none}.id{color:var(--ox-syn-seg);font-weight:var(--ox-weight-strong);flex:none}.preview{min-width:0;color:var(--ox-text-muted);text-overflow:ellipsis;overflow:hidden}.lv-interchange{color:var(--ox-lv-interchange)}.lv-group{color:var(--ox-lv-group)}.lv-transaction{color:var(--ox-lv-transaction)}.lv-loop-1{color:var(--ox-lv-1)}.lv-loop-2{color:var(--ox-lv-2)}.lv-loop-3{color:var(--ox-lv-3)}.lv-deeper{color:var(--ox-lv-deep)}"), y5 = 7, b5 = (e) => e === void 0 ? "" : `${e.name}#${e.ordinal}`;
+function x5(e) {
 	let t = e.kind === "loop" && e.count > 0 ? e.open ? "open" : "closed" : "leaf";
 	return {
 		level: e.place.depth + 1,
@@ -10503,27 +10565,27 @@ function p5(e) {
 		expanded: t
 	};
 }
-var m5 = (e) => h`${Array.from({ length: Math.min(e, d5) }, (e, t) => h`<span class="rail lv-${yb(t)}"></span>`)}`;
-function h5(e) {
+var S5 = (e) => h`${Array.from({ length: Math.min(e, y5) }, (e, t) => h`<span class="rail lv-${e8(t)}"></span>`)}`;
+function C5(e) {
 	switch (e.kind) {
 		case "pending": return "…";
 		case "failed": return `not read: ${e.reason}`;
 		case "row": return e.row.text.kind === "shown" ? e.row.text.text : "text hidden while masked";
 	}
 }
-function g5(e, t, n) {
+function w5(e, t, n) {
 	if (t.kind === "loop") {
 		let n = e.loops[t.loop];
-		return h`${m5(t.place.depth)}<span class="twisty" aria-hidden="true">${t.count > 0 ? t.open ? "▾" : "▸" : ""}</span>
-      <ox-level-mark level=${yb(n?.depth ?? 0)}></ox-level-mark><span class="loop">${f5(n)}</span>
+		return h`${S5(t.place.depth)}<span class="twisty" aria-hidden="true">${t.count > 0 ? t.open ? "▾" : "▸" : ""}</span>
+      <ox-level-mark level=${e8(n?.depth ?? 0)}></ox-level-mark><span class="loop">${b5(n)}</span>
       ${t.open ? g : h`<span class="count">${t.count}</span>`}`;
 	}
 	let r = n(t.segment), i = r.kind === "row" && r.row.id.kind === "named" ? r.row.id.id : "";
-	return h`${m5(t.place.depth)}<span class="stop lv-${yb(t.place.depth - 1)}"></span><span class="num">${t.segment}</span
-    ><span class="id">${i}</span><span class="preview">${h5(r)}</span>`;
+	return h`${S5(t.place.depth)}<span class="stop lv-${e8(t.place.depth - 1)}"></span><span class="num">${t.segment}</span
+    ><span class="id">${i}</span><span class="preview">${C5(r)}</span>`;
 }
 // src/components/ox-segment-ruler/ox-segment-ruler.ts
-var _5 = { kind: "none" }, v5 = (e) => e.map((e) => e.text).join(""), y5 = class extends _ {
+var T5 = { kind: "none" }, E5 = (e) => e.map((e) => e.text).join(""), e7 = class extends _ {
 	static properties = {
 		pieces: { attribute: !1 },
 		marked: { attribute: !1 },
@@ -10533,7 +10595,7 @@ var _5 = { kind: "none" }, v5 = (e) => e.map((e) => e.text).join(""), y5 = class
 	};
 	static styles = a(":host{padding:var(--ox-space-3) var(--ox-space-4) var(--ox-space-3) 0;border:1px solid var(--ox-line);border-radius:var(--ox-radius-lg);background:var(--ox-surface);font-family:var(--ox-font-mono);align-items:stretch;display:flex;overflow-x:auto}.gutter{min-width:54px;margin-right:var(--ox-space-3);padding:5px var(--ox-space-3) 0 var(--ox-space-2);border-right:1px solid var(--ox-line);color:var(--ox-text-faint);font-size:var(--ox-text-sm);text-align:right;flex:none}[part=line]{padding-left:var(--ox-space-3);align-items:flex-start;display:flex}.cell{border-radius:var(--ox-radius-md);flex-direction:column;align-items:center;padding:0 1px;display:flex}.cell:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:1px}.v{border-radius:var(--ox-radius-md);color:var(--ox-syn-text);white-space:pre;padding:0 3px;font-size:19px;line-height:30px}.id .v{color:var(--ox-syn-seg);font-weight:var(--ox-weight-strong)}.p{color:var(--ox-text-faint);font-size:var(--ox-text-xs);margin-top:7px;padding:0 3px}.d,.sub{color:var(--ox-syn-delim);font-size:19px;line-height:30px}.empty .v{color:var(--ox-text-faint)}.cell.hl>.v,.value.hl{background:var(--ox-adjusted-bg)}.cell.hl>.p{color:var(--ox-accent)}");
 	constructor() {
-		super(), this.pieces = [], this.marked = _5, this.label = "Segment", this.gutter = "", this.focused = 0;
+		super(), this.pieces = [], this.marked = T5, this.label = "Segment", this.gutter = "", this.focused = 0;
 	}
 	willUpdate(e) {
 		e.has("pieces") && (this.focused = 0);
@@ -10553,7 +10615,7 @@ var _5 = { kind: "none" }, v5 = (e) => e.map((e) => e.text).join(""), y5 = class
 		}
 	}
 	element(e, t) {
-		let n = v5(e.parts), r = this.isMarked(e.key);
+		let n = E5(e.parts), r = this.isMarked(e.key);
 		return h`<span
       class="cell ${n === "" ? "empty" : ""} ${r ? "hl" : ""}"
       role="listitem"
@@ -10581,7 +10643,7 @@ var _5 = { kind: "none" }, v5 = (e) => e.map((e) => e.text).join(""), y5 = class
 	}
 	left = (e) => {
 		let t = e instanceof FocusEvent ? e.relatedTarget : null;
-		t instanceof Node && this.shadowRoot?.contains(t) || this.announce(_5);
+		t instanceof Node && this.shadowRoot?.contains(t) || this.announce(T5);
 	};
 	keyed = (e) => {
 		let t = this.pieces.filter((e) => e.kind === "element").length, n = (/* @__PURE__ */ new Map([
@@ -10600,22 +10662,22 @@ var _5 = { kind: "none" }, v5 = (e) => e.map((e) => e.text).join(""), y5 = class
 		}));
 	}
 };
-customElements.get("ox-segment-ruler") || customElements.define("ox-segment-ruler", y5);
+customElements.get("ox-segment-ruler") || customElements.define("ox-segment-ruler", e7);
 // src/oxedi-viewer/views/loops/detail-data.ts
-var b5 = { kind: "none" }, x5 = (e) => String(e).padStart(2, "0"), S5 = (e) => String(e), C5 = (e, t) => `${e}.${t}`, w5 = (e, t) => e.kind === "piece" && (e.key === t || e.key.startsWith(`${t}.`));
-function T5({ position: e, components: t }, n) {
+var t7 = { kind: "none" }, n7 = (e) => String(e).padStart(2, "0"), r7 = (e) => String(e), i7 = (e, t) => `${e}.${t}`, a7 = (e, t) => e.kind === "piece" && (e.key === t || e.key.startsWith(`${t}.`));
+function o7({ position: e, components: t }, n) {
 	let r = t.length === 1, i = [{
 		kind: "delimiter",
 		text: n
 	}];
 	return t.flatMap((t, n) => [...n > 0 ? i : [], {
 		kind: "value",
-		key: C5(e, t.position),
+		key: i7(e, t.position),
 		text: t.value,
-		label: r ? x5(e) : `${x5(e)}-${t.position}`
+		label: r ? n7(e) : `${n7(e)}-${t.position}`
 	}]);
 }
-function E5({ id: e, line: t, delimiters: n, elements: r }) {
+function s7({ id: e, line: t, delimiters: n, elements: r }) {
 	let i = e.kind === "named" ? e.id : "";
 	return [
 		{
@@ -10627,9 +10689,9 @@ function E5({ id: e, line: t, delimiters: n, elements: r }) {
 			text: t.slice(r[a - 1]?.end ?? i.length, e.start)
 		}, {
 			kind: "element",
-			key: S5(e.position),
-			label: x5(e.position),
-			parts: T5(e, n.component)
+			key: r7(e.position),
+			label: n7(e.position),
+			parts: o7(e, n.component)
 		}]),
 		{
 			kind: "delimiter",
@@ -10637,15 +10699,15 @@ function E5({ id: e, line: t, delimiters: n, elements: r }) {
 		}
 	];
 }
-function e7(e) {
+function c7(e) {
 	let { segment: t } = e, n = (t) => e.kind === "shown" ? {
 		kind: "shown",
 		text: t
 	} : { kind: "hidden" }, r = (e) => e.map((e) => "value" in e ? e.value : ""), i = e.kind === "shown" ? e.delimiters.component : "";
 	return e.elements.flatMap(({ position: e, name: a, components: o }) => {
 		let s = {
-			key: S5(e),
-			label: x5(e),
+			key: r7(e),
+			label: n7(e),
 			name: a,
 			value: n(r(o).join(i)),
 			level: "element",
@@ -10656,8 +10718,8 @@ function e7(e) {
 			}
 		};
 		return o.length === 1 ? [s] : [s, ...o.map((r) => ({
-			key: C5(e, r.position),
-			label: `${x5(e)}-${r.position}`,
+			key: i7(e, r.position),
+			label: `${n7(e)}-${r.position}`,
 			name: r.name,
 			value: n("value" in r ? r.value : ""),
 			level: "component",
@@ -10671,53 +10733,53 @@ function e7(e) {
 	});
 }
 // src/oxedi-viewer/views/loops/elements-table.ts
-var t7 = a(".els{border-collapse:collapse;width:100%;font-size:var(--ox-text-control)}.els th{padding:0 var(--ox-space-2) var(--ox-space-1-5) 0;border-bottom:1px solid var(--ox-line);color:var(--ox-text-muted);font-size:var(--ox-text-sm);font-weight:var(--ox-weight-medium);text-align:left}.els td{padding:var(--ox-space-1-5) var(--ox-space-2) var(--ox-space-1-5) 0;border-bottom:1px solid var(--ox-line);vertical-align:top}.els .pos{padding:0 var(--ox-space-1);border-radius:var(--ox-radius-sm);color:var(--ox-text-muted);font:inherit;font-family:var(--ox-font-mono);cursor:pointer;background:0 0;border:0}.els .pos:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:1px}.els .component .pos{margin-left:var(--ox-space-3)}.els .val{font-family:var(--ox-font-mono);white-space:pre}.els .na{color:var(--ox-text-faint)}.els tr.hl td{background:var(--ox-adjusted-bg)}.els tr.hl .pos{color:var(--ox-accent)}"), n7 = (e) => e.kind === "named" ? h`${e.name}` : h`<span class="na">not given</span>`;
-function r7({ key: e, label: t, name: n, value: r, level: i, choice: a }, { pointed: o, onPoint: s, onChoose: c }) {
+var l7 = a(".els{border-collapse:collapse;width:100%;font-size:var(--ox-text-control)}.els th{padding:0 var(--ox-space-2) var(--ox-space-1-5) 0;border-bottom:1px solid var(--ox-line);color:var(--ox-text-muted);font-size:var(--ox-text-sm);font-weight:var(--ox-weight-medium);text-align:left}.els td{padding:var(--ox-space-1-5) var(--ox-space-2) var(--ox-space-1-5) 0;border-bottom:1px solid var(--ox-line);vertical-align:top}.els .pos{padding:0 var(--ox-space-1);border-radius:var(--ox-radius-sm);color:var(--ox-text-muted);font:inherit;font-family:var(--ox-font-mono);cursor:pointer;background:0 0;border:0}.els .pos:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:1px}.els .component .pos{margin-left:var(--ox-space-3)}.els .val{font-family:var(--ox-font-mono);white-space:pre}.els .na{color:var(--ox-text-faint)}.els tr.hl td{background:var(--ox-adjusted-bg)}.els tr.hl .pos{color:var(--ox-accent)}"), u7 = (e) => e.kind === "named" ? h`${e.name}` : h`<span class="na">not given</span>`;
+function d7({ key: e, label: t, name: n, value: r, level: i, choice: a }, { pointed: o, onPoint: s, onChoose: c }) {
 	let l = () => s({
 		kind: "piece",
 		key: e
 	});
-	return h`<tr class="${i} ${w5(o, e) ? "hl" : ""}" @pointerenter=${l}>
+	return h`<tr class="${i} ${a7(o, e) ? "hl" : ""}" @pointerenter=${l}>
     <td><button class="pos" aria-label="Select ${i} ${t}" @focus=${l} @click=${() => c(a)}>${t}</button></td>
-    <td>${n7(n)}</td>
+    <td>${u7(n)}</td>
     <td class="val">${r.kind === "hidden" ? h`<span class="na">hidden while masked</span>` : r.text === "" ? h`<span class="na">empty</span>` : h`${r.text}`}</td>
   </tr>`;
 }
-function i7(e) {
+function f7(e) {
 	let t = (t) => {
 		let n = t instanceof FocusEvent ? t.relatedTarget : null;
 		n instanceof Element && n.closest(".els") || e.onPoint({ kind: "none" });
 	};
 	return h`<table class="els" @pointerleave=${t} @focusout=${t}>
     <thead><tr><th scope="col">Pos</th><th scope="col">Element</th><th scope="col">Value</th></tr></thead>
-    <tbody>${e.rows.map((t) => r7(t, e))}</tbody>
+    <tbody>${e.rows.map((t) => d7(t, e))}</tbody>
   </table>`;
 }
 // src/oxedi-viewer/views/loops/lines-around.ts
-var a7 = a(".ctx{padding:var(--ox-space-1-5) 0;border:1px solid var(--ox-line);border-radius:var(--ox-radius-lg);background:var(--ox-surface);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);margin:0;list-style:none;overflow:hidden}.ctx li{min-width:0;padding:1px var(--ox-space-2) 1px 0;white-space:nowrap;display:flex}.ctx .num{min-width:56px;padding-right:var(--ox-space-3);color:var(--ox-text-faint);text-align:right;flex:none}.ctx .txt{text-overflow:ellipsis;min-width:0;overflow:hidden}.ctx .cur{background:var(--ox-adjusted-bg);box-shadow:inset 2px 0 var(--ox-accent)}.ctx .cur .num{color:var(--ox-accent)}.ctx .gap{height:9px;margin:0 var(--ox-space-3) 0 56px;border-top:1px dashed var(--ox-line);padding:0;transform:translateY(4px)}.ctx .note{color:var(--ox-text-muted);font-family:var(--ox-font-sans);font-style:italic}"), o7 = (e, t) => ({
+var p7 = a(".ctx{padding:var(--ox-space-1-5) 0;border:1px solid var(--ox-line);border-radius:var(--ox-radius-lg);background:var(--ox-surface);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);margin:0;list-style:none;overflow:hidden}.ctx li{min-width:0;padding:1px var(--ox-space-2) 1px 0;white-space:nowrap;display:flex}.ctx .num{min-width:56px;padding-right:var(--ox-space-3);color:var(--ox-text-faint);text-align:right;flex:none}.ctx .txt{text-overflow:ellipsis;min-width:0;overflow:hidden}.ctx .cur{background:var(--ox-adjusted-bg);box-shadow:inset 2px 0 var(--ox-accent)}.ctx .cur .num{color:var(--ox-accent)}.ctx .gap{height:9px;margin:0 var(--ox-space-3) 0 56px;border-top:1px dashed var(--ox-line);padding:0;transform:translateY(4px)}.ctx .note{color:var(--ox-text-muted);font-family:var(--ox-font-sans);font-style:italic}"), m7 = (e, t) => ({
 	first: Math.max(e - 4, 0),
 	last: Math.min(e + 4, t - 1)
 });
-function s7(e) {
+function h7(e) {
 	switch (e.kind) {
 		case "pending": return h`<span class="note">Reading…</span>`;
 		case "failed": return h`<span class="note">not read: ${e.reason}</span>`;
 		case "row": return e.row.text.kind === "shown" ? h`${e.row.text.text}` : h`<span class="note">${e.row.id.kind === "named" ? e.row.id.id : ""} text hidden while masked</span>`;
 	}
 }
-function c7(e, t, n) {
-	let { first: r, last: i } = o7(t, n), a = Array.from({ length: i - r + 1 }, (e, t) => r + t);
+function g7(e, t, n) {
+	let { first: r, last: i } = m7(t, n), a = Array.from({ length: i - r + 1 }, (e, t) => r + t);
 	return h`<ol class="ctx" aria-label="Lines ${r} to ${i} of the file">
     ${r > 0 ? h`<li class="gap" aria-hidden="true"></li>` : g}
     ${a.map((n) => h`<li class=${n === t ? "cur" : ""} aria-current=${n === t ? "true" : g}>
-        <span class="num">${n}</span><span class="txt">${s7(ob(e, n))}</span>
+        <span class="num">${n}</span><span class="txt">${h7(mb(e, n))}</span>
       </li>`)}
     ${i < n - 1 ? h`<li class="gap" aria-hidden="true"></li>` : g}
   </ol>`;
 }
 // src/oxedi-viewer/views/loops/segment-detail.css?inline
-var l7 = ":host{flex-direction:column;min-height:0;display:flex}.pane{box-sizing:border-box;min-height:0;padding:var(--ox-space-4) var(--ox-space-6) var(--ox-space-6);flex:auto;overflow:auto}.pane:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:-2px}h2{align-items:baseline;gap:var(--ox-space-3);margin:0 0 var(--ox-space-3);color:var(--ox-syn-seg);font-family:var(--ox-font-mono);font-size:var(--ox-text-lg);display:flex}.where{color:var(--ox-text-muted);font-size:var(--ox-text-sm);font-weight:var(--ox-weight-regular)}ox-segment-ruler{margin-bottom:var(--ox-space-4)}.split{gap:var(--ox-space-6);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;display:grid}h3{margin:0 0 var(--ox-space-2);font-size:var(--ox-text-control);font-weight:var(--ox-weight-strong)}.aside{margin-left:var(--ox-space-1-5);color:var(--ox-text-faint);font-weight:var(--ox-weight-regular)}.note{margin:0 0 var(--ox-space-3);color:var(--ox-text-muted)}", u7 = (e) => e instanceof Error ? e.message : String(e), d7 = (e) => e.kind === "named" ? e.id : "a piece without an identifier";
-function f7(e) {
+var _7 = ":host{flex-direction:column;min-height:0;display:flex}.pane{box-sizing:border-box;min-height:0;padding:var(--ox-space-4) var(--ox-space-6) var(--ox-space-6);flex:auto;overflow:auto}.pane:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:-2px}h2{align-items:baseline;gap:var(--ox-space-3);margin:0 0 var(--ox-space-3);color:var(--ox-syn-seg);font-family:var(--ox-font-mono);font-size:var(--ox-text-lg);display:flex}.where{color:var(--ox-text-muted);font-size:var(--ox-text-sm);font-weight:var(--ox-weight-regular)}ox-segment-ruler{margin-bottom:var(--ox-space-4)}.split{gap:var(--ox-space-6);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;display:grid}h3{margin:0 0 var(--ox-space-2);font-size:var(--ox-text-control);font-weight:var(--ox-weight-strong)}.aside{margin-left:var(--ox-space-1-5);color:var(--ox-text-faint);font-weight:var(--ox-weight-regular)}.note{margin:0 0 var(--ox-space-3);color:var(--ox-text-muted)}", v7 = (e) => e instanceof Error ? e.message : String(e), y7 = (e) => e.kind === "named" ? e.id : "a piece without an identifier";
+function b7(e) {
 	switch (e.kind) {
 		case "shown": return {
 			kind: "loaded",
@@ -10734,13 +10796,13 @@ function f7(e) {
 		};
 	}
 }
-var p7 = (e) => e.kind === "element" ? {
+var x7 = (e) => e.kind === "element" ? {
 	kind: "piece",
-	key: S5(e.element)
+	key: r7(e.element)
 } : e.kind === "component" ? {
 	kind: "piece",
-	key: C5(e.element, e.component)
-} : b5, m7 = class extends _ {
+	key: i7(e.element, e.component)
+} : t7, S7 = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		selection: { attribute: !1 },
@@ -10749,14 +10811,14 @@ var p7 = (e) => e.kind === "element" ? {
 	};
 	static get styles() {
 		return [
-			t7,
-			a7,
-			a(l7)
+			l7,
+			p7,
+			a(_7)
 		];
 	}
-	#e = new ub(this);
+	#e = new vb(this);
 	constructor() {
-		super(), this.file = n6, this.selection = C3, this.detail = { kind: "none" }, this.pointed = b5;
+		super(), this.file = u6, this.selection = i6, this.detail = { kind: "none" }, this.pointed = t7;
 	}
 	willUpdate(e) {
 		e.has("file") && this.#e.fileChanged(this.file);
@@ -10772,14 +10834,14 @@ var p7 = (e) => e.kind === "element" ? {
 			case "none": return h`<p class="note">Choose a segment in the tree to see its elements.</p>`;
 			case "loading": return h`<p class="note" role="status">Reading segment ${e.segment}…</p>`;
 			case "failed": return h`<p class="note">The elements of segment ${e.segment} are not shown: ${e.reason}</p>${this.#o(e.segment)}`;
-			case "hidden": return h`<h2>${d7(e.detail.id)}<span class="where">segment ${e.detail.segment}</span></h2>
+			case "hidden": return h`<h2>${y7(e.detail.id)}<span class="where">segment ${e.detail.segment}</span></h2>
           <p class="note">Its text is hidden while masked: the elements show their names, not their values.</p>${this.#a(e.detail)}`;
 			case "loaded": return this.#i(e.detail);
 		}
 	}
 	#n() {
 		let { file: e, selection: t } = this;
-		if (this.pointed = b5, !r6(e) || t.kind === "none") {
+		if (this.pointed = t7, !d6(e) || t.kind === "none") {
 			this.detail = { kind: "none" };
 			return;
 		}
@@ -10788,28 +10850,28 @@ var p7 = (e) => e.kind === "element" ? {
 			kind: "loading",
 			segment: n
 		};
-		let r = o7(n, this.#r());
+		let r = m7(n, this.#r());
 		this.#e.shown(r.first, r.last);
 		let i = (t) => {
 			this.file === e && this.selection.kind !== "none" && this.selection.segment === n && (this.detail = t);
 		};
-		e.repository.segmentDetail(n).then((e) => i(f7(e)), (e) => i({
+		e.repository.segmentDetail(n).then((e) => i(b7(e)), (e) => i({
 			kind: "failed",
 			segment: n,
-			reason: u7(e)
+			reason: v7(e)
 		}));
 	}
 	#r() {
 		let { file: e } = this;
-		return r6(e) && e.facts.segments.kind === "read" ? e.facts.segments.value : 0;
+		return d6(e) && e.facts.segments.kind === "read" ? e.facts.segments.value : 0;
 	}
 	#i(e) {
-		let t = this.pointed.kind === "none" ? p7(this.selection) : this.pointed;
-		return h`<h2>${d7(e.id)}<span class="where">segment ${e.segment} of ${this.#r()}</span></h2>
+		let t = this.pointed.kind === "none" ? x7(this.selection) : this.pointed;
+		return h`<h2>${y7(e.id)}<span class="where">segment ${e.segment} of ${this.#r()}</span></h2>
       <ox-segment-ruler
         label="Segment ${e.segment}, decoded"
         gutter=${String(e.segment)}
-        .pieces=${E5(e)}
+        .pieces=${s7(e)}
         .marked=${t}
         @oxedi-piece-point=${(e) => this.pointed = e.detail.mark}
       ></ox-segment-ruler>
@@ -10819,11 +10881,11 @@ var p7 = (e) => e.kind === "element" ? {
 		return h`<div class="split">
       <div>
         <h3>Elements<span class="aside">${e.elements.length} positions</span></h3>
-        ${i7({
-			rows: e7(e),
-			pointed: this.pointed.kind === "none" ? p7(this.selection) : this.pointed,
+        ${f7({
+			rows: c7(e),
+			pointed: this.pointed.kind === "none" ? x7(this.selection) : this.pointed,
 			onPoint: (e) => this.pointed = e,
-			onChoose: (e) => this.dispatchEvent(t6(e))
+			onChoose: (e) => this.dispatchEvent(l6(e))
 		})}
       </div>
       <div>${this.#o(e.segment)}</div>
@@ -10832,20 +10894,20 @@ var p7 = (e) => e.kind === "element" ? {
 	#o(e) {
 		return h`<h3>
         Around it in the file
-        <ox-button variant="inline" label="Show in Text, segment ${e}" @click=${() => this.dispatchEvent(y6(v6, {
+        <ox-button variant="inline" label="Show in Text, segment ${e}" @click=${() => this.dispatchEvent(eb(E6, {
 			kind: "segment",
 			segment: e
 		}))}>Show in Text</ox-button>
       </h3>
-      ${c7(this.#e.cache, e, this.#r())}`;
+      ${g7(this.#e.cache, e, this.#r())}`;
 	}
-}, h7 = ":host{grid-template-columns:minmax(16rem,340px) minmax(0,1fr);height:100%;min-height:0;display:grid}.left{border-right:1px solid var(--ox-line);background:var(--ox-surface);flex-direction:column;min-height:0;display:flex;overflow:hidden}details{border-bottom:1px solid var(--ox-line);flex:none}summary{align-items:center;gap:var(--ox-space-2);padding:var(--ox-space-2) var(--ox-space-3);cursor:pointer;font-size:var(--ox-text-control);font-weight:var(--ox-weight-strong);display:flex}summary:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:-2px}.version{color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);font-weight:var(--ox-weight-regular);margin-left:auto}h2{padding:var(--ox-space-2) var(--ox-space-3) var(--ox-space-1);font-size:var(--ox-text-control);font-weight:var(--ox-weight-strong);flex:none;margin:0}[part=tree]{min-height:0;font-family:var(--ox-font-mono);font-size:var(--ox-text-control);flex:auto}.right{background:var(--ox-surface-1);flex-direction:column;min-width:0;min-height:0;display:flex}ox-path-bar{padding:var(--ox-space-2) var(--ox-space-6);border-bottom:1px solid var(--ox-line);flex:none}[part=detail]{flex:auto;min-height:0}.note{padding:var(--ox-space-4);color:var(--ox-text-muted);margin:0}", g7 = 24, _7 = 600, v7 = (e) => e instanceof Error ? e.message : String(e);
-function y7(e, t, n) {
+}, C7 = ":host{grid-template-columns:minmax(16rem,340px) minmax(0,1fr);height:100%;min-height:0;display:grid}.left{border-right:1px solid var(--ox-line);background:var(--ox-surface);flex-direction:column;min-height:0;display:flex;overflow:hidden}details{border-bottom:1px solid var(--ox-line);flex:none}summary{align-items:center;gap:var(--ox-space-2);padding:var(--ox-space-2) var(--ox-space-3);cursor:pointer;font-size:var(--ox-text-control);font-weight:var(--ox-weight-strong);display:flex}summary:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:-2px}.version{color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);font-weight:var(--ox-weight-regular);margin-left:auto}h2{padding:var(--ox-space-2) var(--ox-space-3) var(--ox-space-1);font-size:var(--ox-text-control);font-weight:var(--ox-weight-strong);flex:none;margin:0}[part=tree]{min-height:0;font-family:var(--ox-font-mono);font-size:var(--ox-text-control);flex:auto}.right{background:var(--ox-surface-1);flex-direction:column;min-width:0;min-height:0;display:flex}ox-path-bar{padding:var(--ox-space-2) var(--ox-space-6);border-bottom:1px solid var(--ox-line);flex:none}[part=detail]{flex:auto;min-height:0}.note{padding:var(--ox-space-4);color:var(--ox-text-muted);margin:0}", w7 = 24, T7 = 600, E7 = (e) => e instanceof Error ? e.message : String(e);
+function e9(e, t, n) {
 	let r = [];
 	for (let e = t[n]; e !== void 0;) e.kind === "loop" && r.unshift(e.loop), e = e.place.parent.kind === "row" ? t[e.place.parent.index] : void 0;
 	return r.filter((t) => e.loops[t] !== void 0);
 }
-var b7 = class extends _ {
+var t9 = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		selection: { attribute: !1 },
@@ -10853,27 +10915,27 @@ var b7 = class extends _ {
 		loops: { state: !0 }
 	};
 	static get styles() {
-		return [u5, a(h7)];
+		return [v5, a(C7)];
 	}
-	#e = new ub(this);
+	#e = new vb(this);
 	#t = {
 		text: "",
 		at: 0
 	};
 	#n = 0;
 	constructor() {
-		super(), this.file = n6, this.selection = C3, this.arrival = b6, this.loops = { kind: "loading" };
+		super(), this.file = u6, this.selection = i6, this.arrival = tb, this.loops = { kind: "loading" };
 	}
 	willUpdate(e) {
 		e.has("file") && this.#r(this.file), (e.has("selection") || e.has("loops")) && this.#o();
 	}
 	updated(e) {
 		let { loops: t, selection: n, arrival: r } = this;
-		(e.has("arrival") || e.has("loops")) && r.kind !== "none" && t.kind === "loaded" && n.kind !== "none" && this.#n !== r.turn && (this.#n = r.turn, this.#y()?.focusRow(i5(t.tree, t.rows, n.segment)));
+		(e.has("arrival") || e.has("loops")) && r.kind !== "none" && t.kind === "loaded" && n.kind !== "none" && this.#n !== r.turn && (this.#n = r.turn, this.#y()?.focusRow(f5(t.tree, t.rows, n.segment)));
 	}
 	render() {
 		let { file: e } = this;
-		if (!r6(e)) return h``;
+		if (!d6(e)) return h``;
 		let { summary: t } = e.facts;
 		return h`<div class="left">
         <details open><summary>File facts <span class="version">${t.transactionSet} ${t.specVersion}</span></summary><slot></slot></details>
@@ -10886,35 +10948,35 @@ var b7 = class extends _ {
       </div>`;
 	}
 	#r(e) {
-		if (this.loops = { kind: "loading" }, this.#e.fileChanged(e), !r6(e)) return;
+		if (this.loops = { kind: "loading" }, this.#e.fileChanged(e), !d6(e)) return;
 		let t = (t) => {
 			this.file === e && (this.loops = t);
 		};
 		e.repository.loops().then((n) => t(n.kind === "read" ? this.#i(e, n.value) : n), (e) => t({
 			kind: "failed",
-			reason: v7(e)
+			reason: E7(e)
 		}));
 	}
 	#i(e, t) {
-		let n = e.facts.segments.kind === "read" ? e.facts.segments.value : (t[0]?.last ?? -1) + 1, r = Cx(t, n), i = n > 1500 ? t5(r) : /* @__PURE__ */ new Set();
+		let n = e.facts.segments.kind === "read" ? e.facts.segments.value : (t[0]?.last ?? -1) + 1, r = i5(t, n), i = n > 1500 ? l5(r) : /* @__PURE__ */ new Set();
 		return {
 			kind: "loaded",
 			tree: r,
 			closed: i,
-			rows: e5(r, i)
+			rows: c5(r, i)
 		};
 	}
 	#a(e) {
 		this.loops.kind === "loaded" && (this.loops = {
 			...this.loops,
 			closed: e,
-			rows: e5(this.loops.tree, e)
+			rows: c5(this.loops.tree, e)
 		});
 	}
 	#o() {
 		let { loops: e, selection: t } = this;
 		if (e.kind !== "loaded" || t.kind === "none") return;
-		let n = n5(e.tree, e.closed, t.segment);
+		let n = u5(e.tree, e.closed, t.segment);
 		n.size !== e.closed.size && this.#a(n);
 	}
 	#s() {
@@ -10922,7 +10984,7 @@ var b7 = class extends _ {
 		switch (e.kind) {
 			case "loading": return h`<p class="note" role="status">Reading the loops of the file…</p>`;
 			case "unavailable": return h`<p class="note">The engine does not read the loops of this file: ${e.reason}</p>`;
-			case "failed": return g6(`The loops of the file were not read: ${e.reason}`);
+			case "failed": return w6(`The loops of the file were not read: ${e.reason}`);
 			case "loaded": return this.#c(e.tree, e.rows);
 		}
 	}
@@ -10931,7 +10993,7 @@ var b7 = class extends _ {
       part="tree"
       label="Loops of the file"
       semantics="tree"
-      row-height=${g7}
+      row-height=${w7}
       .count=${t.length}
       .selected=${this.#l(e, t)}
       .treeItem=${(e) => this.#u(t, e)}
@@ -10945,7 +11007,7 @@ var b7 = class extends _ {
 	#l(e, t) {
 		let { selection: n } = this;
 		if (n.kind === "none") return { kind: "none" };
-		let r = i5(e, t, n.segment);
+		let r = f5(e, t, n.segment);
 		return t[r]?.kind === "segment" ? {
 			kind: "row",
 			index: r
@@ -10958,17 +11020,17 @@ var b7 = class extends _ {
 			position: 1,
 			siblings: 1,
 			expanded: "leaf"
-		} : p5(n);
+		} : x5(n);
 	}
 	#d(e, t, n) {
 		let r = t[n];
-		return r === void 0 ? h`` : g5(e, r, (e) => ob(this.#e.cache, e));
+		return r === void 0 ? h`` : w5(e, r, (e) => mb(this.#e.cache, e));
 	}
 	#f(e, t, { first: n, last: r, shown: i }) {
-		this.#p(t, n, r), this.dispatchEvent(S6(i.kind === "rows" ? {
+		this.#p(t, n, r), this.dispatchEvent(rb(i.kind === "rows" ? {
 			kind: "range",
-			...Tx(e, t, i.first, i.last)
-		} : x6));
+			...o5(e, t, i.first, i.last)
+		} : nb));
 	}
 	#p(e, t, n) {
 		let r = e.slice(t, n + 1).flatMap((e) => e.kind === "segment" ? [e.segment] : []), i = 0;
@@ -10978,7 +11040,7 @@ var b7 = class extends _ {
 	}
 	#m(e, t) {
 		let n = e[t];
-		n?.kind === "segment" && this.dispatchEvent(t6({
+		n?.kind === "segment" && this.dispatchEvent(l6({
 			kind: "segment",
 			segment: n.segment
 		}));
@@ -10999,13 +11061,13 @@ var b7 = class extends _ {
 				kind: a.open ? "close" : "open",
 				loop: a.loop
 			});
-			if (n.key === "ArrowLeft" || n.key === "ArrowRight") return this.#v(n, c5(t, i, n.key, 1));
+			if (n.key === "ArrowLeft" || n.key === "ArrowRight") return this.#v(n, g5(t, i, n.key, 1));
 			if (n.key.length === 1 && n.key !== " ") {
 				let r = n.timeStamp;
 				this.#t = {
-					text: r - this.#t.at < _7 ? this.#t.text + n.key : n.key,
+					text: r - this.#t.at < T7 ? this.#t.text + n.key : n.key,
 					at: r
-				}, this.#v(n, l5(e, t, i, this.#t.text));
+				}, this.#v(n, _5(e, t, i, this.#t.text));
 			}
 		}
 	}
@@ -11018,33 +11080,33 @@ var b7 = class extends _ {
 	#b() {
 		let { loops: e, selection: t } = this;
 		if (e.kind !== "loaded" || t.kind === "none") return [];
-		let n = i5(e.tree, e.rows, t.segment), r = y7(e.tree, e.rows, n).map((t) => ({
-			level: yb(e.tree.loops[t]?.depth ?? 0),
-			label: f5(e.tree.loops[t])
+		let n = f5(e.tree, e.rows, t.segment), r = e9(e.tree, e.rows, n).map((t) => ({
+			level: e8(e.tree.loops[t]?.depth ?? 0),
+			label: b5(e.tree.loops[t])
 		}));
 		return [...r, {
-			level: yb(r.length),
+			level: e8(r.length),
 			label: `segment ${t.segment}`
 		}];
 	}
 	#x = (e) => {
-		e.stopPropagation(), this.dispatchEvent(t6(e.detail.selection));
+		e.stopPropagation(), this.dispatchEvent(l6(e.detail.selection));
 	};
 	#S = (e) => {
-		e.stopPropagation(), this.dispatchEvent(y6(e.detail.view, e.detail.selection));
+		e.stopPropagation(), this.dispatchEvent(eb(e.detail.view, e.detail.selection));
 	};
 	#C = (e) => {
 		let { loops: t, selection: n } = this;
 		if (t.kind !== "loaded" || n.kind === "none") return;
-		let r = y7(t.tree, t.rows, i5(t.tree, t.rows, n.segment))[e.detail.index], i = t.rows.findIndex((e) => e.kind === "loop" && e.loop === r);
+		let r = e9(t.tree, t.rows, f5(t.tree, t.rows, n.segment))[e.detail.index], i = t.rows.findIndex((e) => e.kind === "loop" && e.loop === r);
 		i >= 0 && this.#y()?.focusRow(i);
 	};
-}, x7 = {
-	id: _6,
+}, n9 = {
+	id: T6,
 	label: "Loops",
-	count: () => s6,
-	render: ({ file: e, selection: t, facts: n, arrival: r }) => (customElements.get("oxedi-segment-detail") || customElements.define("oxedi-segment-detail", m7), customElements.get("oxedi-loops-view") || customElements.define("oxedi-loops-view", b7), h`<oxedi-loops-view .file=${e} .selection=${t} .arrival=${r}>${n}</oxedi-loops-view>`)
-}, S7 = /* @__PURE__ */ new Map([
+	count: () => h6,
+	render: ({ file: e, selection: t, facts: n, arrival: r }) => (customElements.get("oxedi-segment-detail") || customElements.define("oxedi-segment-detail", S7), customElements.get("oxedi-loops-view") || customElements.define("oxedi-loops-view", t9), h`<oxedi-loops-view .file=${e} .selection=${t} .arrival=${r}>${n}</oxedi-loops-view>`)
+}, r9 = /* @__PURE__ */ new Map([
 	["ArrowDown", (e) => ({
 		...e,
 		row: e.row + 1
@@ -11077,15 +11139,15 @@ var b7 = class extends _ {
 		...e,
 		column: t - 1
 	})]
-]), C7 = /* @__PURE__ */ new Map([["Home", () => ({
+]), i9 = /* @__PURE__ */ new Map([["Home", () => ({
 	row: -1,
 	column: 0
 })], ["End", (e, { rows: t, columns: n }) => ({
 	row: t - 1,
 	column: n - 1
-})]]), w7 = (e, t, n) => Math.min(Math.max(e, t), n);
-function T7(e, t, n, r) {
-	let i = (t ? C7.get(e) : void 0) ?? S7.get(e);
+})]]), a9 = (e, t, n) => Math.min(Math.max(e, t), n);
+function o9(e, t, n, r) {
+	let i = (t ? i9.get(e) : void 0) ?? r9.get(e);
 	if (i === void 0 || r.columns === 0) return {
 		handled: !1,
 		to: n
@@ -11094,17 +11156,16 @@ function T7(e, t, n, r) {
 	return {
 		handled: !0,
 		to: {
-			row: w7(a.row, -1, r.rows - 1),
-			column: w7(a.column, 0, r.columns - 1)
+			row: a9(a.row, -1, r.rows - 1),
+			column: a9(a.column, 0, r.columns - 1)
 		}
 	};
 }
 // src/components/ox-data-grid/ox-data-grid.ts
-var E7 = 8, [e9, t9, n9] = [
-	6,
-	40,
-	200
-], r9 = class extends _ {
+var s9 = 8, [c9, l9] = [6, 200], u9 = {
+	text: 40,
+	wide: 160
+}, d9 = class extends _ {
 	static properties = {
 		columns: { attribute: !1 },
 		rowCount: { attribute: !1 },
@@ -11120,6 +11181,7 @@ var E7 = 8, [e9, t9, n9] = [
 	};
 	static styles = a(":host{min-height:0;font-family:var(--ox-font-mono);color:var(--ox-text);font-size:12.5px;display:block}:host([hidden]){display:none}[part=viewport]{box-sizing:border-box;overscroll-behavior:contain;height:100%;overflow:auto}.head,.row{grid-template-columns:var(--ox-grid-columns);min-width:max-content;display:grid}.head{z-index:1;background:var(--ox-surface);border-bottom:1px solid var(--ox-line);position:sticky;top:0}.rows{min-width:max-content;position:relative}.row{height:var(--ox-grid-row);position:absolute;left:0;right:0}.row:hover{background:var(--ox-surface)}[role=gridcell],[role=columnheader]{box-sizing:border-box;padding:0 var(--ox-space-3);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}[role=gridcell]{line-height:var(--ox-grid-row);border-bottom:1px solid color-mix(in srgb, var(--ox-line) 60%, transparent)}[role=columnheader]{padding-block:var(--ox-space-1);flex-direction:column;font-weight:600;display:flex}.detail{color:var(--ox-text-muted);font-size:10.5px;font-weight:400}.end{text-align:end;align-items:flex-end}[tabindex=\"0\"]:focus-visible{outline:2px solid var(--ox-focus-ring);outline-offset:-2px}");
 	widths = "";
+	chars = [];
 	focusing = !1;
 	resizes = new ResizeObserver(([e]) => {
 		this.viewport = e?.contentRect.height ?? 0;
@@ -11139,7 +11201,7 @@ var E7 = 8, [e9, t9, n9] = [
 		e !== void 0 && this.resizes.observe(e);
 	}
 	willUpdate(e) {
-		Number.isSafeInteger(this.rowCount) && this.rowCount >= 0 || (this.rowCount = 0), (e.has("columns") || e.has("rowCount") || e.has("cell")) && (this.widths = this.columns.map((e, t) => `${this.widthOf(t)}ch`).join(" "), this.active = {
+		Number.isSafeInteger(this.rowCount) && this.rowCount >= 0 || (this.rowCount = 0), (e.has("columns") || e.has("rowCount") || e.has("cell")) && (this.chars = this.columns.map((e, t) => this.widthOf(t)), this.widths = this.chars.map((e) => `${e}ch`).join(" "), this.active = {
 			row: Math.min(this.active.row, this.rowCount - 1),
 			column: Math.min(this.active.column, Math.max(this.columns.length - 1, 0))
 		});
@@ -11148,22 +11210,22 @@ var E7 = 8, [e9, t9, n9] = [
 		this.unnamed.check(this.label === ""), this.focusing && (this.focusing = !1, this.shadowRoot?.querySelector("[tabindex=\"0\"]")?.focus());
 	}
 	render() {
-		let e = px(fx({
+		let e = xx(bx({
 			count: this.rowCount,
 			rowHeight: this.rowHeight,
 			offset: this.offset,
 			viewport: this.viewport - this.rowHeight,
-			overscan: E7
+			overscan: s9
 		}), this.active.row, this.rowCount);
 		return h`<div part="viewport" role="grid" aria-label=${this.label || g} aria-readonly="true" aria-rowcount=${this.rowCount + 1}
-      aria-colcount=${this.columns.length} style=${ux({
+      aria-colcount=${this.columns.length} style=${vx({
 			"--ox-grid-columns": this.widths,
 			"--ox-grid-row": `${this.rowHeight}px`
 		})}
       @scroll=${this.scrolled} @keydown=${this.keyed} @click=${this.clicked}>
       <div role="row" class="head" aria-rowindex="1">${this.columns.map((e, t) => this.header(e, t))}</div>
-      <div class="rows" role="rowgroup" style=${ux({ height: `${this.rowCount * this.rowHeight}px` })}>
-        ${sx(e, (e) => e, (e) => this.row(e))}
+      <div class="rows" role="rowgroup" style=${vx({ height: `${this.rowCount * this.rowHeight}px` })}>
+        ${hx(e, (e) => e, (e) => this.row(e))}
       </div>
     </div>`;
 	}
@@ -11173,20 +11235,25 @@ var E7 = 8, [e9, t9, n9] = [
     </div>`;
 	}
 	row(e) {
-		return h`<div role="row" class="row" aria-rowindex=${e + 2} style=${ux({ top: `${e * this.rowHeight}px` })}>
-      ${this.columns.map(({ align: t }, n) => h`<div role="gridcell" class=${t} data-row=${e} data-column=${n} aria-colindex=${n + 1} tabindex=${this.tabOf(e, n)}>${this.cell(e, n)}</div>`)}
+		return h`<div role="row" class="row" aria-rowindex=${e + 2} style=${vx({ top: `${e * this.rowHeight}px` })}>
+      ${this.columns.map((t, n) => this.gridCell(e, n, this.cell(e, n)))}
     </div>`;
+	}
+	gridCell(e, t, n) {
+		let r = n.length + 2 > (this.chars[t] ?? 0);
+		return h`<div role="gridcell" class=${this.columns[t]?.align ?? "start"} data-row=${e} data-column=${t} aria-colindex=${t + 1} tabindex=${this.tabOf(e, t)} title=${r ? n : g}>${n}</div>`;
 	}
 	tabOf(e, t) {
 		return e === this.active.row && t === this.active.column ? 0 : -1;
 	}
 	widthOf(e) {
-		let { name: t, detail: n } = this.columns[e] ?? {
+		let { name: t, detail: n, fit: r } = this.columns[e] ?? {
 			name: "",
-			detail: ""
-		}, r = Math.max(t.length, n.length);
-		for (let t = 0; t < Math.min(this.rowCount, n9); t += 1) r = Math.max(r, this.cell(t, e).length);
-		return Math.min(Math.max(r + 2, e9), t9);
+			detail: "",
+			fit: "text"
+		}, i = Math.max(t.length, n.length);
+		for (let t = 0; t < Math.min(this.rowCount, l9); t += 1) i = Math.max(i, this.cell(t, e).length);
+		return Math.min(Math.max(i + 2, c9), u9[r]);
 	}
 	box() {
 		let e = this.shadowRoot?.querySelector("[part=\"viewport\"]");
@@ -11203,7 +11270,7 @@ var E7 = 8, [e9, t9, n9] = [
 		});
 	};
 	keyed = (e) => {
-		let t = Math.max(Math.floor(this.viewport / this.rowHeight) - 2, 1), { handled: n, to: r } = T7(e.key, e.ctrlKey || e.metaKey, this.active, {
+		let t = Math.max(Math.floor(this.viewport / this.rowHeight) - 2, 1), { handled: n, to: r } = o9(e.key, e.ctrlKey || e.metaKey, this.active, {
 			rows: this.rowCount,
 			columns: this.columns.length,
 			page: t
@@ -11213,12 +11280,12 @@ var E7 = 8, [e9, t9, n9] = [
 	activate(e) {
 		this.active = e, this.focusing = !0;
 		let t = this.box();
-		t === void 0 || e.row < 0 || (t.scrollTop = mx(e.row, this.rowHeight, t.scrollTop, this.viewport - this.rowHeight), this.offset = t.scrollTop);
+		t === void 0 || e.row < 0 || (t.scrollTop = Sx(e.row, this.rowHeight, t.scrollTop, this.viewport - this.rowHeight), this.offset = t.scrollTop);
 	}
 };
-customElements.get("ox-data-grid") || customElements.define("ox-data-grid", r9);
+customElements.get("ox-data-grid") || customElements.define("ox-data-grid", d9);
 // src/components/ox-sql-editor/ox-sql-editor.ts
-var i9 = class extends _ {
+var f9 = class extends _ {
 	static properties = {
 		value: {},
 		label: {},
@@ -11253,85 +11320,182 @@ var i9 = class extends _ {
 		}));
 	}
 };
-customElements.get("ox-sql-editor") || customElements.define("ox-sql-editor", i9);
-// src/oxedi-viewer/views/sql/examples.ts
-var a9 = [{
-	label: "Claims and their payment",
-	statement: "SELECT claim_id, claim_status, charge_amount, payment_amount,\n       charge_amount - payment_amount AS unpaid\nFROM claims\nORDER BY unpaid DESC"
-}, {
-	label: "Adjustments by reason",
-	statement: "SELECT group_code, reason_code, count(*) AS adjustments, sum(amount) AS total\nFROM adjustments\nGROUP BY ALL\nORDER BY total DESC"
-}], o9 = [{
-	label: "Claims and their charge",
-	statement: "SELECT segment, claim_information_clm01 AS claim_id,\n       claim_information_clm02 AS charge_amount\nFROM \"2300\"\nORDER BY charge_amount DESC"
-}, {
-	label: "Service lines and their claim",
-	statement: "SELECT s.segment, c.claim_information_clm01 AS claim_id,\n       s.professional_service_sv101_02 AS procedure_code,\n       s.professional_service_sv102 AS charge_amount\nFROM \"2400\" AS s\nJOIN \"2300\" AS c ON s.\"2300\" = c.\"row\"\nORDER BY s.segment"
-}], s9 = {
-	label: "Segments with diagnostics",
-	statement: "SELECT d.segment, s.id, d.level, d.rule, d.datum\nFROM diagnostics AS d\nJOIN segments AS s USING (segment)\nORDER BY d.segment"
-}, c9 = /* @__PURE__ */ new Map([["835", a9], ["837", o9]]), l9 = (e) => {
-	let [t, ...n] = c9.get(e) ?? [];
-	return t === void 0 ? [s9] : [
-		t,
-		...n,
-		s9
-	];
-}, u9 = /^(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT|UTINYINT|USMALLINT|UINTEGER|UBIGINT|FLOAT|DOUBLE|DECIMAL)/, d9 = (e) => `\\x${e.toString(16).padStart(2, "0").toUpperCase()}`;
-function f9(e) {
-	return e === null ? "NULL" : typeof e == "object" ? e instanceof Uint8Array ? Array.from(e, (e) => e >= 32 && e < 127 ? String.fromCharCode(e) : d9(e)).join("") : Array.isArray(e) ? `[${e.map(f9).join(", ")}]` : `{${Object.entries(e).map(([e, t]) => `'${e}': ${f9(t)}`).join(", ")}}` : String(e);
-}
-var p9 = ({ name: e, type: t, cells: n }) => ({
-	name: e,
-	detail: n.kind === "read" ? t : `${t} · not shown`,
-	align: u9.test(t) ? "end" : "start"
-});
-function m9({ columns: e }, t, n) {
-	let r = e[n]?.cells, i = r?.kind === "read" ? r.value[t] : void 0;
-	return i === void 0 ? "" : f9(i);
-}
-function h9({ rowCount: e, extent: t }, n) {
-	let r = `${e.toLocaleString("en-US")} ${e === 1 ? "row" : "rows"}`, i = `in ${Math.round(n).toLocaleString("en-US")} ms`;
-	return t.kind === "cut" ? `The first ${r} ${i}; the result has more and was cut there` : `${r} ${i}`;
-}
-var g9 = ({ columns: e }) => e.flatMap(({ cells: e }) => e.kind === "unavailable" ? [e.reason] : []), _9 = (e) => /[",\r\n]/.test(e) ? `"${e.replaceAll("\"", "\"\"")}"` : e;
-function v9({ columns: e }, t, n) {
-	let r = e[n]?.cells, i = r?.kind === "read" ? r.value[t] : void 0;
-	return i == null ? "" : _9(f9(i));
-}
-function y9(e) {
-	let t = [e.columns.map(({ name: e }) => _9(e)).join(",")];
-	for (let n = 0; n < e.rowCount; n += 1) t.push(e.columns.map((t, r) => v9(e, n, r)).join(","));
-	return `${t.join("\r\n")}\r
-`;
-}
+customElements.get("ox-sql-editor") || customElements.define("ox-sql-editor", f9);
 // src/oxedi-viewer/views/sql/schema-list.ts
-var b9 = /^(?!(?:group|end)$)[a-z_][a-z0-9_]*$/i, x9 = (e) => b9.test(e) ? e : `"${e.replaceAll("\"", "\"\"")}"`, S9 = (e) => e.kind === "count" ? h` <span class="rows">${e.rows.toLocaleString("en-US")}</span>` : "";
-function C9(e) {
+var p9 = /^(?!(?:group|end)$)[a-z_][a-z0-9_]*$/i, m9 = (e) => p9.test(e) ? e : `"${e.replaceAll("\"", "\"\"")}"`, h9 = (e) => e.replace(/^STRUCT\(.*\)/, "STRUCT"), g9 = (e) => e.kind === "count" ? h` <span class="rows">${e.rows.toLocaleString("en-US")}</span>` : "", _9 = ({ name: e, type: t }) => h`<li><span>${m9(e)}</span> <span class="type" title=${t}>${h9(t)}</span></li>`, v9 = (e) => h`<ul class="tables">
+  ${e.map(({ name: e, rows: t, columns: n }) => h`<li>
+      <details>
+        <summary><span class="table">${m9(e)}</span>${g9(t)}</summary>
+        <ul class="columns">${n.map(_9)}</ul>
+      </details>
+    </li>`)}
+</ul>`, y9 = ({ rows: e }) => e.kind === "count" && e.rows === 0;
+function b9(e) {
+	return e.length === 0 ? "" : h`<details class="empty">
+    <summary>${e.length} ${e.length === 1 ? "table" : "tables"} with no rows in this file</summary>
+    ${v9(e)}
+  </details>`;
+}
+function x9(e) {
 	switch (e.kind) {
 		case "loading": return h`<p class="note" role="status">Reading which tables the file has…</p>`;
-		case "failed": return g6(`The tables of the file were not listed: ${e.reason}`);
-		case "read": return h`<ul class="tables">
-          ${e.schema.tables.map(({ name: e, rows: t, columns: n }) => h`<li>
-              <details>
-                <summary><span class="table">${x9(e)}</span>${S9(t)}</summary>
-                <ul class="columns">${n.map((e) => h`<li><span>${x9(e.name)}</span> <span class="type">${e.type}</span></li>`)}</ul>
-              </details>
-            </li>`)}
-        </ul>
+		case "failed": return w6(`The tables of the file were not listed: ${e.reason}`);
+		case "read": return h`${v9(e.schema.tables.filter((e) => !y9(e)))} ${b9(e.schema.tables.filter(y9))}
         ${e.schema.unavailable.map(({ name: e, reason: t }) => h`<p class="note">${e} cannot be read for this file: ${t}</p>`)}`;
 	}
 }
-// src/oxedi-viewer/views/sql/sql-view.css?inline
-var w9 = ":host{height:100%;min-height:0;display:block}.sql{grid-template-columns:240px minmax(0,1fr);height:100%;display:grid}.side{padding:var(--ox-space-3);background:var(--ox-surface);border-right:1px solid var(--ox-line);font-size:12.5px;overflow:auto}h2{margin:0 0 var(--ox-space-1-5);letter-spacing:.04em;text-transform:uppercase;color:var(--ox-text-muted);font-size:11px;font-weight:600}.tables,.columns{margin:0 0 var(--ox-space-4);font-family:var(--ox-font-mono);padding:0;font-size:12px;list-style:none}.columns{margin:0 0 var(--ox-space-1) var(--ox-space-3)}summary,.columns li{justify-content:space-between;gap:var(--ox-space-2);padding:3px var(--ox-space-1);display:flex}summary{cursor:pointer}.table{font-weight:700}.rows,.type{color:var(--ox-text-muted)}.examples{align-items:stretch;gap:var(--ox-space-1);flex-direction:column;display:flex}.main{min-width:0;min-height:0;padding:var(--ox-space-4) var(--ox-space-4) 0;background:var(--ox-surface-1);flex-direction:column;display:flex}.bar{justify-content:flex-end;align-items:center;gap:var(--ox-space-2);padding:var(--ox-space-2) 0;color:var(--ox-text-muted);font-size:12px;display:flex}.where{margin-right:auto}kbd{font-family:var(--ox-font-mono);font-size:11px}.result{flex-direction:column;flex:1;min-height:0;display:flex}.result ox-data-grid{margin-bottom:var(--ox-space-4);border:1px solid var(--ox-line);border-radius:var(--ox-radius-lg);flex:1}.note{margin:var(--ox-space-1) 0;color:var(--ox-text-muted)}.refusal{margin:var(--ox-space-1) 0;padding:var(--ox-space-2) var(--ox-space-3);font-family:var(--ox-font-mono);white-space:pre-wrap;color:var(--ox-text);background:var(--ox-error-bg);border-radius:var(--ox-radius-lg);font-size:12px;overflow:auto}@media (width<=900px){.sql{grid-template-columns:minmax(0,1fr)}.side{display:none}}", T9 = { kind: "idle" }, E9 = "sql", eS = (e) => r6(e) ? l9(e.facts.summary.transactionSet) : [], tS = (e) => eS(e)[0]?.statement ?? "", nS = (e) => e instanceof Error ? e.message : String(e);
+// src/oxedi-viewer/views/sql/examples.ts
+var S9 = [
+	{
+		label: "Claims and their payment",
+		reads: { claims: [
+			"claim_id",
+			"claim_status",
+			"charge_amount",
+			"payment_amount"
+		] },
+		statement: "SELECT claim_id, claim_status, charge_amount, payment_amount,\n       charge_amount - payment_amount AS unpaid\nFROM claims\nORDER BY unpaid DESC"
+	},
+	{
+		label: "Adjustments by reason",
+		reads: { adjustments: [
+			"group_code",
+			"reason_code",
+			"amount"
+		] },
+		statement: "SELECT group_code, reason_code, count(*) AS adjustments, sum(amount) AS total\nFROM adjustments\nGROUP BY ALL\nORDER BY total DESC"
+	},
+	{
+		label: "Claims and their charge",
+		reads: { 2300: [
+			"segment",
+			"claim_information_clm01",
+			"claim_information_clm02"
+		] },
+		statement: "SELECT segment, claim_information_clm01 AS claim_id,\n       claim_information_clm02 AS charge_amount\nFROM \"2300\"\nORDER BY charge_amount DESC"
+	},
+	{
+		label: "Service lines and their claim",
+		reads: {
+			2300: ["row", "claim_information_clm01"],
+			2400: [
+				"segment",
+				"2300",
+				"professional_service_sv101_02",
+				"professional_service_sv102"
+			]
+		},
+		statement: "SELECT s.segment, c.claim_information_clm01 AS claim_id,\n       s.professional_service_sv101_02 AS procedure_code,\n       s.professional_service_sv102 AS charge_amount\nFROM \"2400\" AS s\nJOIN \"2300\" AS c ON s.\"2300\" = c.\"row\"\nORDER BY s.segment"
+	}
+], C9 = {
+	label: "Segments with diagnostics",
+	reads: {
+		diagnostics: [
+			"segment",
+			"level",
+			"rule",
+			"datum"
+		],
+		segments: ["segment", "id"]
+	},
+	statement: "SELECT d.segment, s.id, d.level, d.rule, d.datum\nFROM diagnostics AS d\nJOIN segments AS s USING (segment)\nORDER BY d.segment"
+}, w9 = ({ tables: e }, { reads: t }) => Object.entries(t).every(([t, n]) => {
+	let r = e.find((e) => e.name === t)?.columns.map((e) => e.name) ?? [];
+	return n.every((e) => r.includes(e));
+}), T9 = ({ rows: e }) => e.kind === "count" ? e.rows : 0;
+function E9(e, t, n = "") {
+	let r = /* @__PURE__ */ new Set([
+		"row",
+		"segment",
+		...e.references.map(({ column: e }) => e)
+	]);
+	return e.columns.filter(({ name: e }) => !r.has(e)).slice(0, t).map(({ name: e }) => `${n}${m9(e)}`);
+}
+var eS = (e, t) => e.reduce((e, n) => e[0] === void 0 || t(n) > t(e[0]) ? [n] : e, []), tS = (e) => ({
+	label: `Rows of ${e.name}`,
+	statement: `SELECT ${["\"row\"", ...E9(e, 6)].join(", ")}
+FROM ${m9(e.name)}
+ORDER BY "row"`
+});
+function nS(e, t) {
+	let n = e.references.at(-1), r = t.find(({ name: e }) => e === n?.table);
+	if (n === void 0 || r === void 0) return [];
+	let i = [
+		...E9(r, 2, "parent."),
+		"child.\"row\"",
+		...E9(e, 3, "child.")
+	].join(", "), a = `LEFT JOIN ${m9(r.name)} AS parent ON child.${m9(n.column)} = parent."row"`;
+	return [{
+		label: `${e.name} joined to ${r.name}`,
+		statement: `SELECT ${i}
+FROM ${m9(e.name)} AS child
+${a}
+ORDER BY child."row"`
+	}];
+}
 function rS(e) {
-	let t = URL.createObjectURL(new Blob([y9(e)], { type: "text/csv;charset=utf-8" }));
+	let t = e.columns.find(({ type: e }) => e.endsWith("[]"));
+	return t === void 0 ? [] : [{
+		label: `Repetitions of ${t.name}`,
+		statement: `SELECT "row", unnest(${m9(t.name)}, recursive := true)
+FROM ${m9(e.name)}`
+	}];
+}
+function iS({ tables: e }) {
+	let t = new Set(e.flatMap(({ references: e }) => e.map(({ table: e }) => e))), n = e.filter((e) => T9(e) > 0 && (e.references.length > 0 || t.has(e.name))), r = n.filter(({ references: e }) => e.length > 0);
+	return [
+		...eS(n, T9).map(tS),
+		...eS(r.filter(({ name: e }) => t.has(e)), ({ references: e }) => e.length).flatMap((t) => nS(t, e)),
+		...eS(r.filter(({ name: e }) => !t.has(e)), T9).flatMap((t) => nS(t, e)),
+		...n.flatMap(rS).slice(0, 1)
+	];
+}
+var aS = (e) => [
+	...S9.filter((t) => w9(e, t)),
+	...iS(e),
+	...[C9].filter((t) => w9(e, t))
+].map(({ label: e, statement: t }) => ({
+	label: e,
+	statement: t
+})), oS = (e) => e.endsWith("[]") || e.startsWith("STRUCT") ? "wide" : "text", sS = /^(TINYINT|SMALLINT|INTEGER|BIGINT|HUGEINT|UTINYINT|USMALLINT|UINTEGER|UBIGINT|FLOAT|DOUBLE|DECIMAL)/, cS = (e) => `\\x${e.toString(16).padStart(2, "0").toUpperCase()}`, lS = (e) => e >= 32 && e < 127 ? String.fromCharCode(e) : cS(e), uS = ([e, t]) => `'${e}': ${dS(t)}`;
+function dS(e) {
+	return e === null ? "NULL" : typeof e == "object" ? e instanceof Uint8Array ? Array.from(e, lS).join("") : Array.isArray(e) ? `[${e.map(dS).join(", ")}]` : `{${Object.entries(e).map(uS).join(", ")}}` : String(e);
+}
+var fS = ({ name: e, type: t, cells: n }) => ({
+	name: e,
+	detail: n.kind === "read" ? h9(t) : `${h9(t)} · not shown`,
+	align: sS.test(t) ? "end" : "start",
+	fit: oS(t)
+});
+function pS({ columns: e }, t, n) {
+	let r = e[n]?.cells, i = r?.kind === "read" ? r.value[t] : void 0;
+	return i === void 0 ? "" : dS(i);
+}
+function mS({ rowCount: e, extent: t }, n) {
+	let r = `${e.toLocaleString("en-US")} ${e === 1 ? "row" : "rows"}`, i = `in ${Math.round(n).toLocaleString("en-US")} ms`;
+	return t.kind === "cut" ? `The first ${r} ${i}; the result has more and was cut there` : `${r} ${i}`;
+}
+var hS = ({ columns: e }) => e.flatMap(({ cells: e }) => e.kind === "unavailable" ? [e.reason] : []), gS = (e) => /[",\r\n]/.test(e) ? `"${e.replaceAll("\"", "\"\"")}"` : e;
+function _S({ columns: e }, t, n) {
+	let r = e[n]?.cells, i = r?.kind === "read" ? r.value[t] : void 0;
+	return i == null ? "" : gS(dS(i));
+}
+function vS(e) {
+	let t = [e.columns.map(({ name: e }) => gS(e)).join(",")];
+	for (let n = 0; n < e.rowCount; n += 1) t.push(e.columns.map((t, r) => _S(e, n, r)).join(","));
+	return `${t.join("\r\n")}\r
+`;
+}
+// src/oxedi-viewer/views/sql/sql-view.css?inline
+var yS = ":host{height:100%;min-height:0;display:block}.sql{grid-template-columns:240px minmax(0,1fr);height:100%;display:grid}.side{padding:var(--ox-space-3);background:var(--ox-surface);border-right:1px solid var(--ox-line);font-size:12.5px;overflow:auto}h2{margin:0 0 var(--ox-space-1-5);letter-spacing:.04em;text-transform:uppercase;color:var(--ox-text-muted);font-size:11px;font-weight:600}.tables,.columns{margin:0 0 var(--ox-space-4);font-family:var(--ox-font-mono);padding:0;font-size:12px;list-style:none}.columns{margin:0 0 var(--ox-space-1) var(--ox-space-3)}summary,.columns li{justify-content:space-between;gap:var(--ox-space-2);padding:3px var(--ox-space-1);display:flex}summary{cursor:pointer}.table{font-weight:700}.table,.columns span:first-child{overflow-wrap:anywhere}.type{flex:none}.empty{margin-bottom:var(--ox-space-4)}.empty>summary{color:var(--ox-text-muted)}.empty .tables{margin:0 0 0 var(--ox-space-2)}.rows,.type{color:var(--ox-text-muted)}.examples{align-items:stretch;gap:var(--ox-space-1);flex-direction:column;display:flex}.main{min-width:0;min-height:0;padding:var(--ox-space-4) var(--ox-space-4) 0;background:var(--ox-surface-1);flex-direction:column;display:flex}.bar{justify-content:flex-end;align-items:center;gap:var(--ox-space-2);padding:var(--ox-space-2) 0;color:var(--ox-text-muted);font-size:12px;display:flex}.where{margin-right:auto}kbd{font-family:var(--ox-font-mono);font-size:11px}.result{flex-direction:column;flex:1;min-height:0;display:flex}.result ox-data-grid{margin-bottom:var(--ox-space-4);border:1px solid var(--ox-line);border-radius:var(--ox-radius-lg);flex:1}.note{margin:var(--ox-space-1) 0;color:var(--ox-text-muted)}.refusal{margin:var(--ox-space-1) 0;padding:var(--ox-space-2) var(--ox-space-3);font-family:var(--ox-font-mono);white-space:pre-wrap;color:var(--ox-text);background:var(--ox-error-bg);border-radius:var(--ox-radius-lg);font-size:12px;overflow:auto}@media (width<=900px){.sql{grid-template-columns:minmax(0,1fr)}.side{display:none}}", bS = { kind: "idle" }, xS = "sql", SS = (e) => e.kind === "read" ? aS(e.schema) : [], CS = (e, t) => e === "" ? SS(t)[0]?.statement ?? "" : e, wS = (e) => e instanceof Error ? e.message : String(e);
+function TS(e) {
+	let t = URL.createObjectURL(new Blob([vS(e)], { type: "text/csv;charset=utf-8" }));
 	Object.assign(document.createElement("a"), {
 		href: t,
 		download: "result.csv"
 	}).click(), setTimeout(() => URL.revokeObjectURL(t));
 }
-var iS = class extends _ {
+var ES = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		memory: { attribute: !1 },
@@ -11340,25 +11504,25 @@ var iS = class extends _ {
 		run: { state: !0 }
 	};
 	static get styles() {
-		return a(w9);
+		return a(yS);
 	}
 	constructor() {
-		super(), this.file = n6, this.memory = new l6(), this.statement = "", this.tables = { kind: "loading" }, this.run = T9;
+		super(), this.file = u6, this.memory = new _6(), this.statement = "", this.tables = { kind: "loading" }, this.run = bS;
 	}
 	willUpdate(e) {
 		if (e.has("memory")) {
-			let e = this.memory.text(E9);
-			this.statement = e.kind === "kept" ? e.text : tS(this.file);
+			let e = this.memory.text(xS);
+			this.statement = e.kind === "kept" ? e.text : "";
 		}
-		e.has("statement") && this.memory.keep(E9, this.statement), e.has("file") && (this.run.kind === "running" && this.run.running.cancel(), this.run = T9, this.tables = { kind: "loading" }, this.#r());
+		e.has("tables") && (this.statement = CS(this.statement, this.tables)), e.has("statement") && this.memory.keep(xS, this.statement), e.has("file") && (this.run.kind === "running" && this.run.running.cancel(), this.run = bS, this.tables = { kind: "loading" }, this.#r());
 	}
 	render() {
 		return h`<div class="sql">
       <div class="side">
         <h2>Tables</h2>
-        ${C9(this.tables)}
+        ${x9(this.tables)}
         <h2>Examples</h2>
-        <div class="examples">${eS(this.file).map(({ label: e, statement: t }) => h`<ox-button size="sm" @click=${() => this.statement = t}>${e}</ox-button>`)}</div>
+        <div class="examples">${SS(this.tables).map(({ label: e, statement: t }) => h`<ox-button size="sm" title=${e} @click=${() => this.statement = t}>${e}</ox-button>`)}</div>
       </div>
       <div class="main">
         <ox-sql-editor label="SQL statement" .value=${this.statement}
@@ -11373,7 +11537,7 @@ var iS = class extends _ {
 		let { run: e } = this, t = e.kind === "answered" && e.answer.kind === "rows" && e.answer.rowCount > 0 ? e.answer : void 0;
 		return h`<div class="bar">
       <span class="where">DuckDB, in this page</span>
-      ${t === void 0 ? "" : h`<ox-button size="sm" @click=${() => rS(t)}>Export CSV</ox-button>`}
+      ${t === void 0 ? "" : h`<ox-button size="sm" @click=${() => TS(t)}>Export CSV</ox-button>`}
       ${e.kind === "running" ? h`<ox-button size="sm" @click=${() => e.running.cancel()}>Cancel</ox-button>` : h`<ox-button size="sm" variant="primary" ?disabled=${this.statement.trim() === ""} @click=${() => this.#i()}>Run <kbd>Ctrl Enter</kbd></ox-button>`}
     </div>`;
 	}
@@ -11382,7 +11546,7 @@ var iS = class extends _ {
 		switch (e.kind) {
 			case "idle": return h`<p class="note">Write a statement over the tables beside it, then run it with Run or Control+Enter.</p>`;
 			case "running": return h`<p class="note" role="status">Running the statement…</p>`;
-			case "failed": return g6(`The statement did not run: ${e.reason}`);
+			case "failed": return w6(`The statement did not run: ${e.reason}`);
 			case "answered": return this.#n(e.answer, e.milliseconds);
 		}
 	}
@@ -11390,15 +11554,15 @@ var iS = class extends _ {
 		switch (e.kind) {
 			case "cancelled": return h`<p class="note" role="status">The statement was cancelled.</p>`;
 			case "refused": return h`<pre class="refusal" role="alert">${e.message}</pre>`;
-			case "rows": return h`<p class="note" role="status">${h9(e, t)}</p>
-          ${g9(e).map((e) => h`<p class="note">A column is not shown: ${e}</p>`)}
-          ${e.columns.length === 0 ? "" : h`<ox-data-grid label="Result" .columns=${e.columns.map(p9)} .rowCount=${e.rowCount}
-                .cell=${(t, n) => m9(e, t, n)}></ox-data-grid>`}`;
+			case "rows": return h`<p class="note" role="status">${mS(e, t)}</p>
+          ${hS(e).map((e) => h`<p class="note">A column is not shown: ${e}</p>`)}
+          ${e.columns.length === 0 ? "" : h`<ox-data-grid label="Result" .columns=${e.columns.map(fS)} .rowCount=${e.rowCount}
+                .cell=${(t, n) => pS(e, t, n)}></ox-data-grid>`}`;
 		}
 	}
 	#r() {
 		let { file: e } = this;
-		r6(e) && e.repository.schema().then((t) => {
+		d6(e) && e.repository.schema().then((t) => {
 			this.file === e && (this.tables = {
 				kind: "read",
 				schema: t
@@ -11406,13 +11570,13 @@ var iS = class extends _ {
 		}, (t) => {
 			this.file === e && (this.tables = {
 				kind: "failed",
-				reason: nS(t)
+				reason: wS(t)
 			});
 		});
 	}
 	#i() {
 		let { file: e, statement: t } = this;
-		if (!r6(e) || this.run.kind === "running" || t.trim() === "") return;
+		if (!d6(e) || this.run.kind === "running" || t.trim() === "") return;
 		let n = performance.now(), r = e.repository.freeQuery(t);
 		this.run = {
 			kind: "running",
@@ -11423,20 +11587,20 @@ var iS = class extends _ {
 			milliseconds: performance.now() - n
 		}), (t) => this.#a(e, {
 			kind: "failed",
-			reason: nS(t)
+			reason: wS(t)
 		}));
 	}
 	#a(e, t) {
 		this.file === e && (this.run = t, this.#r());
 	}
-}, aS = {
-	id: E9,
+}, eC = {
+	id: xS,
 	label: "SQL",
-	count: () => s6,
-	render: ({ file: e, memory: t }) => (customElements.get("oxedi-sql-view") || customElements.define("oxedi-sql-view", iS), h`<oxedi-sql-view .file=${e} .memory=${t}></oxedi-sql-view>`)
+	count: () => h6,
+	render: ({ file: e, memory: t }) => (customElements.get("oxedi-sql-view") || customElements.define("oxedi-sql-view", ES), h`<oxedi-sql-view .file=${e} .memory=${t}></oxedi-sql-view>`)
 };
 // src/oxedi-viewer/views/text/text-view.ts
-function oS(e) {
+function tC(e) {
 	if (e.kind !== "row") return e;
 	let { id: t, text: n } = e.row;
 	return n.kind === "shown" ? {
@@ -11448,28 +11612,28 @@ function oS(e) {
 		id: t
 	};
 }
-var sS = (e) => e.kind === "named" ? e.id : "";
-function cS(e) {
+var nC = (e) => e.kind === "named" ? e.id : "";
+function rC(e) {
 	switch (e.kind) {
 		case "pending": return h`<span class="note">Reading this part of the file…</span>`;
 		case "failed": return h`<span class="note">This part of the file was not read: ${e.reason}</span>`;
 		case "shown": return h`<span class="text">${e.text}</span>`;
-		case "hidden": return h`<span class="id">${sS(e.id)}</span><span class="note">text hidden while masked</span>`;
+		case "hidden": return h`<span class="id">${nC(e.id)}</span><span class="note">text hidden while masked</span>`;
 	}
 }
-var lS = (e) => e.kind === "none" ? { kind: "none" } : {
+var iC = (e) => e.kind === "none" ? { kind: "none" } : {
 	kind: "row",
 	index: e.segment
-}, uS = class extends _ {
+}, aC = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		selection: { attribute: !1 },
 		arrival: { attribute: !1 }
 	};
 	static styles = a(":host{height:100%;min-height:0;display:block}[part=text-view]{background:var(--ox-surface-1);height:100%;min-height:0;font-family:var(--ox-font-mono);font-size:var(--ox-text-control)}[part=text-view]>[role=option]{white-space:pre}[part=text-view] .num{box-sizing:border-box;width:72px;padding-right:var(--ox-space-3);color:var(--ox-text-faint);text-align:right;-webkit-user-select:none;user-select:none;flex:none}[part=text-view] .text{min-width:0}[part=text-view] .id{padding-right:var(--ox-space-2)}[part=text-view] .note{color:var(--ox-text-muted);font-family:var(--ox-font-sans);font-style:italic}.empty{box-sizing:border-box;height:100%;padding:var(--ox-space-6);color:var(--ox-text-muted);place-items:center;margin:0;display:grid}");
-	#e = new ub(this);
+	#e = new vb(this);
 	constructor() {
-		super(), this.file = n6, this.selection = C3, this.arrival = b6;
+		super(), this.file = u6, this.selection = i6, this.arrival = tb;
 	}
 	willUpdate(e) {
 		e.has("file") && this.#e.fileChanged(this.file);
@@ -11479,14 +11643,14 @@ var lS = (e) => e.kind === "none" ? { kind: "none" } : {
 	}
 	render() {
 		let { file: e } = this;
-		return r6(e) ? a6(e.facts.segments, (e) => this.#n(e), (e) => h`<p class="empty">The segments of the file were not read: ${e}</p>`) : g;
+		return d6(e) ? p6(e.facts.segments, (e) => this.#n(e), (e) => h`<p class="empty">The segments of the file were not read: ${e}</p>`) : g;
 	}
 	#t({ first: e, last: t, shown: n }) {
-		this.#e.shown(e, t), this.dispatchEvent(S6(n.kind === "rows" ? {
+		this.#e.shown(e, t), this.dispatchEvent(rb(n.kind === "rows" ? {
 			kind: "range",
 			first: n.first,
 			last: n.last
-		} : x6));
+		} : nb));
 	}
 	#n(e) {
 		let t = this.#e.cache;
@@ -11495,30 +11659,30 @@ var lS = (e) => e.kind === "none" ? { kind: "none" } : {
       label="Segments of the file"
       row-height="21"
       .count=${e}
-      .selected=${lS(this.selection)}
-      .renderRow=${(e) => h`<span class="num">${e}</span>${cS(oS(ob(t, e)))}`}
+      .selected=${iC(this.selection)}
+      .renderRow=${(e) => h`<span class="num">${e}</span>${rC(tC(mb(t, e)))}`}
       @oxedi-range-change=${(e) => this.#t(e.detail)}
-      @oxedi-row-select=${(e) => this.dispatchEvent(t6({
+      @oxedi-row-select=${(e) => this.dispatchEvent(l6({
 			kind: "segment",
 			segment: e.detail.index
 		}))}
     ></ox-virtual-list>`;
 	}
-}, dS = {
-	id: v6,
+}, oC = {
+	id: E6,
 	label: "Text",
-	count: () => s6,
+	count: () => h6,
 	render: ({ file: e, selection: t, arrival: n }) => h`<oxedi-text-view .file=${e} .selection=${t} .arrival=${n}></oxedi-text-view>`
 };
-customElements.get("oxedi-text-view") || customElements.define("oxedi-text-view", uS);
+customElements.get("oxedi-text-view") || customElements.define("oxedi-text-view", aC);
 // src/oxedi-viewer/views/index.ts
-var fS = [
-	x7,
-	b8,
-	dS,
-	aS
-], pS = "loops", mS = (e, t) => fS.find((t) => t.id === e)?.id ?? t, hS = a("[part=drop-veil]{z-index:1;background:color-mix(in srgb, var(--ox-surface) 82%, transparent);place-items:center;display:grid;position:absolute;inset:0}[part=drop-veil]>div{padding:var(--ox-space-6);border:2px dashed var(--ox-accent);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong);pointer-events:none}");
-function gS({ onLeave: e, onFiles: t }) {
+var sC = [
+	n9,
+	tx,
+	oC,
+	eC
+], cC = "loops", lC = (e, t) => sC.find((t) => t.id === e)?.id ?? t, uC = a("[part=drop-veil]{z-index:1;background:color-mix(in srgb, var(--ox-surface) 82%, transparent);place-items:center;display:grid;position:absolute;inset:0}[part=drop-veil]>div{padding:var(--ox-space-6);border:2px dashed var(--ox-accent);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong);pointer-events:none}");
+function dC({ onLeave: e, onFiles: t }) {
 	return h`<div part="drop-veil" @dragover=${(e) => e.preventDefault()} @dragleave=${e} @drop=${(e) => {
 		e.preventDefault(), t([...e.dataTransfer?.files ?? []]);
 	}}>
@@ -11526,7 +11690,7 @@ function gS({ onLeave: e, onFiles: t }) {
   </div>`;
 }
 // src/components/ox-badge/ox-badge.ts
-var _S = ["filled", "plain"], vS = class extends _ {
+var fC = ["filled", "plain"], pC = class extends _ {
 	static properties = {
 		count: {
 			type: Number,
@@ -11537,7 +11701,7 @@ var _S = ["filled", "plain"], vS = class extends _ {
 		unit: {}
 	};
 	static styles = [
-		fb,
+		bb,
 		Ct,
 		a(":host{--ox-badge-fg:var(--ox-tone-fg);--ox-badge-bg:var(--ox-tone-bg);--ox-badge-pad:var(--ox-space-1-5);--ox-badge-weight:var(--ox-weight-medium);font-family:var(--ox-font-mono);font-size:var(--ox-text-xs);white-space:nowrap;display:inline}:host([hidden]){display:none}:host([variant=plain]){--ox-badge-bg:transparent;--ox-badge-pad:0;--ox-badge-weight:var(--ox-weight-regular)}:host([variant=plain][tone=neutral]){--ox-badge-fg:var(--ox-text-faint)}[part=badge]{padding:0 var(--ox-badge-pad);border-radius:var(--ox-radius-full);background:var(--ox-badge-bg);color:var(--ox-badge-fg);font-weight:var(--ox-badge-weight)}@media (forced-colors:active){:host([variant=filled]) [part=badge]{outline:1px solid #0000}}")
 	];
@@ -11546,7 +11710,7 @@ var _S = ["filled", "plain"], vS = class extends _ {
 		super(), this.count = 0, this.tone = "neutral", this.variant = "filled", this.unit = "";
 	}
 	willUpdate() {
-		Number.isSafeInteger(this.count) && this.count >= 0 || (this.count = 0), this.tone = xt(this.tone, db, "neutral"), this.variant = xt(this.variant, _S, "filled");
+		Number.isSafeInteger(this.count) && this.count >= 0 || (this.count = 0), this.tone = xt(this.tone, yb, "neutral"), this.variant = xt(this.variant, fC, "filled");
 	}
 	updated() {
 		this.unnamed.check(this.variant === "filled" && this.unit === "");
@@ -11556,16 +11720,16 @@ var _S = ["filled", "plain"], vS = class extends _ {
 		return h`<span part="badge">${new Intl.NumberFormat().format(this.count)}${t}</span>`;
 	}
 };
-customElements.get("ox-badge") || customElements.define("ox-badge", vS);
+customElements.get("ox-badge") || customElements.define("ox-badge", pC);
 // src/components/ox-tabs/ox-tabs.ts
-var yS = class extends _ {
+var mC = class extends _ {
 	static properties = { name: { reflect: !0 } };
 	constructor() {
 		super(), this.name = "";
 	}
-}, bS = class extends yS {
+}, hC = class extends mC {
 	static properties = {
-		...yS.properties,
+		...mC.properties,
 		disabled: {
 			type: Boolean,
 			reflect: !0
@@ -11578,25 +11742,25 @@ var yS = class extends _ {
 	render() {
 		return h`<span part="tab"><slot></slot></span>`;
 	}
-}, xS = class extends yS {
+}, gC = class extends mC {
 	static styles = a(":host{min-height:0;display:block}:host([hidden]){display:none}[part=panel]{box-sizing:border-box;height:100%}");
 	render() {
 		return h`<div part="panel"><slot></slot></div>`;
 	}
-}, SS = 0;
-function CS(e) {
-	e.id === "" && (SS += 1, e.id = `ox-tabs-${SS}`);
+}, _C = 0;
+function vC(e) {
+	e.id === "" && (_C += 1, e.id = `ox-tabs-${_C}`);
 }
-var wS = (e, t, n) => n === void 0 ? e.removeAttribute(t) : e.setAttribute(t, n), TS = (e) => new Map(e.map((e) => [e.name, e]).reverse()), ES = (e) => !e.disabled && e.name !== "", eC = /* @__PURE__ */ new WeakSet();
-function tC(e) {
-	e.name === "" && !eC.has(e) && (eC.add(e), console.error("<ox-tab> has no name and cannot be selected: give it the name of its panel, as name=\"loops\""));
+var yC = (e, t, n) => n === void 0 ? e.removeAttribute(t) : e.setAttribute(t, n), bC = (e) => new Map(e.map((e) => [e.name, e]).reverse()), xC = (e) => !e.disabled && e.name !== "", SC = /* @__PURE__ */ new WeakSet();
+function CC(e) {
+	e.name === "" && !SC.has(e) && (SC.add(e), console.error("<ox-tab> has no name and cannot be selected: give it the name of its panel, as name=\"loops\""));
 }
-var nC = 16, rC = /* @__PURE__ */ new Map([
+var wC = 16, TC = /* @__PURE__ */ new Map([
 	["ArrowRight", (e, t) => (e + 1) % t],
 	["ArrowLeft", (e, t) => (e - 1 + t) % t],
 	["Home", () => 0],
 	["End", (e, t) => t - 1]
-]), iC = class extends _ {
+]), EC = class extends _ {
 	static properties = {
 		selected: {
 			reflect: !0,
@@ -11611,7 +11775,7 @@ var nC = 16, rC = /* @__PURE__ */ new Map([
 	inkWasUnder;
 	resizes = new ResizeObserver(() => this.placeInk());
 	wheel = {
-		handleEvent: (e) => oC(e),
+		handleEvent: (e) => tw(e),
 		passive: !1
 	};
 	observer = new MutationObserver((e) => {
@@ -11657,21 +11821,21 @@ var nC = 16, rC = /* @__PURE__ */ new Map([
 		return [...this.children].filter(n);
 	}
 	wire() {
-		let e = this.slotted(bS, "tab"), t = this.slotted(xS, ""), n = e.filter(ES).map((e) => e.name), r = [this.asked, this.shown].find((e) => n.includes(e)) ?? n[0] ?? "";
+		let e = this.slotted(hC, "tab"), t = this.slotted(gC, ""), n = e.filter(xC).map((e) => e.name), r = [this.asked, this.shown].find((e) => n.includes(e)) ?? n[0] ?? "";
 		if (e.length > 0 && (this.asked = r), r !== this.shown) {
 			let e = this.shown;
 			this.shown = r, this.requestUpdate("selected", e);
 		}
-		[...e, ...t].forEach(CS);
-		let i = TS(e), a = TS(t);
+		[...e, ...t].forEach(vC);
+		let i = bC(e), a = bC(t);
 		for (let t of e) {
-			tC(t);
+			CC(t);
 			let e = i.get(t.name) === t ? a.get(t.name) : void 0;
-			aC(t, t === i.get(r), e);
+			ew(t, t === i.get(r), e);
 		}
 		for (let e of t) {
 			let t = a.get(e.name) === e ? i.get(e.name) : void 0;
-			sC(e, e === a.get(r), t);
+			nw(e, e === a.get(r), t);
 		}
 		this.inkTab = i.get(r), this.track(e);
 	}
@@ -11705,31 +11869,31 @@ var nC = 16, rC = /* @__PURE__ */ new Map([
 	}
 	tabOf(e) {
 		let t = e.target;
-		if (t instanceof Node) return this.slotted(bS, "tab").find((e) => e.contains(t));
+		if (t instanceof Node) return this.slotted(hC, "tab").find((e) => e.contains(t));
 	}
 	onKeydown(e) {
-		let t = rC.get(e.key), n = this.tabOf(e);
+		let t = TC.get(e.key), n = this.tabOf(e);
 		if (t === void 0 || n === void 0) return;
-		let r = this.slotted(bS, "tab").filter(ES), i = r[t(r.indexOf(n), r.length)];
+		let r = this.slotted(hC, "tab").filter(xC), i = r[t(r.indexOf(n), r.length)];
 		e.preventDefault(), this.choose(i), i?.focus();
 	}
 };
-function aC(e, t, n) {
-	e.setAttribute("role", "tab"), e.setAttribute("aria-selected", String(t)), e.tabIndex = t ? 0 : -1, wS(e, "aria-disabled", e.disabled ? "true" : void 0), wS(e, "aria-controls", n?.id);
+function ew(e, t, n) {
+	e.setAttribute("role", "tab"), e.setAttribute("aria-selected", String(t)), e.tabIndex = t ? 0 : -1, yC(e, "aria-disabled", e.disabled ? "true" : void 0), yC(e, "aria-controls", n?.id);
 }
-function oC(e) {
+function tw(e) {
 	let t = e.currentTarget;
 	if (!(t instanceof HTMLElement) || e.deltaX !== 0) return;
 	let n = t.scrollLeft;
-	t.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * nC, t.scrollLeft !== n && e.preventDefault();
+	t.scrollLeft += e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * wC, t.scrollLeft !== n && e.preventDefault();
 }
-function sC(e, t, n) {
-	e.setAttribute("role", "tabpanel"), e.tabIndex = 0, e.hidden = !t, wS(e, "aria-labelledby", n?.id);
+function nw(e, t, n) {
+	e.setAttribute("role", "tabpanel"), e.tabIndex = 0, e.hidden = !t, yC(e, "aria-labelledby", n?.id);
 }
-customElements.get("ox-tab") || customElements.define("ox-tab", bS), customElements.get("ox-tab-panel") || customElements.define("ox-tab-panel", xS), customElements.get("ox-tabs") || customElements.define("ox-tabs", iC);
+customElements.get("ox-tab") || customElements.define("ox-tab", hC), customElements.get("ox-tab-panel") || customElements.define("ox-tab-panel", gC), customElements.get("ox-tabs") || customElements.define("ox-tabs", EC);
 // src/oxedi-viewer/components/side-panel/side-panel.ts
-var cC = a("[part=side-panel]{box-sizing:border-box;min-width:0;padding:0 var(--ox-space-4) var(--ox-space-3) var(--ox-space-6)}[part=side-panel] dl{gap:var(--ox-space-1) var(--ox-space-3);font-size:var(--ox-text-sm);grid-template-columns:auto minmax(0,1fr);margin:0;display:grid}[part=side-panel] dt{color:var(--ox-text-muted)}[part=side-panel] dd{font-family:var(--ox-font-mono);text-align:right;overflow-wrap:anywhere;margin:0}[part=side-panel] dd.unavailable{color:var(--ox-text-muted);font-family:var(--ox-font-sans);text-align:left}");
-function lC(e) {
+var rw = a("[part=side-panel]{box-sizing:border-box;min-width:0;padding:0 var(--ox-space-4) var(--ox-space-3) var(--ox-space-6)}[part=side-panel] dl{gap:var(--ox-space-1) var(--ox-space-3);font-size:var(--ox-text-sm);grid-template-columns:auto minmax(0,1fr);margin:0;display:grid}[part=side-panel] dt{color:var(--ox-text-muted)}[part=side-panel] dd{font-family:var(--ox-font-mono);text-align:right;overflow-wrap:anywhere;margin:0}[part=side-panel] dd.unavailable{color:var(--ox-text-muted);font-family:var(--ox-font-sans);text-align:left}");
+function iw(e) {
 	return h`<div part="side-panel" role="group" aria-label="File facts">
     <dl>${e.map(({ label: e, shown: t }) => h`<dt>${e}</dt>${function(e) {
 		switch (e.kind) {
@@ -11740,60 +11904,60 @@ function lC(e) {
   </div>`;
 }
 // src/oxedi-viewer/components/status-bar/status-bar.ts
-var uC = a("[part=status-bar]{min-width:0;height:26px;padding:0 var(--ox-space-1-5);border-top:1px solid var(--ox-line);background:var(--ox-surface-sunk);color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);white-space:nowrap;align-items:center;display:flex;overflow:hidden}[part=status-bar]>span{padding:0 var(--ox-space-2)}[part=status-bar]>span:last-child{margin-left:auto}"), dC = (e, t) => Math.min(Math.max(Math.trunc(e), 0), Math.max(t - 1, 0));
-function fC(e, t) {
+var aw = a("[part=status-bar]{min-width:0;height:26px;padding:0 var(--ox-space-1-5);border-top:1px solid var(--ox-line);background:var(--ox-surface-sunk);color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);white-space:nowrap;align-items:center;display:flex;overflow:hidden}[part=status-bar]>span{padding:0 var(--ox-space-2)}[part=status-bar]>span:last-child{margin-left:auto}"), ow = (e, t) => Math.min(Math.max(Math.trunc(e), 0), Math.max(t - 1, 0));
+function sw(e, t) {
 	let n = new Int32Array(t + 1);
 	for (let { first: r, last: i } of e) {
-		let [e, a] = [dC(r, t), dC(i, t) + 1];
+		let [e, a] = [ow(r, t), ow(i, t) + 1];
 		n[e] = (n[e] ?? 0) + 1, n[a] = (n[a] ?? 0) - 1;
 	}
 	let r = new Int32Array(t + 1), i = 0;
 	for (let e = 0; e < t; e += 1) i += n[e] ?? 0, r[e + 1] = (r[e] ?? 0) + +(i > 0);
 	return r;
 }
-function pC(e, t, n, r) {
+function cw(e, t, n, r) {
 	let i = Int32Array.from(t.flatMap(({ spans: e }) => e.map(({ first: e }) => e))).sort();
 	return {
 		total: e,
 		rows: t.map((t) => ({
 			row: t,
-			covered: fC(t.spans, e)
+			covered: sw(t.spans, e)
 		})),
 		marks: [...n].sort((e, t) => e.segment - t.segment),
 		ticks: [...r].sort((e, t) => e.segment - t.segment),
 		starts: i
 	};
 }
-var mC = (e) => ({
+var lw = (e) => ({
 	first: 0,
 	count: Math.max(e, 1)
 });
-function hC({ first: e, count: t }, n, r) {
+function uw({ first: e, count: t }, n, r) {
 	let i = Math.min(Math.max(Math.round(t), Math.min(r, n), 1), Math.max(n, 1));
 	return {
 		first: Math.min(Math.max(Math.round(e), 0), Math.max(n - i, 0)),
 		count: i
 	};
 }
-function gC(e, t, n, r, i) {
+function dw(e, t, n, r, i) {
 	let a = e.count * t;
-	return hC({
+	return uw({
 		first: n - (e.count === 0 ? 0 : (n - e.first) / e.count) * a,
 		count: a
 	}, r, i);
 }
-var _C = (e, t, n, r) => hC({
+var fw = (e, t, n, r) => uw({
 	first: e.first + t,
 	count: e.count
-}, n, r), vC = (e, { first: t, count: n }, r) => t + Math.floor(Math.min(Math.max(e, 0), r - 1) * n / r), yC = (e, { first: t, count: n }, r) => (e - t) * r / n;
-function bC({ covered: e }, { first: t, count: n }, r) {
+}, n, r), pw = (e, { first: t, count: n }, r) => t + Math.floor(Math.min(Math.max(e, 0), r - 1) * n / r), mw = (e, { first: t, count: n }, r) => (e - t) * r / n;
+function hw({ covered: e }, { first: t, count: n }, r) {
 	let i = r.length;
 	for (let a = 0; a < i; a += 1) {
 		let o = t + Math.floor(a * n / i), s = Math.max(t + Math.floor((a + 1) * n / i), o + 1);
 		r[a] = ((e[s] ?? 0) - (e[o] ?? 0)) / (s - o);
 	}
 }
-function xC(e, t, n) {
+function gw(e, t, n) {
 	let [r, i] = [0, e.length];
 	for (; r < i;) {
 		let a = r + i >> 1, o = e[a];
@@ -11801,22 +11965,22 @@ function xC(e, t, n) {
 	}
 	return r;
 }
-function SC({ row: e }, { first: t, count: n }) {
+function _w({ row: e }, { first: t, count: n }) {
 	return {
-		from: xC(e.spans, t, (e) => e.last),
-		to: xC(e.spans, t + n, (e) => e.first)
+		from: gw(e.spans, t, (e) => e.last),
+		to: gw(e.spans, t + n, (e) => e.first)
 	};
 }
-function CC(e, t, n, r = 5) {
-	let { from: i, to: a } = SC(e, t);
+function vw(e, t, n, r = 5) {
+	let { from: i, to: a } = _w(e, t);
 	return a - i <= n / r ? "bands" : "density";
 }
-function wC(e, t, n, r) {
+function yw(e, t, n, r) {
 	let i = [], a = t.first + t.count;
-	for (let o = xC(e, t.first, (e) => e.segment); o < e.length; o += 1) {
+	for (let o = gw(e, t.first, (e) => e.segment); o < e.length; o += 1) {
 		let s = e[o];
 		if (s === void 0 || s.segment >= a) break;
-		let c = yC(s.segment, t, n), l = i.at(-1);
+		let c = mw(s.segment, t, n), l = i.at(-1);
 		l !== void 0 && c - l.x < r ? (l.marks.push(s), l.last = s.segment) : i.push({
 			x: c,
 			first: s.segment,
@@ -11826,7 +11990,7 @@ function wC(e, t, n, r) {
 	}
 	return i;
 }
-function TC(e, t, n) {
+function bw(e, t, n) {
 	let [r, i] = [0, e.length];
 	for (; r < i;) {
 		let n = r + i >> 1;
@@ -11840,8 +12004,8 @@ var $ = {
 	pins: 16,
 	rows: 78,
 	ticks: 15
-}, EC = $.axis + $.pins + $.rows + $.ticks, ew = $.axis + $.pins;
-function tw(e, t, n, r) {
+}, xw = $.axis + $.pins + $.rows + $.ticks, Sw = $.axis + $.pins;
+function Cw(e, t, n, r) {
 	e.fillStyle = r.faint, e.font = "10px ui-monospace, monospace", e.textBaseline = "middle";
 	let i = function(e, t) {
 		let n = e * 90 / Math.max(t, 1), r = 10 ** Math.floor(Math.log10(Math.max(n, 1)));
@@ -11852,101 +12016,101 @@ function tw(e, t, n, r) {
 			10
 		].map((e) => e * r).find((e) => e >= n) ?? r * 10;
 	}(t.count, n);
-	for (let r = Math.ceil(t.first / i) * i; r < t.first + t.count; r += i) e.fillText(String(r + 1), yC(r, t, n) + 2, $.axis / 2);
+	for (let r = Math.ceil(t.first / i) * i; r < t.first + t.count; r += i) e.fillText(String(r + 1), mw(r, t, n) + 2, $.axis / 2);
 }
-function nw(e, t, n, r, i, a, o) {
-	let s = o.levels[t.row.level], { from: c, to: l } = SC(t, n);
+function ww(e, t, n, r, i, a, o) {
+	let s = o.levels[t.row.level], { from: c, to: l } = _w(t, n);
 	e.font = "10px ui-monospace, monospace";
 	for (let u = c; u < l; u += 1) {
 		let c = t.row.spans[u];
 		if (c === void 0) continue;
-		let [l, d] = [Math.max(yC(c.first, n, r), 0), Math.min(yC(c.last + 1, n, r), r)];
+		let [l, d] = [Math.max(mw(c.first, n, r), 0), Math.min(mw(c.last + 1, n, r), r)];
 		e.fillStyle = o.bands[t.row.level], e.fillRect(l, i + 1, Math.max(d - l, 1), a - 2), e.fillStyle = s, e.fillRect(l, i + 1, 2, a - 2), d - l > e.measureText(c.label).width + 8 && (e.fillStyle = o.text, e.fillText(c.label, l + 5, i + a / 2));
 	}
 }
-function rw(e, t, n, r, i) {
+function Tw(e, t, n, r, i) {
 	let a = {
 		first: 0,
 		count: Math.max(t, 1)
 	};
 	e.fillStyle = i.line, e.fillRect(0, $.axis / 2, r, 1), e.strokeStyle = i.accent, e.lineWidth = 1.5;
-	let o = yC(n.first, a, r);
-	e.strokeRect(o + .75, 1.75, Math.max(yC(n.first + n.count, a, r) - o, 3) - 1.5, $.axis - 3.5);
+	let o = mw(n.first, a, r);
+	e.strokeRect(o + .75, 1.75, Math.max(mw(n.first + n.count, a, r) - o, 3) - 1.5, $.axis - 3.5);
 }
-function iw(e, t, n, r, i) {
+function Ew(e, t, n, r, i) {
 	let a = $.axis + $.pins / 2;
-	return e.font = "10px ui-monospace, monospace", wC(t.marks, n, r, 14).map((t) => (e.fillStyle = i.neutral, e.beginPath(), e.arc(t.x, a, 4, 0, 2 * Math.PI), e.fill(), t.marks.length > 1 && (e.fillStyle = i.muted, e.fillText(String(t.marks.length), t.x + 6, a)), t.marks.length));
+	return e.font = "10px ui-monospace, monospace", yw(t.marks, n, r, 14).map((t) => (e.fillStyle = i.neutral, e.beginPath(), e.arc(t.x, a, 4, 0, 2 * Math.PI), e.fill(), t.marks.length > 1 && (e.fillStyle = i.muted, e.fillText(String(t.marks.length), t.x + 6, a)), t.marks.length));
 }
-function aw(e, t, n, r, i) {
-	let a = EC - $.ticks, o = 0;
+function eT(e, t, n, r, i) {
+	let a = xw - $.ticks, o = 0;
 	for (let s of t.ticks) {
 		if (s.segment < n.first || s.segment >= n.first + n.count) continue;
-		let t = yC(s.segment, n, r), c = s.kind === "major";
+		let t = mw(s.segment, n, r), c = s.kind === "major";
 		e.fillStyle = c ? i.muted : i.strong, e.fillRect(t, c ? a : a + 4, c ? 2 : 1, c ? $.ticks : $.ticks - 8);
 		let l = e.measureText(s.label).width + 8;
 		t >= o && t + l < r && (e.fillText(s.label, t + 4, a + $.ticks / 2), o = t + l);
 	}
 }
-function ow(e, t, n, r, i, a) {
+function tT(e, t, n, r, i, a) {
 	let o = i.length;
-	e.fillStyle = a.surface, e.fillRect(0, 0, o, EC), n.count < t.total ? rw(e, t.total, n, o, a) : tw(e, n, o, a);
+	e.fillStyle = a.surface, e.fillRect(0, 0, o, xw), n.count < t.total ? Tw(e, t.total, n, o, a) : Cw(e, n, o, a);
 	let s = $.rows / Math.max(t.rows.length, 1);
 	e.textBaseline = "middle";
 	let c = t.rows.map((t, r) => {
-		let c = CC(t, n, o);
-		return c === "bands" ? nw(e, t, n, o, ew + r * s, s, a) : function(e, t, n, r, i, a, o) {
-			bC(t, n, r), e.fillStyle = o.levels[t.row.level], r.forEach((t, n) => {
+		let c = vw(t, n, o);
+		return c === "bands" ? ww(e, t, n, o, Sw + r * s, s, a) : function(e, t, n, r, i, a, o) {
+			hw(t, n, r), e.fillStyle = o.levels[t.row.level], r.forEach((t, n) => {
 				t <= 0 || (e.globalAlpha = .2 + .8 * t, e.fillRect(n, i + 1, 1, a - 2));
 			}), e.globalAlpha = 1;
-		}(e, t, n, i, ew + r * s, s, a), c;
+		}(e, t, n, i, Sw + r * s, s, a), c;
 	});
-	e.fillStyle = a.line, e.fillRect(0, ew + $.rows, o, 1), aw(e, t, n, o, a);
-	let l = iw(e, t, n, o, a);
-	return r.kind === "segment" && r.segment >= n.first && r.segment < n.first + n.count && (e.fillStyle = a.accent, e.fillRect(Math.round(yC(r.segment + .5, n, o)) - 1, 0, 2, EC)), {
+	e.fillStyle = a.line, e.fillRect(0, Sw + $.rows, o, 1), eT(e, t, n, o, a);
+	let l = Ew(e, t, n, o, a);
+	return r.kind === "segment" && r.segment >= n.first && r.segment < n.first + n.count && (e.fillStyle = a.accent, e.fillRect(Math.round(mw(r.segment + .5, n, o)) - 1, 0, 2, xw)), {
 		window: n,
 		modes: c,
 		pins: l
 	};
 }
 // src/components/ox-overview-bar/keys.ts
-var sw = { kind: "none" }, cw = 2;
-function lw({ ticks: e }, t, n) {
+var nT = { kind: "none" }, rT = 2;
+function iT({ ticks: e }, t, n) {
 	return (n === 1 ? e.find((e) => e.segment > t) : [...e].reverse().find((e) => e.segment < t))?.segment ?? t;
 }
-function uw(e, t, n, r, i, a) {
+function aT(e, t, n, r, i, a) {
 	let { total: o } = i;
-	if (o === 0) return sw;
+	if (o === 0) return nT;
 	let s = n.kind === "segment" ? n.segment : r.first, c = (e) => ({
 		kind: "pick",
 		segment: Math.min(Math.max(e, 0), o - 1)
 	});
 	switch (e) {
 		case "ArrowRight":
-		case "ArrowUp": return c(t ? TC(i.starts, s, 1) : s + 1);
+		case "ArrowUp": return c(t ? bw(i.starts, s, 1) : s + 1);
 		case "ArrowLeft":
-		case "ArrowDown": return c(t ? TC(i.starts, s, -1) : s - 1);
-		case "PageDown": return c(lw(i, s, 1));
-		case "PageUp": return c(lw(i, s, -1));
+		case "ArrowDown": return c(t ? bw(i.starts, s, -1) : s - 1);
+		case "PageDown": return c(iT(i, s, 1));
+		case "PageUp": return c(iT(i, s, -1));
 		case "Home": return c(0);
 		case "End": return c(o - 1);
 		case "+":
 		case "=": return {
 			kind: "window",
-			window: gC(r, 1 / cw, s, o, a)
+			window: dw(r, 1 / rT, s, o, a)
 		};
 		case "-": return {
 			kind: "window",
-			window: gC(r, cw, s, o, a)
+			window: dw(r, rT, s, o, a)
 		};
 		case "0": return {
 			kind: "window",
-			window: mC(o)
+			window: lw(o)
 		};
-		default: return sw;
+		default: return nT;
 	}
 }
 // src/components/ox-overview-bar/tip.ts
-function dw(e, t, n, r) {
+function oT(e, t, n, r) {
 	let i = t.first + Math.floor(r * t.count / n), a = Math.max(t.first + Math.floor((r + 1) * t.count / n), i + 1) - 1, o = {
 		first: i,
 		count: a - i + 1
@@ -11955,7 +12119,7 @@ function dw(e, t, n, r) {
 		first: i,
 		last: a,
 		rows: e.rows.flatMap((e) => {
-			let { from: t, to: n } = SC(e, o), [r, i] = [e.row.spans[t], e.row.spans[n - 1]];
+			let { from: t, to: n } = _w(e, o), [r, i] = [e.row.spans[t], e.row.spans[n - 1]];
 			if (r === void 0 || i === void 0) return [];
 			let a = n - t === 1 ? r.label : `${n - t} spans, ${r.label} to ${i.label}`;
 			return [{
@@ -11964,11 +12128,11 @@ function dw(e, t, n, r) {
 				text: a
 			}];
 		}),
-		marks: wC(e.marks, t, n, 14).find((e) => Math.abs(e.x - r) <= 7)?.marks.map((e) => e.label) ?? []
+		marks: yw(e.marks, t, n, 14).find((e) => Math.abs(e.x - r) <= 7)?.marks.map((e) => e.label) ?? []
 	};
 }
 // src/components/ox-overview-bar/ox-overview-bar.ts
-var fw = 14, pw = (e, t = "") => ({
+var sT = 14, cT = (e, t = "") => ({
 	interchange: e(`--ox-lv-interchange${t}`),
 	group: e(`--ox-lv-group${t}`),
 	transaction: e(`--ox-lv-transaction${t}`),
@@ -11976,7 +12140,7 @@ var fw = 14, pw = (e, t = "") => ({
 	"loop-2": e(`--ox-lv-2${t}`),
 	"loop-3": e(`--ox-lv-3${t}`),
 	deeper: e(`--ox-lv-deep${t}`)
-}), mw = (e) => ({
+}), lT = (e) => ({
 	surface: e("--ox-surface-1"),
 	text: e("--ox-text"),
 	faint: e("--ox-text-faint"),
@@ -11985,13 +12149,13 @@ var fw = 14, pw = (e, t = "") => ({
 	muted: e("--ox-text-muted"),
 	strong: e("--ox-line-strong"),
 	neutral: e("--ox-neutral"),
-	levels: pw(e),
-	bands: pw(e, "-band")
-}), { levels: hw, bands: gw, ..._w } = mw((e) => e), vw = [
-	_w,
-	hw,
-	gw
-].flatMap((e) => Object.values(e)), yw = { kind: "none" }, bw = 2, xw = rt`<path d="M2.5 6h7" />`, Sw = rt`<path d="M2.5 6h7M6 2.5v7" />`, Cw = rt`<path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8" />`, ww = (e) => h`<svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${e}</svg>`, Tw = class extends _ {
+	levels: cT(e),
+	bands: cT(e, "-band")
+}), { levels: uT, bands: dT, ...fT } = lT((e) => e), pT = [
+	fT,
+	uT,
+	dT
+].flatMap((e) => Object.values(e)), mT = { kind: "none" }, hT = 2, gT = rt`<path d="M2.5 6h7" />`, _T = rt`<path d="M2.5 6h7M6 2.5v7" />`, vT = rt`<path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8" />`, yT = (e) => h`<svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${e}</svg>`, bT = class extends _ {
 	static properties = {
 		total: { type: Number },
 		rows: { attribute: !1 },
@@ -12006,10 +12170,10 @@ var fw = 14, pw = (e, t = "") => ({
 	};
 	static styles = a(":host{border-bottom:1px solid var(--ox-line);background:var(--ox-surface-1);height:124px;font-family:var(--ox-font-sans);font-size:var(--ox-text-sm);grid-template-columns:172px minmax(0,1fr);display:grid}[part=legend]{min-width:0;padding:var(--ox-space-1) var(--ox-space-2) 0 var(--ox-space-3);border-right:1px solid var(--ox-line);background:var(--ox-surface);flex-direction:column;display:flex}.tools{align-items:center;gap:1px;display:flex}.zoom{color:var(--ox-text-muted);font-family:var(--ox-font-mono);font-size:var(--ox-text-xs);margin-left:auto}[part=legend] ul{flex:1;align-content:center;margin:0;padding:0;list-style:none;display:grid}[part=legend] li{align-items:center;gap:var(--ox-space-2);min-width:0;color:var(--ox-text-muted);white-space:nowrap;text-overflow:ellipsis;display:flex;overflow:hidden}[part=strip]{min-width:0;padding:0 var(--ox-space-3) 0 var(--ox-space-2);cursor:crosshair;touch-action:none;outline:none;position:relative}[part=strip]:focus-visible{box-shadow:inset 0 0 0 2px var(--ox-focus-ring)}canvas{width:100%;height:124px;display:block}.watch{visibility:hidden;width:0;height:0;position:absolute;overflow:hidden}.watch i{transition:color 1ms step-start}[part=tip]{top:var(--ox-space-6);z-index:1;width:208px;padding:var(--ox-space-2);border:1px solid var(--ox-line);border-radius:var(--ox-radius-md);background:var(--ox-surface-1);color:var(--ox-text);font-size:var(--ox-text-xs);pointer-events:none;position:absolute}[part=tip] .range{margin-bottom:var(--ox-space-1);font-family:var(--ox-font-mono);font-weight:var(--ox-weight-strong)}[part=tip] ul{gap:2px;margin:0;padding:0;list-style:none;display:grid}[part=tip] li{align-items:center;gap:var(--ox-space-1);color:var(--ox-text-muted);display:flex}[part=tip] b{color:var(--ox-text);font-family:var(--ox-font-mono)}[part=tip] .marks{margin-top:var(--ox-space-1)}");
 	#e = !1;
-	#t = pC(0, [], [], []);
+	#t = cw(0, [], [], []);
 	#n = /* @__PURE__ */ new Float32Array();
 	#r = {
-		window: mC(0),
+		window: lw(0),
 		modes: [],
 		pins: []
 	};
@@ -12018,7 +12182,7 @@ var fw = 14, pw = (e, t = "") => ({
 	});
 	#a = () => this.requestUpdate();
 	constructor() {
-		super(), this.total = 0, this.rows = [], this.marks = [], this.ticks = [], this.window = mC(0), this.cursor = yw, this.bracket = { kind: "none" }, this.describe = (e) => `Segment ${e + 1} of ${this.total}`, this.width = 0, this.hover = { kind: "none" };
+		super(), this.total = 0, this.rows = [], this.marks = [], this.ticks = [], this.window = lw(0), this.cursor = mT, this.bracket = { kind: "none" }, this.describe = (e) => `Segment ${e + 1} of ${this.total}`, this.width = 0, this.hover = { kind: "none" };
 	}
 	get drawn() {
 		return this.#r;
@@ -12034,15 +12198,15 @@ var fw = 14, pw = (e, t = "") => ({
 		e instanceof HTMLElement && this.#i.observe(e);
 	}
 	willUpdate(e) {
-		Number.isSafeInteger(this.total) && this.total >= 0 || (this.total = 0), (e.has("total") || e.has("rows") || e.has("marks") || e.has("ticks")) && (this.#t = pC(this.total, this.rows, this.marks, this.ticks)), e.has("width") && this.#n.length !== this.width && (this.#n = new Float32Array(this.width)), this.window = hC(this.window, this.total, this.least);
+		Number.isSafeInteger(this.total) && this.total >= 0 || (this.total = 0), (e.has("total") || e.has("rows") || e.has("marks") || e.has("ticks")) && (this.#t = cw(this.total, this.rows, this.marks, this.ticks)), e.has("width") && this.#n.length !== this.width && (this.#n = new Float32Array(this.width)), this.window = uw(this.window, this.total, this.least);
 	}
 	render() {
 		let { cursor: e, total: t } = this, n = e.kind === "segment" ? e.segment : this.window.first;
 		return h`<div part="legend">
         <div class="tools">
-          <ox-button variant="quiet" size="xs" label="Zoom out" @click=${() => this.#l(bw)}>${ww(xw)}</ox-button>
-          <ox-button variant="quiet" size="xs" label="Zoom in" @click=${() => this.#l(1 / bw)}>${ww(Sw)}</ox-button>
-          <ox-button variant="quiet" size="xs" label="Show the whole file" @click=${() => this.#s(mC(t))}>${ww(Cw)}</ox-button>
+          <ox-button variant="quiet" size="xs" label="Zoom out" @click=${() => this.#l(hT)}>${yT(gT)}</ox-button>
+          <ox-button variant="quiet" size="xs" label="Zoom in" @click=${() => this.#l(1 / hT)}>${yT(_T)}</ox-button>
+          <ox-button variant="quiet" size="xs" label="Show the whole file" @click=${() => this.#s(lw(t))}>${yT(vT)}</ox-button>
           <span class="zoom">${Math.max(Math.round(t / Math.max(this.window.count, 1)), 1)}×</span>
         </div>
         <ul aria-hidden="true">
@@ -12066,7 +12230,7 @@ var fw = 14, pw = (e, t = "") => ({
         @wheel=${this.#g}
       >
         <canvas aria-hidden="true"></canvas><span class="probe" hidden></span>${this.#o()}
-        <span class="watch" aria-hidden="true" @transitionrun=${this.#a}>${vw.map((e) => h`<i style="color: var(${e})"></i>`)}</span>
+        <span class="watch" aria-hidden="true" @transitionrun=${this.#a}>${pT.map((e) => h`<i style="color: var(${e})"></i>`)}</span>
       </div>`;
 	}
 	#o() {
@@ -12083,10 +12247,10 @@ var fw = 14, pw = (e, t = "") => ({
 		let e = this.shadowRoot?.querySelector("canvas"), t = e?.getContext("2d");
 		if (e == null || t == null || this.width === 0) return;
 		let n = globalThis.devicePixelRatio || 1;
-		e.width = Math.round(this.width * n), e.height = Math.round(EC * n), t.setTransform(n, 0, 0, n, 0, 0), this.#r = ow(t, this.#t, this.window, this.cursor, this.#n, this.#_());
+		e.width = Math.round(this.width * n), e.height = Math.round(xw * n), t.setTransform(n, 0, 0, n, 0, 0), this.#r = tT(t, this.#t, this.window, this.cursor, this.#n, this.#_());
 	}
 	#s(e) {
-		this.window = hC(e, this.total, this.least), this.dispatchEvent(new CustomEvent("oxedi-window-change", {
+		this.window = uw(e, this.total, this.least), this.dispatchEvent(new CustomEvent("oxedi-window-change", {
 			detail: { window: this.window },
 			bubbles: !0,
 			composed: !0
@@ -12101,16 +12265,16 @@ var fw = 14, pw = (e, t = "") => ({
 	}
 	#l(e) {
 		let t = this.cursor.kind === "segment" ? this.cursor.segment : this.window.first + this.window.count / 2;
-		this.#s(gC(this.window, e, t, this.total, this.least));
+		this.#s(dw(this.window, e, t, this.total, this.least));
 	}
 	#u = (e) => {
-		let t = uw(e.key, e.shiftKey, this.cursor, this.window, this.#t, this.least);
+		let t = aT(e.key, e.shiftKey, this.cursor, this.window, this.#t, this.least);
 		t.kind !== "none" && (e.preventDefault(), t.kind === "pick" ? this.#c(t.segment) : this.#s(t.window));
 	};
 	#d(e) {
 		let t = (this.shadowRoot?.querySelector("canvas"))?.getBoundingClientRect(), n = e.clientX - (t?.left ?? 0);
 		return {
-			segment: vC(n, this.window, this.width),
+			segment: pw(n, this.window, this.width),
 			top: e.clientY - (t?.top ?? 0) < $.axis,
 			x: n
 		};
@@ -12131,33 +12295,33 @@ var fw = 14, pw = (e, t = "") => ({
 		this.#e ? this.#f(t) : this.width > 0 && (this.hover = {
 			kind: "tip",
 			x: t,
-			tip: dw(this.#t, this.window, this.width, Math.min(Math.max(Math.floor(t), 0), this.width - 1))
+			tip: oT(this.#t, this.window, this.width, Math.min(Math.max(Math.floor(t), 0), this.width - 1))
 		});
 	};
 	#h = () => {
 		this.#e = !1;
 	};
 	#g = (e) => {
-		e.preventDefault(), e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? this.#s(_C(this.window, Math.sign(e.deltaX || e.deltaY) * this.window.count / 10, this.total, this.least)) : this.#s(gC(this.window, e.deltaY < 0 ? 1 / bw : bw, this.#d(e).segment, this.total, this.least));
+		e.preventDefault(), e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) ? this.#s(fw(this.window, Math.sign(e.deltaX || e.deltaY) * this.window.count / 10, this.total, this.least)) : this.#s(dw(this.window, e.deltaY < 0 ? 1 / hT : hT, this.#d(e).segment, this.total, this.least));
 	};
 	#_() {
 		let e = this.shadowRoot?.querySelector(".probe");
-		return mw((t) => e == null ? "transparent" : (e.style.color = `var(${t})`, getComputedStyle(e).color));
+		return lT((t) => e == null ? "transparent" : (e.style.color = `var(${t})`, getComputedStyle(e).color));
 	}
 };
-customElements.get("ox-overview-bar") || customElements.define("ox-overview-bar", Tw);
+customElements.get("ox-overview-bar") || customElements.define("ox-overview-bar", bT);
 // src/oxedi-viewer/overview/overview-data.ts
-var Ew = 6, eT = (e) => `${e.name}#${e.ordinal}`;
-function tT(e, t) {
+var xT = 6, ST = (e) => `${e.name}#${e.ordinal}`;
+function CT(e, t) {
 	let n = [], r = [];
-	for (let t of e) (n[t.depth] ??= []).push(t), (r[Math.min(t.depth, Ew)] ??= []).push(t);
+	for (let t of e) (n[t.depth] ??= []).push(t), (r[Math.min(t.depth, xT)] ??= []).push(t);
 	return {
 		rows: r.flatMap((e, t) => {
 			if (e === void 0 || e.length === 0) return [];
-			let n = yb(t), r = e.filter((e) => e.depth === t).map((e) => ({
+			let n = e8(t), r = e.filter((e) => e.depth === t).map((e) => ({
 				first: e.first,
 				last: e.last,
-				label: eT(e)
+				label: ST(e)
 			}));
 			return [{
 				level: n,
@@ -12175,12 +12339,12 @@ function tT(e, t) {
 		ticks: e.flatMap((e) => e.depth === 1 || e.depth === 2 ? [{
 			segment: e.first,
 			kind: e.depth === 1 ? "major" : "minor",
-			label: eT(e)
+			label: ST(e)
 		}] : []),
 		byDepth: n.map((e) => e ?? [])
 	};
 }
-function nT(e, t) {
+function wT(e, t) {
 	let [n, r] = [0, e.length];
 	for (; n < r;) {
 		let i = n + r >> 1;
@@ -12192,22 +12356,22 @@ function nT(e, t) {
 		index: n - 1
 	} : void 0;
 }
-function rT({ byDepth: e }, t, n, r) {
-	let i = e.map((e) => nT(e, t)), a = [...i].reverse().find((e) => e !== void 0), o = i[2];
+function TT({ byDepth: e }, t, n, r) {
+	let i = e.map((e) => wT(e, t)), a = [...i].reverse().find((e) => e !== void 0), o = i[2];
 	return [
 		`Segment ${t + 1} of ${n}`,
 		...r === "" ? [] : [r],
-		...a === void 0 ? [] : [`loop ${eT(a.loop)}`],
+		...a === void 0 ? [] : [`loop ${ST(a.loop)}`],
 		...o === void 0 ? [] : [`transaction ${o.index + 1} of ${e[2]?.length ?? 0}`]
 	].join(", ");
 }
 // src/oxedi-viewer/overview/file-overview.ts
-var iT = {
+var ET = {
 	rows: [],
 	marks: [],
 	ticks: [],
 	byDepth: []
-}, aT = (e) => e instanceof Error ? e.message : String(e), oT = class extends _ {
+}, eE = (e) => e instanceof Error ? e.message : String(e), tE = class extends _ {
 	static properties = {
 		file: { attribute: !1 },
 		selection: { attribute: !1 },
@@ -12216,9 +12380,9 @@ var iT = {
 		window: { state: !0 }
 	};
 	static styles = a(":host{display:block;position:relative}.note{top:50%;right:var(--ox-space-4);color:var(--ox-text-muted);font-size:var(--ox-text-sm);pointer-events:none;margin:0;position:absolute;left:190px;transform:translateY(-50%)}");
-	#e = new ub(this);
+	#e = new vb(this);
 	constructor() {
-		super(), this.file = n6, this.selection = C3, this.bracket = x6, this.overview = { kind: "loading" }, this.window = {
+		super(), this.file = u6, this.selection = i6, this.bracket = nb, this.overview = { kind: "loading" }, this.window = {
 			first: 0,
 			count: 1
 		};
@@ -12227,7 +12391,7 @@ var iT = {
 		e.has("file") && this.#n(this.file), this.selection.kind !== "none" && this.#e.shown(this.selection.segment, this.selection.segment);
 	}
 	render() {
-		let { file: e, overview: t } = this, n = r6(e) && e.facts.segments.kind === "read" ? e.facts.segments.value : 0, r = t.kind === "loaded" ? t.data : iT, i = this.selection.kind === "none" ? { kind: "none" } : {
+		let { file: e, overview: t } = this, n = d6(e) && e.facts.segments.kind === "read" ? e.facts.segments.value : 0, r = t.kind === "loaded" ? t.data : ET, i = this.selection.kind === "none" ? { kind: "none" } : {
 			kind: "segment",
 			segment: this.selection.segment
 		};
@@ -12239,9 +12403,9 @@ var iT = {
         .window=${this.window}
         .cursor=${i}
         .bracket=${this.bracket}
-        .describe=${(e) => rT(r, e, n, this.#t(e))}
+        .describe=${(e) => TT(r, e, n, this.#t(e))}
         @oxedi-window-change=${(e) => this.window = e.detail.window}
-        @oxedi-segment-pick=${(e) => this.dispatchEvent(t6({
+        @oxedi-segment-pick=${(e) => this.dispatchEvent(l6({
 			kind: "segment",
 			segment: e.detail.segment
 		}))}
@@ -12249,29 +12413,29 @@ var iT = {
       ${t.kind === "unavailable" ? h`<p class="note">The engine does not give the loops of this file: ${t.reason}</p>` : ""}`;
 	}
 	#t(e) {
-		let t = ob(this.#e.cache, e);
+		let t = mb(this.#e.cache, e);
 		return t.kind === "row" && t.row.id.kind === "named" ? t.row.id.id : "";
 	}
 	#n(e) {
 		if (this.overview = { kind: "loading" }, this.window = {
 			first: 0,
-			count: r6(e) && e.facts.segments.kind === "read" ? Math.max(e.facts.segments.value, 1) : 1
-		}, this.#e.fileChanged(e), !r6(e)) return;
+			count: d6(e) && e.facts.segments.kind === "read" ? Math.max(e.facts.segments.value, 1) : 1
+		}, this.#e.fileChanged(e), !d6(e)) return;
 		let t = (t) => {
 			this.file === e && (this.overview = t);
 		};
 		Promise.all([e.repository.loops(), e.repository.diagnostics()]).then(([e, n]) => t(e.kind === "read" ? {
 			kind: "loaded",
-			data: tT(e.value, n.kind === "read" ? n.value : [])
+			data: CT(e.value, n.kind === "read" ? n.value : [])
 		} : e), (e) => t({
 			kind: "unavailable",
-			reason: aT(e)
+			reason: eE(e)
 		}));
 	}
 };
-customElements.get("oxedi-file-overview") || customElements.define("oxedi-file-overview", oT);
+customElements.get("oxedi-file-overview") || customElements.define("oxedi-file-overview", tE);
 // src/components/ox-switch/ox-switch.ts
-var sT = class extends _ {
+var nE = class extends _ {
 	static properties = { checked: {
 		type: Boolean,
 		reflect: !0
@@ -12303,77 +12467,77 @@ var sT = class extends _ {
 		}));
 	};
 };
-customElements.get("ox-switch") || customElements.define("ox-switch", sT);
+customElements.get("ox-switch") || customElements.define("ox-switch", nE);
 // src/oxedi-viewer/mask-switch.ts
-var cT = (e) => e.detail.checked ? "masked" : "shown", lT = a("[part=title-bar]{align-items:center;gap:var(--ox-space-3);min-width:0;height:46px;padding:0 var(--ox-space-3);border-bottom:1px solid var(--ox-line);background:var(--ox-surface-sunk);display:flex}[part=title-bar] .file{align-items:center;gap:var(--ox-space-1-5);min-width:0;height:var(--ox-control-h-md);box-sizing:border-box;padding:0 var(--ox-space-1-5) 0 var(--ox-space-2);border:1px solid var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);display:flex}[part=title-bar] .name{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}[part=title-bar] .size{color:var(--ox-text-faint);flex:none}[part=title-bar] .spacer{flex:1}"), uT = rt`<path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />`, dT = (e) => `${(e / 1024).toFixed(1)} KB`;
-function fT({ name: e, size: t, mask: n, onMask: r, onClose: i }) {
+var rE = (e) => e.detail.checked ? "masked" : "shown", iE = a("[part=title-bar]{align-items:center;gap:var(--ox-space-3);min-width:0;height:46px;padding:0 var(--ox-space-3);border-bottom:1px solid var(--ox-line);background:var(--ox-surface-sunk);display:flex}[part=title-bar] .file{align-items:center;gap:var(--ox-space-1-5);min-width:0;height:var(--ox-control-h-md);box-sizing:border-box;padding:0 var(--ox-space-1-5) 0 var(--ox-space-2);border:1px solid var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);font-family:var(--ox-font-mono);font-size:var(--ox-text-sm);display:flex}[part=title-bar] .name{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}[part=title-bar] .size{color:var(--ox-text-faint);flex:none}[part=title-bar] .spacer{flex:1}"), aE = rt`<path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />`, oE = (e) => `${(e / 1024).toFixed(1)} KB`;
+function sE({ name: e, size: t, mask: n, onMask: r, onClose: i }) {
 	return h`<div part="title-bar">
     <div class="file" title=${e}>
-      <span class="name">${e}</span><span class="size">${dT(t)}</span>
+      <span class="name">${e}</span><span class="size">${oE(t)}</span>
       <ox-button variant="quiet" size="xs" label="Close ${e}" @click=${i}
-        ><svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${uT}</svg></ox-button
+        ><svg slot="icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${aE}</svg></ox-button
       >
     </div>
     <span class="spacer"></span>
-    <ox-switch ?checked=${n === "masked"} @oxedi-switch-change=${(e) => r(cT(e))}>Mask patient data</ox-switch>
+    <ox-switch ?checked=${n === "masked"} @oxedi-switch-change=${(e) => r(rE(e))}>Mask patient data</ox-switch>
   </div>`;
 }
 // src/oxedi-viewer/components/frame/frame.ts
-var pT = [
-	lT,
-	cC,
-	uC,
+var cE = [
+	iE,
+	rw,
+	aw,
 	a("[part=frame]{grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;min-height:0;display:grid}[part=frame] ox-tabs{min-height:0}[part=frame] .view{grid-template-columns:minmax(0,1fr);height:100%;min-height:0;display:grid}[part=frame] .empty{padding:var(--ox-space-6);color:var(--ox-text-muted);place-self:center;margin:0}")
 ];
-function mT(e, { file: t, selection: n, memory: r, arrival: i, onShown: a }) {
+function lE(e, { file: t, selection: n, memory: r, arrival: i, onShown: a }) {
 	let o = {
 		file: t,
 		selection: n,
-		facts: lC(d6(t.facts)),
+		facts: iw(y6(t.facts)),
 		memory: r,
-		arrival: i.view === e.id ? i.arrival : b6
+		arrival: i.view === e.id ? i.arrival : tb
 	};
 	return h`<ox-tab-panel name=${e.id} @oxedi-shown-range=${(t) => a(e.id, t.detail.range)}>
     <div class="view">${e.render(o)}</div>
   </ox-tab-panel>`;
 }
-function hT(e) {
+function uE(e) {
 	let { file: t, tab: n, selection: r, mask: i, bracket: a, onTab: o, onSelect: s, onShow: c, onClose: l } = e, { facts: u } = t;
 	return h`<div part="frame" @oxedi-select=${(e) => s(e.detail.selection)} @oxedi-close-file=${(e) => {
 		e.stopPropagation(), l();
 	}}
     @oxedi-show=${(e) => c(e.detail)}>
-    ${fT(e)}
+    ${sE(e)}
     <oxedi-file-overview .file=${t} .selection=${r} .bracket=${a}></oxedi-file-overview>
     <ox-tabs selected=${n} @oxedi-tab-change=${(e) => o(e.detail.tab)}>
-      ${fS.map((e) => h`<ox-tab slot="tab" name=${e.id}>${e.label}${function(e) {
+      ${sC.map((e) => h`<ox-tab slot="tab" name=${e.id}>${e.label}${function(e) {
 		switch (e.kind) {
 			case "none": return g;
 			case "count": return h`<ox-badge variant="filled" count=${e.count} unit=${e.unit}></ox-badge>`;
 		}
 	}(e.count(u))}</ox-tab>`)}
-      ${fS.map((t) => mT(t, e))}
+      ${sC.map((t) => lE(t, e))}
     </ox-tabs>
     ${function(e) {
 		return h`<div part="status-bar">
     ${e.map(({ text: e, title: t }) => h`<span title=${t}>${e}</span>`)}
   </div>`;
-	}(m6(u, i, r))}
+	}(S6(u, i, r))}
   </div>`;
 }
 // src/oxedi-viewer/components/intake/intake.ts
-var gT = a("[part=intake]{box-sizing:border-box;max-width:40rem;margin:var(--ox-space-6) auto;padding:var(--ox-space-6);border:1.5px dashed var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface)}[part=intake] .prompt{color:var(--ox-text-muted);font-family:var(--ox-font-mono);margin:0}[part=intake] .prompt b{color:var(--ox-syn-seg)}[part=intake] h2{margin:var(--ox-space-2) 0 var(--ox-space-1-5);font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong)}[part=intake] p{margin:0 0 var(--ox-space-4);color:var(--ox-text-muted)}[part=intake] .actions{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}"), _T = (e) => {
+var dE = a("[part=intake]{box-sizing:border-box;max-width:40rem;margin:var(--ox-space-6) auto;padding:var(--ox-space-6);border:1.5px dashed var(--ox-line-strong);border-radius:var(--ox-radius-lg);background:var(--ox-surface)}[part=intake] .prompt{color:var(--ox-text-muted);font-family:var(--ox-font-mono);margin:0}[part=intake] .prompt b{color:var(--ox-syn-seg)}[part=intake] h2{margin:var(--ox-space-2) 0 var(--ox-space-1-5);font-size:var(--ox-text-lg);font-weight:var(--ox-weight-strong)}[part=intake] p{margin:0 0 var(--ox-space-4);color:var(--ox-text-muted)}[part=intake] .actions{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}"), fE = (e) => {
 	(e.target instanceof Element ? e.target.closest("[part=\"intake\"]") : null)?.querySelector("input")?.click();
 };
-function vT({ mask: e, onMask: t, onFiles: n, onSample: r }) {
+function pE({ mask: e, onMask: t, onFiles: n, onSample: r }) {
 	return h`<div part="intake">
     <p class="prompt" aria-hidden="true"><b>ISA</b>*00*…*00501*<b>~</b></p>
     <h2>Drop an X12 file anywhere</h2>
     <p>An 835 or an 837P is read right here, in this page. It is never uploaded.</p>
     <div class="actions">
-      <ox-button variant="primary" @click=${_T}>Choose a file</ox-button>
+      <ox-button variant="primary" @click=${fE}>Choose a file</ox-button>
       <ox-button @click=${r}>Try the sample</ox-button>
-      <ox-switch ?checked=${e === "masked"} @oxedi-switch-change=${(e) => t(cT(e))}>Mask patient data</ox-switch>
+      <ox-switch ?checked=${e === "masked"} @oxedi-switch-change=${(e) => t(rE(e))}>Mask patient data</ox-switch>
     </div>
     <input type="file" hidden @change=${(e) => {
 		let t = e.target;
@@ -12381,25 +12545,25 @@ function vT({ mask: e, onMask: t, onFiles: n, onSample: r }) {
 	}} />
   </div>`;
 }
-var yT = (e, t) => h`<ox-alert><span slot="title">${e}</span> ${t}</ox-alert>`, bT = (e) => h`<p part="status" role="status">${e}</p>`, xT = a("[part=question]{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}[part=question]>p{flex-basis:100%;margin:0}"), ST = (e) => `${(e / 1048576).toFixed(1)} MB`, CT = ({ name: e, size: t, onConfirm: n, onCancel: r }) => h`<div part="question" role="group" aria-label="Large file">
-    <p>${e} is ${ST(t)}. Reading a file this large can take a while and use a lot of memory.</p>
+var mE = (e, t) => h`<ox-alert><span slot="title">${e}</span> ${t}</ox-alert>`, hE = (e) => h`<p part="status" role="status">${e}</p>`, gE = a("[part=question]{align-items:center;gap:var(--ox-space-2);flex-wrap:wrap;display:flex}[part=question]>p{flex-basis:100%;margin:0}"), _E = (e) => `${(e / 1048576).toFixed(1)} MB`, vE = ({ name: e, size: t, onConfirm: n, onCancel: r }) => h`<div part="question" role="group" aria-label="Large file">
+    <p>${e} is ${_E(t)}. Reading a file this large can take a while and use a lot of memory.</p>
     <ox-button variant="primary" @click=${n}>Read it</ox-button>
     <ox-button @click=${r}>Cancel</ox-button>
-  </div>`, wT = "ISA*00*          *00*          *ZZ*ACMEPAYER      *ZZ*SUNRISECLINIC  *240110*0900*^*00501*000000101*0*T*:~\nGS*HP*ACMEPAYER*SUNRISECLINIC*20240110*0900*101*X*005010X221A1~\nST*835*0001*005010X221A1~\nBPR*I*690*C*CHK************20240112~\nTRN*1*CHK100234*1512345678~\nREF*EV*RECV0001~\nDTM*405*20240110~\nN1*PR*ACME HEALTH PLAN~\nN3*100 MAIN ST~\nN4*SPRINGFIELD*IL*62701~\nPER*CX*CLAIMS DEPT*TE*8005551234~\nPER*BL*EDI SUPPORT*TE*8005559876*EM*edi@example.com~\nN1*PE*SUNRISE CLINIC*XX*1234567893~\nN3*200 OAK AVE~\nN4*SPRINGFIELD*IL*62702~\nREF*TJ*371234567~\nLX*1~\nCLP*CLM1001*1*300*200*60*12*PCN1001*11*1~\nNM1*QC*1*DOE*JANE****MI*MBR0001~\nNM1*82*1*SMITH*JOHN****XX*1234567893~\nREF*1L*GRP77~\nDTM*232*20240105~\nDTM*233*20240105~\nAMT*AU*250~\nSVC*HC:99213*200*150**1~\nDTM*472*20240105~\nCAS*PR*1*30~\nCAS*CO*45*20~\nREF*6R*LINE0001~\nAMT*B6*180~\nSVC*HC:85025*100*50**1~\nDTM*472*20240105~\nCAS*PR*2*20**3*10~\nCAS*CO*45*20~\nREF*6R*LINE0002~\nAMT*B6*80~\nCLP*CLM1002*2*700*400*0*12*PCN1002*11*1~\nCAS*OA*23*50~\nNM1*QC*1*ROE*RICHARD****MI*MBR0002~\nDTM*232*20240106~\nDTM*233*20240108~\nSVC*HC:97110*700*450**4**5~\nDTM*472*20240106~\nCAS*CO*45*100*1*253*10**94*20**97*30**59*40**16*10~\nCAS*CO*96*40~\nREF*6R*LINE0003~\nLX*2~\nCLP*CLM2001*1*150*120*30*12*PCN2001*11*1~\nCAS*PR*2*30~\nNM1*QC*1*POE*ANNA****MI*MBR0003~\nNM1*82*2*SUNRISE CLINIC*****XX*1234567893~\nDTM*232*20240107~\nSVC*HC:99212*150*150**1~\nDTM*472*20240107~\nCLP*CLM2002*4*80*0*0*12*PCN2002*11*1~\nCAS*CO*29*80~\nNM1*QC*1*LOE*MARK****MI*MBR0004~\nDTM*232*20240102~\nPLB*1234567893*20241231*WO:OVERPAY01*25*L6:INTEREST01*-5*FB:BALANCE01*10~\nSE*58*0001~\nGE*1*101~\nIEA*1*000000101~\n", TT = "balanced_5010_sample.txt", ET = () => new Blob([wT]);
+  </div>`, yE = "ISA*00*          *00*          *ZZ*ACMEPAYER      *ZZ*SUNRISECLINIC  *240110*0900*^*00501*000000101*0*T*:~\nGS*HP*ACMEPAYER*SUNRISECLINIC*20240110*0900*101*X*005010X221A1~\nST*835*0001*005010X221A1~\nBPR*I*690*C*CHK************20240112~\nTRN*1*CHK100234*1512345678~\nREF*EV*RECV0001~\nDTM*405*20240110~\nN1*PR*ACME HEALTH PLAN~\nN3*100 MAIN ST~\nN4*SPRINGFIELD*IL*62701~\nPER*CX*CLAIMS DEPT*TE*8005551234~\nPER*BL*EDI SUPPORT*TE*8005559876*EM*edi@example.com~\nN1*PE*SUNRISE CLINIC*XX*1234567893~\nN3*200 OAK AVE~\nN4*SPRINGFIELD*IL*62702~\nREF*TJ*371234567~\nLX*1~\nCLP*CLM1001*1*300*200*60*12*PCN1001*11*1~\nNM1*QC*1*DOE*JANE****MI*MBR0001~\nNM1*82*1*SMITH*JOHN****XX*1234567893~\nREF*1L*GRP77~\nDTM*232*20240105~\nDTM*233*20240105~\nAMT*AU*250~\nSVC*HC:99213*200*150**1~\nDTM*472*20240105~\nCAS*PR*1*30~\nCAS*CO*45*20~\nREF*6R*LINE0001~\nAMT*B6*180~\nSVC*HC:85025*100*50**1~\nDTM*472*20240105~\nCAS*PR*2*20**3*10~\nCAS*CO*45*20~\nREF*6R*LINE0002~\nAMT*B6*80~\nCLP*CLM1002*2*700*400*0*12*PCN1002*11*1~\nCAS*OA*23*50~\nNM1*QC*1*ROE*RICHARD****MI*MBR0002~\nDTM*232*20240106~\nDTM*233*20240108~\nSVC*HC:97110*700*450**4**5~\nDTM*472*20240106~\nCAS*CO*45*100*1*253*10**94*20**97*30**59*40**16*10~\nCAS*CO*96*40~\nREF*6R*LINE0003~\nLX*2~\nCLP*CLM2001*1*150*120*30*12*PCN2001*11*1~\nCAS*PR*2*30~\nNM1*QC*1*POE*ANNA****MI*MBR0003~\nNM1*82*2*SUNRISE CLINIC*****XX*1234567893~\nDTM*232*20240107~\nSVC*HC:99212*150*150**1~\nDTM*472*20240107~\nCLP*CLM2002*4*80*0*0*12*PCN2002*11*1~\nCAS*CO*29*80~\nNM1*QC*1*LOE*MARK****MI*MBR0004~\nDTM*232*20240102~\nPLB*1234567893*20241231*WO:OVERPAY01*25*L6:INTEREST01*-5*FB:BALANCE01*10~\nSE*58*0001~\nGE*1*101~\nIEA*1*000000101~\n", bE = "balanced_5010_sample.txt", xE = () => new Blob([yE]);
 // src/oxedi-viewer/state-controller.ts
-function eE(e) {
+function SE(e) {
 	let t = [];
 	e.subscribe((e) => t.push(e))();
 	for (let e of t) return e;
 	throw Error("the source did not call a new listener with its state; subscribe must call it at once");
 }
-var tE = class {
+var CE = class {
 	#e;
 	#t;
 	#n;
 	#r = () => void 0;
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#n = eE(t), e.addController(this);
+		this.#e = e, this.#t = t, this.#n = SE(t), e.addController(this);
 	}
 	get state() {
 		return this.#n;
@@ -12412,8 +12576,8 @@ var tE = class {
 	hostDisconnected() {
 		this.#r();
 	}
-}, nE = "the element has no engine-base attribute · add one naming the same-origin folder that serves the engine, such as engine-base=\"/engine/\"", rE = (e) => e.kind === "absent" ? nE : e.message;
-function iE(e, t) {
+}, wE = "the element has no engine-base attribute · add one naming the same-origin folder that serves the engine, such as engine-base=\"/engine/\"", TE = (e) => e.kind === "absent" ? wE : e.message;
+function EE(e, t) {
 	switch (e.kind) {
 		case "empty": return { kind: "empty" };
 		case "too-large": return {
@@ -12440,26 +12604,26 @@ function iE(e, t) {
 		};
 	}
 }
-function aE(e, t, n) {
+function eD(e, t, n) {
 	return e.kind === "urls" ? t.kind === "failed" ? {
 		kind: "failed",
 		where: "engine",
 		message: t.message
-	} : iE(n, t.kind === "ready") : {
+	} : EE(n, t.kind === "ready") : {
 		kind: "misconfigured",
-		message: rE(e)
+		message: TE(e)
 	};
 }
-var oE = (e) => e.kind === "misconfigured" ? [{
+var tD = (e) => e.kind === "misconfigured" ? [{
 	where: "engine-base",
 	message: e.message
 }] : e.kind === "failed" ? [{
 	where: e.where,
 	message: e.message
-}] : [], sE = ({ where: e, message: t }) => `${e}
+}] : [], nD = ({ where: e, message: t }) => `${e}
 ${t}`;
-function cE(e, t) {
-	let n = new Set(oE(e).map(sE)), r = oE(t).filter((e) => !n.has(sE(e)));
+function rD(e, t) {
+	let n = new Set(tD(e).map(nD)), r = tD(t).filter((e) => !n.has(nD(e)));
 	return [...t.kind === "loaded" && e.kind !== "loaded" ? [{
 		type: "oxedi-loaded",
 		detail: {
@@ -12473,35 +12637,35 @@ function cE(e, t) {
 	}))];
 }
 // src/oxedi-viewer/oxedi-viewer.ts
-var lE = ["masked", "shown"], uE = {
+var iD = ["masked", "shown"], aD = {
 	engine: "The engine did not start",
 	file: "The file was not read"
-}, dE = (e) => e instanceof Error ? e : /* @__PURE__ */ Error(`the engine was not stopped: ${String(e)} · reload the page`), fE = class extends _ {
+}, oD = (e) => e instanceof Error ? e : /* @__PURE__ */ Error(`the engine was not stopped: ${String(e)} · reload the page`), sD = class extends _ {
 	static properties = { mask: { reflect: !0 } };
 	static get observedAttributes() {
 		return [...super.observedAttributes, "engine-base"];
 	}
 	static styles = [
 		a(":root{color-scheme:light dark}:root,:host{--ox-surface:light-dark(#f6f5fb,#11131a);--ox-surface-1:light-dark(#fff,#171921);--ox-surface-2:light-dark(#eceefb,#22252f);--ox-surface-sunk:light-dark(#efeef6,#0c0d13);--ox-line:light-dark(#d6d8e4,#2f333f);--ox-line-strong:light-dark(#727785,#8c909f);--ox-text:light-dark(#131b2e,#e2e2ec);--ox-text-muted:light-dark(#424754,#c2c6d6);--ox-text-faint:light-dark(#5b606e,#959aa9);--ox-accent:light-dark(#0058be,#adc6ff);--ox-on-accent:light-dark(#fff,#002e6a);--ox-focus-ring:var(--ox-accent);--ox-mark:color-mix(in srgb, var(--ox-accent) 25%, transparent);--ox-ok:light-dark(#007a52,#4edea3);--ox-ok-bg:light-dark(#d1fae5,#0f2e25);--ox-info:light-dark(#075985,#4cd7f6);--ox-info-bg:light-dark(#e0f2fe,#0b2d36);--ox-warn:light-dark(#8a5000,#f5a524);--ox-warn-bg:light-dark(#fcebc6,#33260a);--ox-error:light-dark(#ba1a1a,#ffb4ab);--ox-error-bg:light-dark(#ffdad6,#4a1512);--ox-adjusted:var(--ox-accent);--ox-adjusted-bg:color-mix(in srgb, var(--ox-accent) 12%, transparent);--ox-neutral:var(--ox-text-muted);--ox-neutral-bg:var(--ox-surface-2);--ox-syn-seg:light-dark(#0058be,#adc6ff);--ox-syn-delim:light-dark(#5b606e,#9da1b0);--ox-syn-code:light-dark(#7b3a98,#dcb0f5);--ox-syn-num:light-dark(#00695f,#6fdccb);--ox-syn-date:light-dark(#a1324f,#f6a6bb);--ox-syn-text:light-dark(#131b2e,#e2e2ec);--ox-lv-interchange:light-dark(#454c5e,#b9bfce);--ox-lv-group:light-dark(#00696a,#4fd1c5);--ox-lv-transaction:light-dark(#0058be,#adc6ff);--ox-lv-1:light-dark(#6b3cc0,#c9aaff);--ox-lv-2:light-dark(#b0185e,#ff8cc0);--ox-lv-3:light-dark(#4a6e00,#b4d86a);--ox-lv-deep:light-dark(#8b4513,#f2a67a);--ox-lv-interchange-band:color-mix(in srgb, var(--ox-lv-interchange) 18%, transparent);--ox-lv-group-band:color-mix(in srgb, var(--ox-lv-group) 18%, transparent);--ox-lv-transaction-band:color-mix(in srgb, var(--ox-lv-transaction) 18%, transparent);--ox-lv-1-band:color-mix(in srgb, var(--ox-lv-1) 18%, transparent);--ox-lv-2-band:color-mix(in srgb, var(--ox-lv-2) 18%, transparent);--ox-lv-3-band:color-mix(in srgb, var(--ox-lv-3) 18%, transparent);--ox-lv-deep-band:color-mix(in srgb, var(--ox-lv-deep) 18%, transparent);--ox-font-sans:Inter, \"SF Pro Text\", \"Segoe UI Variable Text\", \"Segoe UI\", system-ui, \"Noto Sans\", Cantarell, sans-serif;--ox-font-mono:\"JetBrains Mono\", \"Berkeley Mono\", \"SF Mono\", \"Cascadia Code\", ui-monospace, Menlo, Consolas, \"DejaVu Sans Mono\", \"Liberation Mono\", monospace;--ox-text-xs:11px;--ox-text-sm:12px;--ox-text-md:13px;--ox-text-lg:14px;--ox-text-control:12.5px;--ox-text-pill:11.5px;--ox-weight-regular:400;--ox-weight-medium:500;--ox-weight-strong:600;--ox-radius-sm:2px;--ox-radius-md:4px;--ox-radius-lg:8px;--ox-radius-full:999px;--ox-space-1:4px;--ox-space-1-5:6px;--ox-space-2:8px;--ox-space-3:12px;--ox-space-4:16px;--ox-space-6:24px;--ox-control-h-md:30px;--ox-control-h-sm:26px;--ox-control-h-xs:24px;--ox-pill-h:20px;--ox-bar-h:40px;--ox-motion-slide:.22s;--ox-motion-ease:cubic-bezier(.2, .7, .2, 1);--ox-row-h:24px;--ox-row-h-dense:21px}[data-theme=light],:host([data-theme=light]){color-scheme:light}[data-theme=dark],:host([data-theme=dark]){color-scheme:dark}"),
-		...pT,
-		gT,
-		xT,
-		hS,
+		...cE,
+		dE,
+		gE,
+		uC,
 		a(":host{box-sizing:border-box;border:1px solid var(--ox-line);border-radius:var(--ox-radius-lg);background:var(--ox-surface-1);block-size:40rem;color:var(--ox-text);font-family:var(--ox-font-sans);font-size:var(--ox-text-md);line-height:1.45;display:block;position:relative;overflow:auto}:host([hidden]){display:none}[part=question],[part=status],ox-alert{margin:var(--ox-space-4)}")
 	];
-	makePorts = h3;
-	#e = new g3(() => this.#g());
-	#t = new p3(this.#e, this.#e, (e) => this.#w(e));
-	#n = new tE(this, this.#e);
-	#r = new tE(this, this.#t);
+	makePorts = C3;
+	#e = new w3(() => this.#g());
+	#t = new x3(this.#e, this.#e, (e) => this.#w(e));
+	#n = new CE(this, this.#e);
+	#r = new CE(this, this.#t);
 	#i = { kind: "empty" };
-	#a = pS;
+	#a = cC;
 	#o = "hidden";
-	#s = C3;
-	#c = new l6();
+	#s = i6;
+	#c = new _6();
 	#l = {
-		view: pS,
-		arrival: b6
+		view: cC,
+		arrival: tb
 	};
 	#u = 0;
 	#d = /* @__PURE__ */ new Map();
@@ -12530,15 +12694,15 @@ var lE = ["masked", "shown"], uE = {
 		super.attributeChangedCallback(e, t, n), e === "engine-base" && (this.#_(), this.requestUpdate());
 	}
 	willUpdate(e) {
-		this.mask = xt(this.mask, lE, "masked"), e.has("mask") && this.#y();
+		this.mask = xt(this.mask, iD, "masked"), e.has("mask") && this.#y();
 	}
 	updated() {
 		let e = this.#m();
-		for (let t of cE(this.#i, e)) this.#T(t);
+		for (let t of rD(this.#i, e)) this.#T(t);
 		this.#i = e;
 	}
 	render() {
-		return h`${this.#p()}${this.#o === "shown" ? gS({
+		return h`${this.#p()}${this.#o === "shown" ? dC({
 			onLeave: () => this.#A("hidden"),
 			onFiles: this.#O
 		}) : g}`;
@@ -12546,22 +12710,22 @@ var lE = ["masked", "shown"], uE = {
 	#p() {
 		let e = this.#m();
 		switch (e.kind) {
-			case "misconfigured": return yT("The viewer cannot reach its engine", e.message);
+			case "misconfigured": return mE("The viewer cannot reach its engine", e.message);
 			case "empty": return this.#E();
-			case "starting": return bT(`Starting the engine to read ${e.name}…`);
-			case "too-large": return CT({
+			case "starting": return hE(`Starting the engine to read ${e.name}…`);
+			case "too-large": return vE({
 				...e,
 				onConfirm: () => void this.confirm(),
 				onCancel: () => void this.cancel()
 			});
-			case "loading": return bT(`Reading ${e.name}…`);
-			case "loaded": return hT({
+			case "loading": return hE(`Reading ${e.name}…`);
+			case "loaded": return uE({
 				...e,
 				tab: this.#a,
 				selection: this.#s,
 				memory: this.#c,
 				arrival: this.#l,
-				bracket: this.#d.get(this.#a) ?? x6,
+				bracket: this.#d.get(this.#a) ?? nb,
 				onMask: this.#D,
 				onClose: () => void this.close(),
 				onTab: (e) => this.#C(e),
@@ -12572,16 +12736,16 @@ var lE = ["masked", "shown"], uE = {
 				onShow: (e) => this.#x(e),
 				onShown: (e, t) => this.#S(e, t)
 			});
-			case "failed": return h`${yT(uE[e.where], e.message)}${this.#E()}`;
+			case "failed": return h`${mE(aD[e.where], e.message)}${this.#E()}`;
 		}
 	}
 	#m() {
-		return aE(m3(this.getAttribute("engine-base"), location.href), this.#n.state, this.#r.state);
+		return eD(S3(this.getAttribute("engine-base"), location.href), this.#n.state, this.#r.state);
 	}
 	#h() {
-		let e = m3(this.getAttribute("engine-base"), location.href);
+		let e = S3(this.getAttribute("engine-base"), location.href);
 		if (e.kind === "urls") return e.urls;
-		throw Error(rE(e));
+		throw Error(TE(e));
 	}
 	#g() {
 		return this.makePorts(this.#h(), (e) => this.#w(e));
@@ -12589,22 +12753,22 @@ var lE = ["masked", "shown"], uE = {
 	#_() {
 		return this.#f = this.#f.then(async () => {
 			this.#v(), await this.#t.close(), await this.#e.stop();
-		}).catch((e) => this.#w(dE(e))), this.#f;
+		}).catch((e) => this.#w(oD(e))), this.#f;
 	}
 	#v() {
-		this.#c = new l6(), this.#l = {
-			view: pS,
-			arrival: b6
+		this.#c = new _6(), this.#l = {
+			view: cC,
+			arrival: tb
 		}, this.#d = /* @__PURE__ */ new Map(), this.#b({ kind: "file-closed" });
 	}
 	#y() {
-		this.#s = E3(this.#s, { kind: "mask-changed" }), this.mask === "masked" ? this.#t.mask() : this.#t.unmask();
+		this.#s = s6(this.#s, { kind: "mask-changed" }), this.mask === "masked" ? this.#t.mask() : this.#t.unmask();
 	}
 	#b(e) {
-		this.#s = E3(this.#s, e), this.requestUpdate();
+		this.#s = s6(this.#s, e), this.requestUpdate();
 	}
 	#x({ view: e, selection: t }) {
-		mS(e, "") === e && (this.#a = e, this.#u += 1, this.#l = {
+		lC(e, "") === e && (this.#a = e, this.#u += 1, this.#l = {
 			view: e,
 			arrival: {
 				kind: "arrived",
@@ -12619,7 +12783,7 @@ var lE = ["masked", "shown"], uE = {
 		this.#d = new Map(this.#d).set(e, t), e === this.#a && this.requestUpdate();
 	}
 	#C(e) {
-		this.#a = mS(e, this.#a), this.#b({ kind: "tab-changed" });
+		this.#a = lC(e, this.#a), this.#b({ kind: "tab-changed" });
 	}
 	#w(e) {
 		this.#T({
@@ -12638,11 +12802,11 @@ var lE = ["masked", "shown"], uE = {
 		}));
 	}
 	#E() {
-		return vT({
+		return pE({
 			mask: this.mask,
 			onMask: this.#D,
 			onFiles: this.#O,
-			onSample: () => void this.open(ET(), TT)
+			onSample: () => void this.open(xE(), bE)
 		});
 	}
 	#D = (e) => {
@@ -12660,5 +12824,5 @@ var lE = ["masked", "shown"], uE = {
 		this.#o = e, this.requestUpdate();
 	}
 };
-customElements.get("oxedi-viewer") || customElements.define("oxedi-viewer", fE);
-export { fw as DEEPEST, vb as LEVELS, _b as OxAlert, vS as OxBadge, x3 as OxButton, S3 as OxChoiceGroup, r9 as OxDataGrid, Cb as OxLevelMark, Tw as OxOverviewBar, Eb as OxPathBar, y5 as OxSegmentRuler, i9 as OxSqlEditor, pb as OxStatusPill, sT as OxSwitch, bS as OxTab, xS as OxTabPanel, iC as OxTabs, vx as OxVirtualList, fE as OxediViewer, wb as PATH_MODES, hx as SEMANTICS, h3 as duckDbPorts, Sb as levelLabel, yb as levelOf };
+customElements.get("oxedi-viewer") || customElements.define("oxedi-viewer", sD);
+export { sT as DEEPEST, Eb as LEVELS, Tb as OxAlert, pC as OxBadge, n6 as OxButton, r6 as OxChoiceGroup, d9 as OxDataGrid, i8 as OxLevelMark, bT as OxOverviewBar, s8 as OxPathBar, e7 as OxSegmentRuler, f9 as OxSqlEditor, xb as OxStatusPill, nE as OxSwitch, hC as OxTab, gC as OxTabPanel, EC as OxTabs, Ex as OxVirtualList, sD as OxediViewer, a8 as PATH_MODES, Cx as SEMANTICS, C3 as duckDbPorts, r8 as levelLabel, e8 as levelOf };

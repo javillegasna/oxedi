@@ -129,7 +129,7 @@ COPY (SELECT * FROM read_x12('remits/*.835', table_name := 'claims')) TO 'claims
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `table_name` | `'claims'` (`'2300'` for an 837P) | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments`, `elements` or `*` (every table at once, [below](#read-every-table-at-once)) |
+| `table_name` | `'claims'` (`'2300'` for an 837P, `'transaction'` for a set that declares none) | `payments`, `claims`, `services`, `adjustments`, `provider_adjustments`, `edges`, `diagnostics`, `file`, `segments`, `elements` or `*` (every table at once, [below](#read-every-table-at-once)) |
 | `filename` | `false` | add a `filename` column with the path each row came from |
 | `version` | the file's own | force the built-in spec, `'5010'` or `'4010'`. By default each file uses the version it declares (5010 if none) |
 | `transaction` | `'835'` | the transaction set whose built-in spec gives the tables: `'835'`, `'837'` ([the 837P](#read-an-837p)) or [another built-in set](#read-another-transaction-set). NULL is the default |
@@ -206,8 +206,8 @@ and the other parameters work as for an 835, and `COPY` does not write an 837P.
 ## Read another transaction set
 
 `transaction` also names the other built-in sets, whose guides are listed in
-[Packages](../customize/packages.md#guides-with-automatic-tables-only). Their tables are the automatic ones and none is the
-default, so `table_name` names one; without it the error lists them. The transactions a 999 rejects:
+[Packages](../customize/packages.md#guides-with-automatic-tables-only). Their tables are the automatic ones, and without
+`table_name` the table is `transaction`, with one row for each transaction (`ST`). The transactions a 999 rejects:
 
 ```sql
 SELECT transaction_set_response_header_ak202 AS control, transaction_set_response_trailer_ik501 AS result

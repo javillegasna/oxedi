@@ -1,6 +1,6 @@
 # name: test/sql/read_x12_guides.test
 # description: a built-in guide with automatic tables only is read by transaction := and guide :=,
-#              and a call that names no table lists the ones it has
+#              and a call that names no table reads the transaction table
 # group: [oxedi]
 
 require oxedi
@@ -33,10 +33,23 @@ FROM read_x12('../oxedi_core/tests/fixtures/guides/acknowledgment_5010.999', tra
 ----
 0
 
-statement error
-SELECT * FROM read_x12('../oxedi_core/tests/fixtures/guides/acknowledgment_5010.999', transaction := '999');
+# With no table named, a guide that declares no default table gives its transaction table: one row
+# for each ST.
+
+query ITTTT
+SELECT "row", transaction_set_header_st01, transaction_set_header_st02,
+       functional_group_response_header_ak101, functional_group_response_trailer_ak901
+FROM read_x12('../oxedi_core/tests/fixtures/guides/acknowledgment_5010.999', transaction := '999');
 ----
-read_x12: the spec declares no default table, so table_name must name one; its tables are "edges", "2000", "2100", "2100_segment_context", "2110"
+0	999	0001	HC	P
+
+query I
+SELECT count(*) FROM (
+    SELECT * FROM read_x12('../oxedi_core/tests/fixtures/guides/acknowledgment_5010.999', transaction := '999')
+    EXCEPT
+    SELECT * FROM read_x12('../oxedi_core/tests/fixtures/guides/acknowledgment_5010.999', transaction := '999', table_name := 'transaction'));
+----
+0
 
 # The 271 at 4010: the benefits of a subscriber. A 270 has the same GS08, so its spec refuses the
 # file by its ST01.

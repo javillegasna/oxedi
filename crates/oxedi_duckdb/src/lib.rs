@@ -16,7 +16,7 @@
 //! `packages` lists, and the rows of one projected table
 //! are returned with the column types the core declares. Without
 //! `table_name`, the table is the one the spec declares as its
-//! `default_table`. `delimiters := {'release': '?'}`, the STRUCT the copy
+//! `default_table`, else the automatic table of its transactions. `delimiters := {'release': '?'}`, the STRUCT the copy
 //! format takes, reads every file with those delimiters instead of its ISA's,
 //! so a file written with a release character reads back. `mask_key` hides
 //! patient data in the rows, and `mask_dates` (`'year'`, `'shift'` or

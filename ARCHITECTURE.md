@@ -552,7 +552,7 @@ The same concept, named in each binding. The Rust files are under `crates/oxedi_
 
 | Concept (core) | Python (`oxedi`) | DuckDB (SQL) |
 |---|---|---|
-| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_x12(path)`, the table named by `table_name :=` or else the spec's default table (`function/`, `scan/`) |
+| Read a file (`api::read`, `ReadOptions`, then `api::check_transaction`) | `oxedi.parse(data)`, `oxedi.parse_file(path)` → `Result` (`parse.rs`) | `read_x12(path)`, the table named by `table_name :=` or else the spec's default table (`api::default_table`: the declared one, else the transaction loop's automatic table; `function/`, `scan/`) |
 | Read in batches (`api::Batches`, `BatchBy`) | `oxedi.stream(data, by=ByAuto.INNERMOST_ENVELOPE)` (`stream.rs`) | one file at a time (`scan/`) |
 | Choose the spec (`SpecChoice`, `api::builtin(Identity)`) | `spec=SpecAuto.FROM_FILE` or a `Spec`: `Spec.builtin(Version.V4010)`, `Spec.builtin(guide="X091A1")`, `Spec.from_json`, `Spec.patch`; `Spec.from_packages(top, pool)`, `Spec.builtin_packages()` (`spec.rs`, `auto.rs`) | `version := '4010'`, `guide := 'X091A1'` (`builtins/`, `SpecSchema`), `packages := [...]` (`packages/`) |
 | Check a stack, run a kit (`api::validate`, `api::run_kit`) | `oxedi.validate_stack(top, pool)` → `Valid` or `Invalid` (`validate.rs`); `oxedi.run_kit`, `oxedi.kit_files` (`kit.rs`) | `packages :=` is checked by `api::validate` (`packages/`) |

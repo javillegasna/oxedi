@@ -551,3 +551,41 @@ fn a_second_guide_of_one_set_and_version_is_reached_by_its_name() {
          \"X223A2\""
     );
 }
+
+#[test]
+fn a_transaction_set_written_for_one_guide_tops_no_built_in() {
+    let package = |id, layer, base| {
+        format!(
+            r#"{{"package":{{"format":7,"id":"{id}","layers":["{layer}"],"bases":["{base}"]}},"spec":{{}}}}"#
+        )
+    };
+    let set = "test/transaction-set/005010/837/X224A2";
+    let added = [
+        package(set, "transaction-set", "oxedi/blocks/005010"),
+        package("test/guide/005010/837/X224A2", "guide", set),
+    ];
+    let texts: Vec<&str> = PACKAGES
+        .iter()
+        .copied()
+        .chain(added.iter().map(String::as_str))
+        .collect();
+    let builtins = registry(pool(&texts).leak());
+    let of_guide: Vec<&Builtin> = builtins
+        .iter()
+        .filter(|builtin| builtin.guide.as_str() == "X224A2")
+        .collect();
+    let [builtin] = of_guide.as_slice() else {
+        panic!("one built-in of the guide, found {}", of_guide.len());
+    };
+    assert_eq!(builtin.id.as_str(), "test/guide/005010/837/X224A2");
+    let ids: Vec<&str> = builtin
+        .stack
+        .steps()
+        .map(|step| step.package.id().as_str())
+        .collect();
+    assert!(ids.contains(&set), "{ids:?}");
+    assert!(
+        !ids.contains(&"oxedi/transaction-set/005010/837"),
+        "{ids:?}"
+    );
+}

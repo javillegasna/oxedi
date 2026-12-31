@@ -312,14 +312,19 @@ def _under(loop: WrittenLoop) -> tuple[GuideUnder, ...]:
     return tuple(under for under in said if under.usage is not None or under.max is not None)
 
 
-def _header(model: TransactionMap, loops: Sequence[GuideLoop]) -> Header:
-    """The guide's id is the part of the map's version after its release (`X221A1`)."""
-    guide = model.guide[len(model.release) :]
+def guide_name(model: TransactionMap) -> str:
+    """The guide's name in an id: the part of the map's version after its release (`X221A1`)."""
+    return model.guide[len(model.release) :]
+
+
+def _header(model: TransactionMap, loops: Sequence[GuideLoop], transaction_set: PackageId | None) -> Header:
+    """The guide builds on `transaction_set`, the set's own id when none is given."""
+    base = transaction_set or PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None)
     return Header(
         LISTS_FORMAT if any(loop.under for loop in loops) else FORMAT,
-        PackageId(AUTHOR, "guide", model.release, model.transaction_set, guide),
+        PackageId(AUTHOR, "guide", model.release, model.transaction_set, guide_name(model)),
         ("guide",),
-        (PackageId(AUTHOR, "transaction-set", model.release, model.transaction_set, None),),
+        (base,),
     )
 
 
@@ -342,8 +347,10 @@ def guide(
     dictionary: DictionaryPackage,
     code_sets: Mapping[str, frozenset[str]],
     envelope: Envelope,
+    transaction_set: PackageId | None = None,
 ) -> tuple[GuidePackage, tuple[Finding, ...]]:
-    """The guide of `model` over `dictionary`, with the code sets of the code set file. A segment
+    """The guide of `model` over `dictionary`, with the code sets of the code set file, based on
+    the package `transaction_set` when the map's set is held under an id of its own. A segment
     the envelope states writes only what goes beyond it, and one left with nothing is not written;
     an occurrence still narrows beyond the segment's whole narrowing. The walk's own findings are
     the transaction-set package's, so they are not reported again."""
@@ -356,4 +363,4 @@ def guide(
     occurrences = _Occurrences(narrower, whole)
     transaction = occurrences.of(walked.transaction, (TRANSACTION,))
     spec = Guide(transaction, tuple(occurrences.loop(loop) for loop in walked.loops), segments, _selector(model.guide, whole))
-    return GuidePackage(_header(model, spec.loops), spec), tuple(narrower.findings)
+    return GuidePackage(_header(model, spec.loops, transaction_set), spec), tuple(narrower.findings)

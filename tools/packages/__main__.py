@@ -4,7 +4,10 @@
 
 `--map` names a map file inside `--maps`, which also holds `dataele.xml` and `codes.xml`. It
 writes the dictionary of the maps' release and, per map, its transaction set and guide, then
-prints one line per finding and their count. Findings do not fail the command; an error exits 2
+prints one line per finding and their count. Maps of one transaction set share its package while
+they give the same one: the first map of a set, in the order given, writes it at the set's id, and
+a later map whose set differs writes its own copy at that id followed by its guide
+(`oxedi/transaction-set/005010/837/X223A2`), which its guide is based on. Findings do not fail the command; an error exits 2
 with its text. With `--envelope`, a full envelope package, each guide leaves out what that package
 already states of the envelope's segments. With `--blocks`, a blocks package of the maps' release,
 each transaction set is based on it and not on the dictionary, and marks each occurrence whose segment is a form of
@@ -16,7 +19,7 @@ import argparse
 import pathlib
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import zip_longest
 
 from .blocks import read_blocks
@@ -24,12 +27,12 @@ from .dictionary import dictionary
 from .emit import package_value
 from .envelope import read_envelope
 from .findings import Finding
-from .guide import guide
+from .guide import guide, guide_name
 from .maps.codes import read_code_sets
 from .maps.dataele import read_data_elements
 from .maps.errors import MapError
 from .maps.reader import read_map
-from .model import AUTHOR, Dictionary, Guide, Header, Json, PackageError, TransactionSet
+from .model import AUTHOR, Dictionary, Guide, Header, Json, PackageError, PackageId, TransactionSet, TransactionSetPackage
 from .render import layout_of, render
 from .supplement import apply, read_supplements
 from .transaction_set import transaction_set
@@ -95,6 +98,17 @@ class _Packages:
             "give one of these maps per run, and run the tool once more for the other",
         )
 
+    def transaction_set(self, map_name: str, package: TransactionSetPackage, guide: str) -> PackageId:
+        """Keeps the map's transaction set and gives the id it is held under: the set's id, or
+        that id followed by `guide` when an earlier map holds another text at the set's id, so a
+        guide whose set differs carries its own copy and no two sets are merged."""
+        key = str(package.header.id)
+        if key in self.values and _text(key, self.values[key]) != _text(key, package_value(package.header, package.spec)):
+            header = replace(package.header, id=replace(package.header.id, guide=guide))
+            package = replace(package, header=header)
+        self.add(map_name, package.header, package.spec)
+        return package.header.id
+
 
 def _first_difference(first: str, second: str) -> tuple[int, str, str]:
     """The 1-based number of the first line two texts differ at, and each text's line there
@@ -115,9 +129,11 @@ def _generate(args: Arguments) -> tuple[Values, list[Finding]]:
     packages.add("(all maps)", base.header, base.spec)
     findings = list(found)
     for name, model in zip(args.names, models):
-        for package, more in (transaction_set(model, blocks, args.dictionary_author), guide(model, base, code_sets, envelope)):
-            packages.add(name, package.header, package.spec)
-            findings.extend(more)
+        loops, noted = transaction_set(model, blocks, args.dictionary_author)
+        held = packages.transaction_set(name, loops, guide_name(model))
+        package, more = guide(model, base, code_sets, envelope, held)
+        packages.add(name, package.header, package.spec)
+        findings.extend((*noted, *more))
     return packages.values, findings
 
 

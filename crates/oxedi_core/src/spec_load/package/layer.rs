@@ -1,6 +1,7 @@
 //! The layers of a vocabulary.
 
 use std::fmt;
+use std::ops::RangeInclusive;
 
 use serde::de::{self, Deserialize, Deserializer};
 
@@ -66,19 +67,22 @@ impl Layer {
             Layer::Envelope => "<author>/envelope/<release>",
             Layer::Dictionary => "<author>/dictionary/<release>",
             Layer::Blocks => "<author>/blocks/<release>",
-            Layer::TransactionSet => "<author>/transaction-set/<release>/<transaction set>",
+            Layer::TransactionSet => {
+                "<author>/transaction-set/<release>/<transaction set>[/<guide>]"
+            }
             Layer::Guide => "<author>/guide/<release>/<transaction set>/<guide>",
             Layer::Views => "<author>/views/<release>/<transaction set>/<guide>",
             Layer::Patch => "<author>/patch/<release>/<transaction set>/<guide>",
         }
     }
 
-    /// How many `/`-separated parts an id of the layer has.
-    pub(in crate::spec_load) const fn parts(self) -> usize {
+    /// How many `/`-separated parts an id of the layer has: a transaction set
+    /// one guide alone builds on may name that guide.
+    pub(in crate::spec_load) const fn parts(self) -> RangeInclusive<usize> {
         match self {
-            Layer::Envelope | Layer::Dictionary | Layer::Blocks => 3,
-            Layer::TransactionSet => 4,
-            Layer::Guide | Layer::Views | Layer::Patch => 5,
+            Layer::Envelope | Layer::Dictionary | Layer::Blocks => 3..=3,
+            Layer::TransactionSet => 4..=5,
+            Layer::Guide | Layer::Views | Layer::Patch => 5..=5,
         }
     }
 }

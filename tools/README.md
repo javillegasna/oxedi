@@ -67,7 +67,9 @@ the list writes it at the set's id, and a later map whose set differs writes its
 (`oxedi/transaction-set/005010/837/X223A2`); sets are never merged. A supplement is needed only where the core refuses the map or a value is missing, and a Python test fails
 when the committed files differ from what it writes.
 The reader also takes pyx12's 4010 maps, which write three-digit positions (scaled into the
-four-digit space) and composites without an xid (named by their reference). The built-in 4010 835 is not
+four-digit space) and composites without an xid (named by their reference, which a `<refdes>` may restate).
+Where several places of one segment sit at one position of a loop and share a code, the code is the qualifier of the first
+place in map order that lists it, as pyx12 reads a segment at the first place it fits; the run reports it. The built-in 4010 835 is not
 generated: its packages are hand-written deltas over the 5010 ones, and
 `crates/oxedi_py/tests/test_generated_packages.py` compares what they compose to with what the tool
 writes from the 4010 835 map, each difference kept on purpose listed with its reason.

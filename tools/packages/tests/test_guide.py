@@ -1,6 +1,7 @@
 import dataclasses
 import json
 import pathlib
+import tempfile
 import unittest
 
 from tools.packages.dictionary import dictionary
@@ -181,6 +182,24 @@ class GuideTest(unittest.TestCase):
         self.assertIn(Finding(FindingKind.QUALIFIER_OVERLAPS, where, detail), findings)
         contact = occurrence(loop(package, "1000A").occurrences, "business_contact")
         self.assertEqual((contact.qualifier, contact.elements), (None, (Narrowing(1, False, ("CX", "IC"), ()),)))
+
+    def test_places_at_one_position_keep_each_shared_code_at_the_first(self):
+        text = (MAPS / "qualified.xml").read_text()
+        moved = "<name>Technical Contact</name><usage>R</usage><pos>1000</pos>"
+        self.assertIn(moved.replace("1000", "1100"), text)
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "one_position.xml"
+            path.write_text(text.replace(moved.replace("1000", "1100"), moved))
+            package, findings = guided(read_map(path))
+        said = {o.name: (o.qualifier, o.elements) for o in loop(package, "1000A").occurrences}
+        self.assertEqual(said["business_contact"], (Qualifier(1, None, ("CX", "IC")), ()))
+        self.assertEqual(said["technical_contact"], (Qualifier(1, None, ("BL",)), ()))
+        detail = (
+            "PER01 lists CX at more than one of business_contact, technical_contact, all at one position; each code "
+            "is the qualifier of the first that lists it, as pyx12 reads a segment at the first place it fits"
+        )
+        where = ("GS_LOOP", "ST_LOOP", "HEADER", "1000A", "PER")
+        self.assertIn(Finding(FindingKind.QUALIFIER_OVERLAPS, where, detail), findings)
 
     def test_places_no_element_lists_codes_for_are_reported(self):
         _, findings = generated()

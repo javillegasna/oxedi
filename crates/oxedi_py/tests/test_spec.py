@@ -251,10 +251,10 @@ def test_the_builtin_of_a_transaction_set():
 
 def test_a_version_no_builtin_of_the_transaction_set_covers_is_refused():
     with pytest.raises(ValueError) as info:
-        Spec.builtin(Version.V4010, TransactionSet.T837)
+        Spec.builtin(Version.V4010, TransactionSet.T999)
     assert str(info.value) == (
-        'Spec.builtin(version="4010", transaction="837"): '
-        'unknown version "4010" of transaction "837"; version must be one of "5010"'
+        'Spec.builtin(version="4010", transaction="999"): '
+        'unknown version "4010" of transaction "999"; version must be one of "5010"'
     )
 
 
@@ -286,7 +286,7 @@ def test_a_guide_no_builtin_of_the_set_and_version_covers_is_refused():
         Spec.builtin(transaction=TransactionSet.T837, guide="x222a1")
     assert str(info.value) == (
         'Spec.builtin(transaction="837", guide="x222a1"): '
-        'unknown guide "x222a1" of transaction "837"; guide must be one of "X222A1"'
+        'unknown guide "x222a1" of transaction "837"; guide must be one of "X222A1", "X223A2", "X098A1", "X097A1", "X096A1"'
     )
 
 

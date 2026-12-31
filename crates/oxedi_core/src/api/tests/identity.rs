@@ -78,10 +78,10 @@ fn an_unknown_set_or_pair_is_an_error_naming_what_was_given() {
         Builtin::find_text("278", "5010").unwrap_err().to_string()
     );
     assert_eq!(
-        Identity::of_texts(Some("837"), Some("4010"), None)
+        Identity::of_texts(Some("999"), Some("4010"), None)
             .unwrap_err()
             .to_string(),
-        r#"unknown version "4010" of transaction "837"; version must be one of "5010""#
+        r#"unknown version "4010" of transaction "999"; version must be one of "5010""#
     );
 }
 

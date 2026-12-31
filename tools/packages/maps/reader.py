@@ -30,7 +30,7 @@ _SEGMENT_TAGS = frozenset(
 _ELEMENT_TAGS = frozenset(
     {"data_ele", "name", "usage", "seq", "repeat", "valid_codes", "regex"}
 )
-_COMPOSITE_TAGS = frozenset({"data_ele", "name", "usage", "seq", "repeat", "element"})
+_COMPOSITE_TAGS = frozenset({"data_ele", "name", "usage", "seq", "repeat", "element", "refdes"})
 E = TypeVar("E", bound=Enum)
 _TRANSACTION_TAGS = frozenset({"name", "loop"})
 _SCHEMA_LOCATION = "{http://www.w3.org/2001/XMLSchema-instance}noNamespaceSchemaLocation"
@@ -256,11 +256,24 @@ def _name(node: ET.Element, segment: str, where: Where) -> str:
     return ref(segment, number_of(seq.strip(), "seq", where))
 
 
+def _check_refdes(groups: dict[str, list[ET.Element]], where: Where) -> None:
+    """A composite's <refdes> restates its reference, the name it is read by here; one that says
+    anything else is refused, so the two never disagree unseen."""
+    for node in groups.get("refdes", []):
+        text = (node.text or "").strip()
+        if text != where.path[-1]:
+            raise where.into("refdes").fail(
+                f'<refdes> is "{text}", not {where.path[-1]}, the name the composite is read by',
+                "write the composite's own reference in <refdes>, or remove it",
+            )
+
+
 def _place(node: ET.Element, where: Where) -> ElementPlace:
     """An element or a composite at `where`: a composite is told by its tag and holds its
     components, none when a map does not use it."""
     composite = node.tag == "composite"
     groups = children(node, _COMPOSITE_TAGS if composite else _ELEMENT_TAGS, where)
+    _check_refdes(groups, where)
     codes, external = _codes(groups, where)
     return ElementPlace(
         position=number_of(text_of(groups, "seq", where), "seq", where),

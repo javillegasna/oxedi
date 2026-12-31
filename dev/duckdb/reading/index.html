@@ -3098,8 +3098,8 @@ it is.</p>
 <span class="w">     </span><span class="k">unnest</span><span class="p">(</span><span class="n">business_unit_identifier_ctx01</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">u</span><span class="p">(</span><span class="n">context</span><span class="p">);</span>
 </code></pre></div>
 <p>An element that is absent or empty is NULL, never an empty list. <code>oxedi_schema</code> gives these types
-too, such as <code>STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]</code>. Of the built-in specs, only the 999s
-have such columns, one for each <code>CTX01</code>; in a spec of your own,
+too, such as <code>STRUCT(ctx01_01 VARCHAR, ctx01_02 VARCHAR)[]</code>. Of the built-in specs, the 999s have
+one for each <code>CTX01</code>, and other guides have theirs, such as the 837P's <code>DMG05</code>; in a spec of your own,
 <a href="../../customize/spec/#segmentsidelementsposition"><code>max_repetitions</code></a> says which elements repeat.</p>
 <h2 id="read-chosen-segments">Read chosen segments<a class="headerlink" href="#read-chosen-segments" title="Permanent link">&para;</a></h2>
 <p><code>segments</code> and <code>elements</code> have a row or more for every segment of the file. To read a few

@@ -104,3 +104,5 @@ FROM oxedi_schema(transaction := '835', guide := 'X091A1') WHERE table_name <> '
 UNION ALL SELECT table_name || '.' || column_name
 FROM oxedi_schema(transaction := '837') WHERE table_name <> '*' AND column_type LIKE '%[]';
 ----
+2000B.subscriber_demographic_information_dmg05
+2000C.patient_demographic_information_dmg05

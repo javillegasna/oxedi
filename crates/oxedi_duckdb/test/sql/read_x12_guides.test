@@ -120,3 +120,16 @@ query I
 SELECT count(*) > 0 FROM oxedi_schema(transaction := '837', guide := 'X097A1') WHERE column_name LIKE '%sv3%';
 ----
 true
+
+# The 834 with no version is the 5010 one.
+
+query I
+SELECT count(*) FROM (SELECT * FROM oxedi_schema(transaction := '834')
+                      EXCEPT SELECT * FROM oxedi_schema(transaction := '834', guide := 'X220A1'));
+----
+0
+
+query I
+SELECT count(*) > 0 FROM oxedi_schema(transaction := '834', guide := 'X095A1') WHERE table_name = '2000';
+----
+true
